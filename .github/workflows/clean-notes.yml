@@ -1,0 +1,25 @@
+name: Clean release notes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/clean-notes.yml']
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove commit trailers and session links from every release's notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for tag in $(gh release list -R "$REPO" --limit 200 --json tagName --jq '.[].tagName'); do
+            gh release view "$tag" -R "$REPO" --json body --jq .body > body.txt
+            grep -v -i -E '^[[:space:]]*(Co-Authored-By:|Claude-Session:)' body.txt | cat -s > clean.txt
+            if ! cmp -s body.txt clean.txt; then
+              gh release edit "$tag" -R "$REPO" --notes-file clean.txt
+              echo "Cleaned $tag"
+            fi
+          done

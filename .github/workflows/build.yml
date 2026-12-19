@@ -31,12 +31,13 @@ jobs:
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Rename APK
         run: mv app/build/outputs/apk/release/*.apk ComfyChair-mod-${{ github.run_number }}.apk
+      - name: Release notes (the commit message without trailers)
+        run: |
+          git log -1 --format=%B | grep -v -i -E '^[[:space:]]*(Co-Authored-By:|Claude-Session:)' | cat -s > notes.md
+          printf '\nUnofficial modded build of legal-hkr/comfychair v0.9.6.\n' >> notes.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: ComfyChair build ${{ github.run_number }}
-          body: |
-            ${{ github.event.head_commit.message }}
-
-            Unofficial modded build of legal-hkr/comfychair v0.9.6 (${{ github.ref_name }}).
+          body_path: notes.md
           files: ComfyChair-mod-${{ github.run_number }}.apk
