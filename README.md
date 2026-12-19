@@ -13,6 +13,7 @@ A new **Refs** option on the Video tab, beside Text, Image and Video.
 - Each reference shows its prompt tag (`<Picture N>`, `<Video N>`, `<Audio N>`). Tap one to add its tag to the prompt. MiniMax H3 ignores references the prompt doesn't name.
 - A video's soundtrack can be kept or muted. Kept soundtracks are numbered as `<Audio N>` before standalone clips, the same order ComfyUI uses.
 - **Send to Refs:** any image result gets **Add to Refs**, and any video gets **Last frame to Refs** (and **This frame to Refs** in the viewer), to carry a shot on with MiniMax H3.
+- **People library:** the **People** button saves people by name, each with several photos (angles, expressions). Tap a person to add their photos to Refs and `Name (<Picture 1> <Picture 2>)` to the prompt. Kept across restarts.
 - When you generate, the references are uploaded and wired into the workflow's `MiniMaxH3ReferenceToVideo` node (ComfyUI core).
 - Photos are scaled to a 2048 px short edge before upload, the most the model uses. Videos are trimmed to their first 15 seconds.
 - **Megapixels slider** (0.01–1.00, 0.4 balanced). Width and height set only the aspect ratio.
