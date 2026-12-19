@@ -5,6 +5,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -403,6 +407,19 @@ private fun ReferencePanel(
     onEdit: (ReferenceItem) -> Unit,
     onSoundChange: (String, Boolean) -> Unit
 ) {
+    // A reference opened full size; its tag goes in the prompt from there (or by a long press on the card)
+    var previewing by remember { mutableStateOf<ReferenceItem?>(null) }
+    previewing?.let { item ->
+        ReferencePreviewDialog(
+            item = item,
+            tags = references.tags()[item.id].orEmpty().joinToString(" "),
+            onInsertTag = {
+                previewing = null
+                onInsertTag(item)
+            },
+            onDismiss = { previewing = null }
+        )
+    }
     val tags = remember(references) { references.tags() }
     Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -455,9 +472,10 @@ private fun ReferencePanel(
             ) {
                 items(references, key = { it.id }) { item ->
                     ReferenceCard(
+                        onLongClick = { onInsertTag(item) },
                         item = item,
                         tags = tags[item.id].orEmpty().joinToString(" "),
-                        onClick = { onInsertTag(item) },
+                        onClick = { previewing = item },
                         onRemove = { onRemove(item.id) },
                         onEdit = { onEdit(item) },
                         onSoundChange = { onSoundChange(item.id, it) }
@@ -497,12 +515,13 @@ private fun AddButton(
     }
 }
 
-/** A reference: its picture (or a note for audio), its tag; tapping it puts the tag in the prompt. */
+/** A reference: its picture (or a note for audio), its tag; tapping it opens it full size, a long press puts the tag in the prompt. */
 @Composable
 private fun ReferenceCard(
     item: ReferenceItem,
     tags: String,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onRemove: () -> Unit,
     onEdit: () -> Unit,
     onSoundChange: (Boolean) -> Unit
@@ -514,7 +533,7 @@ private fun ReferenceCard(
             .aspectRatio(1f)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         if (thumbnail != null) {
             Image(
@@ -587,3 +606,97 @@ private fun ReferenceCard(
 }
 
 private const val VIDEO_ORIGIN = "r2v_video"
+
+
+/**
+ * A reference full size: an image (a server image fetched at full size, the card holding only its thumbnail), or a video
+ * or audio clip played with the system's controls. Its tag can go in the prompt from here.
+ */
+@Composable
+private fun ReferencePreviewDialog(item: ReferenceItem, tags: String, onInsertTag: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(color = androidx.compose.ui.graphics.Color.Black, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(android.R.string.cancel), tint = androidx.compose.ui.graphics.Color.White)
+                    }
+                    Text(
+                        item.name,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    when (item.kind) {
+                        ReferenceKind.IMAGE -> {
+                            val full by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, item.id) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    try {
+                                        item.serverName?.let { sh.hnet.comfychair.viewmodel.SourceUploads.serverImage(it) }
+                                            ?: android.graphics.BitmapFactory.decodeFile(item.file.absolutePath)
+                                    } catch (_: Exception) {
+                                        null
+                                    }
+                                }
+                            }
+                            val shown = remember(full, item.thumbnail) { (full ?: item.thumbnail)?.asImageBitmap() }
+                            if (shown != null) {
+                                Image(
+                                    bitmap = shown,
+                                    contentDescription = item.name,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        ReferenceKind.VIDEO, ReferenceKind.AUDIO -> {
+                            if (item.kind == ReferenceKind.AUDIO) {
+                                Icon(
+                                    Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = androidx.compose.ui.graphics.Color.White,
+                                    modifier = Modifier.size(96.dp)
+                                )
+                            }
+                            // The system's player: play, pause and seek controls, which stay up for audio
+                            androidx.compose.ui.viewinterop.AndroidView(
+                                factory = { context ->
+                                    android.widget.VideoView(context).apply {
+                                        val controller = android.widget.MediaController(context)
+                                        controller.setAnchorView(this)
+                                        setMediaController(controller)
+                                        setVideoURI(android.net.Uri.fromFile(item.file))
+                                        setOnPreparedListener { player ->
+                                            player.isLooping = true
+                                            start()
+                                            controller.show(0)
+                                        }
+                                    }
+                                },
+                                onRelease = { it.stopPlayback() },
+                                modifier = if (item.kind == ReferenceKind.AUDIO) {
+                                    Modifier.fillMaxWidth().height(1.dp).align(Alignment.BottomCenter)
+                                } else {
+                                    Modifier.fillMaxWidth()
+                                }
+                            )
+                        }
+                    }
+                }
+                Button(
+                    onClick = onInsertTag,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp)
+                ) {
+                    Text(stringResource(R.string.button_reference_insert_tag, tags))
+                }
+            }
+        }
+    }
+}
