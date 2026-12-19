@@ -729,7 +729,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
             }
 
             WorkflowManager.prepareWorkflow(
-                p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(references = uploaded)
+                p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
             )?.let { json -> if (state.stillMode) stillWorkflow(json) else json }
         } finally {
             _uiState.update { it.copy(isUploading = false) }

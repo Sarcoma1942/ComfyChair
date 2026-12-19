@@ -1771,7 +1771,7 @@ object WorkflowManager {
         /** The uploaded source video (Video to Video) */
         val video: String? = null,
         /** The uploaded references of Reference to Video, in the order they are presented to the model */
-        val references: List<WorkflowReference> = emptyList()
+        val mediaReferences: List<WorkflowReference> = emptyList()
     )
 
     /** What a reference is: MiniMax H3 takes up to 9 images, 3 videos and 3 standalone audio clips. */
@@ -1858,7 +1858,7 @@ object WorkflowManager {
         json = Subgraphs.flattenJson(json)
         json = removeUnusedReferenceImages(json, images)
         // Reference to Video: the references chosen on the screen wired into MiniMax H3's reference node
-        if (workflow.type == WorkflowType.R2V) json = injectReferences(json, images.references)
+        if (workflow.type == WorkflowType.R2V) json = injectReferences(json, images.mediaReferences)
         json = applyBypassedNodes(json)
 
         // LoRA chains: the main chain after the model loader, the high/low noise chains after a
