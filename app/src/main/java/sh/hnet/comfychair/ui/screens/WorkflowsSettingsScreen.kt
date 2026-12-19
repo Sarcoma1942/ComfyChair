@@ -1,20 +1,15 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package sh.hnet.comfychair.ui.screens
 
-import sh.hnet.comfychair.ui.components.settings.SettingsActionButton
 import android.app.Activity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -37,39 +32,15 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material.icons.rounded.AccountTree
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.ArrowDropUp
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DataObject
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material.icons.rounded.ToggleOff
-import androidx.compose.material.icons.rounded.ToggleOn
-import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
@@ -82,30 +53,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -126,16 +93,21 @@ import sh.hnet.comfychair.WorkflowManager
 import sh.hnet.comfychair.WorkflowType
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.ui.components.LocalAppSnackbarHostState
+import sh.hnet.comfychair.ui.components.LocalAppSnackbarScope
 import sh.hnet.comfychair.ui.components.WorkflowGraphPreview
 import sh.hnet.comfychair.ui.components.dialogs.DialogTextField
 import sh.hnet.comfychair.ui.components.dialogs.FormDialog
 import sh.hnet.comfychair.ui.components.settings.ConfirmDestructiveDialog
+import sh.hnet.comfychair.ui.components.settings.SettingsActionButton
 import sh.hnet.comfychair.ui.components.settings.SettingsActionRow
 import sh.hnet.comfychair.ui.components.settings.SettingsGroup
 import sh.hnet.comfychair.ui.components.settings.SettingsPage
 import sh.hnet.comfychair.ui.components.settings.SettingsSwitchRow
+import sh.hnet.comfychair.ui.components.shared.MainActionItem
+import sh.hnet.comfychair.ui.components.shared.MainActionMenu
 import sh.hnet.comfychair.ui.components.shared.NoOverscrollContainer
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
+import sh.hnet.comfychair.ui.components.shared.mainActionPlace
 import sh.hnet.comfychair.ui.components.workflow.WorkflowImportHost
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.viewmodel.ExportFormat
@@ -234,7 +206,7 @@ fun WorkflowsSettingsScreen(
                 title = { Text(stringResource(R.string.title_workflows_settings)) },
                 subtitle = { Text(stringResource(R.string.label_workflows_enabled_count, enabledTotal, allWorkflows.size)) },
                 navigationIcon = {
-                    TooltipIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.content_description_back), onNavigateBack)
+                    TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_arrow_back), stringResource(R.string.content_description_back), onNavigateBack)
                 },
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 scrollBehavior = scrollBehavior
@@ -248,7 +220,7 @@ fun WorkflowsSettingsScreen(
                 NoOverscrollContainer(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
-                        // Room under the last row for Import
+                        // Room under the last row for the add pill (88 dp and more)
                         contentPadding = PaddingValues(bottom = 96.dp),
                         modifier = Modifier
                             .fillMaxSize()
@@ -331,7 +303,7 @@ private fun WorkflowFilterChips(selected: WorkflowFilter, onSelect: (WorkflowFil
                 onClick = { onSelect(filter) },
                 label = { Text(stringResource(labelRes)) },
                 leadingIcon = if (isSelected) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                    { Icon(ImageVector.vectorResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                 } else null,
                 modifier = Modifier.semantics { role = Role.RadioButton }
             )
@@ -409,7 +381,7 @@ private fun WorkflowSection(
     }
 }
 
-/** "n of m on" as a button opening Switch all on / Switch all off; in the error colour when none is on. */
+/** "n of m on" as a button opening Switch all on / Switch all off; in the error color when none is on. */
 @Composable
 private fun SectionCountButton(enabledCount: Int, total: Int, onSectionEnabledChange: (Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
@@ -425,7 +397,7 @@ private fun SectionCountButton(enabledCount: Int, total: Int, onSectionEnabledCh
         ) {
             Text(count, style = MaterialTheme.typography.labelLarge)
             Icon(
-                if (expanded) Icons.Rounded.ArrowDropUp else Icons.Rounded.ArrowDropDown,
+                if (expanded) ImageVector.vectorResource(R.drawable.ic_arrow_drop_up) else ImageVector.vectorResource(R.drawable.ic_arrow_drop_down),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
@@ -434,8 +406,8 @@ private fun SectionCountButton(enabledCount: Int, total: Int, onSectionEnabledCh
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                 // The one that would change nothing is disabled
                 listOf(
-                    Triple(R.string.menu_switch_all_on, Icons.Rounded.ToggleOn, enabledCount < total),
-                    Triple(R.string.menu_switch_all_off, Icons.Rounded.ToggleOff, enabledCount > 0)
+                    Triple(R.string.menu_switch_all_on, ImageVector.vectorResource(R.drawable.ic_toggle_on), enabledCount < total),
+                    Triple(R.string.menu_switch_all_off, ImageVector.vectorResource(R.drawable.ic_toggle_off), enabledCount > 0)
                 ).forEachIndexed { index, (labelRes, icon, active) ->
                     DropdownMenuItem(
                         text = { Text(stringResource(labelRes)) },
@@ -469,7 +441,7 @@ private fun NoneOnCard(sectionTitle: String) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.Warning, contentDescription = null)
+            Icon(ImageVector.vectorResource(R.drawable.ic_warning), contentDescription = null)
             Text(stringResource(R.string.msg_workflows_none_on, sectionTitle), style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -489,7 +461,7 @@ private fun WorkflowRow(
     onEnabledChange: (Boolean) -> Unit
 ) {
     val details = stringResource(R.string.content_description_workflow_details, workflow.name)
-    // Just imported: at once in the highlight, then fading back to the list's colour
+    // Just imported: at once in the highlight, then fading back to the list's color
     val container by animateColorAsState(
         targetValue = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         animationSpec = if (highlighted) snap() else tween(HIGHLIGHT_MS.toInt(), easing = FastOutSlowInEasing),
@@ -534,80 +506,27 @@ private fun WorkflowRow(
 }
 
 /**
- * Adding a workflow, as the result actions on the generation preview: a toggle FAB at the bottom end opening Create new
- * and Import upward, over a scrim; tapping the scrim or Back closes it.
+ * Adding a workflow: a pill centered at the bottom, unfolding into Create new, From file and From server (the family's
+ * decision 9 of 1 Dec 2026, in place of the icon-only toggle FAB in the end corner). They need the server (imports are
+ * checked against it, the editor saves through it): offline, they say why.
  */
 @Composable
 private fun BoxScope.AddWorkflowMenu(offline: Boolean, onCreate: () -> Unit, onImport: () -> Unit, onImportFromServer: () -> Unit) {
-    val context = LocalContext.current
     val needsServer = stringResource(R.string.msg_needs_server)
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    // Both need the server (imports are checked against it, the editor saves through it): offline, they say why
     fun act(action: () -> Unit) {
-        expanded = false
         if (offline) AppErrors.report(needsServer) else action()
     }
-    BackHandler(enabled = expanded) { expanded = false }
-
-    // Standard M3 scrim, as under modal sheets
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (expanded) 0.32f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "add workflow scrim"
+    MainActionMenu(
+        icon = ImageVector.vectorResource(R.drawable.ic_add),
+        text = stringResource(R.string.button_add_workflow),
+        items = listOf(
+            MainActionItem(ImageVector.vectorResource(R.drawable.ic_account_tree), stringResource(R.string.button_create_workflow)) { act(onCreate) },
+            MainActionItem(ImageVector.vectorResource(R.drawable.ic_upload_file), stringResource(R.string.button_workflow_from_file)) { act(onImport) },
+            MainActionItem(ImageVector.vectorResource(R.drawable.ic_dns), stringResource(R.string.button_workflow_from_server)) { act(onImportFromServer) }
+        ),
+        // Over the app's navigation bar, which keeps the page off the system's
+        modifier = Modifier.align(Alignment.BottomCenter).mainActionPlace(systemBar = false)
     )
-    if (scrimAlpha > 0f) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = scrimAlpha))
-                .pointerInput(Unit) { detectTapGestures { expanded = false } }
-        )
-    }
-
-    val description = stringResource(R.string.content_description_add_workflow)
-    FloatingActionButtonMenu(
-        expanded = expanded,
-        horizontalAlignment = Alignment.End,
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(16.dp),
-        button = {
-            ToggleFloatingActionButton(
-                checked = expanded,
-                onCheckedChange = { expanded = it },
-                modifier = Modifier.semantics { contentDescription = description }
-            ) {
-                val icon by remember { derivedStateOf { if (checkedProgress > 0.5f) Icons.Rounded.Close else Icons.Rounded.Add } }
-                Icon(
-                    painter = rememberVectorPainter(icon),
-                    contentDescription = null,
-                    modifier = Modifier.animateIcon({ checkedProgress })
-                )
-            }
-        }
-    ) {
-        FloatingActionButtonMenuItem(
-            onClick = { act(onCreate) },
-            icon = { Icon(Icons.Rounded.AccountTree, contentDescription = null) },
-            text = { Text(stringResource(R.string.button_create_workflow)) },
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        FloatingActionButtonMenuItem(
-            onClick = { act(onImport) },
-            icon = { Icon(Icons.Rounded.UploadFile, contentDescription = null) },
-            text = { Text(stringResource(R.string.button_workflow_from_file)) },
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        FloatingActionButtonMenuItem(
-            onClick = { act(onImportFromServer) },
-            icon = { Icon(Icons.Rounded.Dns, contentDescription = null) },
-            text = { Text(stringResource(R.string.button_workflow_from_server)) },
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    }
 }
 
 /** The name of a workflow type, as its section on the list. */
@@ -649,6 +568,7 @@ fun WorkflowDetailPage(
     val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsState()
     val snackbar = LocalAppSnackbarHostState.current
+    val appScope = LocalAppSnackbarScope.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { viewModel.initialize(context) }
     val current = remember(uiState, workflowId) {
@@ -684,13 +604,14 @@ fun WorkflowDetailPage(
                 when (event) {
                     is WorkflowManagementEvent.ShowToast -> AppErrors.notify(context, event.messageResId)
                     is WorkflowManagementEvent.LaunchExportFilePicker -> exportLauncher.launch(event.suggestedFilename)
+                    // Shown in the activity's scope: this page leaves the composition after its transition
                     is WorkflowManagementEvent.DuplicateCreated -> {
                         onOpenDetails(event.workflowId)
-                        scope.launch { snackbar?.showSnackbar(resources.getString(R.string.msg_workflow_duplicate_success)) }
+                        appScope?.launch { snackbar?.showSnackbar(resources.getString(R.string.msg_workflow_duplicate_success)) }
                     }
                     is WorkflowManagementEvent.WorkflowDeleted -> {
                         onNavigateBack()
-                        scope.launch { snackbar?.showSnackbar(resources.getString(R.string.msg_workflow_delete_success)) }
+                        appScope?.launch { snackbar?.showSnackbar(resources.getString(R.string.msg_workflow_delete_success)) }
                     }
                     is WorkflowManagementEvent.LaunchEditor,
                     is WorkflowManagementEvent.WorkflowImported -> Unit
@@ -747,7 +668,7 @@ fun WorkflowDetailPage(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Rounded.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(ImageVector.vectorResource(R.drawable.ic_open_in_full), contentDescription = null, modifier = Modifier.size(16.dp))
                         Text(viewLabel, style = MaterialTheme.typography.labelLarge)
                     }
                 }
@@ -786,7 +707,7 @@ fun WorkflowDetailPage(
                 row { shapes ->
                     SettingsActionRow(
                         shapes = shapes,
-                        icon = Icons.Rounded.Edit,
+                        icon = ImageVector.vectorResource(R.drawable.ic_edit),
                         title = stringResource(R.string.button_edit_graph),
                         onClick = { editLauncher.launch(WorkflowEditorActivity.createIntentForEditingExisting(context, workflow.id)) }
                     )
@@ -794,7 +715,7 @@ fun WorkflowDetailPage(
                 row { shapes ->
                     SettingsActionRow(
                         shapes = shapes,
-                        icon = Icons.AutoMirrored.Rounded.Notes,
+                        icon = ImageVector.vectorResource(R.drawable.ic_notes),
                         title = stringResource(R.string.button_name_and_description),
                         onClick = { viewModel.onEditWorkflow(workflow) }
                     )
@@ -803,7 +724,7 @@ fun WorkflowDetailPage(
             row { shapes ->
                 SettingsActionRow(
                     shapes = shapes,
-                    icon = Icons.Rounded.ContentCopy,
+                    icon = ImageVector.vectorResource(R.drawable.ic_content_copy),
                     title = stringResource(R.string.workflow_menu_duplicate),
                     supporting = if (builtIn) stringResource(R.string.desc_duplicate_builtin) else null,
                     onClick = { viewModel.onDuplicateWorkflow(workflow) }
@@ -815,7 +736,7 @@ fun WorkflowDetailPage(
             row { shapes ->
                 SettingsActionRow(
                     shapes = shapes,
-                    icon = Icons.Rounded.DataObject,
+                    icon = ImageVector.vectorResource(R.drawable.ic_data_object),
                     title = stringResource(R.string.button_export_app),
                     onClick = { viewModel.onExportWorkflow(workflow, ExportFormat.INTERNAL) }
                 )
@@ -823,7 +744,7 @@ fun WorkflowDetailPage(
             row { shapes ->
                 SettingsActionRow(
                     shapes = shapes,
-                    icon = Icons.Rounded.DataObject,
+                    icon = ImageVector.vectorResource(R.drawable.ic_data_object),
                     title = stringResource(R.string.button_export_ui),
                     onClick = { viewModel.onExportWorkflow(workflow, ExportFormat.UI) }
                 )
@@ -831,7 +752,7 @@ fun WorkflowDetailPage(
             row { shapes ->
                 SettingsActionRow(
                     shapes = shapes,
-                    icon = Icons.Rounded.DataObject,
+                    icon = ImageVector.vectorResource(R.drawable.ic_data_object),
                     title = stringResource(R.string.button_export_api),
                     onClick = { viewModel.onExportWorkflow(workflow, ExportFormat.API) }
                 )
@@ -842,7 +763,7 @@ fun WorkflowDetailPage(
         if (!builtIn) {
             Spacer(Modifier.height(8.dp))
             SettingsActionButton(
-                icon = Icons.Rounded.Delete,
+                icon = ImageVector.vectorResource(R.drawable.ic_delete),
                 title = stringResource(R.string.button_delete_workflow),
                 destructive = true,
                 onClick = { confirmDelete = true }
@@ -855,7 +776,7 @@ fun WorkflowDetailPage(
             title = stringResource(R.string.title_delete_named, workflow.name),
             text = stringResource(R.string.msg_delete_workflow_device),
             confirmLabel = stringResource(R.string.button_delete),
-            icon = Icons.Rounded.Delete,
+            icon = ImageVector.vectorResource(R.drawable.ic_delete),
             onConfirm = { viewModel.deleteWorkflow(workflow) },
             onDismiss = { confirmDelete = false }
         )

@@ -1,16 +1,18 @@
 package sh.hnet.comfychair
 
-import sh.hnet.comfychair.model.CustomFields
-import sh.hnet.comfychair.model.CustomField
 import android.content.Context
 import java.io.File
 import java.io.InputStream
+import java.util.Collections
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.CustomField
+import sh.hnet.comfychair.model.CustomFields
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.model.NodeAttributeEdits
 import sh.hnet.comfychair.model.WorkflowDefaults
 import sh.hnet.comfychair.model.WorkflowValues
@@ -26,6 +28,7 @@ import sh.hnet.comfychair.util.WorkflowJsonAnalyzer
 import sh.hnet.comfychair.viewmodel.base.GenerationParams
 import sh.hnet.comfychair.viewmodel.base.ModelSlot
 import sh.hnet.comfychair.workflow.ComfyUiExporter
+import sh.hnet.comfychair.workflow.ReferenceImages
 import sh.hnet.comfychair.workflow.Subgraphs
 import sh.hnet.comfychair.workflow.TemplateKeyRegistry
 import sh.hnet.comfychair.workflow.WorkflowGraphPreparation
@@ -209,14 +212,10 @@ object WorkflowManager {
     }
 
     /**
-     * Load built-in workflow JSON files from res/raw
-     * Auto-discovers all workflow resources by scanning R.raw fields that match workflow prefixes
+     * Load built-in workflow JSON files from res/raw ([BUILT_IN_WORKFLOWS])
      */
     private fun loadBuiltInWorkflows() {
-        // Get all workflow resource IDs by scanning R.raw fields
-        val workflowResources = discoverWorkflowResources()
-
-        for (resId in workflowResources) {
+        for ((resourceName, resId) in BUILT_IN_WORKFLOWS) {
             try {
                 val inputStream: InputStream = applicationContext.resources.openRawResource(resId)
                 val jsonContent = inputStream.bufferedReader().use { it.readText() }
@@ -224,7 +223,6 @@ object WorkflowManager {
 
                 val name = jsonObject.optString("name", "Unnamed Workflow")
                 val description = jsonObject.optString("description", "")
-                val resourceName = applicationContext.resources.getResourceEntryName(resId)
                 val type = parseWorkflowType(resourceName)
                 if (type == null) {
                     // Old-format resource names (tti_checkpoint_*, tti_unet_*, etc.) are no longer supported
@@ -244,34 +242,54 @@ object WorkflowManager {
     }
 
     /**
-     * Discover all workflow resources in R.raw using reflection
-     * Looks for fields matching workflow prefixes (tti_, iti_inpainting_, iti_editing_, ttv_, itv_)
+     * The built-in workflows in res/raw: name and resource. The name gives the type (its prefix) and the workflow's ID,
+     * so it is written here rather than read back from the resource, which a shrinker may rename. Listed rather than found
+     * by reflection on R.raw, which R8 renames and whose resources the shrinker drops when only reflection reads them;
+     * `BuiltInWorkflowsTest` checks the list against the folder.
      */
-    private fun discoverWorkflowResources(): List<Int> {
-        val resources = mutableListOf<Int>()
-        val prefixes = PREFIX_TO_TYPE.keys
-
-        try {
-            // Use reflection to scan R.raw class fields
-            val rawClass = R.raw::class.java
-            for (field in rawClass.fields) {
-                val fieldName = field.name
-                // Check if field name matches any workflow prefix
-                if (prefixes.any { fieldName.startsWith(it) }) {
-                    try {
-                        val resId = field.getInt(null)
-                        resources.add(resId)
-                    } catch (e: Exception) {
-                        // Skip fields that can't be read
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            DebugLogger.e(TAG, "Built-in workflows could not be listed: ${e.javaClass.simpleName}")
-        }
-
-        return resources
-    }
+    internal val BUILT_IN_WORKFLOWS = listOf(
+        "iti_editing_krea2" to R.raw.iti_editing_krea2,
+        "iti_editing_krea2_identity" to R.raw.iti_editing_krea2_identity,
+        "iti_editing_moss_image" to R.raw.iti_editing_moss_image,
+        "iti_editing_qwen_image" to R.raw.iti_editing_qwen_image,
+        "iti_editing_qwen_image_2_1" to R.raw.iti_editing_qwen_image_2_1,
+        "iti_editing_qwen_image_2_1_background_removal" to R.raw.iti_editing_qwen_image_2_1_background_removal,
+        "iti_editing_qwen_image_2_1_turbo" to R.raw.iti_editing_qwen_image_2_1_turbo,
+        "iti_editing_qwen_image_lightning" to R.raw.iti_editing_qwen_image_lightning,
+        "iti_editing_seedvr2" to R.raw.iti_editing_seedvr2,
+        "iti_inpainting_krea2_turbo_lanpaint" to R.raw.iti_inpainting_krea2_turbo_lanpaint,
+        "iti_inpainting_sd" to R.raw.iti_inpainting_sd,
+        "iti_inpainting_sdxl" to R.raw.iti_inpainting_sdxl,
+        "iti_inpainting_zimage_turbo" to R.raw.iti_inpainting_zimage_turbo,
+        "itv_ltx2" to R.raw.itv_ltx2,
+        "itv_minimax_h3" to R.raw.itv_minimax_h3,
+        "itv_minimax_h3_turbo" to R.raw.itv_minimax_h3_turbo,
+        "itv_wan22" to R.raw.itv_wan22,
+        "itv_wan22_lightning" to R.raw.itv_wan22_lightning,
+        "tti_flux" to R.raw.tti_flux,
+        "tti_flux_schnell" to R.raw.tti_flux_schnell,
+        "tti_hidream_dev" to R.raw.tti_hidream_dev,
+        "tti_krea2_turbo" to R.raw.tti_krea2_turbo,
+        "tti_moss_image" to R.raw.tti_moss_image,
+        "tti_qwen_image" to R.raw.tti_qwen_image,
+        "tti_qwen_image_2_1" to R.raw.tti_qwen_image_2_1,
+        "tti_qwen_image_2_1_turbo" to R.raw.tti_qwen_image_2_1_turbo,
+        "tti_qwen_image_lightning" to R.raw.tti_qwen_image_lightning,
+        "tti_sd" to R.raw.tti_sd,
+        "tti_sdxl" to R.raw.tti_sdxl,
+        "tti_sdxl_lcm_upscaler_latent" to R.raw.tti_sdxl_lcm_upscaler_latent,
+        "tti_sdxl_light_upscaler_latent" to R.raw.tti_sdxl_light_upscaler_latent,
+        "tti_sdxl_upscaler_latent" to R.raw.tti_sdxl_upscaler_latent,
+        "tti_zimage_turbo" to R.raw.tti_zimage_turbo,
+        "ttv_ltx2" to R.raw.ttv_ltx2,
+        "ttv_minimax_h3" to R.raw.ttv_minimax_h3,
+        "ttv_minimax_h3_turbo" to R.raw.ttv_minimax_h3_turbo,
+        "ttv_wan22" to R.raw.ttv_wan22,
+        "ttv_wan22_lightning" to R.raw.ttv_wan22_lightning,
+        "v2v_minimax_h3" to R.raw.v2v_minimax_h3,
+        "v2v_minimax_h3_turbo" to R.raw.v2v_minimax_h3_turbo,
+        "v2v_seedvr2" to R.raw.v2v_seedvr2
+    )
 
     /**
      * Load user-uploaded workflows from internal storage
@@ -635,7 +653,7 @@ object WorkflowManager {
     }
 
     /** Placeholder index per workflow JSON; screens query it for many fields right after loading a workflow. */
-    private val placeholderIndexCache = java.util.Collections.synchronizedMap(
+    private val placeholderIndexCache = Collections.synchronizedMap(
         object : LinkedHashMap<String, Map<String, Pair<String, String>>>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Map<String, Pair<String, String>>>?) =
                 size > 16
@@ -721,6 +739,31 @@ object WorkflowManager {
         }
         return json
     }
+
+    /**
+     * A mapped workflow's defaults: the values the mapping took from the nodes, over the workflow's own defaults ([own]:
+     * the imported file's, or the stored workflow's when it's saved again after editing, as the editor's JSON has
+     * none). A workflow in ComfyChair's format already holds placeholders, so its values are only in its defaults;
+     * without them it fell back to the app's (CFG 7, 20 steps).
+     */
+    internal fun mappedDefaults(own: WorkflowDefaults, extracted: Map<String, Any>): WorkflowDefaults =
+        own.copy(
+            width = (extracted["width"] as? Number)?.toInt() ?: own.width,
+            height = (extracted["height"] as? Number)?.toInt() ?: own.height,
+            steps = (extracted["steps"] as? Number)?.toInt() ?: own.steps,
+            cfg = (extracted["cfg"] as? Number)?.toFloat() ?: own.cfg,
+            samplerName = extracted["sampler_name"] as? String ?: own.samplerName,
+            scheduler = extracted["scheduler"] as? String ?: own.scheduler,
+            negativePrompt = extracted["negative_text"] as? String ?: own.negativePrompt,
+            megapixels = (extracted["megapixels"] as? Number)?.toFloat() ?: own.megapixels,
+            length = (extracted["length"] as? Number)?.toInt() ?: own.length,
+            frameRate = (extracted["frame_rate"] as? Number)?.toInt() ?: own.frameRate,
+            seed = (extracted["seed"] as? Number)?.toLong() ?: own.seed,
+            denoise = (extracted["denoise"] as? Number)?.toFloat() ?: own.denoise,
+            batchSize = (extracted["batch_size"] as? Number)?.toInt() ?: own.batchSize,
+            scaleBy = (extracted["scale_by"] as? Number)?.toFloat() ?: own.scaleBy,
+            stopAtClipLayer = (extracted["stop_at_clip_layer"] as? Number)?.toInt() ?: own.stopAtClipLayer
+        )
 
     /**
      * Add a user workflow with explicit type and field mappings
@@ -833,18 +876,7 @@ object WorkflowManager {
 
         // Create defaults object from extracted values
         // Field visibility is determined by placeholder detection, not by has* flags
-        val defaults = WorkflowDefaults(
-            width = (extractedDefaults["width"] as? Number)?.toInt(),
-            height = (extractedDefaults["height"] as? Number)?.toInt(),
-            steps = (extractedDefaults["steps"] as? Number)?.toInt(),
-            cfg = (extractedDefaults["cfg"] as? Number)?.toFloat(),
-            samplerName = extractedDefaults["sampler_name"] as? String,
-            scheduler = extractedDefaults["scheduler"] as? String,
-            negativePrompt = extractedDefaults["negative_text"] as? String,
-            megapixels = (extractedDefaults["megapixels"] as? Number)?.toFloat(),
-            length = (extractedDefaults["length"] as? Number)?.toInt(),
-            frameRate = (extractedDefaults["frame_rate"] as? Number)?.toInt()
-        )
+        val defaults = mappedDefaults(WorkflowDefaults.fromJson(if (isWrapped) json.optJSONObject("defaults") else null), extractedDefaults)
 
         // Create wrapped JSON with metadata and defaults
         val finalJson = JSONObject().apply {
@@ -1038,18 +1070,7 @@ object WorkflowManager {
 
         // Create defaults object from extracted values
         // Field visibility is determined by placeholder detection, not by has* flags
-        val defaults = WorkflowDefaults(
-            width = (extractedDefaults["width"] as? Number)?.toInt(),
-            height = (extractedDefaults["height"] as? Number)?.toInt(),
-            steps = (extractedDefaults["steps"] as? Number)?.toInt(),
-            cfg = (extractedDefaults["cfg"] as? Number)?.toFloat(),
-            samplerName = extractedDefaults["sampler_name"] as? String,
-            scheduler = extractedDefaults["scheduler"] as? String,
-            negativePrompt = extractedDefaults["negative_text"] as? String,
-            megapixels = (extractedDefaults["megapixels"] as? Number)?.toFloat(),
-            length = (extractedDefaults["length"] as? Number)?.toInt(),
-            frameRate = (extractedDefaults["frame_rate"] as? Number)?.toInt()
-        )
+        val defaults = mappedDefaults(existingWorkflow.defaults, extractedDefaults)
 
         // Create wrapped JSON with original metadata preserved
         val finalJson = JSONObject().apply {
@@ -1639,7 +1660,7 @@ object WorkflowManager {
      */
     fun injectLoraChain(
         workflowJson: String,
-        loraChain: List<sh.hnet.comfychair.model.LoraSelection>,
+        loraChain: List<LoraSelection>,
         workflowType: WorkflowType
     ): String = LoraInjectionUtils.injectLoraChain(workflowJson, loraChain, workflowType)
 
@@ -1649,7 +1670,7 @@ object WorkflowManager {
      */
     fun injectAdditionalVideoLoras(
         workflowJson: String,
-        additionalLoraChain: List<sh.hnet.comfychair.model.LoraSelection>,
+        additionalLoraChain: List<LoraSelection>,
         isHighNoise: Boolean
     ): String = LoraInjectionUtils.injectAdditionalVideoLoras(workflowJson, additionalLoraChain, isHighNoise)
 
@@ -1664,7 +1685,7 @@ object WorkflowManager {
      */
     private fun applyNodeAttributeEdits(processedJson: String, workflowId: String): String {
         // Load edits from storage
-        val serverId = sh.hnet.comfychair.connection.ConnectionManager.currentServerId ?: run {
+        val serverId = ConnectionManager.currentServerId ?: run {
             DebugLogger.w(TAG, "applyNodeAttributeEdits: No serverId (ConnectionManager.currentServerId is null)")
             return processedJson
         }
@@ -1745,8 +1766,8 @@ object WorkflowManager {
      */
     data class WorkflowImages(
         val source: String? = null,
-        val reference1: String? = null,
-        val reference2: String? = null,
+        /** Uploaded references by slot number ({{reference_image_N}}); slots missing here are removed */
+        val references: Map<Int, String> = emptyMap(),
         /** The uploaded source video (Video to Video) */
         val video: String? = null,
         /** The uploaded references of Reference to Video, in the order they are presented to the model */
@@ -1802,15 +1823,8 @@ object WorkflowManager {
             json = json.replace("{{image_filename}}", annotated)
             json = json.replace("uploaded_image.png [input]", annotated)
         }
-        images.reference1?.let { name ->
-            val annotated = "${escapeForJson(name)} [input]"
-            json = json.replace("{{reference_image_1}}", annotated)
-            json = json.replace("reference_image_1.png [input]", annotated)
-        }
-        images.reference2?.let { name ->
-            val annotated = "${escapeForJson(name)} [input]"
-            json = json.replace("{{reference_image_2}}", annotated)
-            json = json.replace("reference_image_2.png [input]", annotated)
+        images.references.forEach { (slot, name) ->
+            json = ReferenceImages.fill(json, slot, "${escapeForJson(name)} [input]")
         }
         images.video?.let { name ->
             json = json.replace("{{video_filename}}", "${escapeForJson(name)} [input]")
@@ -2000,7 +2014,7 @@ object WorkflowManager {
      * together with the inputs connected to them, so the workflow runs without the optional references.
      */
     private fun removeUnusedReferenceImages(processedJson: String, images: WorkflowImages): String {
-        if (!processedJson.contains("reference_image_")) return processedJson
+        if (!processedJson.contains("reference_")) return processedJson
         return try {
             val json = JSONObject(processedJson)
             val nodes = json.optJSONObject("nodes") ?: return processedJson
@@ -2010,11 +2024,8 @@ object WorkflowManager {
                 val node = nodes.optJSONObject(nodeId) ?: continue
                 if (node.optString("class_type") != "LoadImage") continue
                 val imageName = node.optJSONObject("inputs")?.optString("image", "") ?: continue
-                val isRef1 = imageName == "{{reference_image_1}}" || imageName == "reference_image_1.png [input]"
-                val isRef2 = imageName == "{{reference_image_2}}" || imageName == "reference_image_2.png [input]"
-                if ((isRef1 && images.reference1 == null) || (isRef2 && images.reference2 == null)) {
-                    nodesToRemove.add(nodeId)
-                }
+                val slot = ReferenceImages.slotOf(imageName) ?: continue
+                if (slot !in images.references) nodesToRemove.add(nodeId)
             }
             if (nodesToRemove.isEmpty()) return processedJson
             nodesToRemove.forEach { nodes.remove(it) }

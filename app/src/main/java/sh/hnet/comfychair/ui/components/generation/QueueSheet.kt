@@ -1,10 +1,7 @@
 package sh.hnet.comfychair.ui.components.generation
 
-import sh.hnet.comfychair.ui.components.settings.SettingsActionButton
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,14 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ClearAll
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.VerticalAlignTop
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,8 +22,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,18 +37,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.queue.JobDescription
 import sh.hnet.comfychair.queue.JobRegistry
 import sh.hnet.comfychair.queue.QueueSnapshot
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.settings.RowIconCircle
+import sh.hnet.comfychair.ui.components.settings.SettingsActionButton
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
@@ -152,7 +150,8 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
                                     frame.asImageBitmap(),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
+                                    // As large and round as the rows' leading icons, so the text doesn't move when it arrives
+                                    modifier = Modifier.size(40.dp).clip(CircleShape)
                                 )
                             } else OwnerIcon(owner)
                         },
@@ -169,7 +168,7 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
                             }
                         },
                         trailing = {
-                            TooltipIconButton(Icons.Rounded.Close, stringResource(R.string.content_description_cancel_job), {
+                            TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_close), stringResource(R.string.content_description_cancel_job), {
                                 generationViewModel.cancelGeneration(promptId) { reportFailure(it) }
                             })
                         }
@@ -211,13 +210,13 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
                             // The first waiting job can't move further forward
                             if (position > 1) {
                                 TooltipIconButton(
-                                    Icons.Rounded.VerticalAlignTop,
+                                    ImageVector.vectorResource(R.drawable.ic_vertical_align_top),
                                     stringResource(R.string.content_description_move_job_to_front, title),
                                     { generationViewModel.moveToFront(promptId) { reportFailure(it) } }
                                 )
                             }
                             TooltipIconButton(
-                                Icons.Rounded.Close,
+                                ImageVector.vectorResource(R.drawable.ic_close),
                                 stringResource(R.string.content_description_remove_job, title),
                                 { generationViewModel.removeFromQueue(promptId) { reportFailure(it) } }
                             )
@@ -247,7 +246,7 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
                     Spacer(Modifier.height(16.dp))
                     // Apart, at the end, confirmed: as Delete workflow on a workflow's page
                     SettingsActionButton(
-                        icon = Icons.Rounded.ClearAll,
+                        icon = ImageVector.vectorResource(R.drawable.ic_clear_all),
                         title = stringResource(R.string.button_clear_queue_confirm),
                         destructive = true,
                         onClick = { confirmClear = true }
@@ -264,7 +263,7 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
             text = if (others > 0) pluralStringResource(R.plurals.msg_clear_queue_others, others, others)
                 else stringResource(R.string.msg_clear_queue_own),
             confirmLabel = stringResource(R.string.button_clear),
-            icon = Icons.Rounded.ClearAll,
+            icon = ImageVector.vectorResource(R.drawable.ic_clear_all),
             destructive = true,
             onDismiss = { confirmClear = false },
             onConfirm = {
@@ -289,10 +288,14 @@ private fun SectionHeader(text: String) {
     )
 }
 
-/** The job's prompt excerpt (kept in memory only), or its screen when there is none (e.g. after a restart). */
+/**
+ * The job's prompt excerpt (kept in memory only), its workflow's name for a workflow without a prompt, or its screen
+ * when neither is known (e.g. after a restart).
+ */
 @Composable
-private fun jobTitle(owner: OwnerInfo?, description: sh.hnet.comfychair.queue.JobDescription?): String = when {
-    description != null && description.prompt.isNotBlank() -> description.prompt.lineSequence().first()
+private fun jobTitle(owner: OwnerInfo?, description: JobDescription?): String = when {
+    description != null && description.prompt.isNotBlank() -> description.prompt.lineSequence().first { it.isNotBlank() }
+    description != null && description.workflow.isNotBlank() -> description.workflow
     owner != null -> stringResource(owner.nameRes)
     else -> stringResource(R.string.title_queue)
 }
@@ -305,22 +308,18 @@ private fun otherJobTitle(prompt: String?): String =
 /** Another client's job: the group icon where our jobs have their screen's. */
 @Composable
 private fun OtherClientIcon() {
-    Box(
-        Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(Icons.Rounded.Group, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    // The rows' leading avatar, neutral: not ours
+    RowIconCircle(neutral = true) {
+        Icon(ImageVector.vectorResource(R.drawable.ic_group), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun OwnerIcon(owner: OwnerInfo?) {
-    Box(
-        Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
-        contentAlignment = Alignment.Center
-    ) {
+    // The rows' leading avatar, as the family's (decision of 27 Nov 2026)
+    RowIconCircle {
         if (owner != null) {
-            Icon(painterResource(owner.iconRes), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Icon(painterResource(owner.iconRes), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,17 +41,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrokenImage
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,11 +70,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -87,6 +84,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +104,9 @@ private val ThumbSize = 44.dp
 private val ThumbGap = 6.dp
 private val ThumbCorner = 10.dp
 private val ThumbShape = RoundedCornerShape(ThumbCorner)
-private val MinHeightForStrip = 216.dp
+
+/** The least height of a preview showing a thumbnail strip under its pager (results, a source with references). */
+internal val MinHeightForStrip = 216.dp
 private const val THUMB_STAGGER_MS = 30
 private const val THUMB_STAGGER_MAX_ITEMS = 8
 
@@ -172,21 +172,19 @@ fun ResultsPreview(
             }
 
             // Enters when the results appear, leaves when the area gets too small
-            val stripState = remember { MutableTransitionState(false) }
-            stripState.targetState = showStrip
-            AnimatedVisibility(
-                visibleState = stripState,
-                enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Bottom) +
-                        fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec(), shrinkTowards = Alignment.Bottom) +
-                        fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
-            ) {
-                ResultStrip(
-                    results = results,
-                    current = pagerState.currentPage,
-                    enabled = stripEnabled,
-                    onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } }
-                )
+            AnimatedStrip(visible = showStrip) {
+                ThumbnailStrip(current = pagerState.currentPage, enabled = stripEnabled) {
+                    itemsIndexed(results, key = { _, output -> output.id }) { index, output ->
+                        ResultThumbnail(
+                            output = output,
+                            selected = index == pagerState.currentPage,
+                            enabled = stripEnabled,
+                            description = resultDescription(output, index, results.size),
+                            staggerIndex = index,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } }
+                        )
+                    }
+                }
             }
         }
     }
@@ -239,7 +237,7 @@ private fun Hero(
 }
 
 @Composable
-private fun CounterPill(current: Int, count: Int, modifier: Modifier) {
+internal fun CounterPill(current: Int, count: Int, modifier: Modifier) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -257,17 +255,34 @@ private fun CounterPill(current: Int, count: Int, modifier: Modifier) {
 }
 
 /**
- * Thumbnails of all results along the preview's bottom edge. The current one has a ring and is kept in the middle while
- * the pager is swiped; with more results than fit, the row scrolls and thumbnails are cut off at both edges, which
- * shows that there are more.
+ * A thumbnail strip entering under a pager (expanding from the bottom) and leaving when [visible] turns false, e.g. when
+ * the preview gets too small for it.
  */
 @Composable
-private fun ResultStrip(
-    results: List<GenerationOutput>,
-    current: Int,
-    enabled: Boolean,
-    onSelect: (Int) -> Unit
-) {
+internal fun AnimatedStrip(visible: Boolean, content: @Composable () -> Unit) {
+    val state = remember { MutableTransitionState(false) }
+    state.targetState = visible
+    AnimatedVisibility(
+        visibleState = state,
+        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Bottom) +
+                fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec(), shrinkTowards = Alignment.Bottom) +
+                fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+    ) {
+        content()
+    }
+}
+
+/**
+ * Thumbnails along the preview's bottom edge (all results of a job, a source and its references). The [current] one
+ * is kept in the middle while the pager is swiped; with more thumbnails than fit, the row scrolls and thumbnails are
+ * cut off at both edges, which shows that there are more.
+ *
+ * @param enabled False while the screen's next job is queued: the strip is dimmed and inert
+ * @param content The thumbnails ([StripThumbnail]), and anything after them
+ */
+@Composable
+internal fun ThumbnailStrip(current: Int, enabled: Boolean, content: LazyListScope.() -> Unit) {
     val listState = rememberLazyListState()
 
     // Follows the pager's current page, which changes halfway through a swipe
@@ -289,21 +304,11 @@ private fun ResultStrip(
             userScrollEnabled = enabled,
             modifier = Modifier.fillMaxSize().selectableGroup()
         ) {
-            itemsIndexed(results, key = { _, output -> output.id }) { index, output ->
-                ResultThumbnail(
-                    output = output,
-                    selected = index == current,
-                    enabled = enabled,
-                    description = resultDescription(output, index, results.size),
-                    staggerIndex = index,
-                    onClick = { onSelect(index) }
-                )
-            }
+            content()
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ResultThumbnail(
     output: GenerationOutput,
@@ -320,32 +325,7 @@ private fun ResultThumbnail(
     }
     val failed = thumbnail == null && ResultThumbnails.isFailed(output)
 
-    // Thumbnails fade in one after another when the strip appears
-    val alpha = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        alpha.animateTo(1f, tween(durationMillis = 150, delayMillis = minOf(staggerIndex, THUMB_STAGGER_MAX_ITEMS) * THUMB_STAGGER_MS))
-    }
-
-    // The current thumbnail keeps its shape and gets a ring
-    val ringWidth by animateDpAsState(if (selected) 2.dp else 0.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "ring")
-    val shape = ThumbShape
-    val ringColor = MaterialTheme.colorScheme.onSurface
-    var focused by remember { mutableStateOf(false) }
-    val focusColor = MaterialTheme.colorScheme.onSurface
-
-    Box(
-        Modifier
-            .size(ThumbSize)
-            .alpha(alpha.value)
-            .thumbnailRing(ThumbCorner, ringColor) { ringWidth }
-            .onFocusChanged { focused = it.isFocused }
-            .then(if (focused) Modifier.border(2.dp, focusColor, shape) else Modifier)
-            .clip(shape)
-            .then(if (failed) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
-            .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) {
+    StripThumbnail(selected, enabled, description, staggerIndex, onClick, outlined = failed) {
         val image = thumbnail
         when {
             image != null -> Image(
@@ -362,6 +342,53 @@ private fun ResultThumbnail(
     }
 }
 
+/**
+ * One thumbnail of a [ThumbnailStrip]: the selected one keeps its shape and gets a ring; thumbnails fade in one after
+ * another when the strip appears.
+ *
+ * @param selected Null for a button among the thumbnails (adding one), which is never selected
+ * @param outlined A thin outline for a thumbnail without a picture of its own (a result that failed to load)
+ */
+@Composable
+internal fun StripThumbnail(
+    selected: Boolean?,
+    enabled: Boolean,
+    description: String,
+    staggerIndex: Int,
+    onClick: () -> Unit,
+    outlined: Boolean = false,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        alpha.animateTo(1f, tween(durationMillis = 150, delayMillis = minOf(staggerIndex, THUMB_STAGGER_MAX_ITEMS) * THUMB_STAGGER_MS))
+    }
+
+    val ringWidth by animateDpAsState(if (selected == true) 2.dp else 0.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "ring")
+    val shape = ThumbShape
+    val ringColor = MaterialTheme.colorScheme.onSurface
+    var focused by remember { mutableStateOf(false) }
+    val focusColor = MaterialTheme.colorScheme.onSurface
+
+    Box(
+        Modifier
+            .size(ThumbSize)
+            .alpha(alpha.value)
+            .thumbnailRing(ThumbCorner, ringColor) { ringWidth }
+            .onFocusChanged { focused = it.isFocused }
+            .then(if (focused) Modifier.border(2.dp, focusColor, shape) else Modifier)
+            .clip(shape)
+            .then(if (outlined) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
+            .then(
+                if (selected != null) Modifier.selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
+                else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+        content = content
+    )
+}
+
 @Composable
 private fun ThumbnailPlaceholder(isVideo: Boolean, failed: Boolean) {
     Box(
@@ -370,9 +397,9 @@ private fun ThumbnailPlaceholder(isVideo: Boolean, failed: Boolean) {
     ) {
         Icon(
             imageVector = when {
-                failed -> Icons.Default.BrokenImage
-                isVideo -> Icons.Default.Movie
-                else -> Icons.Default.Image
+                failed -> ImageVector.vectorResource(R.drawable.ic_broken_image)
+                isVideo -> ImageVector.vectorResource(R.drawable.ic_movie)
+                else -> ImageVector.vectorResource(R.drawable.ic_image)
             },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -382,7 +409,7 @@ private fun ThumbnailPlaceholder(isVideo: Boolean, failed: Boolean) {
 }
 
 /**
- * A video's length on its thumbnail ("0:05"), placed in a corner by the caller: the Gallery's tiles, the source sheet.
+ * A video's length on its thumbnail ("0:05"), placed in a corner by the caller: the source sheet (the Gallery's tiles have the family's `TileMark`).
  */
 @Composable
 fun DurationBadge(durationMs: Long, modifier: Modifier = Modifier) {
@@ -401,7 +428,7 @@ fun DurationBadge(durationMs: Long, modifier: Modifier = Modifier) {
 }
 
 /**
- * Play badge marking video thumbnails, placed in a corner by the caller. Theme colours, like every overlay on media.
+ * Play badge marking video thumbnails, placed in a corner by the caller. Theme colors, like every overlay on media.
  */
 @Composable
 fun PlayBadge(modifier: Modifier = Modifier, size: Dp = 20.dp, iconSize: Dp = 14.dp) {
@@ -410,7 +437,7 @@ fun PlayBadge(modifier: Modifier = Modifier, size: Dp = 20.dp, iconSize: Dp = 14
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            Icons.Default.PlayArrow,
+            ImageVector.vectorResource(R.drawable.ic_play_arrow),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(iconSize)
@@ -501,10 +528,10 @@ fun rememberResultsViewer(
         val items = currentResults.mapIndexed { i, output ->
             MediaViewerItem(output.promptId, output.filename, output.subfolder, output.type, output.isVideo, i)
         }
-        mediaViewer.openGallery(items, index) { filename ->
+        mediaViewer.openGallery(items, index, onClosed = { filename ->
             val shown = currentResults.indexOfFirst { it.filename == filename }
             if (shown >= 0) currentOnReturn(shown)
-        }
+        })
     }
 }
 
@@ -531,8 +558,8 @@ fun Modifier.thumbnailRing(corner: Dp, color: Color, width: () -> Dp = { 2.dp })
 
 /**
  * The frame that sets a thumbnail over the preview apart from the image under it (the source or result picture in
- * picture, reference slots): a band [width] wide around it in [color], following its corners, drawn behind it (place
- * before the thumbnail's clip).
+ * picture): a band [width] wide around it in [color], following its corners, drawn behind it (place before the
+ * thumbnail's clip).
  */
 fun Modifier.thumbnailFrame(corner: Dp, color: Color, width: Dp = 3.dp): Modifier = drawBehind {
     val band = width.toPx()

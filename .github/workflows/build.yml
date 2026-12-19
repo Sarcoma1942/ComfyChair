@@ -18,21 +18,31 @@ jobs:
       - name: Build number (the app compares it with the newest release to offer updates)
         run: sed -i 's|<integer name="mod_build_number">0</integer>|<integer name="mod_build_number">${{ github.run_number }}</integer>|' app/src/main/res/values/mod_build.xml
       - name: Version code goes up every build (so Android treats each APK as an update)
-        run: sed -i 's/versionCode = 47/versionCode = ${{ github.run_number }} + 1000/' app/build.gradle.kts
+        run: sed -i 's/versionCode = 50/versionCode = ${{ github.run_number }} + 1000/' app/build.gradle.kts
       - name: Install side by side (separate app id)
         run: sed -i 's/applicationId = "sh.hnet.comfychair"/applicationId = "sh.hnet.comfychair.mod"/' app/build.gradle.kts
       - name: SDK platform
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" || true
+      - name: Private signing key (from the repository's secrets, when added)
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mod.jks"
+            echo "SIGNING_KEYSTORE=$RUNNER_TEMP/mod.jks" >> "$GITHUB_ENV"
+          fi
       - name: Build
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Rename APK
         run: mv app/build/outputs/apk/release/*.apk ComfyChair-mod-${{ github.run_number }}.apk
       - name: Release notes (the commit message without trailers)
         run: |
           git log -1 --format=%B | grep -v -i -E '^[[:space:]]*(Co-Authored-By:|Claude-Session:)' | cat -s > notes.md
-          printf '\nUnofficial modded build of legal-hkr/comfychair v0.9.6.\n' >> notes.md
+          printf '\nUnofficial modded build of legal-hkr/comfychair v0.10.1.\n' >> notes.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}

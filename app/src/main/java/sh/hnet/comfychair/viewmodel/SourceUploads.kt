@@ -3,8 +3,10 @@ package sh.hnet.comfychair.viewmodel
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.graphics.BitmapFactory
 import android.net.Uri
+import java.io.ByteArrayOutputStream
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.ComfyUIClient
@@ -14,9 +16,6 @@ import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.ui.components.generation.serverInputKey
 import sh.hnet.comfychair.util.ServerInputs
 import sh.hnet.comfychair.util.UuidUtils
-import java.io.ByteArrayOutputStream
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 /**
  * A source taken from the server's input folder (spec §21): its [name] there, and the [media] the screen shows for it
@@ -75,11 +74,14 @@ internal object SourceUploads {
         return true
     }
 
-    /** An image picked on the device, decoded; null when it can't be read. */
+    /**
+     * An image picked on the device, decoded upright: ImageDecoder turns it as its EXIF orientation says, which a camera
+     * photo needs (GH #67); null when it can't be read.
+     */
     suspend fun decodeImage(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
         try {
-            // Upright: ImageDecoder applies the EXIF orientation a camera photo needs (from upstream v0.10.1, GH #67)
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, _, _ ->
+                // The app reads the pixels (PNG upload, mask editor), which a hardware bitmap doesn't allow
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         } catch (_: Exception) {

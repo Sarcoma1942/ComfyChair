@@ -1,20 +1,25 @@
 package sh.hnet.comfychair.viewmodel
 
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.Job
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.PromptBrick
+import sh.hnet.comfychair.model.PromptComposition
 import sh.hnet.comfychair.model.PromptPreset
+import sh.hnet.comfychair.model.PromptTemplates
 import sh.hnet.comfychair.model.ScreenType
+import sh.hnet.comfychair.model.compositionOf
+import sh.hnet.comfychair.model.remembered
 import sh.hnet.comfychair.storage.PromptPresetStorage
 
 /**
@@ -31,14 +36,23 @@ data class PromptPresetUiState(
     val showLibrarySideSheet: Boolean = false,
     val showSaveDialog: Boolean = false,
     val editingPreset: PromptPreset? = null,
-    val currentPromptForSave: String = ""
-)
+    val currentPromptForSave: String = "",
+    // The dialog opened for a new prompt written from scratch (the library's New prompt, New template), not the current one
+    val writingNew: Boolean = false,
+    // The screen's prompts with templates applied, the most recent first (GH #64)
+    val compositions: List<PromptComposition> = emptyList()
+) {
+    /** The templates applied around [prompt], while it is what they make; null for a plain prompt. */
+    fun compositionOf(prompt: String): PromptComposition? = sh.hnet.comfychair.model.compositionOf(compositions, prompt)
+}
 
 /**
  * Events emitted by the PromptPresetViewModel.
  */
 sealed class PromptPresetEvent {
     data class PresetApplied(val prompt: String) : PromptPresetEvent()
+    /** A template applied to prompts was edited: each prompt it made (key) becomes the one it makes now (value). */
+    data class TemplateEdited(val rewritten: Map<String, String>) : PromptPresetEvent()
     data class ShowToast(val messageResId: Int) : PromptPresetEvent()
     data object MaxFavoritesReached : PromptPresetEvent()
     data object ResetPrompt : PromptPresetEvent()
@@ -57,6 +71,17 @@ class PromptPresetViewModel : ViewModel() {
 
     private val _events = MutableSharedFlow<PromptPresetEvent>()
     val events = _events.asSharedFlow()
+
+    // Messages while the library is open: its own snackbar, which its New prompt button rises above (a toast would cover
+    // it, and the screen's snackbars are under the library)
+    private val _libraryMessages = MutableSharedFlow<Int>()
+    val libraryMessages = _libraryMessages.asSharedFlow()
+
+    private fun notify(messageResId: Int) {
+        viewModelScope.launch {
+            if (_uiState.value.showLibrarySideSheet) _libraryMessages.emit(messageResId) else _events.emit(PromptPresetEvent.ShowToast(messageResId))
+        }
+    }
 
     /**
      * Initialize the ViewModel with context and screen type.
@@ -83,6 +108,11 @@ class PromptPresetViewModel : ViewModel() {
     fun refreshPresets() {
         val storage = storage ?: return
         val newAllPresets = storage.getPresetsForScreen(currentScreenType)
+        // Templates deleted, or no longer templates, can't be taken away: the prompts they made are plain text now
+        val templateIds = newAllPresets.filter { PromptTemplates.isTemplate(it.prompt) }.mapTo(HashSet()) { it.id }
+        val stored = storage.getCompositions(currentScreenType)
+        val compositions = stored.filter { composition -> composition.bricks.all { it.presetId in templateIds } }
+        if (compositions.size != stored.size) storage.saveCompositions(currentScreenType, compositions)
         _uiState.update { state ->
             // Clear activePresetId if the preset no longer exists
             val validActivePresetId = if (state.activePresetId != null &&
@@ -95,7 +125,8 @@ class PromptPresetViewModel : ViewModel() {
                 favorites = storage.getFavoritesForScreen(currentScreenType),
                 allPresets = newAllPresets,
                 availableTags = storage.getTagsForScreen(currentScreenType),
-                activePresetId = validActivePresetId
+                activePresetId = validActivePresetId,
+                compositions = compositions
             )
         }
     }
@@ -128,7 +159,7 @@ class PromptPresetViewModel : ViewModel() {
         _uiState.update { it.copy(selectedTags = emptySet()) }
     }
 
-    /** Lift the tag and favourites filters (the search stays). */
+    /** Lift the tag and favorites filters (the search stays). */
     fun clearFilters() {
         _uiState.update { it.copy(selectedTags = emptySet(), filterFavoritesOnly = false) }
     }
@@ -176,6 +207,72 @@ class PromptPresetViewModel : ViewModel() {
     }
 
     /**
+     * Applies the template [presetId] around [prompt] as the outermost (GH #64); nothing when it's applied already. The
+     * plain saved prompt in use stays, as the words are still its.
+     */
+    fun onTemplateApplied(presetId: String, prompt: String) {
+        val preset = storage?.getPreset(presetId) ?: return
+        if (!PromptTemplates.isTemplate(preset.prompt)) return
+        val current = _uiState.value.compositionOf(prompt)
+        if (current?.applies(presetId) == true) return
+        applyComposition((current ?: PromptComposition(prompt)).with(PromptBrick(presetId, preset.prompt)), replacing = current)
+    }
+
+    /** Takes the template [presetId] away from around [prompt], wherever it is: the user's words and the others stay. */
+    fun onTemplateRemoved(presetId: String, prompt: String) {
+        val current = _uiState.value.compositionOf(prompt) ?: return
+        applyComposition(current.without(presetId), replacing = current)
+    }
+
+    private fun applyComposition(next: PromptComposition, replacing: PromptComposition?) {
+        // In place of the one it changes: the screen's other prompts keep theirs
+        remember(next, replacing)
+        viewModelScope.launch {
+            _events.emit(PromptPresetEvent.PresetApplied(next.text))
+        }
+    }
+
+    /**
+     * The editor changed the composition of the prompt from [old] to [new], with the text either the same (a template
+     * merged into the user's words, or that undone) or as the editor passes it on (the user's words edited).
+     */
+    fun onCompositionChanged(old: PromptComposition, new: PromptComposition) {
+        remember(new, replacing = old)
+    }
+
+    /**
+     * The template [presetId] now reads [text]: the prompts it's applied to take it, the user's words and the other
+     * templates staying (owner, 8.12.2026). The compositions as they were stay too, behind the new ones, for a prompt
+     * that isn't shown now (Image to image's other mode, another server).
+     */
+    private fun rewriteTemplate(presetId: String, text: String) {
+        val compositions = _uiState.value.compositions
+        // Only the composition in effect for its text (the most recent): an older one with the same text may still apply
+        // a template the shown prompt has merged into its words
+        val rewritten = compositions
+            .filter { it.applies(presetId) && compositionOf(compositions, it.text) === it }
+            .associate { composition ->
+                composition.text to composition.copy(bricks = composition.bricks.map { if (it.presetId == presetId) it.copy(text = text) else it })
+            }
+        if (rewritten.isEmpty()) return
+        // The new ones first, then those the edit doesn't touch, the old ones last: only those can make room
+        val next = (rewritten.values + compositions.filterNot { it.applies(presetId) } + compositions.filter { it.applies(presetId) })
+            .distinct()
+            .take(PromptComposition.KEPT)
+        _uiState.update { it.copy(compositions = next) }
+        storage?.saveCompositions(currentScreenType, next)
+        viewModelScope.launch {
+            _events.emit(PromptPresetEvent.TemplateEdited(rewritten.mapValues { it.value.text }))
+        }
+    }
+
+    private fun remember(composition: PromptComposition, replacing: PromptComposition? = null) {
+        val compositions = remembered(_uiState.value.compositions, composition, replacing)
+        _uiState.update { it.copy(compositions = compositions) }
+        storage?.saveCompositions(currentScreenType, compositions)
+    }
+
+    /**
      * Request prompt reset to default.
      * The actual reset is handled by the generation screen's ViewModel.
      */
@@ -193,7 +290,7 @@ class PromptPresetViewModel : ViewModel() {
         val success = storage?.toggleFavorite(presetId) ?: return
         if (!success) {
             viewModelScope.launch {
-                _events.emit(PromptPresetEvent.MaxFavoritesReached)
+                if (_uiState.value.showLibrarySideSheet) _libraryMessages.emit(R.string.prompt_preset_max_favorites) else _events.emit(PromptPresetEvent.MaxFavoritesReached)
             }
         }
         refreshPresets()
@@ -214,6 +311,9 @@ class PromptPresetViewModel : ViewModel() {
                 tags = tags
             )
             storage.updatePreset(updated)
+            if (updated.prompt != editing.prompt && PromptTemplates.isTemplate(updated.prompt)) {
+                rewriteTemplate(editing.id, updated.prompt)
+            }
         } else {
             // Create new preset
             val preset = PromptPreset.create(
@@ -225,12 +325,10 @@ class PromptPresetViewModel : ViewModel() {
             storage.addPreset(preset)
         }
 
-        _uiState.update { it.copy(showSaveDialog = false, editingPreset = null) }
+        _uiState.update { it.copy(showSaveDialog = false, editingPreset = null, writingNew = false) }
         refreshPresets()
 
-        viewModelScope.launch {
-            _events.emit(PromptPresetEvent.ShowToast(R.string.msg_prompt_preset_saved))
-        }
+        notify(R.string.msg_prompt_preset_saved)
     }
 
     /**
@@ -250,9 +348,7 @@ class PromptPresetViewModel : ViewModel() {
         storage?.addPreset(duplicate)
         refreshPresets()
 
-        viewModelScope.launch {
-            _events.emit(PromptPresetEvent.ShowToast(R.string.msg_prompt_preset_duplicated))
-        }
+        notify(R.string.msg_prompt_preset_duplicated)
     }
 
     /**
@@ -285,9 +381,7 @@ class PromptPresetViewModel : ViewModel() {
         }
         refreshPresets()
 
-        viewModelScope.launch {
-            _events.emit(PromptPresetEvent.ShowToast(R.string.msg_prompt_preset_deleted))
-        }
+        notify(R.string.msg_prompt_preset_deleted)
     }
 
     /**
@@ -298,7 +392,20 @@ class PromptPresetViewModel : ViewModel() {
             state.copy(
                 showSaveDialog = true,
                 editingPreset = null,
-                currentPromptForSave = currentPrompt
+                currentPromptForSave = currentPrompt,
+                writingNew = false
+            )
+        }
+    }
+
+    /** Show the save dialog for a new prompt written from scratch, starting with [text] (a template's placeholder). */
+    fun showNewDialog(text: String = "") {
+        _uiState.update { state ->
+            state.copy(
+                showSaveDialog = true,
+                editingPreset = null,
+                currentPromptForSave = text,
+                writingNew = true
             )
         }
     }
@@ -312,7 +419,8 @@ class PromptPresetViewModel : ViewModel() {
             state.copy(
                 showSaveDialog = true,
                 editingPreset = preset,
-                currentPromptForSave = preset.prompt
+                currentPromptForSave = preset.prompt,
+                writingNew = false
             )
         }
     }
@@ -325,7 +433,8 @@ class PromptPresetViewModel : ViewModel() {
             state.copy(
                 showSaveDialog = false,
                 editingPreset = null,
-                currentPromptForSave = ""
+                currentPromptForSave = "",
+                writingNew = false
             )
         }
     }

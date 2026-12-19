@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package sh.hnet.comfychair.ui.components.config
 
@@ -13,12 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -36,9 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -52,6 +50,7 @@ import sh.hnet.comfychair.ui.components.shared.ChoiceRow
 import sh.hnet.comfychair.ui.components.shared.ConstrainedNumberField
 import sh.hnet.comfychair.ui.components.shared.NumberParameter
 import sh.hnet.comfychair.ui.components.shared.SeedRow
+import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.ui.components.shared.segmentedItemShape
 
 /** One line of the sheet's list. */
@@ -288,8 +287,8 @@ private fun NodeValuesRow(onClick: () -> Unit) {
         shapes = groupShapes(0, 1),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         supportingContent = { Text(stringResource(R.string.desc_all_node_values)) },
-        leadingContent = { Icon(Icons.Rounded.Tune, contentDescription = null) },
-        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+        leadingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = null) },
+        trailingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_right), contentDescription = null) },
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(stringResource(R.string.label_all_node_values))
@@ -465,8 +464,8 @@ private fun SectionHeader(title: String, expanded: Boolean, onCollapse: (() -> U
             modifier = Modifier.weight(1f)
         )
         if (onCollapse != null && expanded) {
-            sh.hnet.comfychair.ui.components.shared.TooltipIconButton(
-                Icons.Rounded.ExpandLess,
+            TooltipIconButton(
+                ImageVector.vectorResource(R.drawable.ic_expand_less),
                 stringResource(R.string.content_description_hide_section, title),
                 onCollapse
             )
@@ -503,7 +502,7 @@ private fun SummaryRow(title: String, summary: String, onExpand: () -> Unit) {
         onClick = onExpand,
         shapes = groupShapes(0, 1),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        trailingContent = { Icon(Icons.Rounded.ExpandMore, contentDescription = null) },
+        trailingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_expand_more), contentDescription = null) },
         modifier = Modifier
             .fillMaxWidth()
             .semantics { stateDescription = showLabel }

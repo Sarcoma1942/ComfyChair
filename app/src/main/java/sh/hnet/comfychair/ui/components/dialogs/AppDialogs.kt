@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
 package sh.hnet.comfychair.ui.components.dialogs
 
@@ -22,23 +22,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -49,23 +46,28 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -81,24 +83,57 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import sh.hnet.comfychair.R
-import sh.hnet.comfychair.ui.components.shared.rememberMenuScrollModifier
+import sh.hnet.comfychair.ui.components.shared.LocalFormPages
+import sh.hnet.comfychair.ui.components.shared.menuScroll
 
 /*
  * One dialog pattern for the whole app (spec §11): the component's own container, 28 dp corners and scrim; a headline
- * (a question for confirmations, the task for forms); text buttons only, labelled with verbs, the confirming one last
- * and in the error colour only when it removes data or lowers security. Variants: A confirmation, B form, C choice,
+ * (a question for confirmations, the task for forms); text buttons only, labeled with verbs, the confirming one last
+ * and in the error color only when it removes data or lowers security. Variants: A confirmation, B form, C choice,
  * D information with a list, E full screen.
  */
 
-/** The confirming text button: in the error colour for removing or risky actions; a loading indicator while busy. */
+/**
+ * The confirming button, filled as Android's own dialogs draw it (the family's decision 6 of 27 Nov 2026; M3's dialog
+ * guidelines still show text buttons): primary, or error / onError for removing or risky actions; a loading indicator
+ * while busy. A dialog with one button has this one.
+ */
 @Composable
 private fun ConfirmButton(label: String, onClick: () -> Unit, enabled: Boolean = true, destructive: Boolean = false, busy: Boolean = false) {
-    TextButton(onClick = onClick, enabled = enabled && !busy) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !busy,
+        shapes = ButtonDefaults.shapes(),
+        colors = if (destructive) {
+            ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
+        } else {
+            ButtonDefaults.buttonColors()
+        }
+    ) {
         if (busy) {
             LoadingIndicator(color = LocalContentColor.current, modifier = Modifier.size(24.dp))
         } else {
-            Text(label, color = if (destructive && enabled) MaterialTheme.colorScheme.error else LocalContentColor.current)
+            Text(label)
+        }
+    }
+}
+
+/** The dismissing or second action of a dialog (Cancel, Copy…), outlined beside the filled confirming one; [destructive] in the error color. */
+@Composable
+private fun DismissButton(label: String, onClick: () -> Unit, enabled: Boolean = true, destructive: Boolean = false, busy: Boolean = false) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled && !busy,
+        shapes = ButtonDefaults.shapes(),
+        colors = if (destructive) ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.outlinedButtonColors()
+    ) {
+        if (busy) {
+            LoadingIndicator(color = LocalContentColor.current, modifier = Modifier.size(24.dp))
+        } else {
+            Text(label)
         }
     }
 }
@@ -113,7 +148,7 @@ private fun DialogIcon(icon: ImageVector, risky: Boolean) {
  * A · Confirmation: the question, its consequence, Cancel and the verb.
  *
  * @param icon Only for destructive or risky actions
- * @param destructive The verb removes data or lowers security: in the error colour
+ * @param destructive The verb removes data or lowers security: in the error color
  * @param dismissLabel Cancel, or a verb when the choice is two-sided ("Keep editing")
  * @param content What the decision is about, under the text (e.g. a certificate's fingerprint)
  */
@@ -162,14 +197,14 @@ fun ConfirmDialog(
                 onConfirm()
             }, destructive = destructive)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
+        dismissButton = { DismissButton(dismissLabel, onDismiss) },
         modifier = Modifier.semantics { paneTitle = title }
     )
 }
 
 /**
  * B · Form: up to three outlined fields under the task as headline; optionally a destructive action of the form
- * ([destructiveLabel], e.g. Delete field) before Cancel, in the error colour. The verb stays disabled until the form is valid;
+ * ([destructiveLabel], e.g. Delete field) before Cancel, in the error color. The verb stays disabled until the form is valid;
  * while a request runs it shows a loading indicator and the dialog can't be dismissed.
  *
  * @param supportingText One line under the headline (e.g. the file being imported)
@@ -210,16 +245,11 @@ fun FormDialog(
         },
         confirmButton = { ConfirmButton(confirmLabel, onConfirm, enabled = confirmEnabled, busy = busy) },
         dismissButton = {
-            // A destructive action of the form (e.g. Delete field) comes first, in the error colour
-            Row {
-                destructiveLabel?.let { label ->
-                    TextButton(
-                        onClick = onDestructive,
-                        enabled = !busy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text(label) }
-                }
-                TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.button_cancel)) }
+            // A destructive action of the form (e.g. Delete field) comes first, in the error color
+            // Wrapping when both don't fit (French, a large font)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                destructiveLabel?.let { label -> DismissButton(label, onDestructive, enabled = !busy, destructive = true) }
+                DismissButton(stringResource(R.string.button_cancel), onDismiss, enabled = !busy)
             }
         },
         modifier = Modifier.semantics { paneTitle = title }
@@ -261,7 +291,7 @@ fun DialogTextField(
             else -> null
         },
         isError = error != null,
-        trailingIcon = error?.let { { Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error) } }
+        trailingIcon = error?.let { { Icon(ImageVector.vectorResource(R.drawable.ic_error), contentDescription = null, tint = MaterialTheme.colorScheme.error) } }
             ?: trailingAction,
         supportingText = (error ?: supporting)?.let { { Text(it) } },
         singleLine = !multiLine,
@@ -273,6 +303,32 @@ fun DialogTextField(
             imeAction = if (onDone != null) ImeAction.Done else if (multiLine) ImeAction.Default else ImeAction.Next
         ),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+/**
+ * A long text of a form on the field's own state ([TextFieldState]): for forms that work with the selection (e.g.
+ * turning it into a placeholder) or show the text transformed ([outputTransformation]). 3 to 8 lines, then scrolls;
+ * an error shows as in [DialogTextField].
+ */
+@Composable
+fun DialogTextField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    supporting: String? = null,
+    outputTransformation: OutputTransformation? = null
+) {
+    OutlinedTextField(
+        state = state,
+        label = { Text(label) },
+        isError = error != null,
+        trailingIcon = error?.let { { Icon(ImageVector.vectorResource(R.drawable.ic_error), contentDescription = null, tint = MaterialTheme.colorScheme.error) } },
+        supportingText = (error ?: supporting)?.let { { Text(it) } },
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8),
+        outputTransformation = outputTransformation,
         modifier = modifier.fillMaxWidth()
     )
 }
@@ -310,15 +366,15 @@ fun <T> DialogDropdownField(
         )
         // The items carry the width (the group has no side padding of its own); the menu fits around them
         val sized = fieldWidth?.let { Modifier.width(it) } ?: Modifier
-        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }, modifier = rememberMenuScrollModifier()) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.menuScroll()) {
                 options.forEachIndexed { index, (value, text) ->
                     val isSelected = value == selected
                     DropdownMenuItem(
                         text = { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         shape = MenuDefaults.itemShape(index, options.size).shape,
                         leadingIcon = {
-                            if (isSelected) Icon(Icons.Rounded.Check, contentDescription = null)
+                            if (isSelected) Icon(ImageVector.vectorResource(R.drawable.ic_check), contentDescription = null)
                             else Spacer(Modifier.size(24.dp))
                         },
                         onClick = {
@@ -340,7 +396,7 @@ fun <T> DialogDropdownField(
  * D · Information: what happened (icon and headline), what to do (text), optional details as a compact list of
  * selectable identifiers, a dismiss verb and at most one helper.
  *
- * @param error The icon in the error colour (something failed or is risky)
+ * @param error The icon in the error color (something failed or is risky)
  */
 @Composable
 fun InfoDialog(
@@ -391,9 +447,9 @@ fun InfoDialog(
             }
         },
         // The dismiss verb last, the helper before it
-        confirmButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
+        confirmButton = { ConfirmButton(dismissLabel, onDismiss) },
         dismissButton = if (helperLabel != null && onHelper != null) {
-            { TextButton(onClick = onHelper) { Text(helperLabel) } }
+            { DismissButton(helperLabel, onHelper) }
         } else null,
         modifier = Modifier.semantics { paneTitle = title }
     )
@@ -441,7 +497,8 @@ fun <T> ChoiceDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.button_cancel)) } },
+        // The only button: filled, as a dialog's one button (the family's decision 6)
+        confirmButton = { ConfirmButton(stringResource(R.string.button_cancel), onDismiss) },
         modifier = Modifier.semantics { paneTitle = title }
     )
 }
@@ -469,7 +526,7 @@ fun DialogSecureField(
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {
                 Icon(
-                    if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    if (visible) ImageVector.vectorResource(R.drawable.ic_visibility_off) else ImageVector.vectorResource(R.drawable.ic_visibility),
                     contentDescription = stringResource(
                         if (visible) R.string.content_description_hide_password else R.string.content_description_show_password
                     )
@@ -480,7 +537,7 @@ fun DialogSecureField(
     )
 }
 
-/** An action of an [ActionDialog]: a text button; the confirming one goes last. */
+/** An action of an [ActionDialog]: the confirming one goes last and is filled, the others outlined. */
 class DialogAction(
     val label: String,
     val onClick: () -> Unit,
@@ -490,7 +547,7 @@ class DialogAction(
 )
 
 /**
- * A dialog with an icon, headline, text and its actions as text buttons, wrapping to more rows when they don't fit
+ * A dialog with an icon, headline, text and its actions as buttons, wrapping to more rows when they don't fit
  * (e.g. Return to login, Work offline, Reconnect). The last action is the confirming one.
  *
  * @param onDismissRequest Back and a tap outside; null keeps the dialog until an action is chosen
@@ -516,19 +573,38 @@ fun ActionDialog(
         text = { Text(text) },
         confirmButton = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                actions.forEach { action ->
-                    ConfirmButton(
-                        action.label,
-                        action.onClick,
-                        enabled = action.enabled && !(busy && !action.busy),
-                        destructive = action.destructive,
-                        busy = action.busy
-                    )
+                actions.forEachIndexed { index, action ->
+                    val enabled = action.enabled && !(busy && !action.busy)
+                    if (index == actions.lastIndex) {
+                        ConfirmButton(action.label, action.onClick, enabled = enabled, destructive = action.destructive, busy = action.busy)
+                    } else {
+                        DismissButton(action.label, action.onClick, enabled = enabled, destructive = action.destructive, busy = action.busy)
+                    }
                 }
             }
         },
         modifier = Modifier.semantics { paneTitle = title }
     )
+}
+
+/**
+ * The system bars of a full-screen dialog: its own window draws them over its page, and a dialog's window doesn't take
+ * the activity's bar appearance, so their icons follow the theme here (dark icons on a light page). Call it first in the
+ * dialog's content.
+ */
+@Composable
+fun FullScreenDialogBars() {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    if (window != null) {
+        SideEffect {
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
+    }
 }
 
 /**
@@ -554,9 +630,10 @@ fun FullScreenFormDialog(
         onDismissRequest = { if (!busy) close() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        FullScreenDialogBars()
         FormPage(
             title = title,
-            navigationIcon = Icons.Rounded.Close,
+            navigationIcon = ImageVector.vectorResource(R.drawable.ic_close),
             navigationLabel = stringResource(R.string.content_description_close),
             onNavigate = close,
             confirmLabel = confirmLabel,
@@ -572,7 +649,7 @@ fun FullScreenFormDialog(
             text = stringResource(R.string.msg_discard_changes),
             confirmLabel = stringResource(R.string.button_discard),
             dismissLabel = stringResource(R.string.button_keep_editing),
-            icon = Icons.Rounded.Warning,
+            icon = ImageVector.vectorResource(R.drawable.ic_warning),
             destructive = true,
             onConfirm = onDismiss,
             onDismiss = { confirmDiscard = false }
@@ -604,6 +681,12 @@ fun FormPage(
     contentSpacing: Dp = 22.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Counted while on screen, so the activity's snackbars stand above the button (LocalFormPages)
+    val pages = LocalFormPages.current
+    DisposableEffect(pages) {
+        pages?.let { it.intValue += 1 }
+        onDispose { pages?.let { it.intValue -= 1 } }
+    }
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize().semantics { title?.let { paneTitle = it } }) {
         // Safe drawing includes the keyboard, so the button stays above it
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {

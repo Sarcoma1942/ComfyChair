@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,7 @@ import sh.hnet.comfychair.util.GenerationOutput
 import sh.hnet.comfychair.util.GenerationOutputs
 import sh.hnet.comfychair.util.Obfuscator
 import sh.hnet.comfychair.util.VideoUtils
+import sh.hnet.comfychair.workflow.ReferenceImages
 
 /**
  * Singleton that holds media state for generation screens.
@@ -69,9 +72,8 @@ object MediaStateHolder {
         // Source video of Video to Video (video bytes, stored like the generated videos)
         data object V2vSource : MediaKey("v2v_last_source.mp4")
 
-        // Reference images for ITE (Image Editing) workflow
-        data object IteReferenceImage1 : MediaKey("ite_reference_1.png")
-        data object IteReferenceImage2 : MediaKey("ite_reference_2.png")
+        // Reference images of Image to Image's Editing mode, by their place (1, 2, …) in the list
+        data class IteReference(val number: Int) : MediaKey("ite_reference_$number.png")
 
         // Generated videos (with prompt ID for uniqueness)
         data class TtvVideo(val promptId: String) : MediaKey("${VideoUtils.FilePrefix.TEXT_TO_VIDEO}$promptId.mp4")
@@ -94,6 +96,9 @@ object MediaStateHolder {
                 else -> baseFilename
             }
     }
+
+    // Every place a reference image may be stored in
+    private val referenceKeys = (1..ReferenceImages.MAX_SLOTS).map { MediaKey.IteReference(it) }
 
     /**
      * Set the current server ID for per-server file scoping.
@@ -137,7 +142,7 @@ object MediaStateHolder {
     // never overlaps a load, a mode switch or the memory-only cleanup
     private val diskMutex = Mutex()
 
-    // Outlives activities: persisting on onStop must not block the main thread or be cancelled with the activity
+    // Outlives activities: persisting on onStop must not block the main thread or be canceled with the activity
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _storedMediaVersion = MutableStateFlow(0L)
@@ -317,10 +322,8 @@ object MediaStateHolder {
             MediaKey.ItvSource,
             MediaKey.V2vPreview,
             MediaKey.V2vSource,
-            MediaKey.R2vPreview,
-            MediaKey.IteReferenceImage1,
-            MediaKey.IteReferenceImage2
-        )
+            MediaKey.R2vPreview
+        ) + referenceKeys
 
         for (key in allKeys) {
             try {
@@ -551,12 +554,12 @@ object MediaStateHolder {
     /**
      * Write a file atomically: a process killed mid-write leaves the previous version, not a truncated file.
      */
-    private fun writeAtomically(target: File, write: (java.io.OutputStream) -> Unit) {
+    private fun writeAtomically(target: File, write: (OutputStream) -> Unit) {
         val temp = File(target.parentFile, target.name + TEMP_FILE_SUFFIX)
         temp.outputStream().use(write)
         if (!temp.renameTo(target)) {
             temp.delete()
-            throw java.io.IOException("Cannot replace ${Obfuscator.filename(target.name)}")
+            throw IOException("Cannot replace ${Obfuscator.filename(target.name)}")
         }
     }
 
@@ -674,10 +677,8 @@ object MediaStateHolder {
                 MediaKey.ItvPreview,
                 MediaKey.ItvSource,
                 MediaKey.V2vPreview,
-                MediaKey.R2vPreview,
-                MediaKey.IteReferenceImage1,
-                MediaKey.IteReferenceImage2
-            )
+                MediaKey.R2vPreview
+            ) + referenceKeys
 
             var bitmapsLoaded = 0
             var bitmapsNotFound = 0

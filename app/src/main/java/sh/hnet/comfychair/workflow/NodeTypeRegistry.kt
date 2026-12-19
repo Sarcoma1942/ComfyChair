@@ -4,10 +4,10 @@ import android.util.JsonReader
 import android.util.JsonToken
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import java.io.Reader
 import org.json.JSONArray
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
-import java.io.Reader
 
 /**
  * Full definition of a node input from /object_info
@@ -32,7 +32,7 @@ data class InputDefinition(
      * frontend shows right after the combo as "combo.input" while that option is chosen
      */
     val dynamicOptions: Map<String, List<InputDefinition>>? = null,
-    /** A widget without a socket (an image comparer, a colour, a bounding box editor…): drawn by the frontend only */
+    /** A widget without a socket (an image comparer, a color, a bounding box editor…): drawn by the frontend only */
     val socketless: Boolean = false,
     /** Followed by the frontend's "control after generate" widget (fixed, increment, decrement, randomize) */
     val controlAfterGenerate: Boolean = false,
@@ -178,7 +178,7 @@ class NodeTypeRegistry {
      * The registry is replaced only if the entire stream parses successfully; otherwise the
      * exception propagates and the previous contents are kept.
      */
-    fun parseObjectInfo(objectInfoReader: Reader) {
+    fun parseObjectInfo(objectInfoReader: Reader, isCurrent: () -> Boolean = { true }) {
         val newNodeTypes = mutableMapOf<String, NodeTypeInfo>()
         val newNodeDefinitions = mutableMapOf<String, NodeTypeDefinition>()
         // Model dropdowns repeat the same file list in every loader node (e.g. a LoRA list appears
@@ -195,6 +195,8 @@ class NodeTypeRegistry {
             parseNode(classType, nodeInfo, newNodeTypes, newNodeDefinitions, optionListPool)
         }
         reader.endObject()
+        // Parsed for a server no longer used (it takes seconds): the current one's nodes stay
+        if (!isCurrent()) return
 
         nodeTypes = newNodeTypes
         nodeDefinitions = newNodeDefinitions
@@ -506,10 +508,9 @@ class NodeTypeRegistry {
         (0 until array.length()).mapNotNull { i -> array.opt(i)?.takeIf { it is String || it is Number || it is Boolean } }
 
     /** The "control after generate" flag: true, or the control's starting value ("fixed", as primitive nodes give it). */
-    private fun JSONObject.hasControlAfterGenerate(): Boolean = when (val flag = opt("control_after_generate")) {
-        is Boolean -> flag
-        is String -> flag.isNotEmpty()
-        else -> false
+    private fun JSONObject.hasControlAfterGenerate(): Boolean {
+        val flag = opt("control_after_generate")
+        return flag == true || (flag is String && flag.isNotEmpty())
     }
 
     private fun JSONObject.uploadKind(): String? =

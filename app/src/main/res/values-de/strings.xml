@@ -634,9 +634,6 @@
     <string name="content_description_show_mask">Maske einblenden</string>
     <string name="content_description_hide_mask">Maske ausblenden</string>
     <string name="label_mask">Maske</string>
-    <string name="label_reference_count">Ref. %1$d/%2$d</string>
-    <string name="button_replace">Ersetzen</string>
-    <string name="button_remove">Entfernen</string>
     <string name="content_description_add_reference">Referenzbild %1$d hinzufügen</string>
     <string name="content_description_result_actions_numbered">Aktionen für Ergebnis %1$d</string>
     <plurals name="label_duration_seconds">
@@ -648,8 +645,11 @@
         <item quantity="other">Fertig, %d Ergebnisse</item>
     </plurals>
     <string name="content_description_preview">Vorschau</string>
-    <string name="content_description_reference_image_1">Referenzbild 1</string>
-    <string name="content_description_reference_image_2">Referenzbild 2</string>
+    <string name="content_description_reference_image_n">Referenzbild %1$d</string>
+    <string name="content_description_move_reference_left">Referenz nach links verschieben</string>
+    <string name="content_description_move_reference_right">Referenz nach rechts verschieben</string>
+    <string name="content_description_replace_reference">Referenzbild ersetzen</string>
+    <string name="content_description_remove_reference">Referenzbild entfernen</string>
     <string name="content_description_source_image">Quellbild</string>
     <string name="content_description_source_video">Quellvideo</string>
     <string name="content_description_decrease">Wert verringern</string>
@@ -800,6 +800,11 @@
     <string name="label_about_license_name">GNU General Public License v3.0 (GPL-3.0)</string>
     <string name="msg_license_english_only">Rechtsverbindlich ist nur der englische Originaltext.</string>
     <string name="title_about_source">Quellcode</string>
+    <string name="label_licenses">Open-Source-Lizenzen</string>
+    <string name="desc_licenses">In ComfyChair verwendete Open-Source-Komponenten</string>
+    <string name="button_close">Schließen</string>
+    <string name="error_no_browser">Keine App zum Öffnen des Links.</string>
+    <string name="msg_about_privacy">ComfyChair verbindet sich nur mit den ComfyUI-Servern, die Sie hinzufügen, und mit der Anmeldeseite eines Servers, falls er eine hat. Nichts anderes verlässt das Telefon. Kein Konto, keine Analyse, keine anderen Dienste.</string>
 
     <!-- Debug Logging strings -->
     <string name="desc_debug_logging">Betriebsprotokolle zur Fehlerbehebung erfassen</string>
@@ -817,7 +822,7 @@
     <!-- Missing translations -->
     <string name="button_discard">Verwerfen</string>
     <string name="button_create_workflow">Neu erstellen</string>
-    <string name="content_description_add_workflow">Workflow hinzufügen</string>
+    <string name="button_add_workflow">Workflow hinzufügen</string>
     <string name="title_save_workflow">Neuen Workflow speichern</string>
     <string name="error_invalid_integer">Muss eine ganze Zahl sein</string>
     <string name="error_invalid_option">Ungültige Option</string>
@@ -942,6 +947,24 @@
     <string name="prompts_none_title">Keine Prompts passen zu „%1$s“</string>
     <string name="prompts_none_body">Prüfe die Schreibweise oder durchsuche alle Prompts.</string>
     <string name="prompts_search_all">Alle Prompts durchsuchen</string>
+    <!-- Templates of the prompt library (GH #64) -->
+    <string name="label_templates_count">Vorlagen: %1$d</string>
+    <string name="msg_templates_merged">Vorlagen in den Prompt übernommen</string>
+    <string name="hint_prompt_template">Mit {prompt} an der Stelle, an die ein Prompt gehört, wird dies als Vorlage gespeichert.</string>
+    <string name="button_selection_to_placeholder">Auswahl zu {prompt}</string>
+    <string name="error_prompt_placeholder_once">{prompt} nur einmal verwenden.</string>
+    <string name="button_add_template">Vorlage hinzufügen</string>
+    <string name="label_all_templates">Alle Vorlagen</string>
+    <string name="button_new_template">Neue Vorlage</string>
+    <string name="hint_new_template">{prompt} dort schreiben, wo der eigene Text hingehört</string>
+    <string name="button_merge_into_text">In den Text übernehmen</string>
+    <string name="button_edit_template">Vorlage bearbeiten</string>
+    <string name="button_remove_template">Entfernen</string>
+    <string name="msg_template_merged">„%1$s“ in den Text übernommen</string>
+    <string name="button_new_prompt">Neuer Prompt</string>
+    <string name="title_new_prompt">Neuer Prompt</string>
+    <string name="button_insert_placeholder">{prompt} einfügen</string>
+    <string name="hint_your_words">Eigener Text</string>
     <string name="msg_prompt_library_empty">Keine gespeicherten Prompts</string>
     <string name="msg_delete_prompt">Er wird aus der Prompt-Bibliothek entfernt.</string>
     <string name="msg_prompt_library_no_match">Keine passenden Prompts</string>

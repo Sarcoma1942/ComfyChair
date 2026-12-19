@@ -5,41 +5,55 @@ plugins {
 
 android {
     namespace = "sh.hnet.comfychair"
-    compileSdk = 37
+    compileSdk {
+        // 37.2: Compose 1.13 (BOM 2026.11.01) needs at least 37.1
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "sh.hnet.comfychair"
         minSdk = 33
+        // 36, not the family's 37: Android 17 blocks local network traffic of apps targeting 37 without ACCESS_LOCAL_NETWORK, and ComfyUI servers are mostly on the local network (owner's decision pending, 6.12.2026)
         targetSdk = 36
-        versionCode = 47
-        versionName = "v0.9.6"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 50
+        versionName = "v0.10.1"
     }
 
-    // The modded build's own key (signing/debug.keystore in the repository), so every build installs over the last
+    // The modded build's own key: a private one from the repository's secrets when CI provides it (SIGNING_* variables),
+    // else the old public key in signing/debug.keystore, so every build installs over the last
+    val privateKey = System.getenv("SIGNING_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         create("mod") {
-            storeFile = rootProject.file("signing/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            if (privateKey != null) {
+                storeFile = privateKey
+                storePassword = System.getenv("SIGNING_PASSWORD")
+                keyAlias = System.getenv("SIGNING_ALIAS") ?: "comfychair-mod"
+                keyPassword = System.getenv("SIGNING_PASSWORD")
+            } else {
+                storeFile = rootProject.file("signing/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: unused code and resources out, the rest renamed (rules in proguard-rules.pro), as the family's apps
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (rootProject.file("signing/debug.keystore").exists()) signingConfigs.getByName("mod") else signingConfigs.getByName("debug")
+            signingConfig = if (privateKey != null || rootProject.file("signing/debug.keystore").exists()) signingConfigs.getByName("mod") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     // AGP 9.5 prepares Compose previews for every variant, which needs the app's resources in unit tests
     testOptions {
@@ -48,6 +62,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    androidResources {
+        generateLocaleConfig = true
+        // Libraries' translations limited to the app's languages; the libraries' Chinese is per region, so all three are kept
+        localeFilters += listOf("en", "de", "es", "fr", "pl", "zh", "zh-rCN", "zh-rTW", "zh-rHK")
     }
     dependenciesInfo {
         includeInApk = false
@@ -60,15 +79,9 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
-    }
-}
-
 // Disable baseline profile generation for F-Droid reproducible builds
 // https://f-droid.org/docs/Reproducible_Builds/
-tasks.whenTaskAdded {
+tasks.configureEach {
     if (name.contains("ArtProfile")) {
         enabled = false
     }
@@ -76,10 +89,6 @@ tasks.whenTaskAdded {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.core.splashscreen)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.material)
-    implementation(libs.androidx.activity)
 
     // OkHttp for HTTP/HTTPS requests and WebSocket communication
     implementation(libs.okhttp)
@@ -92,20 +101,19 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.runtime)
-    implementation(libs.compose.ui.text.google.fonts)
     implementation(libs.androidx.activity.compose)
     debugImplementation(libs.compose.ui.tooling)
 
     // Lifecycle and ViewModel for Compose
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.process)
 
     // Navigation Compose
     implementation(libs.navigation.compose)
 
     // Media3 for video playback
     implementation(libs.media3.exoplayer)
-    implementation(libs.media3.ui)
     implementation(libs.media3.transformer)
     implementation(libs.media3.ui.compose)
 
@@ -114,13 +122,8 @@ dependencies {
     implementation(libs.commonmark.ext.gfm.strikethrough)
     implementation(libs.commonmark.ext.gfm.tables)
 
-    // Security (encrypted SharedPreferences)
-    implementation(libs.androidx.security.crypto)
-
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
 }
 
 /**

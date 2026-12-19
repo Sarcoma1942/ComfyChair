@@ -1,6 +1,6 @@
 package sh.hnet.comfychair.ui.components.config
 
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.ui.components.generation.WorkflowGroup
 import sh.hnet.comfychair.ui.components.generation.WorkflowIcons
@@ -34,7 +34,7 @@ fun CommonGenerationState.toBottomSheetConfig(
     callbacks: UnifiedCallbacks,
     itiConfig: ItiConfig? = null,
     workflowGroups: List<WorkflowGroup> = singleWorkflowGroup(availableWorkflows, callbacks.onWorkflowChange),
-    workflowIcon: ImageVector = WorkflowIcons.default
+    @DrawableRes workflowIcon: Int = WorkflowIcons.default
 ): BottomSheetConfig {
     val caps = capabilities
     return BottomSheetConfig(
@@ -52,7 +52,7 @@ fun CommonGenerationState.toBottomSheetConfig(
                 label = R.string.label_highnoise_unet,
                 selectedValue = selectedHighnoiseUnet,
                 options = availableUnets,
-                filteredOptions = filteredUnets,
+                filteredOptions = filteredHighnoiseUnets,
                 onValueChange = callbacks.onHighnoiseUnetChange ?: noOpString,
                 isVisible = true
             ) else null,
@@ -60,7 +60,7 @@ fun CommonGenerationState.toBottomSheetConfig(
                 label = R.string.label_lownoise_unet,
                 selectedValue = selectedLownoiseUnet,
                 options = availableUnets,
-                filteredOptions = filteredUnets,
+                filteredOptions = filteredLownoiseUnets,
                 onValueChange = callbacks.onLownoiseUnetChange ?: noOpString,
                 isVisible = true
             ) else null,
@@ -68,7 +68,7 @@ fun CommonGenerationState.toBottomSheetConfig(
                 label = R.string.label_highnoise_lora,
                 selectedValue = selectedHighnoiseLora,
                 options = availableLoras,
-                filteredOptions = filteredLoras,
+                filteredOptions = filteredHighnoiseLoras,
                 onValueChange = callbacks.onHighnoiseLoraChange ?: noOpString,
                 isVisible = true
             ) else null,
@@ -76,7 +76,7 @@ fun CommonGenerationState.toBottomSheetConfig(
                 label = R.string.label_lownoise_lora,
                 selectedValue = selectedLownoiseLora,
                 options = availableLoras,
-                filteredOptions = filteredLoras,
+                filteredOptions = filteredLownoiseLoras,
                 onValueChange = callbacks.onLownoiseLoraChange ?: noOpString,
                 isVisible = true
             ) else null
@@ -190,7 +190,7 @@ fun ImageToImageUiState.workflowGroups(
 }
 
 /** Icon of Image to Image's current kind of workflow. */
-val ImageToImageUiState.workflowIcon: ImageVector
+val ImageToImageUiState.workflowIcon: Int
     get() = if (mode == ImageToImageMode.EDITING) WorkflowIcons.editing else WorkflowIcons.inpainting
 
 /**

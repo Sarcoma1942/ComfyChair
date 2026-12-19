@@ -1,12 +1,13 @@
 # ComfyChair (modded fork)
 
-Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair) v0.9.6. All credit for the app goes to the original author. The changes are made directly in the source code; the changelog below lists them.
+Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now up to date with v0.10.1. All credit for the app goes to the original author. The changes are made directly in the source code; the changelog below lists them.
 
 **My personal spin on ComfyChair: QoL tweaks and new features built around how I actually use it. The real credit goes to its developer. This app is a godsend.**
 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 14:** brought up to date with upstream **v0.10.1**: prompt templates you can wrap around your words, more reference image slots for image editing, faster gallery thumbnails, new icons, a smaller and quicker app (code shrinking), open-source licenses page and many fixes. Everything from the mod builds is carried over. Builds can now be signed with a private key kept in the repository's secrets instead of the public one.
 - **Build 13:** the code now lives directly in the repository (no more patch file). **Films** join in the background with a progress bar (closing the sheet no longer stops it), and clips that share a format are joined without re-encoding. **Refs** are kept across restarts, and removing a reference (or muting a video's sound) renumbers the tags in your prompt to match. **Still image** turns off frame interpolation and upscaling for the job by itself, and each still job is recognised by its file name, so queued jobs can't mix up. **People** photos can be cropped or erased too, and new ones are stored as smaller JPEGs.
 - **Build 12:** **Edit image** on any image in Refs (the crop button on its card), from the device or the server: **Crop** keeps a box of it, **Erase** paints over parts you don't want used (they turn white). Camera photos added to Refs or People now come in upright (EXIF orientation, from upstream v0.10.1).
 - **Build 10:** the video player writes what happens on each button tap to the Debug log (Settings), to track down the unresponsive controls. Also fixed the video controls (play/pause, sound, frame steps) doing nothing when a video doesn't report its length, which kept the player in its loading state.

@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package sh.hnet.comfychair.ui.components
 
@@ -17,17 +17,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -133,7 +133,7 @@ fun MetadataBottomSheet(
                             items.forEachIndexed { index, item ->
                                 MetadataRow(
                                     label = item.label,
-                                    value = item.value,
+                                    value = item.shown,
                                     shape = segmentedItemShape(index, items.size),
                                     onCopy = { copyToClipboard(context, item.value) },
                                     onSave = if (item.isPositivePrompt) {
@@ -210,10 +210,10 @@ private fun MetadataRow(
                 )
             }
             if (onSave != null) {
-                TooltipIconButton(Icons.Outlined.BookmarkAdd, stringResource(R.string.metadata_save_prompt), onSave)
+                TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_bookmark_add), stringResource(R.string.metadata_save_prompt), onSave)
             }
             TooltipIconButton(
-                Icons.Outlined.ContentCopy,
+                ImageVector.vectorResource(R.drawable.ic_content_copy),
                 stringResource(R.string.content_description_copy_value, label),
                 onCopy
             )
@@ -226,7 +226,10 @@ private fun MetadataRow(
  */
 private data class MetadataItem(
     val label: String,
+    /** What Copy and Save take */
     val value: String,
+    /** What the row shows, when it differs from [value] */
+    val shown: String = value,
     val isPositivePrompt: Boolean = false
 )
 
@@ -282,9 +285,15 @@ private fun buildMetadataItems(metadata: GenerationMetadata, context: Context): 
     }
 
     if (metadata.width != null && metadata.height != null) {
+        // The size generated at, as the options take it (copied as before); the file's own after it when an upscaler
+        // made it larger
+        val fileSize = if (metadata.fileWidth != null && metadata.fileHeight != null &&
+            (metadata.fileWidth != metadata.width || metadata.fileHeight != metadata.height)
+        ) " (${metadata.fileWidth}×${metadata.fileHeight})" else ""
         items.add(MetadataItem(
             context.getString(R.string.metadata_size),
-            "${metadata.width} x ${metadata.height}"
+            value = "${metadata.width} x ${metadata.height}",
+            shown = "${metadata.width}×${metadata.height}$fileSize"
         ))
     }
 

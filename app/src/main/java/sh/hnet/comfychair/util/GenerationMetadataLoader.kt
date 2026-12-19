@@ -2,12 +2,12 @@ package sh.hnet.comfychair.util
 
 import android.content.Context
 import android.net.Uri
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.cache.InMemoryVideo
 import sh.hnet.comfychair.connection.ConnectionManager
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 /**
  * Generation parameters (prompt, models, seed…) read from the workflow ComfyUI embeds in its output files: PNG text
@@ -38,6 +38,12 @@ object GenerationMetadataLoader {
 
     suspend fun parse(bytes: ByteArray, isVideo: Boolean): GenerationMetadata? = withContext(Dispatchers.Default) {
         val json = if (isVideo) Mp4MetadataExtractor.extractPromptMetadata(bytes) else PngMetadataExtractor.extractPromptMetadata(bytes)
-        json?.let { MetadataParser.parseWorkflowJson(it) }
+        json?.let { MetadataParser.parseWorkflowJson(it) }?.let { metadata ->
+            // The server's bytes as they come: a header that can't be read loses only the size, never the metadata
+            val size = runCatching {
+                if (isVideo) Mp4MetadataExtractor.videoSize(bytes) else PngMetadataExtractor.imageSize(bytes)
+            }.getOrNull()
+            metadata.copy(fileWidth = size?.first, fileHeight = size?.second)
+        }
     }
 }

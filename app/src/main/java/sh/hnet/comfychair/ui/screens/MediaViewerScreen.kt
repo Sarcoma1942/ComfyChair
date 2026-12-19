@@ -1,9 +1,10 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package sh.hnet.comfychair.ui.screens
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -23,23 +24,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Input
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Animation
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.MovieFilter
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +43,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,22 +59,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
 import sh.hnet.comfychair.ui.components.ErrorSnackbars
 import sh.hnet.comfychair.ui.components.ImageViewer
+import sh.hnet.comfychair.ui.components.LocalPagerHandoff
 import sh.hnet.comfychair.ui.components.MetadataBottomSheet
+import sh.hnet.comfychair.ui.components.PagerHandoff
 import sh.hnet.comfychair.ui.components.SharedVideoPlayer
 import sh.hnet.comfychair.ui.components.SourceMedia
 import sh.hnet.comfychair.ui.components.SourceTarget
@@ -97,6 +93,7 @@ import sh.hnet.comfychair.ui.components.VideoScaleMode
 import sh.hnet.comfychair.ui.components.ViewerCloseFrom
 import sh.hnet.comfychair.ui.components.ViewerPlaybackCard
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.pagerHandoff
 import sh.hnet.comfychair.ui.components.rememberLazyBitmap
 import sh.hnet.comfychair.ui.components.rememberViewerDismissState
 import sh.hnet.comfychair.ui.components.shared.CircleArrowButton
@@ -132,6 +129,10 @@ fun MediaViewerScreen(
     val overlaysShown = uiState.isUiVisible && !dismiss.active
     val currentIsVideo = uiState.currentItem?.isVideo == true || uiState.currentVideoUri != null
     val density = LocalDensity.current
+    // A zoomed medium's drag past its edge moves the pages; released, they settle by how far and how fast (as the
+    // family's Gallery)
+    val handoff = remember { PagerHandoff() }
+    val flingPx = with(density) { 400.dp.toPx() }
     // Back into the origin when the host can fly it there, else a fade
     fun animateClose() {
         if (dismiss.closing) return
@@ -253,9 +254,35 @@ fun MediaViewerScreen(
                             pageCount = { uiState.items.size }
                         )
 
-                        // Sync pager state with ViewModel (user swipes)
+                        // Cancelled with this pager when the list changes; the handoff then ends with it
+                        val pagerScope = rememberCoroutineScope()
+                        DisposableEffect(Unit) { onDispose { handoff.active = false } }
+                        // Right to left, the pages run the other way than the finger's screen movement
+                        val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+                        fun settlePages(screenVx: Float) {
+                            val vx = screenVx * direction
+                            pagerScope.launch {
+                                val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                                val target = when {
+                                    vx < -flingPx -> floor(position).toInt() + 1
+                                    vx > flingPx -> ceil(position).toInt() - 1
+                                    else -> position.roundToInt()
+                                }.coerceIn(0, (pagerState.pageCount - 1).coerceAtLeast(0))
+                                try {
+                                    pagerState.animateScrollToPage(target)
+                                } finally {
+                                    // Only now is a page settled: the medium left behind goes back to fitted once off screen
+                                    handoff.active = false
+                                }
+                            }
+                        }
+
+                        // Sync pager state with ViewModel (user swipes). While the viewer itself moves the pages (a zoomed
+                        // medium's drag past its edge, and its settling) the page in the middle of the move isn't the
+                        // current one: the medium left behind would change (a video to its still) half-way
                         LaunchedEffect(pagerState) {
-                            snapshotFlow { pagerState.currentPage }
+                            snapshotFlow { if (handoff.active) null else pagerState.currentPage }
+                                .filterNotNull()
                                 .collect { page ->
                                     if (page != uiState.currentIndex) {
                                         viewModel.setCurrentIndex(page)
@@ -271,11 +298,15 @@ fun MediaViewerScreen(
 
                         HorizontalPager(
                             state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
+                            // Around the pages, so it doesn't move with the pages it moves
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pagerHandoff(handoff, onDrag = { dx -> pagerState.dispatchRawDelta(-dx * direction) }, onRelease = ::settlePages),
                             key = { index -> "${uiState.items[index].promptId}_${uiState.items[index].filename}" }
                         ) { page ->
                             val item = uiState.items[page]
-                            val isCurrentPage = page == pagerState.currentPage
+                            // The ViewModel's item (its video, its loading), which stays put while a handoff moves the pages
+                            val isCurrentPage = page == uiState.currentIndex
                             val cacheKey = MediaCacheKey(item.promptId, item.filename)
 
                             // Lazy load bitmap from cache
@@ -302,14 +333,17 @@ fun MediaViewerScreen(
                                     .fillMaxSize()
                                     .clipToBounds()
                             ) {
-                                MediaContent(
-                                    isVideo = item.isVideo,
-                                    bitmap = bitmap,
-                                    videoUri = videoUri,
-                                    isLoading = showLoading,
-                                    onSingleTap = { viewModel.toggleUiVisibility() },
-                                    cacheKey = cacheKey
-                                )
+                                // A zoomed medium hands the rest of a drag past its edge to the pages
+                                CompositionLocalProvider(LocalPagerHandoff provides handoff) {
+                                    MediaContent(
+                                        isVideo = item.isVideo,
+                                        bitmap = bitmap,
+                                        videoUri = videoUri,
+                                        isLoading = showLoading,
+                                        onSingleTap = { viewModel.toggleUiVisibility() },
+                                        cacheKey = cacheKey
+                                    )
+                                }
                             }
                         }
 
@@ -400,7 +434,7 @@ fun MediaViewerScreen(
             }
         }
 
-        // Back at the top start, centred with the counter chip
+        // Back at the top start, centered with the counter chip
         AnimatedVisibility(
             visible = overlaysShown,
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
@@ -418,7 +452,7 @@ fun MediaViewerScreen(
                 ),
                 modifier = Modifier.size(48.dp)
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.content_description_back))
+                Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.content_description_back))
             }
         }
 
@@ -561,7 +595,7 @@ fun MediaViewerScreen(
             title = pluralStringResource(R.plurals.title_delete_job_results, count, count),
             text = stringResource(R.string.msg_delete_job_results),
             confirmLabel = stringResource(R.string.button_delete),
-            icon = Icons.Rounded.Delete,
+            icon = ImageVector.vectorResource(R.drawable.ic_delete),
             destructive = true,
             onConfirm = {
                 confirmJobDeletion = null
@@ -594,14 +628,14 @@ private fun MediaViewerFloatingToolbar(
     var sourceMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(sourceMenuOpen) { onMenuOpenChange(sourceMenuOpen) }
     HorizontalFloatingToolbar(expanded = true, modifier = modifier) {
-        TooltipIconButton(Icons.Rounded.Download, stringResource(R.string.media_viewer_save), onSave)
+        TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_download), stringResource(R.string.media_viewer_save), onSave)
         if (isVideo) {
-            TooltipIconButton(Icons.Rounded.PhotoCamera, stringResource(R.string.media_viewer_save_frame), onSaveFrame)
+            TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_photo_camera), stringResource(R.string.media_viewer_save_frame), onSaveFrame)
         }
-        TooltipIconButton(Icons.Rounded.Share, stringResource(R.string.media_viewer_share), onShare)
+        TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_share), stringResource(R.string.media_viewer_share), onShare)
         Box {
             TooltipIconButton(
-                Icons.AutoMirrored.Rounded.Input,
+                ImageVector.vectorResource(R.drawable.ic_input),
                 stringResource(R.string.button_use_as_source),
                 { sourceMenuOpen = true }
             )
@@ -609,19 +643,19 @@ private fun MediaViewerFloatingToolbar(
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                     val targets = if (isVideo) {
                         listOf(
-                            SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, Icons.Rounded.Edit, currentFrame = true),
-                            SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, Icons.Rounded.MovieFilter),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_this_frame, Icons.Rounded.Animation, currentFrame = true),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, Icons.Rounded.Animation),
-                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, Icons.Rounded.AddPhotoAlternate, currentFrame = true),
-                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate),
-                            SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, Icons.Rounded.Movie)
+                            SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, ImageVector.vectorResource(R.drawable.ic_edit), currentFrame = true),
+                            SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, ImageVector.vectorResource(R.drawable.ic_movie_filter)),
+                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_this_frame, ImageVector.vectorResource(R.drawable.ic_animation), currentFrame = true),
+                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, ImageVector.vectorResource(R.drawable.ic_animation)),
+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate), currentFrame = true),
+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
+                            SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, ImageVector.vectorResource(R.drawable.ic_movie))
                         )
                     } else {
                         listOf(
-                            SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_image, Icons.Rounded.Edit),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, Icons.Rounded.Animation),
-                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_add_to_refs, Icons.Rounded.AddPhotoAlternate)
+                            SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_image, ImageVector.vectorResource(R.drawable.ic_edit)),
+                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, ImageVector.vectorResource(R.drawable.ic_animation)),
+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_add_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate))
                         )
                     }
                     targets.forEachIndexed { index, (target, label, icon, currentFrame) ->
@@ -638,10 +672,10 @@ private fun MediaViewerFloatingToolbar(
                 }
             }
         }
-        TooltipIconButton(Icons.Outlined.Info, stringResource(R.string.button_show_metadata), onInfo)
+        TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_info), stringResource(R.string.button_show_metadata), onInfo)
         onDelete?.let {
             TooltipIconButton(
-                Icons.Rounded.Delete,
+                ImageVector.vectorResource(R.drawable.ic_delete),
                 stringResource(R.string.media_viewer_delete),
                 it,
                 tint = MaterialTheme.colorScheme.error
@@ -653,8 +687,8 @@ private fun MediaViewerFloatingToolbar(
 @Composable
 private fun MediaContent(
     isVideo: Boolean,
-    bitmap: android.graphics.Bitmap?,
-    videoUri: android.net.Uri?,
+    bitmap: Bitmap?,
+    videoUri: Uri?,
     isLoading: Boolean,
     onSingleTap: () -> Unit,
     cacheKey: MediaCacheKey? = null
@@ -721,6 +755,6 @@ private const val AUTO_HIDE_MS = 3000
 private data class SourceChoice(
     val target: SourceTarget,
     val label: Int,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: ImageVector,
     val currentFrame: Boolean = false
 )

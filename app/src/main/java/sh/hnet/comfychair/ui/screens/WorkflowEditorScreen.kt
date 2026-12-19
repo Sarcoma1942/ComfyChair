@@ -1,16 +1,18 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package sh.hnet.comfychair.ui.screens
 
 import android.text.TextUtils
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,27 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.AddLink
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.RemoveCircle
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.automirrored.rounded.ArrowRight
-import androidx.compose.material.icons.rounded.Cable
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.automirrored.rounded.LabelOff
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material.icons.rounded.NewLabel
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -72,15 +53,15 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.foundation.Canvas
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,49 +70,49 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.util.lerp
-import org.json.JSONObject
-import sh.hnet.comfychair.ui.components.SubgraphSummary
-import sh.hnet.comfychair.workflow.SubgraphLevels
-import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.CustomFields
 import sh.hnet.comfychair.ui.components.LinkedValue
 import sh.hnet.comfychair.ui.components.NodeBrowserBottomSheet
 import sh.hnet.comfychair.ui.components.NodeValuesSheetContent
+import sh.hnet.comfychair.ui.components.SubgraphSummary
 import sh.hnet.comfychair.ui.components.WorkflowGraphCanvas
 import sh.hnet.comfychair.ui.components.dialogs.ChoiceDialog
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
@@ -142,7 +123,7 @@ import sh.hnet.comfychair.ui.components.graphCanvasColor
 import sh.hnet.comfychair.ui.components.rememberGraphDetailLevel
 import sh.hnet.comfychair.ui.components.settings.groupShapes
 import sh.hnet.comfychair.ui.components.shared.boldNamesResource
-import sh.hnet.comfychair.ui.components.shared.rememberMenuScrollModifier
+import sh.hnet.comfychair.ui.components.shared.menuScroll
 import sh.hnet.comfychair.ui.components.workflow.AllFieldsSheet
 import sh.hnet.comfychair.ui.components.workflow.BuiltInFieldDialog
 import sh.hnet.comfychair.ui.components.workflow.EditFieldDialog
@@ -171,6 +152,7 @@ import sh.hnet.comfychair.workflow.GraphDetailLevel
 import sh.hnet.comfychair.workflow.InputValue
 import sh.hnet.comfychair.workflow.NodeTypeDefinition
 import sh.hnet.comfychair.workflow.SlotPosition
+import sh.hnet.comfychair.workflow.SubgraphLevels
 import sh.hnet.comfychair.workflow.Subgraphs
 import sh.hnet.comfychair.workflow.TemplateKeyRegistry
 import sh.hnet.comfychair.workflow.WorkflowGraph
@@ -240,7 +222,7 @@ fun WorkflowEditorScreen(
     var backProgress by remember { mutableFloatStateOf(0f) }
     val levelScope = rememberCoroutineScope()
     val levelSpatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    // An instance on screen now: its centre, and how many times wider the canvas is
+    // An instance on screen now: its center, and how many times wider the canvas is
     fun instanceOnScreen(instanceId: String): Pair<Offset, Float>? {
         val now = viewModel.uiState.value
         val node = now.graph?.nodes?.find { it.id == instanceId } ?: return null
@@ -305,7 +287,7 @@ fun WorkflowEditorScreen(
     // A built-in field's label being edited (its placeholder key)
     var editBuiltInKey by remember { mutableStateOf<String?>(null) }
     // Map fields: the fields by their labels in this workflow
-    fun labelled(fields: List<FieldMappingState>) = fields.map { m ->
+    fun labeled(fields: List<FieldMappingState>) = fields.map { m ->
         customFieldNames[TemplateKeyRegistry.getPlaceholderForKey(m.field.fieldKey)]?.let { m.copy(field = m.field.copy(displayName = it)) } ?: m
     }
     // Subgraphs (spec §19.4, §19.5): making one of the selection (its numbers), renaming one (definition, the instance
@@ -630,31 +612,31 @@ fun WorkflowEditorScreen(
                                 else -> null
                             }
                             val shownItems = if (shownValue) listOf(
-                                    SocketMenuItem(R.string.sg_move_up, Icons.Rounded.ArrowUpward, enabled = shownKeys.firstOrNull() != slot.slotName) {
+                                    SocketMenuItem(R.string.sg_move_up, R.drawable.ic_arrow_upward, enabled = shownKeys.firstOrNull() != slot.slotName) {
                                         viewModel.moveShownValue(slot.nodeId, slot.slotName, up = true)
                                     },
-                                    SocketMenuItem(R.string.sg_move_down, Icons.Rounded.ArrowDownward, enabled = shownKeys.lastOrNull() != slot.slotName) {
+                                    SocketMenuItem(R.string.sg_move_down, R.drawable.ic_arrow_downward, enabled = shownKeys.lastOrNull() != slot.slotName) {
                                         viewModel.moveShownValue(slot.nodeId, slot.slotName, up = false)
                                     }
-                                ) + (if (!appFilled) listOf(SocketMenuItem(R.string.sg_hide_from_node, Icons.Rounded.VisibilityOff) {
+                                ) + (if (!appFilled) listOf(SocketMenuItem(R.string.sg_hide_from_node, R.drawable.ic_visibility_off) {
                                     viewModel.hideShownValue(slot.nodeId, slot.slotName)
                                 }) else emptyList())
                             else emptyList()
                             // A nested instance's shown value can be shown one level up too
                             val subgraphItems = shownItems + when {
-                                onStrip && !addSocket -> listOf(SocketMenuItem(R.string.button_rename, Icons.Rounded.Edit) { renamePort = portIsInput to portIndex })
+                                onStrip && !addSocket -> listOf(SocketMenuItem(R.string.button_rename, R.drawable.ic_edit) { renamePort = portIsInput to portIndex })
                                 uiState.subgraphPath.isNotEmpty() && !onStrip && !slot.isOutput && slotValue != null ->
                                     if ((slot.nodeId to slot.slotName) in uiState.shownOnInstance) {
                                         if (appFilled) emptyList() else listOf(SocketMenuItem(
-                                            R.string.sg_hide_from, Icons.Rounded.VisibilityOff, label = boldNamesResource(R.string.sg_hide_from, levelName)
+                                            R.string.sg_hide_from, R.drawable.ic_visibility_off, label = boldNamesResource(R.string.sg_hide_from, levelName)
                                         ) { viewModel.hideFromInstance(slot.nodeId, slot.slotName) })
                                     } else listOf(SocketMenuItem(
-                                        R.string.sg_show_on, Icons.Rounded.Visibility, label = boldNamesResource(R.string.sg_show_on, levelName)
+                                        R.string.sg_show_on, R.drawable.ic_visibility, label = boldNamesResource(R.string.sg_show_on, levelName)
                                     ) { viewModel.showOnInstance(slot.nodeId, slot.slotName) })
                                 else -> emptyList()
                             }
                             val removeItems = if (onStrip && !addSocket) listOf(
-                                SocketMenuItem(if (portIsInput) R.string.sg_remove_input else R.string.sg_remove_output, Icons.Rounded.RemoveCircle) {
+                                SocketMenuItem(if (portIsInput) R.string.sg_remove_input else R.string.sg_remove_output, R.drawable.ic_remove_circle) {
                                     viewModel.removeSubgraphPort(portIsInput, portIndex)
                                 }
                             ) else emptyList()
@@ -944,7 +926,7 @@ fun WorkflowEditorScreen(
         // Map fields: the current field on a card above the toolbar
         if (uiState.isFieldMappingMode && uiState.mappingState != null) {
             FieldMappingCard(
-                fields = labelled(viewModel.orderedMappingFields()),
+                fields = labeled(viewModel.orderedMappingFields()),
                 currentKey = uiState.selectedFieldKey,
                 onSelectField = { viewModel.selectFieldForMapping(it) },
                 onAllFields = { showAllFields = true },
@@ -958,7 +940,7 @@ fun WorkflowEditorScreen(
             )
             if (showAllFields) {
                 AllFieldsSheet(
-                    fields = labelled(viewModel.allMappingFields()),
+                    fields = labeled(viewModel.allMappingFields()),
                     onSelectField = {
                         viewModel.selectFieldForMapping(it)
                         showAllFields = false
@@ -1076,7 +1058,7 @@ fun WorkflowEditorScreen(
             )
         }
 
-        // One floating toolbar, centred above the navigation bar; hidden while a node's values are open
+        // One floating toolbar, centered above the navigation bar; hidden while a node's values are open
         AnimatedVisibility(
             visible = !uiState.isEditingNode,
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
@@ -1114,7 +1096,7 @@ fun WorkflowEditorScreen(
                     canUngroup = viewModel.isSelectedNodeInGroup(),
                     placement = uiState.isManualPlacementMode,
                     onAddNode = {
-                        // Centre of the graph in graph coordinates
+                        // Center of the graph in graph coordinates
                         val centerX = (uiState.graphBounds.minX + uiState.graphBounds.maxX) / 2
                         val centerY = (uiState.graphBounds.minY + uiState.graphBounds.maxY) / 2
                         viewModel.showNodeBrowser(Offset(centerX, centerY))
@@ -1320,7 +1302,7 @@ fun WorkflowEditorScreen(
                     title = stringResource(R.string.title_delete_field, field.name),
                     text = boldNamesResource(R.string.msg_delete_field_last, slot.slotName),
                     confirmLabel = stringResource(R.string.button_delete_field),
-                    icon = Icons.AutoMirrored.Rounded.LabelOff,
+                    icon = ImageVector.vectorResource(R.drawable.ic_label_off),
                     destructive = true,
                     onConfirm = { viewModel.removeFromCustomField(slot.nodeId, slot.slotName) },
                     onDismiss = { removeLastFrom = null }
@@ -1345,7 +1327,7 @@ fun WorkflowEditorScreen(
                 },
                 confirmLabel = stringResource(if (pending.deletesField) R.string.button_link_delete_field else R.string.button_link),
                 destructive = pending.deletesField,
-                icon = Icons.Rounded.Link,
+                icon = ImageVector.vectorResource(R.drawable.ic_link),
                 onConfirm = { viewModel.confirmMappedLink(pending) },
                 onDismiss = viewModel::dismissMappedLink
             )
@@ -1379,7 +1361,7 @@ fun WorkflowEditorScreen(
                 text = stringResource(R.string.msg_workflow_editor_discard),
                 confirmLabel = stringResource(R.string.button_discard),
                 dismissLabel = stringResource(R.string.button_keep_editing),
-                icon = Icons.Rounded.Warning,
+                icon = ImageVector.vectorResource(R.drawable.ic_warning),
                 destructive = true,
                 onConfirm = { viewModel.confirmDiscard() },
                 onDismiss = { viewModel.dismissDiscardConfirmation() }
@@ -1392,7 +1374,7 @@ fun WorkflowEditorScreen(
                 title = stringResource(R.string.title_disable_manual_placement),
                 text = stringResource(R.string.msg_disable_manual_placement),
                 confirmLabel = stringResource(R.string.button_turn_off),
-                icon = Icons.Rounded.GridView,
+                icon = ImageVector.vectorResource(R.drawable.ic_grid_view),
                 destructive = true,
                 onConfirm = { viewModel.confirmDisableManualPlacement() },
                 onDismiss = { viewModel.cancelDisableManualPlacement() }
@@ -1736,7 +1718,7 @@ private fun SocketMenu(
             .map { edge -> inNode(edge.targetInputName, graph?.nodes?.find { it.id == edge.targetNodeId }?.title.orEmpty()) }
     } else {
         listOfNotNull(link?.let { l ->
-            val source = graph?.nodes?.find { it.id == l.sourceNodeId }
+            val source = graph.nodes.find { it.id == l.sourceNodeId }
             inNode(source?.outputs?.getOrNull(l.outputIndex)?.name.orEmpty(), source?.title.orEmpty())
         })
     }
@@ -1753,14 +1735,14 @@ private fun SocketMenu(
         // Connect, as its opposite Disconnect: the label says which socket and where it's linked (a list value can't
         // take a link: only its field items)
         if (linkable) {
-            add(SocketMenuItem(R.string.menu_editor_connect, Icons.Rounded.Cable, action = onConnect))
-            if (addNode) add(SocketMenuItem(R.string.menu_editor_add_node, Icons.Rounded.AddCircleOutline, action = onAddNode))
+            add(SocketMenuItem(R.string.menu_editor_connect, R.drawable.ic_cable, action = onConnect))
+            if (addNode) add(SocketMenuItem(R.string.menu_editor_add_node, R.drawable.ic_add_circle, action = onAddNode))
         }
     }
     val fields = fieldItems + if (addToFields.isNotEmpty()) {
-        listOf(SocketMenuItem(R.string.menu_editor_add_to_field, Icons.Rounded.AddLink, Icons.AutoMirrored.Rounded.ArrowRight, closesMenu = false) { addToOpen = true })
+        listOf(SocketMenuItem(R.string.menu_editor_add_to_field, R.drawable.ic_add_link, R.drawable.ic_arrow_right, closesMenu = false) { addToOpen = true })
     } else emptyList()
-    val disconnect = (if (connected) listOf(SocketMenuItem(R.string.menu_editor_disconnect, Icons.Rounded.LinkOff, action = onDisconnect)) else emptyList()) +
+    val disconnect = (if (connected) listOf(SocketMenuItem(R.string.menu_editor_disconnect, R.drawable.ic_link_off, action = onDisconnect)) else emptyList()) +
         removeItems
     // Disconnect in a group of its own, apart from the actions that add a link (as Delete in the server menu); a
     // value's field items and subgraph items between them
@@ -1780,8 +1762,8 @@ private fun SocketMenu(
                     group.forEachIndexed { index, item ->
                         DropdownMenuItem(
                             text = { Text(item.label ?: AnnotatedString(stringResource(item.labelRes))) },
-                            leadingIcon = { Icon(item.icon, contentDescription = null) },
-                            trailingContent = item.trailing?.let { { Icon(it, contentDescription = null) } },
+                            leadingIcon = { Icon(ImageVector.vectorResource(item.icon), contentDescription = null) },
+                            trailingContent = item.trailing?.let { { Icon(ImageVector.vectorResource(it), contentDescription = null) } },
                             shape = MenuDefaults.itemShape(index, group.size).shape,
                             enabled = item.enabled,
                             onClick = {
@@ -1798,10 +1780,9 @@ private fun SocketMenu(
         DropdownMenuPopup(
             expanded = addToOpen,
             onDismissRequest = { addToOpen = false },
-            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below, DpOffset(32.dp, 24.dp)),
-            modifier = rememberMenuScrollModifier()
+            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below, DpOffset(32.dp, 24.dp))
         ) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.menuScroll()) {
                 Text(
                     boldNamesResource(R.string.label_editor_add_to_field_header, slot.slotName),
                     style = MaterialTheme.typography.labelMedium,
@@ -1811,7 +1792,7 @@ private fun SocketMenu(
                 addToFields.forEachIndexed { index, (id, name) ->
                     DropdownMenuItem(
                         text = { Text(name) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Label, contentDescription = null) },
+                        leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_label), contentDescription = null) },
                         shape = MenuDefaults.itemShape(index, addToFields.size).shape,
                         onClick = {
                             addToOpen = false
@@ -1828,8 +1809,8 @@ private fun SocketMenu(
 /** An item of a socket's menu; [closesMenu] false for one that opens another menu (Add to field). */
 private class SocketMenuItem(
     val labelRes: Int,
-    val icon: ImageVector,
-    val trailing: ImageVector? = null,
+    @param:DrawableRes val icon: Int,
+    @param:DrawableRes val trailing: Int? = null,
     val closesMenu: Boolean = true,
     // A label with names in it (bold), in place of [labelRes]'s text
     val label: AnnotatedString? = null,
@@ -1863,13 +1844,13 @@ private fun fieldMenuItems(
         ?.let { Regex("""^\{\{(\w+)\}\}$""").find(it)?.groupValues?.get(1) }
         ?.takeUnless { it.startsWith(CustomFields.PLACEHOLDER_PREFIX) }
     return when {
-        builtInKey != null -> listOf(SocketMenuItem(R.string.menu_editor_edit_field, Icons.Rounded.Edit) { onEditBuiltIn(builtInKey) })
+        builtInKey != null -> listOf(SocketMenuItem(R.string.menu_editor_edit_field, R.drawable.ic_edit) { onEditBuiltIn(builtInKey) })
         field != null -> listOf(
-            SocketMenuItem(R.string.menu_editor_edit_field, Icons.Rounded.Edit) { onEdit(field.id) },
-            SocketMenuItem(R.string.menu_editor_remove_from_field, Icons.Rounded.LinkOff, action = onRemove)
+            SocketMenuItem(R.string.menu_editor_edit_field, R.drawable.ic_edit) { onEdit(field.id) },
+            SocketMenuItem(R.string.menu_editor_remove_from_field, R.drawable.ic_link_off, action = onRemove)
         )
         literalIsOwnValue(graph, slot) && viewModel.fieldValueTypeOf(slot.nodeId, slot.slotName) != null ->
-            listOf(SocketMenuItem(R.string.menu_editor_make_field, Icons.Rounded.NewLabel, action = onMake))
+            listOf(SocketMenuItem(R.string.menu_editor_make_field, R.drawable.ic_new_label, action = onMake))
         else -> emptyList()
     }
 }

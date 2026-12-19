@@ -12,6 +12,7 @@ import org.json.JSONObject
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Server
 import sh.hnet.comfychair.util.DebugLogger
+import sh.hnet.comfychair.util.GridStep
 import sh.hnet.comfychair.util.Obfuscator
 
 /**
@@ -258,12 +259,13 @@ class BackupManager(private val context: Context) {
             put("viewerLoop", prefs.getBoolean("viewer_loop", true))
             val storageMode = AppSettings.getMediaStorageMode(context)
             put("mediaStorageMode", storageMode.key)
-            // Equivalent former switches, so older app versions restore the same behaviour
+            // Equivalent former switches, so older app versions restore the same behavior
             put("memoryFirstCache", storageMode != MediaStorageMode.DEVICE)
             put("mediaCacheDisabled", storageMode == MediaStorageMode.MEMORY_ONLY)
             put("debugLoggingEnabled", prefs.getBoolean("debug_logging_enabled", false))
             put("disabledWorkflows", JSONArray(prefs.getStringSet("disabled_workflows", null).orEmpty().sorted()))
             put("promptSpellCheckEnabled", prefs.getBoolean("prompt_spell_check", false))
+            put("galleryStep", AppSettings.getGalleryStep(context).name)
         }
     }
 
@@ -436,6 +438,9 @@ class BackupManager(private val context: Context) {
         }
         if (json.has("promptSpellCheckEnabled")) {
             editor.putBoolean("prompt_spell_check", json.optBoolean("promptSpellCheckEnabled", false))
+        }
+        if (json.has("galleryStep")) {
+            editor.putString("gallery_step", GridStep.of(json.optString("galleryStep")).name)
         }
 
         editor.apply()

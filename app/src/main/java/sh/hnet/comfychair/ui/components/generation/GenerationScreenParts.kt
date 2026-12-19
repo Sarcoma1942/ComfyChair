@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components.generation
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,10 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -33,8 +30,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -182,6 +182,10 @@ fun GenerationScreenEffects(
         presetViewModel.events.collect { event ->
             when (event) {
                 is PromptPresetEvent.PresetApplied -> viewModel.onPositivePromptChange(event.prompt)
+                // The prompt shown, when an edited template made it
+                is PromptPresetEvent.TemplateEdited -> (viewModel.uiState.value as? CommonGenerationState)?.positivePrompt
+                    ?.let { event.rewritten[it] }
+                    ?.let(viewModel::onPositivePromptChange)
                 is PromptPresetEvent.ShowToast -> AppErrors.notify(context, event.messageResId)
                 is PromptPresetEvent.MaxFavoritesReached ->
                     AppErrors.report(context, R.string.prompt_preset_max_favorites)
@@ -278,7 +282,7 @@ fun BoxScope.ScreenJobStatus(ownerId: String, generationViewModel: GenerationVie
  * The screen's preview area: takes the space left by the controls, inset 12 dp from the sides with 28 dp corners,
 .
  *
- * The corners are painted over in the screen's background colour instead of clipping: overlays such as the result
+ * The corners are painted over in the screen's background color instead of clipping: overlays such as the result
  * action menu may grow past the area's top edge, and a video surface ignores clipping anyway.
  */
 @Composable
@@ -341,6 +345,18 @@ fun EmptyResultState(modifier: Modifier = Modifier) {
         )
     }
 }
+
+/**
+ * What the queue sheet shows for a job of this state: its prompt only when the workflow takes one (the field keeps
+ * its text for other workflows), the user's own words when templates are applied around them (what tells the jobs
+ * apart; owner, 8.12.2026), and the workflow's name.
+ */
+fun CommonGenerationState.jobDescription(presets: PromptPresetUiState) = JobDescription(
+    prompt = if (capabilities.hasPositivePrompt) {
+        presets.compositionOf(positivePrompt)?.original?.takeIf { it.isNotBlank() } ?: positivePrompt
+    } else "",
+    workflow = selectedWorkflow
+)
 
 /**
  * Submits a job of a screen: checks what must be there first, prepares the workflow (uploading images if needed) and
@@ -408,7 +424,7 @@ fun rememberJobSubmitter(
 fun RecipeChips(
     state: CommonGenerationState,
     viewModel: BaseGenerationViewModel<*>,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     groups: List<WorkflowGroup>
 ) {
     val workflowName = state.selectedWorkflow
@@ -510,7 +526,7 @@ fun GenerationControls(
                 .size(56.dp)
                 .semantics { stateDescription = optionsState }
         ) {
-            Icon(Icons.Rounded.Tune, contentDescription = optionsLabel)
+            Icon(ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = optionsLabel)
         }
     }
 }
@@ -660,6 +676,9 @@ fun PromptPresetDialogs(
             onTagToggle = { presetViewModel.onTagToggle(it) },
             onToggleFavoritesFilter = { presetViewModel.onToggleFavoritesFilter() },
             onPresetSelected = { presetViewModel.onPresetSelected(it) },
+            onTemplateApplied = { presetViewModel.onTemplateApplied(it, currentPrompt) },
+            onNewPrompt = { presetViewModel.showNewDialog() },
+            messages = presetViewModel.libraryMessages,
             onToggleFavorite = { presetViewModel.onToggleFavorite(it) },
             onEditPreset = { presetViewModel.showEditDialog(it) },
             onDuplicatePreset = { presetViewModel.onDuplicatePreset(it) },
@@ -676,6 +695,7 @@ fun PromptPresetDialogs(
         PromptPresetDialog(
             editingPreset = presetUiState.editingPreset,
             currentPrompt = presetUiState.currentPromptForSave,
+            writingNew = presetUiState.writingNew,
             existingTags = presetUiState.availableTags,
             isNameTaken = { name, excludeId -> presetViewModel.isNameTaken(name, excludeId) },
             onDismiss = { presetViewModel.dismissSaveDialog() },

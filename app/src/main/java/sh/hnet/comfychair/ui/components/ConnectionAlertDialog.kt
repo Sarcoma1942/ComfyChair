@@ -1,14 +1,12 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package sh.hnet.comfychair.ui.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.GppMaybe
-import androidx.compose.material.icons.rounded.HourglassEmpty
-import androidx.compose.material.icons.rounded.LockClock
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionFailure
 import sh.hnet.comfychair.ui.components.dialogs.ActionDialog
@@ -22,8 +20,8 @@ import sh.hnet.comfychair.ui.components.dialogs.DialogAction
  * - Auth failure: Return to Login only (no point retrying with invalid credentials)
  * - Stall failure: Dismiss only (informative)
  *
- * In the app's dialog pattern: text buttons, the confirming one (Reconnect, with a loading indicator while it tries)
- * last.
+ * In the app's dialog pattern: the confirming button (Reconnect, with a loading indicator while it tries) filled and
+ * last, the others outlined.
  */
 @Composable
 fun ConnectionAlertDialog(
@@ -70,10 +68,10 @@ fun ConnectionAlertDialog(
     }
     ActionDialog(
         icon = when {
-            isCertificateFailure -> Icons.Rounded.GppMaybe
-            isAuthFailure -> Icons.Rounded.LockClock
-            isStallFailure -> Icons.Rounded.HourglassEmpty
-            else -> Icons.Rounded.CloudOff
+            isCertificateFailure -> ImageVector.vectorResource(R.drawable.ic_gpp_maybe)
+            isAuthFailure -> ImageVector.vectorResource(R.drawable.ic_lock_clock)
+            isStallFailure -> ImageVector.vectorResource(R.drawable.ic_hourglass)
+            else -> ImageVector.vectorResource(R.drawable.ic_cloud_off)
         },
         title = title,
         text = text,

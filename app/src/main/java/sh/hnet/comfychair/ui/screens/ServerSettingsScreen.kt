@@ -1,8 +1,7 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
 package sh.hnet.comfychair.ui.screens
 
-import sh.hnet.comfychair.ui.components.settings.SettingsActionButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -32,13 +29,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.storage.ServerStorage
 import sh.hnet.comfychair.ui.components.settings.ConfirmDestructiveDialog
+import sh.hnet.comfychair.ui.components.settings.SettingsActionButton
 import sh.hnet.comfychair.ui.components.settings.SettingsActionRow
 import sh.hnet.comfychair.ui.components.settings.SettingsGroup
 import sh.hnet.comfychair.ui.components.settings.SettingsInfoRow
@@ -103,7 +103,7 @@ fun ServerSettingsScreen(
             row { shapes ->
                 SettingsActionRow(
                     shapes = shapes,
-                    icon = Icons.Rounded.Refresh,
+                    icon = ImageVector.vectorResource(R.drawable.ic_refresh),
                     title = stringResource(R.string.button_refresh_models),
                     busy = uiState.isRefreshingModels,
                     onClick = { viewModel.refreshServerData() }
@@ -112,7 +112,7 @@ fun ServerSettingsScreen(
             row { shapes ->
                 SettingsActionRow(
                     shapes = shapes,
-                    icon = Icons.Rounded.DeleteSweep,
+                    icon = ImageVector.vectorResource(R.drawable.ic_delete_sweep),
                     title = stringResource(R.string.button_clear_history),
                     destructive = true,
                     busy = uiState.isClearingHistory,
@@ -122,9 +122,9 @@ fun ServerSettingsScreen(
         }
 
         // Ends the session; the login screen then offers the saved servers (also to switch servers). Apart, at the
-        // end, as the page's way out; nothing is deleted, so not in the error colour
+        // end, as the page's way out; nothing is deleted, so not in the error color
         SettingsActionButton(
-            icon = Icons.AutoMirrored.Rounded.Logout,
+            icon = ImageVector.vectorResource(R.drawable.ic_logout),
             title = stringResource(R.string.action_logout),
             onClick = onLogout
         )
@@ -135,7 +135,7 @@ fun ServerSettingsScreen(
             title = stringResource(R.string.title_confirm_clear_history),
             text = stringResource(R.string.msg_confirm_clear_history),
             confirmLabel = stringResource(R.string.button_clear),
-            icon = Icons.Rounded.DeleteSweep,
+            icon = ImageVector.vectorResource(R.drawable.ic_delete_sweep),
             onConfirm = { viewModel.clearHistory() },
             onDismiss = { confirmClearHistory = false }
         )
@@ -187,7 +187,7 @@ private fun UsageCard(
     }
 }
 
-/** A labelled usage meter: used of total, in GB. */
+/** A labeled usage meter: used of total, in GB. */
 @Composable
 private fun Meter(label: String, usedGB: Double, totalGB: Double) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

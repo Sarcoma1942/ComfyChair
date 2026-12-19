@@ -70,9 +70,9 @@
     <!-- SSL certificate warnings -->
     <string name="title_certificate_untrusted">Unverified server certificate</string>
     <string name="title_certificate_changed">Server certificate changed</string>
-    <string name="msg_certificate_untrusted">Android can\'t confirm this server\'s identity. This is expected for a self-signed certificate or one issued by your own certificate authority. Compare the fingerprint with the certificate on the server. Once you trust it, ComfyChair accepts only this certificate for this server.</string>
-    <string name="msg_certificate_changed">The server now presents a different certificate from the one you trusted. If it wasn\'t replaced on the server, someone may be intercepting the connection. Compare the fingerprint with the certificate on the server before trusting it.</string>
-    <string name="msg_certificate_rejected_session">The server\'s certificate is no longer the one you trusted. Return to the login screen to review it.</string>
+    <string name="msg_certificate_untrusted">Android can’t confirm this server’s identity. This is expected for a self-signed certificate or one issued by your own certificate authority. Compare the fingerprint with the certificate on the server. Once you trust it, ComfyChair accepts only this certificate for this server.</string>
+    <string name="msg_certificate_changed">The server now presents a different certificate from the one you trusted. If it wasn’t replaced on the server, someone may be intercepting the connection. Compare the fingerprint with the certificate on the server before trusting it.</string>
+    <string name="msg_certificate_rejected_session">The server’s certificate is no longer the one you trusted. Return to the login screen to review it.</string>
     <string name="label_certificate_subject">Issued to</string>
     <string name="label_certificate_issuer">Issued by</string>
     <string name="label_certificate_valid_until">Valid until</string>
@@ -117,7 +117,7 @@
     <string name="title_clear_queue">Clear the whole queue?</string>
     <string name="msg_clear_queue_own">This removes all waiting jobs. Running jobs are not stopped.</string>
     <string name="button_clear">Clear</string>
-    <string name="error_queue_action">The queue couldn\'t be changed</string>
+    <string name="error_queue_action">The queue couldn’t be changed</string>
     <string name="content_description_open_queue">Open queue</string>
     <plurals name="msg_clear_queue_others">
         <item quantity="one">This also removes %d job from another client.</item>
@@ -308,8 +308,8 @@
     <string name="msg_image_saved_to_gallery">Image saved to gallery</string>
     <string name="msg_video_saved_to_gallery">Video saved to gallery</string>
     <string name="error_save_image">Failed to save image</string>
-    <string name="error_upload_source_video">The video couldn\'t be sent to the server</string>
-    <string name="error_source_video_unreadable">The video couldn\'t be read</string>
+    <string name="error_upload_source_video">The video couldn’t be sent to the server</string>
+    <string name="error_source_video_unreadable">The video couldn’t be read</string>
     <string name="error_source_video_too_large">The video is larger than 100 MB</string>
     <string name="error_save_video">Failed to save video</string>
     <string name="error_share_image">Failed to share image</string>
@@ -627,7 +627,7 @@
     <string name="title_import_workflow">Import Workflow</string>
     <string name="title_save_workflow">Save New Workflow</string>
     <string name="button_create_workflow">Create new</string>
-    <string name="content_description_add_workflow">Add a workflow</string>
+    <string name="button_add_workflow">Add a workflow</string>
     <string name="button_save">Save</string>
     <string name="button_delete">Delete</string>
     <string name="button_discard">Discard</string>
@@ -726,9 +726,9 @@
     <string name="source_from_device">From device</string>
     <string name="source_empty_images">No images on the server yet</string>
     <string name="source_empty_videos">No videos on the server yet</string>
-    <string name="source_offline_title">The server\'s files aren\'t available offline</string>
-    <string name="source_offline_body">A file from the device can still be picked; it\'s uploaded when generating.</string>
-    <string name="source_load_failed">Couldn\'t load the server\'s files</string>
+    <string name="source_offline_title">The server’s files aren’t available offline</string>
+    <string name="source_offline_body">A file from the device can still be picked; it’s uploaded when generating.</string>
+    <string name="source_load_failed">Couldn’t load the server’s files</string>
     <string name="button_pick_source_video">Pick source video</string>
     <string name="content_description_replace_source">Replace source image</string>
     <string name="content_description_replace_source_video">Replace source video</string>
@@ -737,9 +737,6 @@
     <string name="content_description_show_mask">Show mask overlay</string>
     <string name="content_description_hide_mask">Hide mask overlay</string>
     <string name="label_mask">Mask</string>
-    <string name="label_reference_count">Refs %1$d/%2$d</string>
-    <string name="button_replace">Replace</string>
-    <string name="button_remove">Remove</string>
     <string name="content_description_add_reference">Add reference image %1$d</string>
     <string name="content_description_result_actions_numbered">Actions for result %1$d</string>
     <plurals name="label_duration_seconds">
@@ -751,8 +748,11 @@
         <item quantity="other">Done, %d results</item>
     </plurals>
     <string name="content_description_preview">Preview</string>
-    <string name="content_description_reference_image_1">Reference image 1</string>
-    <string name="content_description_reference_image_2">Reference image 2</string>
+    <string name="content_description_reference_image_n">Reference image %1$d</string>
+    <string name="content_description_move_reference_left">Move reference left</string>
+    <string name="content_description_move_reference_right">Move reference right</string>
+    <string name="content_description_replace_reference">Replace reference image</string>
+    <string name="content_description_remove_reference">Remove reference image</string>
     <string name="content_description_source_image">Source image</string>
     <string name="content_description_source_video">Source video</string>
     <string name="content_description_decrease">Decrease value</string>
@@ -944,6 +944,14 @@
     <string name="label_about_license_name">GNU General Public License v3.0 (GPL-3.0)</string>
     <string name="msg_license_english_only">Only the original English text is legally binding.</string>
     <string name="title_about_source">Source Code</string>
+    <string name="label_licenses">Open-source licenses</string>
+    <string name="desc_licenses">Open-source components used by ComfyChair</string>
+    <string name="label_apache_license" translatable="false">Apache License 2.0</string>
+    <string name="label_bsd_2_clause_license" translatable="false">BSD 2-Clause License</string>
+    <string name="label_mpl_license" translatable="false">Mozilla Public License 2.0</string>
+    <string name="button_close">Close</string>
+    <string name="error_no_browser">No app to open the link.</string>
+    <string name="msg_about_privacy">ComfyChair talks only to the ComfyUI servers you add, and to a server’s sign-in page when it has one. Nothing else leaves the phone. No account, no analytics, no other service.</string>
 
     <!-- Debug Logging strings -->
     <string name="desc_debug_logging">Capture operational logs for troubleshooting</string>
@@ -974,6 +982,24 @@
     <string name="prompts_none_title">No prompts match “%1$s”</string>
     <string name="prompts_none_body">Check the spelling, or search all prompts.</string>
     <string name="prompts_search_all">Search all prompts</string>
+    <!-- Templates of the prompt library (GH #64) -->
+    <string name="label_templates_count">Templates: %1$d</string>
+    <string name="msg_templates_merged">Templates merged into the prompt</string>
+    <string name="hint_prompt_template">Write {prompt} where a prompt goes to save this as a template.</string>
+    <string name="button_selection_to_placeholder">Selection to {prompt}</string>
+    <string name="error_prompt_placeholder_once">Use {prompt} only once.</string>
+    <string name="button_add_template">Add template</string>
+    <string name="label_all_templates">All templates</string>
+    <string name="button_new_template">New template</string>
+    <string name="hint_new_template">Write {prompt} where your words go</string>
+    <string name="button_merge_into_text">Merge into text</string>
+    <string name="button_edit_template">Edit template</string>
+    <string name="button_remove_template">Remove</string>
+    <string name="msg_template_merged">Merged “%1$s” into the text</string>
+    <string name="button_new_prompt">New prompt</string>
+    <string name="title_new_prompt">New prompt</string>
+    <string name="button_insert_placeholder">Insert {prompt}</string>
+    <string name="hint_your_words">Your words</string>
     <string name="msg_prompt_library_empty">No saved prompts</string>
     <string name="msg_delete_prompt">It will be removed from the prompt library.</string>
     <string name="msg_prompt_library_no_match">No prompts match</string>
@@ -1125,7 +1151,7 @@
     <string name="error_field_needs_value">A field needs at least one value</string>
     <string name="button_delete_field">Delete field</string>
     <string name="title_delete_field">Delete %1$s?</string>
-    <string name="msg_delete_field_last">&lt;b>%1$s&lt;/b> is its only value. It keeps the field\'s value as its own.</string>
+    <string name="msg_delete_field_last">&lt;b>%1$s&lt;/b> is its only value. It keeps the field’s value as its own.</string>
     <string name="msg_editor_link_deletes_field">&lt;b>%1$s&lt;/b> has no other value and will be deleted.</string>
     <string name="button_link_delete_field">Link and delete field</string>
     <string name="section_custom_fields">Custom</string>

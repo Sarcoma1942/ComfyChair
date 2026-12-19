@@ -1,9 +1,10 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package sh.hnet.comfychair.ui.components
 
-import sh.hnet.comfychair.workflow.optionValue
+import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,11 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.filled.BrokenImage
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -42,9 +38,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -55,12 +51,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -85,12 +83,14 @@ import sh.hnet.comfychair.util.ValidationUtils
 import sh.hnet.comfychair.workflow.FieldDisplayRegistry
 import sh.hnet.comfychair.workflow.InputDefinition
 import sh.hnet.comfychair.workflow.NodeTypeDefinition
+import sh.hnet.comfychair.workflow.ReferenceImages
 import sh.hnet.comfychair.workflow.Subgraphs
 import sh.hnet.comfychair.workflow.WorkflowNode
 import sh.hnet.comfychair.workflow.appManagedInputs
 import sh.hnet.comfychair.workflow.changedInputNames
 import sh.hnet.comfychair.workflow.editableInputNames
 import sh.hnet.comfychair.workflow.nodeValuesEqual
+import sh.hnet.comfychair.workflow.optionValue
 import sh.hnet.comfychair.workflow.workflowValueOf
 
 /**
@@ -241,7 +241,7 @@ private fun LinkedValues(values: List<LinkedValue>, onOpenNode: (String) -> Unit
                 shapes = groupShapes(index, values.size),
                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 supportingContent = { Text(stringResource(R.string.label_node_values_linked_from, value.sourceOutput, value.sourceTitle)) },
-                trailingContent = { Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null) },
+                trailingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_arrow_forward), contentDescription = null) },
                 modifier = Modifier.semantics { onClick(label = open) { onOpenNode(value.sourceNodeId); true } }
             ) {
                 Text(Subgraphs.displayName(value.inputName))
@@ -288,7 +288,7 @@ private fun LinkedInputs(inputs: List<Pair<String, String>>, fieldNames: Map<Str
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Icon(Icons.Rounded.Link, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(ImageVector.vectorResource(R.drawable.ic_link), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -296,10 +296,9 @@ private fun LinkedInputs(inputs: List<Pair<String, String>>, fieldNames: Map<Str
 }
 
 /** The app's field behind a placeholder ("{{seed}}") or an uploaded image marker. */
-private fun appFieldLabel(context: android.content.Context, value: String, fieldNames: Map<String, String> = emptyMap()): String = when {
+private fun appFieldLabel(context: Context, value: String, fieldNames: Map<String, String> = emptyMap()): String = when {
     value.startsWith("uploaded_image") -> context.getString(R.string.label_pip_source)
-    value.startsWith("reference_image_1") -> context.getString(R.string.content_description_reference_image_1)
-    value.startsWith("reference_image_2") -> context.getString(R.string.content_description_reference_image_2)
+    ReferenceImages.slotOf(value) != null -> context.getString(R.string.content_description_reference_image_n, ReferenceImages.slotOf(value))
     else -> Regex("""\{\{(\w+)\}\}""").find(value)?.groupValues?.get(1)
         ?.let { fieldNames[it] ?: FieldDisplayRegistry.getDisplayName(context, it) } ?: value
 }
@@ -312,7 +311,7 @@ private fun InputEditor(
     input: EditableInput,
     onValueChange: (Any) -> Unit,
     onReset: () -> Unit,
-    context: android.content.Context
+    context: Context
 ) {
     val definition = input.definition
     val type = definition?.type ?: guessType(input.currentValue)
@@ -395,7 +394,7 @@ private fun InputEditor(
                 )
                 FilledTonalIconButton(onClick = onReset) {
                     Icon(
-                        Icons.Rounded.RestartAlt,
+                        ImageVector.vectorResource(R.drawable.ic_restart_alt),
                         contentDescription = stringResource(R.string.content_description_reset_value, input.name, original)
                     )
                 }
@@ -556,7 +555,7 @@ private fun IntEditor(
     step: Long?,
     tooltip: String?,
     onValueChange: (Number) -> Unit,
-    context: android.content.Context
+    context: Context
 ) {
     var textValue by rememberTypedNumber(value)
     val error = ValidationUtils.validateWholeNumber(textValue, context, min, max)
@@ -600,7 +599,7 @@ private fun FloatEditor(
     step: Double?,
     tooltip: String?,
     onValueChange: (Float) -> Unit,
-    context: android.content.Context
+    context: Context
 ) {
     var textValue by rememberTypedNumber(value)
     val error = ValidationUtils.validateFloat(textValue, context, min?.toFloat(), max?.toFloat())
@@ -642,7 +641,7 @@ private fun StringEditor(
     multiline: Boolean,
     tooltip: String?,
     onValueChange: (String) -> Unit,
-    context: android.content.Context
+    context: Context
 ) {
     var textValue by remember(value) { mutableStateOf(value) }
     var tooltipExpanded by remember { mutableStateOf(false) }
@@ -829,7 +828,7 @@ private fun ImagePreview(
                 LoadingIndicator(modifier = Modifier.size(40.dp))
             }
             is ImageLoadState.Success -> {
-                androidx.compose.foundation.Image(
+                Image(
                     bitmap = state.bitmap.asImageBitmap(),
                     contentDescription = contentDescription,
                     contentScale = ContentScale.Crop,
@@ -842,7 +841,7 @@ private fun ImagePreview(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.BrokenImage,
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_broken_image),
                         contentDescription = null,
                         modifier = Modifier.size(32.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant

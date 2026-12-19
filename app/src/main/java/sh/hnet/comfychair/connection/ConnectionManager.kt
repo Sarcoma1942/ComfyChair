@@ -3,6 +3,8 @@ package sh.hnet.comfychair.connection
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +123,10 @@ object ConnectionManager {
     val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
 
     private var _client: ComfyUIClient? = null
+
+    // Bumped by each /object_info fetch and by every change of server, so an older fetch's answer is dropped
+    @Volatile
+    private var objectInfoFetch = 0
     private var _clientId: String? = null
     private var _applicationContext: Context? = null
 
@@ -133,6 +139,10 @@ object ConnectionManager {
 
     // WebSocket management
     private var reconnectAttempts = 0
+    // A connection lost while the app was in the background, reconnected when it's back (see scheduleReconnect)
+    @Volatile
+    var isReconnectPostponed = false
+        private set
     private var keepaliveJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -279,6 +289,7 @@ object ConnectionManager {
         // Disconnect from previous server (or previous settings of the same server) if any
         if (current is ConnectionState.Connected) {
             DebugLogger.d(TAG, "Disconnecting from previous server")
+            objectInfoFetch++
             closeWebSocketInternal()
             invalidateAll()
             _client?.shutdown()
@@ -336,6 +347,8 @@ object ConnectionManager {
         DebugLogger.i(TAG, "Disconnecting")
         pendingReconnectJob?.cancel()
         pendingReconnectJob = null
+        isReconnectPostponed = false
+        objectInfoFetch++
         closeWebSocketInternal()
         invalidateAll()
         _client?.shutdown()
@@ -377,6 +390,7 @@ object ConnectionManager {
     private fun startNewReconnectionSession(): Long {
         pendingReconnectJob?.cancel()
         pendingReconnectJob = null
+        isReconnectPostponed = false
         return ++reconnectionSessionId
     }
 
@@ -657,6 +671,8 @@ object ConnectionManager {
                 _isConnecting.value = false
 
                 startKeepalive()
+                // Gallery tiles that failed while the server was away try again
+                MediaCache.connectionOpened()
                 GalleryRepository.getInstance().startBackgroundPreload()
             }
 
@@ -851,6 +867,9 @@ object ConnectionManager {
         keepaliveJob = null
     }
 
+    private fun isAppStarted() =
+        ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
     /**
      * Schedule WebSocket reconnection with exponential backoff
      */
@@ -858,6 +877,22 @@ object ConnectionManager {
         // Don't auto-reconnect if manual retry or ensureConnection is in progress
         if (_isReconnecting.value || _isConnecting.value) {
             DebugLogger.d(TAG, "scheduleReconnect: skipped (manual reconnection in progress)")
+            return
+        }
+
+        // Android cuts the network of an app in the background, so retrying there only uses up the attempts and ends
+        // in the connection lost dialog: wait until the app is back (MainContainerActivity.onResume)
+        if (!isAppStarted()) {
+            // On the main thread, so this check and onResume can't pass each other
+            scope.launch {
+                if (isAppStarted()) {
+                    scheduleReconnect()
+                } else {
+                    DebugLogger.d(TAG, "scheduleReconnect: app in the background, reconnecting when it's back")
+                    isReconnectPostponed = true
+                    _webSocketState.value = WebSocketState.Disconnected
+                }
+            }
             return
         }
 
@@ -879,11 +914,11 @@ object ConnectionManager {
 
         pendingReconnectJob = scope.launch {
             delay(delayMs)
-            // Only proceed if session still valid (wasn't cancelled by manual retry)
+            // Only proceed if session still valid (wasn't canceled by manual retry)
             if (isSessionValid(sessionId)) {
                 reconnectWebSocket(sessionId)
             } else {
-                DebugLogger.d(TAG, "scheduleReconnect: cancelled (session invalidated)")
+                DebugLogger.d(TAG, "scheduleReconnect: canceled (session invalidated)")
             }
         }
     }
@@ -950,28 +985,40 @@ object ConnectionManager {
 
         DebugLogger.i(TAG, "Fetching server data from /object_info")
         _modelCache.value = _modelCache.value.copy(isLoading = true, lastError = null)
+        val serverId = currentServerId
+        // An answer for a server left meanwhile, or overtaken by a newer fetch (it can take minutes and its parsing
+        // seconds), mustn't replace the current nodes and models: checked again before each of them is replaced
+        val fetch = ++objectInfoFetch
+        val isCurrent = { objectInfoFetch == fetch }
 
         client.fetchFullObjectInfo { objectInfo ->
+            if (!isCurrent()) {
+                DebugLogger.d(TAG, "fetchServerData: ignoring the answer of a server no longer used")
+                return@fetchFullObjectInfo
+            }
             val ctx = _applicationContext
-            val serverId = currentServerId
             // Cache object_info to disk for offline mode, then parse node definitions for the
             // workflow editor from that copy, so the response is never held in memory as a whole
             val loaded = objectInfo != null && ctx != null && serverId != null &&
-                    ObjectInfoCache.saveObjectInfo(ctx, serverId, objectInfo, nodeTypeRegistry::parseObjectInfo)
-
-            if (loaded) {
-                // Extract model lists for generation screens (field-name-based discovery)
-                val models = extractModelLists()
-                _modelCache.value = models.copy(isLoaded = true, isLoading = false)
-                DebugLogger.i(TAG, "Server data loaded: ${models.checkpoints.size} checkpoints, " +
-                        "${models.unets.size} unets, ${models.vaes.size} vaes, " +
-                        "${models.clips.size} clips, ${models.loras.size} loras")
-            } else {
-                DebugLogger.w(TAG, "Failed to fetch server data")
-                _modelCache.value = _modelCache.value.copy(
-                    isLoading = false,
-                    lastError = "Failed to fetch server data"
-                )
+                    ObjectInfoCache.saveObjectInfo(ctx, serverId, objectInfo) { nodeTypeRegistry.parseObjectInfo(it, isCurrent) }
+            // The last check and the models' write under the lock connect() and disconnect() take, so a change of server
+            // can't come between them
+            synchronized(ConnectionManager) {
+                if (!isCurrent()) return@fetchFullObjectInfo
+                if (loaded) {
+                    // Extract model lists for generation screens (field-name-based discovery)
+                    val models = extractModelLists()
+                    _modelCache.value = models.copy(isLoaded = true, isLoading = false)
+                    DebugLogger.i(TAG, "Server data loaded: ${models.checkpoints.size} checkpoints, " +
+                            "${models.unets.size} unets, ${models.vaes.size} vaes, " +
+                            "${models.clips.size} clips, ${models.loras.size} loras")
+                } else {
+                    DebugLogger.w(TAG, "Failed to fetch server data")
+                    _modelCache.value = _modelCache.value.copy(
+                        isLoading = false,
+                        lastError = "Failed to fetch server data"
+                    )
+                }
             }
         }
     }

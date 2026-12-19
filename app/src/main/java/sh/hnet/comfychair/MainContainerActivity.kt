@@ -9,14 +9,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaStateHolder
 import sh.hnet.comfychair.cache.ResultThumbnails
@@ -98,7 +98,7 @@ class MainContainerActivity : ComponentActivity() {
                 ConnectionManager.retrySingleAttempt(this@MainContainerActivity)
             }
         }
-        // If cancelled or no cookies: leave the user in the current state;
+        // If canceled or no cookies: leave the user in the current state;
         // the session-expired dialog remains dismissible via Return to Login.
     }
 
@@ -217,7 +217,7 @@ class MainContainerActivity : ComponentActivity() {
                 // Shown when the AuthInterceptor detects a 401/403 or SSO redirect.
                 if (sessionExpired) {
                     ActionDialog(
-                        icon = Icons.Rounded.LockClock,
+                        icon = ImageVector.vectorResource(R.drawable.ic_lock_clock),
                         title = stringResource(R.string.title_session_expired),
                         text = stringResource(R.string.msg_session_expired),
                         onDismissRequest = { ConnectionManager.resetSessionExpired() },
@@ -317,9 +317,9 @@ class MainContainerActivity : ComponentActivity() {
         PrivacyUtils.applyRecentsScreenshotPolicy(this)
         val isGenerating = generationViewModel.generationState.value.isGenerating
 
-        // Only attempt reconnection if generating (need the connection)
-        // Otherwise, connection will be established on-demand when user taps Generate
-        if (!AppSettings.isOfflineMode(this) && isGenerating) {
+        // Reconnect if generating (need the connection) or if the connection was lost in the background;
+        // otherwise, connection will be established on-demand when user taps Generate
+        if (!AppSettings.isOfflineMode(this) && (isGenerating || ConnectionManager.isReconnectPostponed)) {
             ConnectionManager.attemptSilentReconnect()
         }
 

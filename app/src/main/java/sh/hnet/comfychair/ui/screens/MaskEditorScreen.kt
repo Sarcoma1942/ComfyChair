@@ -6,20 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.InvertColors
-import androidx.compose.material.icons.filled.LineWeight
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
@@ -28,6 +23,7 @@ import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
@@ -39,8 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.cache.MaskEditorStateHolder
@@ -110,7 +107,7 @@ fun MaskEditorScreen(
                         shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Brush,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_brush),
                             contentDescription = stringResource(R.string.option_paint_mode)
                         )
                     }
@@ -127,7 +124,7 @@ fun MaskEditorScreen(
                         shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ink_eraser_24px),
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_ink_eraser),
                             contentDescription = stringResource(R.string.option_eraser_mode)
                         )
                     }
@@ -137,29 +134,31 @@ fun MaskEditorScreen(
                 Box {
                     IconButton(onClick = { showBrushSizePopup = true }) {
                         Icon(
-                            imageVector = Icons.Default.LineWeight,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_line_weight),
                             contentDescription = stringResource(R.string.label_brush_size)
                         )
                     }
 
-                    DropdownMenu(
+                    DropdownMenuPopup(
                         expanded = showBrushSizePopup,
                         onDismissRequest = { showBrushSizePopup = false }
                     ) {
-                        Column(modifier = Modifier.padding(16.dp).width(200.dp)) {
-                            Text(
-                                text = "${stringResource(R.string.label_brush_size)}: ${brushSize.toInt()}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            val brushState = remember { SliderState(trackRange = 20f..200f) }
-                            brushState.value = brushSize
-                            Slider(
-                                state = brushState,
-                                onValueChange = {
-                                    MaskEditorStateHolder.updateBrushSize(it)
-                                    MaskEditorStateHolder.onBrushSizeChange?.invoke(it)
-                                }
-                            )
+                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                            Column(modifier = Modifier.padding(16.dp).width(200.dp)) {
+                                Text(
+                                    text = "${stringResource(R.string.label_brush_size)}: ${brushSize.toInt()}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                val brushState = remember { SliderState(trackRange = 20f..200f) }
+                                brushState.value = brushSize
+                                Slider(
+                                    state = brushState,
+                                    onValueChange = {
+                                        MaskEditorStateHolder.updateBrushSize(it)
+                                        MaskEditorStateHolder.onBrushSizeChange?.invoke(it)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -168,41 +167,51 @@ fun MaskEditorScreen(
                 Box {
                     IconButton(onClick = { showMoreMenu = true }) {
                         Icon(
-                            imageVector = Icons.Default.MoreVert,
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_more_vert),
                             contentDescription = stringResource(R.string.button_more_options)
                         )
                     }
 
-                    DropdownMenu(
+                    DropdownMenuPopup(
                         expanded = showMoreMenu,
                         onDismissRequest = { showMoreMenu = false }
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.button_clear_mask)) },
-                            onClick = {
-                                MaskEditorStateHolder.onClearMask?.invoke()
-                                showMoreMenu = false
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.button_invert_mask)) },
-                            onClick = {
-                                MaskEditorStateHolder.onInvertMask?.invoke()
-                                showMoreMenu = false
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.InvertColors,
-                                    contentDescription = null
-                                )
-                            }
-                        )
+                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.button_invert_mask)) },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                                onClick = {
+                                    MaskEditorStateHolder.onInvertMask?.invoke()
+                                    showMoreMenu = false
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_invert_colors),
+                                        contentDescription = null
+                                    )
+                                }
+                            )
+                        }
+                        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+                        // What removes the mask: last, apart, in the error color, as the app's other menus
+                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
+                            val error = MaterialTheme.colorScheme.error
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.button_clear_mask), color = error) },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                                onClick = {
+                                    MaskEditorStateHolder.onClearMask?.invoke()
+                                    showMoreMenu = false
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_clear),
+                                        contentDescription = null,
+                                        tint = error
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -218,7 +227,7 @@ fun MaskEditorScreen(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                imageVector = ImageVector.vectorResource(R.drawable.ic_arrow_back),
                 contentDescription = stringResource(R.string.content_description_back)
             )
         }

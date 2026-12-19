@@ -9,11 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Queue
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -25,8 +20,10 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +65,7 @@ fun QueueChip(state: QueueChipState, modifier: Modifier = Modifier, onClick: (()
         ) {
             when (state) {
                 QueueChipState.Offline -> {
-                    Icon(Icons.Rounded.CloudOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_cloud_off), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.label_offline), style = MaterialTheme.typography.labelLarge)
                 }
                 QueueChipState.Connecting -> {
@@ -76,12 +73,12 @@ fun QueueChip(state: QueueChipState, modifier: Modifier = Modifier, onClick: (()
                     Text(stringResource(R.string.button_connecting), style = MaterialTheme.typography.labelLarge)
                 }
                 is QueueChipState.Counts -> if (state.own == 0 && state.others == 0) {
-                    Icon(Icons.Rounded.Queue, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_queue), contentDescription = null, modifier = Modifier.size(20.dp))
                 } else {
                     // Something is queued or running
                     Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-                    if (state.own > 0) CountGroup(Icons.Rounded.Person, state.own)
-                    if (state.others > 0) CountGroup(Icons.Rounded.Group, state.others)
+                    if (state.own > 0) CountGroup(ImageVector.vectorResource(R.drawable.ic_person), state.own)
+                    if (state.others > 0) CountGroup(ImageVector.vectorResource(R.drawable.ic_group), state.others)
                 }
             }
         }
@@ -104,7 +101,7 @@ fun QueueChip(state: QueueChipState, modifier: Modifier = Modifier, onClick: (()
 }
 
 @Composable
-private fun CountGroup(icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int) {
+private fun CountGroup(icon: ImageVector, count: Int) {
     Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
     Text(
         text = count.toString(),

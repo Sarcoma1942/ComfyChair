@@ -18,11 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -47,10 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -70,9 +67,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.cache.GalleryThumbnails
 import sh.hnet.comfychair.cache.InMemoryVideo
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
+import sh.hnet.comfychair.cache.Thumb
 import sh.hnet.comfychair.util.DebugLogger
 
 /**
@@ -142,7 +141,8 @@ fun VideoPlayer(
     // This ensures the thumbnail is available on the very first composition
     // A first frame the caller already has stands in when the cache has none
     val initialThumbnail = remember(shownVideo) {
-        cacheKey?.let { MediaCache.getBitmap(it) } ?: placeholder
+        // The Gallery's thumbnail while the full frame is read: the tile's picture, not black
+        cacheKey?.let { MediaCache.getBitmap(it) ?: (GalleryThumbnails.peekAny(it) as? Thumb.Image)?.bitmap } ?: placeholder
     }
     var thumbnail by remember(shownVideo) { mutableStateOf(initialThumbnail) }
 
@@ -356,7 +356,7 @@ fun VideoPlayer(
 /**
  * The preview's playback controls (spec §14.2, without its position line, which the preview had and dropped before): at
  * the top end one connected group – play/pause with the time, and the sound toggle (muted by default; hidden for a
- * video without sound, leaving the round chip). Theme colours only. The position is polled only while the video plays.
+ * video without sound, leaving the round chip). Theme colors only. The position is polled only while the video plays.
  *
  * The state is the shared player's, so a screen handing it to another (switching the source) briefly sees it loading:
  * meanwhile the controls keep what they know of their own video ([videoUri]: its length, [knownDurationMs] from the
@@ -437,7 +437,7 @@ private fun BoxScope.PreviewPlaybackControls(videoUri: Uri?, knownDurationMs: Lo
                 LoadingIndicator(Modifier.size(18.dp))
             } else {
                 Icon(
-                    imageVector = if (state.isPlaying && !state.isLoading) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    imageVector = if (state.isPlaying && !state.isLoading) ImageVector.vectorResource(R.drawable.ic_pause) else ImageVector.vectorResource(R.drawable.ic_play_arrow),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -469,7 +469,7 @@ private fun BoxScope.PreviewPlaybackControls(videoUri: Uri?, knownDurationMs: Lo
                     }
             ) {
                 Icon(
-                    imageVector = if (state.muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                    imageVector = if (state.muted) ImageVector.vectorResource(R.drawable.ic_volume_off) else ImageVector.vectorResource(R.drawable.ic_volume_up),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )

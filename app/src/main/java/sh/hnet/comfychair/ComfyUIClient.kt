@@ -18,10 +18,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Dispatcher
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
@@ -65,6 +66,7 @@ class ComfyUIClient(
         private const val TAG = "API"
         private const val STALL_TIMEOUT_MS = 30_000L          // 30 seconds without progress = stalled
         private const val STALL_CHECK_INTERVAL_MS = 5_000L    // Check every 5 seconds
+        private const val OBJECT_INFO_READ_TIMEOUT_MINUTES = 3L
     }
 
     // Auth interceptor for adding auth headers and detecting session expiry
@@ -73,7 +75,7 @@ class ComfyUIClient(
     // Trust decisions for this endpoint (accepted certificate fingerprint, last working protocol)
     private val trustStore = context?.let { ServerTrustStore(it) }
 
-    // Owns background jobs of this client (transfer stall watchdogs); cancelled in shutdown()
+    // Owns background jobs of this client (transfer stall watchdogs); canceled in shutdown()
     private val clientScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // TLS trust shared by all three OkHttp clients
@@ -92,6 +94,15 @@ class ComfyUIClient(
             .readTimeout(10, TimeUnit.SECONDS)     // Max time to read response
             .writeTimeout(10, TimeUnit.SECONDS)    // Max time to write request
     ).build()
+
+    // The node definitions (/object_info, also per node for the model lists): ComfyUI builds the whole answer before
+    // sending its first byte, and node packs that scan folders can take minutes for it (GH #66: 10 s were too short).
+    // The same connections as httpClient, a longer read timeout, and its own dispatcher: a hung answer mustn't hold one of
+    // the places the other requests to the server queue for
+    private val objectInfoClient = httpClient.newBuilder()
+        .readTimeout(OBJECT_INFO_READ_TIMEOUT_MINUTES, TimeUnit.MINUTES)
+        .dispatcher(Dispatcher())
+        .build()
 
     // Separate OkHttpClient for WebSocket connections
     // WebSockets need longer timeouts since data may not arrive for extended periods
@@ -476,7 +487,7 @@ class ComfyUIClient(
             .get()
             .build()
 
-        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
+        objectInfoClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 DebugLogger.w(TAG, "Failed to fetch node types: ${Obfuscator.error(e)}")
                 callback(null)
@@ -537,7 +548,7 @@ class ComfyUIClient(
             .get()
             .build()
 
-        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
+        objectInfoClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 DebugLogger.w(TAG, "Failed to fetch object_info: ${Obfuscator.error(e)}")
                 callback(null)
@@ -579,7 +590,7 @@ class ComfyUIClient(
             .get()
             .build()
 
-        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
+        objectInfoClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 DebugLogger.w(TAG, "Failed to fetch checkpoints: ${Obfuscator.error(e)}")
                 callback(emptyList())
@@ -683,7 +694,7 @@ class ComfyUIClient(
             .get()
             .build()
 
-        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
+        objectInfoClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 DebugLogger.w(TAG, "Failed to fetch UNETs: ${Obfuscator.error(e)}")
                 callback(emptyList())
@@ -746,7 +757,7 @@ class ComfyUIClient(
             .get()
             .build()
 
-        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
+        objectInfoClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 DebugLogger.w(TAG, "Failed to fetch VAEs: ${Obfuscator.error(e)}")
                 callback(emptyList())
@@ -810,7 +821,7 @@ class ComfyUIClient(
             .get()
             .build()
 
-        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
+        objectInfoClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 DebugLogger.w(TAG, "Failed to fetch CLIPs: ${Obfuscator.error(e)}")
                 callback(emptyList())
@@ -874,7 +885,7 @@ class ComfyUIClient(
             .get()
             .build()
 
-        httpClient.newCall(request).enqueue(object : okhttp3.Callback {
+        objectInfoClient.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 DebugLogger.w(TAG, "Failed to fetch LoRAs: ${Obfuscator.error(e)}")
                 callback(emptyList())
@@ -1783,7 +1794,7 @@ class ComfyUIClient(
             override fun onFailure(call: okhttp3.Call, e: IOException) {
                 watchdogJob.cancel()
                 if (call.isCanceled()) {
-                    // Stall detected - watchdog cancelled the call
+                    // Stall detected - watchdog canceled the call
                     DebugLogger.w(TAG, "Upload stalled")
                     callback(false, null, context?.getString(R.string.error_upload_stalled)
                         ?: "Upload stalled", ConnectionFailure.STALLED)
@@ -1874,6 +1885,9 @@ class ComfyUIClient(
     fun shutdown() {
         closeWebSocket()
         clientScope.cancel()
+        // The node definitions still on their way (they can take minutes) belong to a server no longer used; the short
+        // requests are left to end on their own, so their failures aren't reported for a server just left
+        objectInfoClient.dispatcher.cancelAll()
         // Note: We don't shutdown the httpClient here as it might be reused
         // In a real app, you might want to manage the client lifecycle differently
     }

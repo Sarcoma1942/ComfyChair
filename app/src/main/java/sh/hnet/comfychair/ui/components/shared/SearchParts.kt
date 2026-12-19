@@ -1,11 +1,5 @@
 package sh.hnet.comfychair.ui.components.shared
 
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -45,11 +34,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
@@ -63,7 +59,7 @@ import sh.hnet.comfychair.R
 /**
  * The search field on the page: Material 3's search input in its state-based form, standing on its own (typing happens
  * in place, no search bar expands; a search bar would also take no typing while collapsed), given the search bar's
- * container colour through its colours. The keyboard's Search action hides it.
+ * container color through its colors. The keyboard's Search action hides it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,15 +72,15 @@ fun SearchField(state: TextFieldState, placeholder: String, modifier: Modifier =
         searchBarState = searchBarState,
         onSearch = { keyboard?.hide() },
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = if (state.text.isNotEmpty()) {
             {
                 IconButton(onClick = { state.clearText() }) {
-                    Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.button_clear_search))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_clear), contentDescription = stringResource(R.string.button_clear_search))
                 }
             }
         } else null,
-        // A search bar's container (its own colour role), which the input leaves to the bar it usually sits in
+        // A search bar's container (its own color role), which the input leaves to the bar it usually sits in
         colors = SearchBarDefaults.inputFieldColors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -138,7 +134,7 @@ fun SearchFilterChips(
             return rows
         }
         var shown = chips.size
-        var more: androidx.compose.ui.layout.Placeable? = null
+        var more: Placeable? = null
         if (rowsFor(chips.size, null) > maxRows) {
             // The widest the more chip gets (its count is at most all of them)
             val probe = subcompose("probe") { MoreChip(moreLabel(filters.size), hidden = emptyList()) }.first().measure(loose)
@@ -174,7 +170,7 @@ private fun FilterChipOf(filter: SearchFilter) {
         onClick = filter.onToggle,
         label = { Text(filter.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = if (filter.selected) {
-            { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+            { Icon(ImageVector.vectorResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
         } else filter.leading
     )
 }
@@ -189,16 +185,16 @@ private fun MoreChip(label: String, hidden: List<SearchFilter>) {
             selected = hidden.any { it.selected },
             onClick = { open = true },
             label = { Text(label, maxLines = 1) },
-            trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+            trailingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_arrow_drop_down), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
         )
-        DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }, modifier = rememberMenuScrollModifier()) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+        DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.menuScroll()) {
                 hidden.forEachIndexed { index, filter ->
                     DropdownMenuItem(
                         text = { Text(filter.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         shape = MenuDefaults.itemShape(index, hidden.size).shape,
                         leadingIcon = {
-                            if (filter.selected) Icon(Icons.Rounded.Check, contentDescription = null)
+                            if (filter.selected) Icon(ImageVector.vectorResource(R.drawable.ic_check), contentDescription = null)
                             else Spacer(Modifier.size(24.dp))
                         },
                         onClick = filter.onToggle
@@ -240,7 +236,7 @@ fun SearchEmptyState(
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 32.dp)
     ) {
-        Icon(Icons.Rounded.SearchOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
+        Icon(ImageVector.vectorResource(R.drawable.ic_search_off), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
         Spacer(Modifier.height(12.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (body != null) {

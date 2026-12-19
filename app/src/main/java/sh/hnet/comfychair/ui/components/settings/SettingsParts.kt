@@ -1,16 +1,7 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
 package sh.hnet.comfychair.ui.components.settings
 
-import sh.hnet.comfychair.ui.navigation.expandAnimated
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,20 +9,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.Badge
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -42,6 +32,7 @@ import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -49,18 +40,25 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.shared.NoOverscrollContainer
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
+import sh.hnet.comfychair.ui.navigation.expandAnimated
 
 /**
  * A settings page: a flexible top bar collapsing on scroll (large on the Settings list, medium with Back on the pages
@@ -103,7 +101,7 @@ fun SettingsPage(
                 title = titleText,
                 subtitle = subtitleText,
                 navigationIcon = {
-                    TooltipIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.content_description_back), onNavigateBack)
+                    TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_arrow_back), stringResource(R.string.content_description_back), onNavigateBack)
                 },
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 scrollBehavior = scrollBehavior
@@ -167,12 +165,14 @@ fun SettingsGroup(title: String? = null, subordinate: Boolean = false, content: 
 /**
  * Shapes of a row by its place in the group. A group of one row would get the library's single-item shape, with small
  * corners; it gets the group's outer corners instead, taken from the library's own first and last segments, and keeps
- * the library's pressed and focused shapes.
+ * the library's pressed and focused shapes. A selected or checked row keeps its segment's shape (the family's decision
+ * of 27 Nov 2026): M3 Expressive rounds it whole, and the group fell apart into separate cards while its switch or radio
+ * already showed the state; pressed, a row still rounds as the touch's feedback.
  */
 @Composable
 internal fun groupShapes(index: Int, count: Int): ListItemShapes {
     val segmented = ListItemDefaults.segmentedShapes(index, count)
-    if (count > 1) return segmented
+    if (count > 1) return segmented.copy(selectedShape = segmented.shape)
     val first = ListItemDefaults.segmentedShapes(0, 2).shape as? CornerBasedShape ?: return segmented
     val last = ListItemDefaults.segmentedShapes(1, 2).shape as? CornerBasedShape ?: return segmented
     val outer = first.copy(bottomStart = last.bottomStart, bottomEnd = last.bottomEnd)
@@ -198,15 +198,12 @@ fun SettingsDescription(text: String) {
 }
 
 /**
- * Row colours: segments on surfaceContainer, so they stand out from the page's background as one block.
- *
- * @param highlightSelected Whether a selected row (a chosen radio option) keeps the component's selected colours; a
- *   switch row's "on" isn't a selection and looks like the others
+ * Row colors: segments on surfaceContainer, so they stand out from the page's background as one block; a selected or
+ * checked row keeps them (the family's decision 3 of 27 Nov 2026: its switch, checkbox or radio shows the state).
  */
 @Composable
-private fun rowColors(highlightSelected: Boolean = false): ListItemColors {
+private fun rowColors(): ListItemColors {
     val base = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    if (highlightSelected) return base
     return ListItemDefaults.segmentedColors(
         containerColor = base.containerColor,
         selectedContainerColor = base.containerColor,
@@ -246,17 +243,37 @@ private fun RowNote(text: String, icon: ImageVector?) {
     }
 }
 
-/** The tonal leading icon of a row. */
+/**
+ * The leading icon of a row as M3's list "leading avatar" (the family's decision of 27 Nov 2026): a 40 dp circle on
+ * primaryContainer, instead of the 12 dp square on secondaryContainer, which hardly stood out from the row; [error] for a
+ * row reporting a problem.
+ */
 @Composable
-private fun RowIcon(icon: ImageVector) {
+fun RowIcon(icon: ImageVector, error: Boolean = false) {
+    RowIconCircle(error) {
+        Icon(icon, contentDescription = null, tint = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}
+
+/**
+ * The circle of [RowIcon], for content other than an icon vector (a drawable); [neutral] on surfaceContainerHighest for
+ * what isn't the user's (another client's job in the queue).
+ */
+@Composable
+fun RowIconCircle(error: Boolean = false, neutral: Boolean = false, content: @Composable () -> Unit) {
+    val container = when {
+        error -> MaterialTheme.colorScheme.errorContainer
+        neutral -> MaterialTheme.colorScheme.surfaceContainerHighest
+        else -> MaterialTheme.colorScheme.primaryContainer
+    }
     Box(
         Modifier
             .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+            .clip(CircleShape)
+            .background(container),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        content()
     }
 }
 
@@ -290,7 +307,7 @@ fun SettingsNavigationRow(
                         Text(it, modifier = Modifier.padding(horizontal = 4.dp))
                     }
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+                Icon(ImageVector.vectorResource(R.drawable.ic_keyboard_arrow_right), contentDescription = null)
             }
         },
         supportingContent = supporting?.let { { Text(it) } }
@@ -344,8 +361,8 @@ fun SettingsRadioRow(
         onClick = onSelect,
         shapes = steadyShapes(shapes),
         enabled = enabled,
-        // The chosen option stands out by colour only
-        colors = rowColors(highlightSelected = true),
+        // The chosen row keeps the group's colors: its radio shows the choice (the family's decision 3 of 27 Nov 2026)
+        colors = rowColors(),
         leadingContent = { RadioButton(selected = selected, onClick = null, enabled = enabled) },
         trailingContent = trailing,
         supportingContent = if (supporting == null && note == null) null else {
@@ -364,7 +381,7 @@ fun SettingsRadioRow(
 
 /**
  * A page's (or a sheet's) lone action, apart from its lists: a full-width outlined button with its icon, in the error
- * colour when it removes something (still confirmed by its caller). Android's own settings show a single action so;
+ * color when it removes something (still confirmed by its caller). Android's own settings show a single action so;
  * a list row is for actions among others (a group of several).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -384,7 +401,9 @@ fun SettingsActionButton(
         enabled = enabled,
         colors = if (destructive) ButtonDefaults.outlinedButtonColors(contentColor = error) else ButtonDefaults.outlinedButtonColors(),
         border = ButtonDefaults.outlinedButtonBorder(enabled).let { if (destructive && enabled) it.copy(brush = SolidColor(error)) else it },
-        modifier = modifier.fillMaxWidth()
+        // 56 dp as the other full-width buttons (the family's decision of 27 Nov 2026; for this component the owner's of 6 Dec
+        // 2026, plain and destructive alike): M3's default 40 dp made it much lower than them
+        modifier = modifier.fillMaxWidth().height(56.dp)
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
@@ -393,7 +412,7 @@ fun SettingsActionButton(
 }
 
 /**
- * An action. A destructive one is in the error colour; its caller confirms it before acting.
+ * An action. A destructive one is in the error color; its caller confirms it before acting.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -407,7 +426,6 @@ fun SettingsActionRow(
     enabled: Boolean = true,
     busy: Boolean = false
 ) {
-    val defaults = rowColors()
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
@@ -417,9 +435,8 @@ fun SettingsActionRow(
         trailingContent = if (busy) {
             { LoadingIndicator(Modifier.size(24.dp)) }
         } else null,
-        leadingContent = {
-            Icon(icon, contentDescription = null, tint = if (destructive && enabled) MaterialTheme.colorScheme.error else defaults.leadingContentColor)
-        },
+        // The round leading icon of every row (the family's decision 5), on errorContainer when it removes something
+        leadingContent = { RowIcon(icon, error = destructive && enabled) },
         supportingContent = supporting?.let { { Text(it) } }
     ) {
         Text(title, color = if (destructive && enabled) MaterialTheme.colorScheme.error else Color.Unspecified)
@@ -467,14 +484,39 @@ fun SettingsLinkRow(
         shapes = shapes,
         colors = rowColors(),
         leadingContent = { RowIcon(icon) },
-        trailingContent = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null) },
+        trailingContent = { Icon(ImageVector.vectorResource(R.drawable.ic_open_in_new), contentDescription = null) },
         supportingContent = supporting?.let { { Text(it) } }
     ) {
         Text(title)
     }
 }
 
-/** Confirmation of a destructive action: the dialog pattern's confirmation (A) with the verb in the error colour. */
+/** A row of text only, opening something in place (a dialog): e.g. a component and its license. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SettingsTextRow(shapes: ListItemShapes, title: String, supporting: String? = null, onClick: () -> Unit) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        colors = rowColors(),
+        supportingContent = supporting?.let { { Text(it) } }
+    ) {
+        Text(title)
+    }
+}
+
+/** A short note under a page's groups, in small type (e.g. the privacy note on About). */
+@Composable
+fun SettingsNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+}
+
+/** Confirmation of a destructive action: the dialog pattern's confirmation (A) with the verb in the error color. */
 @Composable
 fun ConfirmDestructiveDialog(
     title: String,

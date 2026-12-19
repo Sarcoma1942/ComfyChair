@@ -17,19 +17,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VerticalAlignBottom
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -41,8 +39,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -50,6 +50,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.ui.components.dialogs.FullScreenDialogBars
 import sh.hnet.comfychair.ui.components.shared.NoOverscrollContainer
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.LogEntry
@@ -61,7 +62,7 @@ import sh.hnet.comfychair.util.PrivacyUtils
  * Shows log entries with color-coding by level.
  * Auto-refreshes and auto-scrolls to follow new entries.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LogViewerDialog(
     onDismiss: () -> Unit,
@@ -120,6 +121,7 @@ fun LogViewerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        FullScreenDialogBars()
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Row(
@@ -127,7 +129,7 @@ fun LogViewerDialog(
                     modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
                 ) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.content_description_close))
+                        Icon(ImageVector.vectorResource(R.drawable.ic_close), contentDescription = stringResource(R.string.content_description_close))
                     }
                     Text(
                         stringResource(R.string.title_debug_log),
@@ -172,7 +174,7 @@ fun LogViewerDialog(
                                 .align(Alignment.BottomEnd)
                                 .padding(16.dp)
                         ) {
-                            Icon(Icons.Rounded.VerticalAlignBottom, contentDescription = stringResource(R.string.debug_log_follow))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_vertical_align_bottom), contentDescription = stringResource(R.string.debug_log_follow))
                         }
                     }
                 }
@@ -182,16 +184,21 @@ fun LogViewerDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    TextButton(
+                    // The second action outlined beside the filled Save, as a dialog's (the family's decision 6)
+                    OutlinedButton(
                         onClick = {
                             PrivacyUtils.copySensitiveText(context, "log", DebugLogger.exportToString())
                             Toast.makeText(context, R.string.msg_copied_to_clipboard, Toast.LENGTH_SHORT).show()
                         },
-                        enabled = entries.isNotEmpty()
+                        enabled = entries.isNotEmpty(),
+                        shapes = ButtonDefaults.shapes(),
+                        // As high as Save beside it
+                        modifier = Modifier.height(56.dp)
                     ) { Text(stringResource(R.string.button_copy)) }
                     Button(
                         onClick = onSave,
                         enabled = entries.isNotEmpty(),
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp)
