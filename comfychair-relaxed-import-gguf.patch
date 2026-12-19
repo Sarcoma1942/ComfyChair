@@ -1530,10 +1530,10 @@ index f4614fb..f74bbc3 100644
  
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt b/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt
 new file mode 100644
-index 0000000..e0f61e3
+index 0000000..8e84911
 --- /dev/null
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt
-@@ -0,0 +1,472 @@
+@@ -0,0 +1,485 @@
 +package sh.hnet.comfychair.ui.screens
 +
 +import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1619,10 +1619,12 @@ index 0000000..e0f61e3
 +import sh.hnet.comfychair.ui.components.generation.ResultMedia
 +import sh.hnet.comfychair.ui.components.generation.ScreenJobStatus
 +import sh.hnet.comfychair.ui.components.generation.SourceResultSwitcher
++import sh.hnet.comfychair.ui.components.generation.SourceSheet
 +import sh.hnet.comfychair.ui.components.generation.WorkflowIcons
 +import sh.hnet.comfychair.ui.components.generation.rememberJobSubmitter
 +import sh.hnet.comfychair.ui.components.generation.rememberOutputThumbnail
 +import sh.hnet.comfychair.ui.components.generation.rememberPromptInputState
++import sh.hnet.comfychair.ui.components.generation.rememberSourcePickerState
 +import sh.hnet.comfychair.ui.components.generation.rememberVideoFrame
 +import sh.hnet.comfychair.ui.components.generation.resultSendActions
 +import sh.hnet.comfychair.ui.components.generation.videoSendActions
@@ -1683,13 +1685,24 @@ index 0000000..e0f61e3
 +        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
 +    }
 +
-+    // One picker per kind of reference, from the device
-+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-+        if (uri != null) referenceToVideoViewModel.addReference(context, uri, ReferenceKind.IMAGE)
-+    }
-+    val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-+        if (uri != null) referenceToVideoViewModel.addReference(context, uri, ReferenceKind.VIDEO)
-+    }
++    // Images and videos: the source sheet (from the device or the server's input folder), as on Image to Video
++    val imagePicker = rememberSourcePickerState()
++    SourceSheet(
++        state = imagePicker,
++        video = false,
++        current = null,
++        onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.IMAGE) },
++        onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.IMAGE) }
++    )
++    val videoPicker = rememberSourcePickerState()
++    SourceSheet(
++        state = videoPicker,
++        video = true,
++        current = null,
++        onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.VIDEO) },
++        onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.VIDEO) }
++    )
++    // Audio: from the device only
 +    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
 +        if (uri != null) referenceToVideoViewModel.addReference(context, uri, ReferenceKind.AUDIO)
 +    }
@@ -1742,8 +1755,8 @@ index 0000000..e0f61e3
 +                    source = { _ ->
 +                        ReferencePanel(
 +                            references = references,
-+                            onAddImage = { pickImage.launch("image/*") },
-+                            onAddVideo = { pickVideo.launch("video/*") },
++                            onAddImage = { imagePicker.open() },
++                            onAddVideo = { videoPicker.open() },
 +                            onAddAudio = { pickAudio.launch("audio/*") },
 +                            onInsertTag = referenceToVideoViewModel::insertTag,
 +                            onRemove = referenceToVideoViewModel::removeReference,
@@ -2326,10 +2339,10 @@ index 5e140e2..9125d44 100644
                          return
 diff --git a/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt b/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt
 new file mode 100644
-index 0000000..243fb0a
+index 0000000..da68341
 --- /dev/null
 +++ b/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt
-@@ -0,0 +1,379 @@
+@@ -0,0 +1,446 @@
 +package sh.hnet.comfychair.viewmodel
 +
 +import android.content.Context
@@ -2377,6 +2390,7 @@ index 0000000..243fb0a
 + * @param thumbnail The image itself or a video's first frame, scaled down; null for audio
 + * @param hasSound A video with a soundtrack
 + * @param withSound The soundtrack is passed on too (it then takes an <Audio N> tag)
++ * @param serverName The file's name in the server's input folder when it was picked there: used by name, not uploaded
 + */
 +data class ReferenceItem(
 +    val id: String,
@@ -2387,7 +2401,8 @@ index 0000000..243fb0a
 +    val name: String,
 +    val thumbnail: Bitmap? = null,
 +    val hasSound: Boolean = false,
-+    val withSound: Boolean = false
++    val withSound: Boolean = false,
++    val serverName: String? = null
 +)
 +
 +/**
@@ -2554,6 +2569,65 @@ index 0000000..243fb0a
 +        }
 +    }
 +
++    /**
++     * A file of the server's input folder as a reference of [kind] (image or video): fetched once for its thumbnail
++     * and kept in the cache like a device pick, but sent to the workflow by its server name, nothing uploaded.
++     */
++    fun addServerReference(context: Context, name: String, kind: ReferenceKind) {
++        if (kind == ReferenceKind.AUDIO) return
++        val limitMessage = limitMessage(kind)
++        if (limitMessage != null) {
++            viewModelScope.launch { _events.emit(GenerationScreenEvent.ShowToast(limitMessage)) }
++            return
++        }
++        viewModelScope.launch(Dispatchers.IO) {
++            val item = try {
++                readServerReference(context, name, kind)
++            } catch (e: Exception) {
++                DebugLogger.w(LOG_TAG, "Server reference not read: ${e.javaClass.simpleName}")
++                null
++            }
++            if (item == null) {
++                _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable))
++                return@launch
++            }
++            if (limitMessage(kind) != null) {
++                item.file.delete()
++                _events.emit(GenerationScreenEvent.ShowToast(limitMessage(kind)!!))
++                return@launch
++            }
++            _uiState.update { it.copy(references = it.references + item, viewMode = ReferenceToVideoViewMode.SOURCE) }
++        }
++    }
++
++    private suspend fun readServerReference(context: Context, name: String, kind: ReferenceKind): ReferenceItem? {
++        val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
++        val id = UUID.randomUUID().toString()
++        val displayName = name.substringAfterLast('/')
++        val extension = displayName.substringAfterLast('.', "").lowercase().takeIf { it.isNotEmpty() && it.length <= 5 }
++            ?: if (kind == ReferenceKind.VIDEO) "mp4" else "png"
++        val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
++            ?: if (kind == ReferenceKind.VIDEO) "video/mp4" else "image/png"
++
++        if (kind == ReferenceKind.IMAGE) {
++            val bitmap = SourceUploads.serverImage(name) ?: return null
++            // Only the thumbnail is needed: the server already has the file
++            val thumbnail = scaled(bitmap, THUMB_MAX_PX)
++            val file = File(dir, "$id.png")
++            file.outputStream().use { thumbnail.compress(Bitmap.CompressFormat.PNG, 100, it) }
++            return ReferenceItem(id, kind, file, extension, mimeType, displayName, thumbnail, serverName = name)
++        }
++
++        val bytes = SourceUploads.serverVideo(name) ?: return null
++        if (bytes.size > MAX_REFERENCE_BYTES) return null
++        val file = File(dir, "$id.$extension")
++        file.writeBytes(bytes)
++        val thumbnail = VideoFrames.firstFrame(context, Uri.fromFile(file), THUMB_MAX_PX)
++        val hasSound = hasAudioTrack(file)
++        return ReferenceItem(id, kind, file, extension, mimeType, displayName, thumbnail,
++            hasSound = hasSound, withSound = hasSound, serverName = name)
++    }
++
 +    /** The message when no more references of [kind] fit; null while they do. */
 +    private fun limitMessage(kind: ReferenceKind): Int? {
 +        val count = _uiState.value.references.count { it.kind == kind }
@@ -2686,6 +2760,12 @@ index 0000000..243fb0a
 +        return try {
 +            val uploaded = mutableListOf<WorkflowManager.WorkflowReference>()
 +            for (item in state.references) {
++                // Already on the server: used by its name there
++                val serverName = item.serverName
++                if (serverName != null) {
++                    uploaded += WorkflowManager.WorkflowReference(item.kind, serverName, withSound = item.withSound)
++                    continue
++                }
 +                val bytes = withContext(Dispatchers.IO) { runCatching { item.file.readBytes() }.getOrNull() } ?: run {
 +                    _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable))
 +                    return null

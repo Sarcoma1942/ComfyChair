@@ -1,5 +1,9 @@
 name: Build modded APK
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths-ignore: ['README.md']
 permissions:
   contents: write
 jobs:
@@ -13,6 +17,8 @@ jobs:
           java-version: 21
       - name: Apply patch
         run: git apply comfychair-relaxed-import-gguf.patch
+      - name: Fixed signing key (so each new APK installs over the last one)
+        run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
       - name: Install side by side (separate app id)
         run: sed -i 's/applicationId = "sh.hnet.comfychair"/applicationId = "sh.hnet.comfychair.mod"/' app/build.gradle.kts
       - name: SDK platform
@@ -27,5 +33,5 @@ jobs:
         with:
           tag_name: mod-${{ github.run_number }}
           name: ComfyChair mod build ${{ github.run_number }}
-          body: Unofficial modded build of legal-hkr/comfychair v0.9.6. See README for changes.
+          body: Unofficial modded build of legal-hkr/comfychair v0.9.6 from ${{ github.ref_name }} (${{ github.sha }}). See README for changes.
           files: ComfyChair-mod-${{ github.run_number }}.apk

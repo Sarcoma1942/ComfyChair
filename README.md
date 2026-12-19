@@ -9,6 +9,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair) v0.9
 ### Reference to Video (MiniMax H3 ref2va)
 A new **Refs** option on the Video tab, beside Text, Image and Video.
 - Add up to **9 images**, **3 videos** and **3 audio clips** as references.
+- Images and videos can come **from the device or from the server's input folder** (the same picker as Image to Video). Server files are used by name, nothing is uploaded again.
 - Each reference shows its prompt tag (`<Picture N>`, `<Video N>`, `<Audio N>`). Tap one to add its tag to the prompt. MiniMax H3 ignores references the prompt doesn't name.
 - A video's soundtrack can be kept or muted. Kept soundtracks are numbered as `<Audio N>` before standalone clips, the same order ComfyUI uses.
 - When you generate, the references are uploaded and wired into the workflow's `MiniMaxH3ReferenceToVideo` node (ComfyUI core).
