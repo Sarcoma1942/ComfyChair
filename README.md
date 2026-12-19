@@ -4,6 +4,17 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair) v0.9
 
 **My personal spin on ComfyChair: QoL tweaks and new features built around how I actually use it. The real credit goes to its developer. This app is a godsend.**
 
+## Changelog
+
+### Sarcoma1942 builds (Releases: build-N)
+- **Build 5:** every build is now signed with the same key (`signing/debug.keystore`) and has a higher version code, so new APKs install over the old one. Installing build 5 needs one last uninstall of builds 2–4.
+- **Build 4:** **Films**: "Add to film" on any video, a Films sheet to reorder clips and join them into one video saved to Movies/ComfyChair. **In-app updates**: the app checks Releases on start and offers newer builds.
+- **Build 3:** **People library** on the Refs screen: save people with several photos, and one tap adds them to Refs and their tags to the prompt.
+- **Build 2:** Refs can pick images and videos **from the server's input folder** as well as the device. **Add to Refs**, **Last frame to Refs** and **This frame to Refs** send actions.
+
+### Earlier (DEV-MalletteS mod builds)
+Reference to Video (MiniMax H3), upscale and frame interpolation settings, ComfyUI server log, prompt history and the H3 prompt builder, relaxed workflow imports, GGUF support. Details under Features below.
+
 ## Features
 
 ### Reference to Video (MiniMax H3 ref2va)
@@ -59,7 +70,7 @@ Settings → Data → **ComfyUI server log** shows the server's console live: mo
 - ComfyUI-GGUF, only for GGUF models
 
 ## Known limits
-- References aren't kept after the app restarts.
+- References aren't kept after the app restarts (people saved in the People library are).
 - Some audio formats (e.g. `.ogg`/`.opus` voice messages) may be rejected by ComfyUI. Use mp3 or wav instead.
 - Reference to Video works only with the core ComfyUI node, not with custom director nodes such as DaSiWa's.
 - At least one image or video reference is required. Audio alone won't generate.
@@ -72,10 +83,10 @@ Experimental.
 - **Not yet confirmed in a build:** the slider, server log, prompt history, prompt builder and import/export.
 
 ## Install
-1. Run **Actions → Build modded APK → Run workflow**.
-2. Download the APK from the run (or from Releases).
+1. Download the newest APK from **Releases**. Every push builds one automatically (or run **Actions → Build modded APK → Run workflow**).
+2. After that, the app offers new builds itself when it starts.
 
-The app ID is `sh.hnet.comfychair.mod`, so it installs alongside the original. It's signed with the debug key, so newer mod builds install over older ones.
+The app ID is `sh.hnet.comfychair.mod`, so it installs alongside the original. Builds are signed with the key in `signing/`, so newer builds install over older ones.
 
 ## License
 Same as upstream (see `LICENSE`). 
