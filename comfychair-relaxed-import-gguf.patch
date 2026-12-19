@@ -664,6 +664,19 @@ index 5d8824b..ec63faf 100644
      /**
       * Count favorites for a screen type.
       */
+diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
+index e463c7c..f1977ff 100644
+--- a/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
++++ b/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
+@@ -548,7 +548,7 @@ fun Modifier.thumbnailFrame(corner: Dp, color: Color, width: Dp = 3.dp): Modifie
+  * Screens a generated medium can be sent to as their source. The image screens take an image, or a video's last
+  * frame (to edit or animate on from where it ends); Video to Video takes a video.
+  */
+-enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO }
++enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO }
+ 
+ /** A medium sent to a generation screen as its source, held in RAM. */
+ sealed interface SourceMedia {
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/ServerLogDialog.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/ServerLogDialog.kt
 new file mode 100644
 index 0000000..31c3dcd
@@ -1447,8 +1460,33 @@ index 5e2f09a..83a426e 100644
      else -> null
  }
  
+diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
+index 6d1344a..73e3dfe 100644
+--- a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
++++ b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
+@@ -147,7 +147,8 @@ fun imageSendActions(
+     return listOfNotNull(
+         ResultSendAction(R.string.button_edit_this_image, Icons.Rounded.Edit) { onUseAsSource(SourceTarget.IMAGE_TO_IMAGE, loadImage) },
+         ResultSendAction(R.string.button_animate_it, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadImage) },
+-        onUseAsReference?.let { ResultSendAction(R.string.button_use_as_reference, Icons.Rounded.AddPhotoAlternate, it) }
++        onUseAsReference?.let { ResultSendAction(R.string.button_use_as_reference, Icons.Rounded.AddPhotoAlternate, it) },
++        ResultSendAction(R.string.button_add_to_refs, Icons.Rounded.AddPhotoAlternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadImage) }
+     )
+ }
+ 
+@@ -158,7 +159,9 @@ fun imageSendActions(
+ fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> SourceMedia?): List<ResultSendAction> =
+     listOf(
+         ResultSendAction(R.string.button_edit_this_video, Icons.Rounded.MovieFilter) { onUseAsSource(SourceTarget.VIDEO_TO_VIDEO, loadVideo) },
+-        ResultSendAction(R.string.button_animate_last_frame, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadVideo) }
++        ResultSendAction(R.string.button_animate_last_frame, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadVideo) },
++        // The last frame as a MiniMax H3 reference image, to carry a shot on in Refs
++        ResultSendAction(R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) }
+     )
+ 
+ /** Send actions for a result of either kind. */
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt b/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
-index 613d49a..46c04d3 100644
+index 613d49a..68f1e1c 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
 @@ -85,6 +85,7 @@ import sh.hnet.comfychair.ui.screens.SettingsRootScreen
@@ -1475,7 +1513,28 @@ index 613d49a..46c04d3 100644
      galleryViewModel: GalleryViewModel,
      mediaViewerViewModel: MediaViewerViewModel,
      settingsViewModel: SettingsViewModel,
-@@ -450,6 +453,14 @@ fun MainNavHost(
+@@ -168,7 +171,7 @@ fun MainNavHost(
+                     }
+                     MainRoute.VideoToVideo
+                 }
+-                SourceTarget.IMAGE_TO_IMAGE, SourceTarget.IMAGE_TO_VIDEO -> {
++                SourceTarget.IMAGE_TO_IMAGE, SourceTarget.IMAGE_TO_VIDEO, SourceTarget.REFERENCE_TO_VIDEO -> {
+                     val bitmap = when (media) {
+                         is SourceMedia.Image -> media.bitmap
+                         is SourceMedia.Video -> withContext(Dispatchers.IO) { VideoFrames.lastFrame(media.bytes) }
+@@ -178,7 +181,10 @@ fun MainNavHost(
+                         AppErrors.report(context, R.string.error_last_frame_unreadable)
+                         return@launch
+                     }
+-                    if (target == SourceTarget.IMAGE_TO_IMAGE) {
++                    if (target == SourceTarget.REFERENCE_TO_VIDEO) {
++                        referenceToVideoViewModel.addBitmapReference(context, bitmap)
++                        MainRoute.ReferenceToVideo
++                    } else if (target == SourceTarget.IMAGE_TO_IMAGE) {
+                         imageToImageViewModel.useAsSource(context, bitmap)
+                         MainRoute.ImageToImage
+                     } else {
+@@ -450,6 +456,14 @@ fun MainNavHost(
                                          onUseAsSource = useAsSource
                                      )
                                  }
@@ -1528,6 +1587,36 @@ index f4614fb..f74bbc3 100644
      else -> null
  }
  
+diff --git a/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt b/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
+index 00f76ce..86d8c89 100644
+--- a/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
++++ b/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
+@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Delete
+ import androidx.compose.material.icons.filled.Save
+ import androidx.compose.material.icons.filled.Share
+ import androidx.compose.material.icons.outlined.Info
++import androidx.compose.material.icons.rounded.AddPhotoAlternate
+ import androidx.compose.material.icons.rounded.Animation
+ import androidx.compose.material.icons.rounded.Delete
+ import androidx.compose.material.icons.rounded.Download
+@@ -591,12 +592,15 @@ private fun MediaViewerFloatingToolbar(
+                             SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, Icons.Rounded.Edit, currentFrame = true),
+                             SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, Icons.Rounded.MovieFilter),
+                             SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_this_frame, Icons.Rounded.Animation, currentFrame = true),
+-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, Icons.Rounded.Animation)
++                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, Icons.Rounded.Animation),
++                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, Icons.Rounded.AddPhotoAlternate, currentFrame = true),
++                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate)
+                         )
+                     } else {
+                         listOf(
+                             SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_image, Icons.Rounded.Edit),
+-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, Icons.Rounded.Animation)
++                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, Icons.Rounded.Animation),
++                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_add_to_refs, Icons.Rounded.AddPhotoAlternate)
+                         )
+                     }
+                     targets.forEachIndexed { index, (target, label, icon, currentFrame) ->
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt b/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt
 new file mode 100644
 index 0000000..8e84911
@@ -2339,10 +2428,10 @@ index 5e140e2..9125d44 100644
                          return
 diff --git a/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt b/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt
 new file mode 100644
-index 0000000..da68341
+index 0000000..a44c7e4
 --- /dev/null
 +++ b/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt
-@@ -0,0 +1,446 @@
+@@ -0,0 +1,479 @@
 +package sh.hnet.comfychair.viewmodel
 +
 +import android.content.Context
@@ -2563,6 +2652,39 @@ index 0000000..da68341
 +            if (limitMessage(kind) != null) {
 +                item.file.delete()
 +                _events.emit(GenerationScreenEvent.ShowToast(limitMessage(kind)!!))
++                return@launch
++            }
++            _uiState.update { it.copy(references = it.references + item, viewMode = ReferenceToVideoViewMode.SOURCE) }
++        }
++    }
++
++    /**
++     * An image sent from a result or the viewer (an image, or a frame of a video) as a reference image. Stored like a
++     * device pick, so it's uploaded when generating.
++     */
++    fun addBitmapReference(context: Context, bitmap: Bitmap) {
++        limitMessage(ReferenceKind.IMAGE)?.let { message ->
++            viewModelScope.launch { _events.emit(GenerationScreenEvent.ShowToast(message)) }
++            return
++        }
++        viewModelScope.launch(Dispatchers.IO) {
++            val item = try {
++                val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
++                val id = UUID.randomUUID().toString()
++                val file = File(dir, "$id.png")
++                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
++                ReferenceItem(id, ReferenceKind.IMAGE, file, "png", "image/png", "frame.png", scaled(bitmap, THUMB_MAX_PX))
++            } catch (e: Exception) {
++                DebugLogger.w(LOG_TAG, "Sent reference not stored: ${e.javaClass.simpleName}")
++                null
++            }
++            if (item == null) {
++                _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable))
++                return@launch
++            }
++            if (limitMessage(ReferenceKind.IMAGE) != null) {
++                item.file.delete()
++                _events.emit(GenerationScreenEvent.ShowToast(limitMessage(ReferenceKind.IMAGE)!!))
 +                return@launch
 +            }
 +            _uiState.update { it.copy(references = it.references + item, viewMode = ReferenceToVideoViewMode.SOURCE) }
@@ -3523,10 +3645,20 @@ index 0000000..12197ae
 +}
 \ No newline at end of file
 diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
-index c56bada..681f620 100644
+index c56bada..8d8f9e9 100644
 --- a/app/src/main/res/values-de/strings.xml
 +++ b/app/src/main/res/values-de/strings.xml
-@@ -1161,4 +1161,67 @@
+@@ -572,6 +572,9 @@
+     <string name="button_animate_it">Animieren</string>
+     <string name="button_edit_this_video">Dieses Video bearbeiten</string>
+     <string name="button_animate_last_frame">Letztes Bild animieren</string>
++    <string name="button_add_to_refs">Zu Refs hinzufügen</string>
++    <string name="button_last_frame_to_refs">Letztes Bild zu Refs</string>
++    <string name="button_this_frame_to_refs">Dieses Bild zu Refs</string>
+     <string name="button_edit_this_frame">Dieses Bild bearbeiten</string>
+     <string name="button_animate_this_frame">Dieses Bild animieren</string>
+     <string name="error_frame_unreadable">Dieses Bild konnte nicht gelesen werden</string>
+@@ -1161,4 +1164,67 @@
      <string name="sg_remove_output">Ausgang entfernen</string>
      <string name="sg_connect_hint_inputs">Tippe auf einen hervorgehobenen Ausgang oder eine Hinzufügen-Buchse</string>
      <string name="sg_connect_hint_outputs">Tippe auf einen hervorgehobenen Eingang oder eine Hinzufügen-Buchse</string>
@@ -3595,10 +3727,20 @@ index c56bada..681f620 100644
 +    <string name="error_prompt_library_file">Diese Datei ist keine Prompt-Bibliothek</string>
  </resources>
 diff --git a/app/src/main/res/values-es/strings.xml b/app/src/main/res/values-es/strings.xml
-index 8156a16..9f26b25 100644
+index 8156a16..2118935 100644
 --- a/app/src/main/res/values-es/strings.xml
 +++ b/app/src/main/res/values-es/strings.xml
-@@ -1194,4 +1194,67 @@
+@@ -572,6 +572,9 @@
+     <string name="button_animate_it">Animar</string>
+     <string name="button_edit_this_video">Editar este vídeo</string>
+     <string name="button_animate_last_frame">Animar el último fotograma</string>
++    <string name="button_add_to_refs">Añadir a Refs</string>
++    <string name="button_last_frame_to_refs">Último fotograma a Refs</string>
++    <string name="button_this_frame_to_refs">Este fotograma a Refs</string>
+     <string name="button_edit_this_frame">Editar este fotograma</string>
+     <string name="button_animate_this_frame">Animar este fotograma</string>
+     <string name="error_frame_unreadable">No se pudo leer este fotograma</string>
+@@ -1194,4 +1197,67 @@
      <string name="sg_remove_output">Quitar salida</string>
      <string name="sg_connect_hint_inputs">Toca una salida resaltada o una toma «añadir»</string>
      <string name="sg_connect_hint_outputs">Toca una entrada resaltada o una toma «añadir»</string>
@@ -3667,10 +3809,20 @@ index 8156a16..9f26b25 100644
 +    <string name="error_prompt_library_file">Ese archivo no es una biblioteca de prompts</string>
  </resources>
 diff --git a/app/src/main/res/values-fr/strings.xml b/app/src/main/res/values-fr/strings.xml
-index 7ba9da1..8ecb3f8 100644
+index 7ba9da1..c9f8825 100644
 --- a/app/src/main/res/values-fr/strings.xml
 +++ b/app/src/main/res/values-fr/strings.xml
-@@ -1194,4 +1194,67 @@
+@@ -572,6 +572,9 @@
+     <string name="button_animate_it">Animer</string>
+     <string name="button_edit_this_video">Modifier cette vidéo</string>
+     <string name="button_animate_last_frame">Animer la dernière image</string>
++    <string name="button_add_to_refs">Ajouter aux Refs</string>
++    <string name="button_last_frame_to_refs">Dernière image vers Refs</string>
++    <string name="button_this_frame_to_refs">Cette image vers Refs</string>
+     <string name="button_edit_this_frame">Modifier cette image</string>
+     <string name="button_animate_this_frame">Animer cette image</string>
+     <string name="error_frame_unreadable">Impossible de lire cette image</string>
+@@ -1194,4 +1197,67 @@
      <string name="sg_remove_output">Supprimer la sortie</string>
      <string name="sg_connect_hint_inputs">Touchez une sortie mise en évidence ou une prise « ajouter »</string>
      <string name="sg_connect_hint_outputs">Touchez une entrée mise en évidence ou une prise « ajouter »</string>
@@ -3739,10 +3891,20 @@ index 7ba9da1..8ecb3f8 100644
 +    <string name="error_prompt_library_file">Ce fichier n\'est pas une bibliothèque de prompts</string>
  </resources>
 diff --git a/app/src/main/res/values-pl/strings.xml b/app/src/main/res/values-pl/strings.xml
-index 007f98f..ab6bf95 100644
+index 007f98f..1b2af12 100644
 --- a/app/src/main/res/values-pl/strings.xml
 +++ b/app/src/main/res/values-pl/strings.xml
-@@ -1225,4 +1225,67 @@
+@@ -586,6 +586,9 @@
+     <string name="button_animate_it">Animuj</string>
+     <string name="button_edit_this_video">Edytuj to wideo</string>
+     <string name="button_animate_last_frame">Animuj ostatnią klatkę</string>
++    <string name="button_add_to_refs">Dodaj do Refs</string>
++    <string name="button_last_frame_to_refs">Ostatnia klatka do Refs</string>
++    <string name="button_this_frame_to_refs">Ta klatka do Refs</string>
+     <string name="button_edit_this_frame">Edytuj tę klatkę</string>
+     <string name="button_animate_this_frame">Animuj tę klatkę</string>
+     <string name="error_frame_unreadable">Nie udało się odczytać tej klatki</string>
+@@ -1225,4 +1228,67 @@
      <string name="sg_remove_output">Usuń wyjście</string>
      <string name="sg_connect_hint_inputs">Dotknij podświetlonego wyjścia albo gniazda „dodaj”</string>
      <string name="sg_connect_hint_outputs">Dotknij podświetlonego wejścia albo gniazda „dodaj”</string>
@@ -3811,10 +3973,20 @@ index 007f98f..ab6bf95 100644
 +    <string name="error_prompt_library_file">Ten plik nie jest biblioteką promptów</string>
  </resources>
 diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
-index 054ce22..c55d61e 100644
+index 054ce22..cdaf6a8 100644
 --- a/app/src/main/res/values-zh/strings.xml
 +++ b/app/src/main/res/values-zh/strings.xml
-@@ -1132,4 +1132,67 @@
+@@ -544,6 +544,9 @@
+     <string name="button_animate_it">制作动画</string>
+     <string name="button_edit_this_video">编辑此视频</string>
+     <string name="button_animate_last_frame">为最后一帧制作动画</string>
++    <string name="button_add_to_refs">添加到参考</string>
++    <string name="button_last_frame_to_refs">最后一帧添加到参考</string>
++    <string name="button_this_frame_to_refs">此帧添加到参考</string>
+     <string name="button_edit_this_frame">编辑此帧</string>
+     <string name="button_animate_this_frame">为此帧制作动画</string>
+     <string name="error_frame_unreadable">无法读取此帧</string>
+@@ -1132,4 +1135,67 @@
      <string name="sg_remove_output">移除输出</string>
      <string name="sg_connect_hint_inputs">点按高亮的输出或“添加”插口</string>
      <string name="sg_connect_hint_outputs">点按高亮的输入或“添加”插口</string>
@@ -3883,10 +4055,20 @@ index 054ce22..c55d61e 100644
 +    <string name="error_prompt_library_file">该文件不是提示词库</string>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index c681ba6..5a2f7fd 100644
+index c681ba6..8d448c0 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -1193,4 +1193,67 @@
+@@ -675,6 +675,9 @@
+     <string name="button_animate_it">Animate it</string>
+     <string name="button_edit_this_video">Edit this video</string>
+     <string name="button_animate_last_frame">Animate the last frame</string>
++    <string name="button_add_to_refs">Add to Refs</string>
++    <string name="button_last_frame_to_refs">Last frame to Refs</string>
++    <string name="button_this_frame_to_refs">This frame to Refs</string>
+     <string name="button_edit_this_frame">Edit this frame</string>
+     <string name="button_animate_this_frame">Animate this frame</string>
+     <string name="error_frame_unreadable">Couldn’t read this frame</string>
+@@ -1193,4 +1196,67 @@
      <string name="sg_remove_output">Remove output</string>
      <string name="sg_connect_hint_inputs">Tap a highlighted output or an add socket</string>
      <string name="sg_connect_hint_outputs">Tap a highlighted input or an add socket</string>
