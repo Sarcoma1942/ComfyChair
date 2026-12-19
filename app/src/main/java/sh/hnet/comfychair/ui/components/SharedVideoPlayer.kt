@@ -221,16 +221,24 @@ object SharedVideoPlayer {
         if (surface == Surface.VIEWER) exoPlayer?.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
-    /** Play, or pause; a video that ended (looping off) starts again from the beginning. */
+    /**
+     * Play, or pause; a video that ended (looping off) starts again from the beginning. Goes by what was asked
+     * (playWhenReady), not by whether frames are moving, so a video stuck buffering can still be paused; a player left
+     * idle (stopped, or after a playback error) is prepared again first.
+     */
     fun togglePlayback() {
-        DebugLogger.i("SharedVideoPlayer", "togglePlayback: player=${exoPlayer != null} state=${exoPlayer?.playbackState} playing=${exoPlayer?.isPlaying} surface=$surface")
+        DebugLogger.i("SharedVideoPlayer", "togglePlayback: player=${exoPlayer != null} state=${exoPlayer?.playbackState} playing=${exoPlayer?.isPlaying} wants=${exoPlayer?.playWhenReady} error=${exoPlayer?.playerError?.errorCodeName} surface=$surface")
         val player = exoPlayer ?: return
         when {
             player.playbackState == Player.STATE_ENDED -> {
                 player.seekTo(0)
                 player.play()
             }
-            player.isPlaying -> player.pause()
+            player.playbackState == Player.STATE_IDLE -> {
+                if (player.mediaItemCount > 0) player.prepare()
+                player.play()
+            }
+            player.playWhenReady -> player.pause()
             else -> player.play()
         }
     }
@@ -307,6 +315,10 @@ object SharedVideoPlayer {
     private var lastLoggedNoDuration = false
 
     private val stateListener = object : Player.Listener {
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            DebugLogger.w("SharedVideoPlayer", "Playback error: ${error.errorCodeName}")
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0L }
             val tracks = player.currentTracks

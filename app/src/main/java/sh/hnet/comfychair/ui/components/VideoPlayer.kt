@@ -419,7 +419,7 @@ private fun BoxScope.PreviewPlaybackControls(videoUri: Uri?, knownDurationMs: Lo
         // Play/pause and the time: never shown as checked, only the icon changes
         ToggleButton(
             checked = false,
-            onCheckedChange = { if (!state.isLoading) SharedVideoPlayer.togglePlayback() },
+            onCheckedChange = { SharedVideoPlayer.togglePlayback() },
             enabled = !loading,
             shapes = if (withSound) ButtonGroupDefaults.connectedLeadingButtonShapes() else ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.size),
             colors = restColors,
@@ -430,7 +430,7 @@ private fun BoxScope.PreviewPlaybackControls(videoUri: Uri?, knownDurationMs: Lo
                     contentDescription = if (loading) loadingLabel else playLabel
                     stateDescription = positionText
                     role = Role.Button
-                    if (!loading) onClick { if (!state.isLoading) SharedVideoPlayer.togglePlayback(); true }
+                    if (!loading) onClick { SharedVideoPlayer.togglePlayback(); true }
                 }
         ) {
             if (loading) {
@@ -454,7 +454,7 @@ private fun BoxScope.PreviewPlaybackControls(videoUri: Uri?, knownDurationMs: Lo
             val soundState = stringResource(if (state.muted) R.string.video_sound_off else R.string.video_sound_on)
             ToggleButton(
                 checked = !state.muted,
-                onCheckedChange = { soundOn -> if (!state.isLoading) SharedVideoPlayer.setMuted(!soundOn) },
+                onCheckedChange = { soundOn -> SharedVideoPlayer.setMuted(!soundOn) },
                 // Until the tracks are known
                 enabled = !loading && hasAudio == true,
                 shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
