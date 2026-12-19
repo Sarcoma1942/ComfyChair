@@ -1372,4 +1372,8 @@
     <string name="people_description_title">Descripción</string>
     <string name="people_description_label">p. ej. una mujer de unos treinta años con pelo rojo rizado</string>
     <string name="button_reference_insert_tag">Poner %1$s en el prompt</string>
+    <string name="button_add_to_person">Añadir a persona</string>
+    <string name="button_save_to_gallery">Guardar en galería</string>
+    <string name="msg_added_to_person">Añadida a %1$s</string>
+    <string name="msg_reference_saved">Imagen guardada en Pictures/ComfyChair</string>
 </resources>

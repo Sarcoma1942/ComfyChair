@@ -1409,4 +1409,8 @@
     <string name="people_description_title">Opis</string>
     <string name="people_description_label">np. kobieta po trzydziestce z kręconymi rudymi włosami</string>
     <string name="button_reference_insert_tag">Wstaw %1$s do promptu</string>
+    <string name="button_add_to_person">Dodaj do osoby</string>
+    <string name="button_save_to_gallery">Zapisz w galerii</string>
+    <string name="msg_added_to_person">Dodano do: %1$s</string>
+    <string name="msg_reference_saved">Obraz zapisany w Pictures/ComfyChair</string>
 </resources>

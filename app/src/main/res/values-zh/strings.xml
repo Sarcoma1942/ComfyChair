@@ -1310,4 +1310,8 @@
     <string name="people_description_title">描述</string>
     <string name="people_description_label">例如：一位三十多岁、红色卷发的女性</string>
     <string name="button_reference_insert_tag">将 %1$s 放入提示词</string>
+    <string name="button_add_to_person">添加到人物</string>
+    <string name="button_save_to_gallery">保存到图库</string>
+    <string name="msg_added_to_person">已添加到 %1$s</string>
+    <string name="msg_reference_saved">图像已保存到 Pictures/ComfyChair</string>
 </resources>

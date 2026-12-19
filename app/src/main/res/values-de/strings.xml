@@ -1339,4 +1339,8 @@
     <string name="people_description_title">Beschreibung</string>
     <string name="people_description_label">z. B. eine Frau Anfang dreißig mit lockigem rotem Haar</string>
     <string name="button_reference_insert_tag">%1$s in den Prompt setzen</string>
+    <string name="button_add_to_person">Zu Person hinzufügen</string>
+    <string name="button_save_to_gallery">In Galerie speichern</string>
+    <string name="msg_added_to_person">Zu %1$s hinzugefügt</string>
+    <string name="msg_reference_saved">Bild in Pictures/ComfyChair gespeichert</string>
 </resources>

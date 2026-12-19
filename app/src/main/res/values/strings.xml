@@ -1374,4 +1374,8 @@
     <string name="people_description_title">Description</string>
     <string name="people_description_label">e.g. a woman in her thirties with curly red hair</string>
     <string name="button_reference_insert_tag">Put %1$s in the prompt</string>
+    <string name="button_add_to_person">Add to person</string>
+    <string name="button_save_to_gallery">Save to gallery</string>
+    <string name="msg_added_to_person">Added to %1$s</string>
+    <string name="msg_reference_saved">Image saved to Pictures/ComfyChair</string>
 </resources>

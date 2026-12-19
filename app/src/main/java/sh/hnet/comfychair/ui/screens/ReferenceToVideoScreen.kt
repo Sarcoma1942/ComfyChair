@@ -614,6 +614,94 @@ private const val VIDEO_ORIGIN = "r2v_video"
  */
 @Composable
 private fun ReferencePreviewDialog(item: ReferenceItem, tags: String, onInsertTag: () -> Unit, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    // An image at full size: a server image fetched, a device or edited one read from its file
+    val full by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, item.id) {
+        if (item.kind != ReferenceKind.IMAGE) return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                item.serverName?.let { sh.hnet.comfychair.viewmodel.SourceUploads.serverImage(it) }
+                    ?: android.graphics.BitmapFactory.decodeFile(item.file.absolutePath)
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    var choosingPerson by remember { mutableStateOf(false) }
+    fun toast(text: String) = android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+    if (choosingPerson) {
+        val storage = remember { sh.hnet.comfychair.storage.PeopleStorage(context) }
+        val people = remember { storage.people() }
+        var naming by remember { mutableStateOf(false) }
+        fun addTo(personId: String, name: String) {
+            choosingPerson = false
+            val bitmap = full ?: return
+            scope.launch {
+                val added = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { storage.addPhoto(personId, bitmap) }
+                toast(if (added) context.getString(R.string.msg_added_to_person, name) else context.getString(R.string.error_reference_unreadable))
+            }
+        }
+        if (naming) {
+            var name by remember { mutableStateOf("") }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { naming = false },
+                title = { Text(stringResource(R.string.people_new)) },
+                text = {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.people_name_label)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(
+                        onClick = { storage.create(name).let { addTo(it.id, it.name) } },
+                        enabled = name.isNotBlank()
+                    ) { Text(stringResource(android.R.string.ok)) }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { naming = false }) { Text(stringResource(android.R.string.cancel)) }
+                }
+            )
+        } else {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { choosingPerson = false },
+                title = { Text(stringResource(R.string.button_add_to_person)) },
+                text = {
+                    Column {
+                        people.forEach { person ->
+                            Text(
+                                person.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { addTo(person.id, person.name) }
+                                    .padding(vertical = 12.dp, horizontal = 4.dp)
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.people_new),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { naming = true }
+                                .padding(vertical = 12.dp, horizontal = 4.dp)
+                        )
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { choosingPerson = false }) { Text(stringResource(android.R.string.cancel)) }
+                }
+            )
+        }
+    }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
@@ -636,16 +724,6 @@ private fun ReferencePreviewDialog(item: ReferenceItem, tags: String, onInsertTa
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when (item.kind) {
                         ReferenceKind.IMAGE -> {
-                            val full by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, item.id) {
-                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    try {
-                                        item.serverName?.let { sh.hnet.comfychair.viewmodel.SourceUploads.serverImage(it) }
-                                            ?: android.graphics.BitmapFactory.decodeFile(item.file.absolutePath)
-                                    } catch (_: Exception) {
-                                        null
-                                    }
-                                }
-                            }
                             val shown = remember(full, item.thumbnail) { (full ?: item.thumbnail)?.asImageBitmap() }
                             if (shown != null) {
                                 Image(
@@ -688,6 +766,30 @@ private fun ReferencePreviewDialog(item: ReferenceItem, tags: String, onInsertTa
                                 }
                             )
                         }
+                    }
+                }
+                if (item.kind == ReferenceKind.IMAGE) {
+                    // The image as it is now (cropped or erased too): to the gallery, or into a person's photos
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                val bitmap = full ?: return@FilledTonalButton
+                                scope.launch {
+                                    val saved = sh.hnet.comfychair.util.MediaExport.saveImage(context, bitmap, "ComfyChair-ref")
+                                    toast(context.getString(if (saved) R.string.msg_reference_saved else R.string.error_frame_not_saved))
+                                }
+                            },
+                            enabled = full != null,
+                            modifier = Modifier.weight(1f)
+                        ) { Text(stringResource(R.string.button_save_to_gallery)) }
+                        FilledTonalButton(
+                            onClick = { choosingPerson = true },
+                            enabled = full != null,
+                            modifier = Modifier.weight(1f)
+                        ) { Text(stringResource(R.string.button_add_to_person)) }
                     }
                 }
                 Button(
