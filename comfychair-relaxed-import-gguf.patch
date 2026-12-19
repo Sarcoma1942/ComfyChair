@@ -971,7 +971,7 @@ index 5d8824b..ec63faf 100644
       * Count favorites for a screen type.
       */
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
-index e463c7c..b4be50d 100644
+index e463c7c..cc3f337 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
 @@ -548,7 +548,7 @@ fun Modifier.thumbnailFrame(corner: Dp, color: Color, width: Dp = 3.dp): Modifie
@@ -979,7 +979,7 @@ index e463c7c..b4be50d 100644
   * frame (to edit or animate on from where it ends); Video to Video takes a video.
   */
 -enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO }
-+enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO, FILM }
++enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO, FILM, SAVE_FRAME }
  
  /** A medium sent to a generation screen as its source, held in RAM. */
  sealed interface SourceMedia {
@@ -2674,18 +2674,19 @@ index 5e2f09a..83a426e 100644
  }
  
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
-index 6d1344a..57f9340 100644
+index 6d1344a..5d9519b 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
-@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Download
+@@ -18,6 +18,8 @@ import androidx.compose.material.icons.rounded.Download
  import androidx.compose.material.icons.rounded.Edit
  import androidx.compose.material.icons.rounded.Info
  import androidx.compose.material.icons.rounded.MoreHoriz
 +import androidx.compose.material.icons.rounded.Movie
++import androidx.compose.material.icons.rounded.PhotoCamera
  import androidx.compose.material.icons.rounded.MovieFilter
  import androidx.compose.material.icons.rounded.Share
  import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-@@ -147,7 +148,8 @@ fun imageSendActions(
+@@ -147,7 +149,8 @@ fun imageSendActions(
      return listOfNotNull(
          ResultSendAction(R.string.button_edit_this_image, Icons.Rounded.Edit) { onUseAsSource(SourceTarget.IMAGE_TO_IMAGE, loadImage) },
          ResultSendAction(R.string.button_animate_it, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadImage) },
@@ -2695,7 +2696,7 @@ index 6d1344a..57f9340 100644
      )
  }
  
-@@ -158,7 +160,11 @@ fun imageSendActions(
+@@ -158,7 +161,13 @@ fun imageSendActions(
  fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> SourceMedia?): List<ResultSendAction> =
      listOf(
          ResultSendAction(R.string.button_edit_this_video, Icons.Rounded.MovieFilter) { onUseAsSource(SourceTarget.VIDEO_TO_VIDEO, loadVideo) },
@@ -2704,25 +2705,29 @@ index 6d1344a..57f9340 100644
 +        // The last frame as a MiniMax H3 reference image, to carry a shot on in Refs
 +        ResultSendAction(R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) },
 +        // The clip at the end of a film project (Films)
-+        ResultSendAction(R.string.button_add_to_film, Icons.Rounded.Movie) { onUseAsSource(SourceTarget.FILM, loadVideo) }
++        ResultSendAction(R.string.button_add_to_film, Icons.Rounded.Movie) { onUseAsSource(SourceTarget.FILM, loadVideo) },
++        // The frame the preview is showing, saved to the gallery as an image
++        ResultSendAction(R.string.media_viewer_save_frame, Icons.Rounded.PhotoCamera) { onUseAsSource(SourceTarget.SAVE_FRAME, loadVideo) }
      )
  
  /** Send actions for a result of either kind. */
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt b/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
-index 613d49a..c1037dd 100644
+index 613d49a..7d3ce7b 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
-@@ -85,6 +85,9 @@ import sh.hnet.comfychair.ui.screens.SettingsRootScreen
+@@ -85,6 +85,11 @@ import sh.hnet.comfychair.ui.screens.SettingsRootScreen
  import sh.hnet.comfychair.ui.screens.TextToImageScreen
  import sh.hnet.comfychair.ui.screens.TextToVideoScreen
  import sh.hnet.comfychair.ui.screens.VideoToVideoScreen
 +import sh.hnet.comfychair.ui.screens.ReferenceToVideoScreen
 +import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 +import sh.hnet.comfychair.update.UpdatePrompt
++import sh.hnet.comfychair.util.MediaExport
++import sh.hnet.comfychair.ui.components.SharedVideoPlayer
  import sh.hnet.comfychair.ui.screens.LicenseSettingsScreen
  import sh.hnet.comfychair.ui.screens.WhatsNewSettingsScreen
  import sh.hnet.comfychair.ui.screens.WorkflowDetailPage
-@@ -111,6 +114,7 @@ import sh.hnet.comfychair.viewmodel.SettingsViewModel
+@@ -111,6 +116,7 @@ import sh.hnet.comfychair.viewmodel.SettingsViewModel
  import sh.hnet.comfychair.viewmodel.TextToImageViewModel
  import sh.hnet.comfychair.viewmodel.TextToVideoViewModel
  import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
@@ -2730,7 +2735,7 @@ index 613d49a..c1037dd 100644
  import sh.hnet.comfychair.viewmodel.WorkflowManagementViewModel
  
  /**
-@@ -128,6 +132,7 @@ fun MainNavHost(
+@@ -128,6 +134,7 @@ fun MainNavHost(
      textToVideoViewModel: TextToVideoViewModel,
      imageToVideoViewModel: ImageToVideoViewModel,
      videoToVideoViewModel: VideoToVideoViewModel,
@@ -2738,7 +2743,7 @@ index 613d49a..c1037dd 100644
      galleryViewModel: GalleryViewModel,
      mediaViewerViewModel: MediaViewerViewModel,
      settingsViewModel: SettingsViewModel,
-@@ -141,6 +146,15 @@ fun MainNavHost(
+@@ -141,6 +148,15 @@ fun MainNavHost(
      val scope = rememberCoroutineScope()
      val context = LocalContext.current
  
@@ -2754,21 +2759,31 @@ index 613d49a..c1037dd 100644
      // Sends a generated medium to a screen as its source and switches to that screen the way the navigation bar
      // does. The image screens take an image or a video's last frame, Video to Video a video (at most 100 MB).
      // Launched on the composition's (main) scope; the loaders move their reading to IO themselves, which lint's thread
-@@ -159,7 +173,13 @@ fun MainNavHost(
+@@ -159,7 +175,23 @@ fun MainNavHost(
                  AppErrors.report(context, R.string.error_source_video_too_large)
                  return@launch
              }
++            if (target == SourceTarget.SAVE_FRAME) {
++                val video = media as? SourceMedia.Video ?: return@launch
++                // The shared player is the preview's: its position is the frame on screen
++                SharedVideoPlayer.pause()
++                val positionMs = SharedVideoPlayer.positionMs()
++                val frame = withContext(Dispatchers.IO) { VideoFrames.frameAtTime(video.bytes, positionMs) }
++                val saved = frame != null && MediaExport.saveImage(context, frame, "ComfyChair-frame")
++                AppErrors.notify(context, if (saved) R.string.msg_frame_saved else R.string.error_frame_not_saved)
++                return@launch
++            }
 +            if (target == SourceTarget.FILM) {
 +                val video = media as? SourceMedia.Video ?: return@launch
 +                pendingFilmClip = video.bytes
 +                return@launch
 +            }
              val route = when (target) {
-+                SourceTarget.FILM -> return@launch
++                SourceTarget.FILM, SourceTarget.SAVE_FRAME -> return@launch
                  SourceTarget.VIDEO_TO_VIDEO -> {
                      val video = media as? SourceMedia.Video ?: return@launch
                      if (!videoToVideoViewModel.useAsSource(context, video.bytes)) {
-@@ -168,7 +188,7 @@ fun MainNavHost(
+@@ -168,7 +200,7 @@ fun MainNavHost(
                      }
                      MainRoute.VideoToVideo
                  }
@@ -2777,7 +2792,7 @@ index 613d49a..c1037dd 100644
                      val bitmap = when (media) {
                          is SourceMedia.Image -> media.bitmap
                          is SourceMedia.Video -> withContext(Dispatchers.IO) { VideoFrames.lastFrame(media.bytes) }
-@@ -178,7 +198,10 @@ fun MainNavHost(
+@@ -178,7 +210,10 @@ fun MainNavHost(
                          AppErrors.report(context, R.string.error_last_frame_unreadable)
                          return@launch
                      }
@@ -2789,7 +2804,7 @@ index 613d49a..c1037dd 100644
                          imageToImageViewModel.useAsSource(context, bitmap)
                          MainRoute.ImageToImage
                      } else {
-@@ -450,6 +473,14 @@ fun MainNavHost(
+@@ -450,6 +485,14 @@ fun MainNavHost(
                                          onUseAsSource = useAsSource
                                      )
                                  }
@@ -2843,10 +2858,10 @@ index f4614fb..f74bbc3 100644
  }
  
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt b/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
-index 00f76ce..40005cc 100644
+index 00f76ce..a6f47b1 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
-@@ -31,10 +31,12 @@ import androidx.compose.material.icons.filled.Delete
+@@ -31,11 +31,14 @@ import androidx.compose.material.icons.filled.Delete
  import androidx.compose.material.icons.filled.Save
  import androidx.compose.material.icons.filled.Share
  import androidx.compose.material.icons.outlined.Info
@@ -2857,9 +2872,57 @@ index 00f76ce..40005cc 100644
  import androidx.compose.material.icons.rounded.Edit
 +import androidx.compose.material.icons.rounded.Movie
  import androidx.compose.material.icons.rounded.MovieFilter
++import androidx.compose.material.icons.rounded.PhotoCamera
  import androidx.compose.material.icons.rounded.Share
  import androidx.compose.material3.ContainedLoadingIndicator
-@@ -591,12 +593,16 @@ private fun MediaViewerFloatingToolbar(
+ import androidx.compose.material3.DropdownMenuGroup
+@@ -100,6 +103,7 @@ import sh.hnet.comfychair.ui.components.shared.CircleArrowButton
+ import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
+ import sh.hnet.comfychair.ui.components.viewerSwipeToDismiss
+ import sh.hnet.comfychair.util.AppErrors
++import sh.hnet.comfychair.util.MediaExport
+ import sh.hnet.comfychair.viewmodel.MediaViewerEvent
+ import sh.hnet.comfychair.viewmodel.MediaViewerViewModel
+ import sh.hnet.comfychair.viewmodel.ViewerMode
+@@ -481,6 +485,19 @@ fun MediaViewerScreen(
+                         }
+                     } else null,
+                     onSave = { viewModel.saveCurrentItem() },
++                    // Videos: the frame on screen, saved to the gallery as an image
++                    onSaveFrame = {
++                        SharedVideoPlayer.pause()
++                        scope.launch {
++                            val frame = viewModel.currentFrame(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
++                            if (frame == null) {
++                                AppErrors.report(context, R.string.error_frame_unreadable)
++                            } else {
++                                val saved = MediaExport.saveImage(context, frame, "ComfyChair-frame")
++                                AppErrors.notify(context, if (saved) R.string.msg_frame_saved else R.string.error_frame_not_saved)
++                            }
++                        }
++                    },
+                     onShare = { viewModel.shareCurrentItem() },
+                     onUseAsSource = { target, currentFrame ->
+                         scope.launch {
+@@ -567,6 +584,7 @@ private fun MediaViewerFloatingToolbar(
+     isVideo: Boolean,
+     onDelete: (() -> Unit)?,
+     onSave: () -> Unit,
++    onSaveFrame: () -> Unit,
+     onShare: () -> Unit,
+     onUseAsSource: (target: SourceTarget, currentFrame: Boolean) -> Unit,
+     onInfo: () -> Unit,
+@@ -577,6 +595,9 @@ private fun MediaViewerFloatingToolbar(
+     LaunchedEffect(sourceMenuOpen) { onMenuOpenChange(sourceMenuOpen) }
+     HorizontalFloatingToolbar(expanded = true, modifier = modifier) {
+         TooltipIconButton(Icons.Rounded.Download, stringResource(R.string.media_viewer_save), onSave)
++        if (isVideo) {
++            TooltipIconButton(Icons.Rounded.PhotoCamera, stringResource(R.string.media_viewer_save_frame), onSaveFrame)
++        }
+         TooltipIconButton(Icons.Rounded.Share, stringResource(R.string.media_viewer_share), onShare)
+         Box {
+             TooltipIconButton(
+@@ -591,12 +612,16 @@ private fun MediaViewerFloatingToolbar(
                              SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, Icons.Rounded.Edit, currentFrame = true),
                              SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, Icons.Rounded.MovieFilter),
                              SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_this_frame, Icons.Rounded.Animation, currentFrame = true),
@@ -2880,10 +2943,10 @@ index 00f76ce..40005cc 100644
                      targets.forEachIndexed { index, (target, label, icon, currentFrame) ->
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt b/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt
 new file mode 100644
-index 0000000..6a7e6f5
+index 0000000..7baa311
 --- /dev/null
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt
-@@ -0,0 +1,527 @@
+@@ -0,0 +1,547 @@
 +package sh.hnet.comfychair.ui.screens
 +
 +import androidx.activity.compose.rememberLauncherForActivityResult
@@ -2920,6 +2983,7 @@ index 0000000..6a7e6f5
 +import androidx.compose.material3.IconButton
 +import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Surface
++import androidx.compose.material3.Switch
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.DisposableEffect
@@ -3127,6 +3191,8 @@ index 0000000..6a7e6f5
 +                            onAddAudio = { pickAudio.launch("audio/*") },
 +                            onPeople = { showPeople = true },
 +                            onFilms = { showFilms = true },
++                            stillMode = uiState.stillMode,
++                            onStillModeChange = referenceToVideoViewModel::onStillModeChange,
 +                            onInsertTag = referenceToVideoViewModel::insertTag,
 +                            onRemove = referenceToVideoViewModel::removeReference,
 +                            onSoundChange = referenceToVideoViewModel::onReferenceSoundChange
@@ -3251,6 +3317,8 @@ index 0000000..6a7e6f5
 +    onAddAudio: () -> Unit,
 +    onPeople: () -> Unit,
 +    onFilms: () -> Unit,
++    stillMode: Boolean,
++    onStillModeChange: (Boolean) -> Unit,
 +    onInsertTag: (ReferenceItem) -> Unit,
 +    onRemove: (String) -> Unit,
 +    onSoundChange: (String, Boolean) -> Unit
@@ -3271,6 +3339,21 @@ index 0000000..6a7e6f5
 +        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 +            AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
 +            AddButton(Icons.Rounded.Movie, R.string.button_films, onFilms, Modifier.weight(1f))
++        }
++        // Still mode: a short clip whose middle frame is saved as an image
++        Row(
++            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
++            verticalAlignment = Alignment.CenterVertically
++        ) {
++            Column(modifier = Modifier.weight(1f)) {
++                Text(stringResource(R.string.label_still_mode), style = MaterialTheme.typography.bodyMedium)
++                Text(
++                    stringResource(R.string.label_still_mode_hint),
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant
++                )
++            }
++            Switch(checked = stillMode, onCheckedChange = onStillModeChange)
 +        }
 +        if (references.isEmpty()) {
 +            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -3932,6 +4015,34 @@ index f3c11fc..153f57b 100644
          } else null
      }
  
+diff --git a/app/src/main/java/sh/hnet/comfychair/util/VideoFrames.kt b/app/src/main/java/sh/hnet/comfychair/util/VideoFrames.kt
+index 5ba3a64..4467f3d 100644
+--- a/app/src/main/java/sh/hnet/comfychair/util/VideoFrames.kt
++++ b/app/src/main/java/sh/hnet/comfychair/util/VideoFrames.kt
+@@ -103,6 +103,23 @@ object VideoFrames {
+         byIndex ?: it.getFrameAtTime(positionMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
+     }
+ 
++    /** The frame at [positionMs] of a video held in RAM, at full size. */
++    fun frameAtTime(bytes: ByteArray, positionMs: Long): Bitmap? = withRetriever {
++        it.setDataSource(InMemoryVideo.ByteArrayMediaDataSource(bytes))
++        it.getFrameAtTime(positionMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
++    }
++
++    /** The frame in the middle of the video, at full size (a Still from a short MiniMax H3 clip). */
++    fun middleFrame(context: Context, uri: Uri): Bitmap? = withRetriever {
++        InMemoryVideo.setDataSource(it, context, uri)
++        val frameCount = it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull() ?: 0
++        val byIndex = if (frameCount > 0) runCatching { it.getFrameAtIndex(frameCount / 2) }.getOrNull() else null
++        byIndex ?: run {
++            val durationMs = it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
++            it.getFrameAtTime(durationMs * 500, MediaMetadataRetriever.OPTION_CLOSEST)
++        }
++    }
++
+     private fun withRetriever(block: (MediaMetadataRetriever) -> Bitmap?): Bitmap? = try {
+         val retriever = MediaMetadataRetriever()
+         try {
 diff --git a/app/src/main/java/sh/hnet/comfychair/util/VideoUtils.kt b/app/src/main/java/sh/hnet/comfychair/util/VideoUtils.kt
 index 9e54da8..560d8d6 100644
 --- a/app/src/main/java/sh/hnet/comfychair/util/VideoUtils.kt
@@ -4051,10 +4162,10 @@ index 5e140e2..9125d44 100644
                          return
 diff --git a/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt b/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt
 new file mode 100644
-index 0000000..8a7b7b3
+index 0000000..a4a3308
 --- /dev/null
 +++ b/app/src/main/java/sh/hnet/comfychair/viewmodel/ReferenceToVideoViewModel.kt
-@@ -0,0 +1,531 @@
+@@ -0,0 +1,561 @@
 +package sh.hnet.comfychair.viewmodel
 +
 +import android.content.Context
@@ -4081,6 +4192,7 @@ index 0000000..8a7b7b3
 +import sh.hnet.comfychair.storage.PeopleStorage
 +import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 +import sh.hnet.comfychair.util.DebugLogger
++import sh.hnet.comfychair.util.MediaExport
 +import sh.hnet.comfychair.util.SeasonalPrompts
 +import sh.hnet.comfychair.util.ValidationUtils
 +import sh.hnet.comfychair.util.VideoFrames
@@ -4148,7 +4260,8 @@ index 0000000..8a7b7b3
 +    val availableWorkflows: List<WorkflowItem> = emptyList(),
 +    val viewMode: ReferenceToVideoViewMode = ReferenceToVideoViewMode.SOURCE,
 +    val references: List<ReferenceItem> = emptyList(),
-+    val isUploading: Boolean = false
++    val isUploading: Boolean = false,
++    val stillMode: Boolean = false
 +) : CommonGenerationState by params, VideoResultState by video
 +
 +/**
@@ -4174,6 +4287,10 @@ index 0000000..8a7b7b3
 +        /** MiniMax H3 scales reference images down to a 2048 px short edge at most (never up): nothing above it counts */
 +        private const val IMAGE_MAX_SHORT_EDGE = 2048
 +        private const val CACHE_DIR = "r2v_references"
++
++        /** Still mode: the clip's length in frames (MiniMax H3's grid is 17k+5), short so a still comes back quickly */
++        const val STILL_LENGTH = 39
++        private const val KEY_STILL_MODE = "stillMode"
 +        private const val LOG_TAG = "ReferenceToVideo"
 +    }
 +
@@ -4204,6 +4321,9 @@ index 0000000..8a7b7b3
 +
 +    override fun onInitialize() {
 +        super.onInitialize()
++        applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.getBoolean(KEY_STILL_MODE, false)?.let { on ->
++            _uiState.update { it.copy(stillMode = on) }
++        }
 +        // Files of references from before a restart (the list itself isn't kept): nothing names them any more
 +        val context = applicationContext ?: return
 +        val kept = _uiState.value.references.map { it.file.name }.toSet()
@@ -4221,6 +4341,26 @@ index 0000000..8a7b7b3
 +    override fun hasValidConfiguration(): Boolean {
 +        val state = _uiState.value
 +        return state.references.any { it.kind != ReferenceKind.AUDIO } && isReadyToGenerate(state.params)
++    }
++
++    /** Jobs submitted in Still mode, whose middle frame is saved as an image once the clip arrives. */
++    private var stillPending = false
++
++    /** Still mode: a short clip is made and its middle frame saved to the gallery as an image. */
++    fun onStillModeChange(on: Boolean) {
++        _uiState.update { it.copy(stillMode = on) }
++        applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_STILL_MODE, on)?.apply()
++    }
++
++    override fun onVideoFetched(uri: Uri) {
++        if (!stillPending) return
++        stillPending = false
++        val context = applicationContext ?: return
++        viewModelScope.launch(Dispatchers.IO) {
++            val frame = VideoFrames.middleFrame(context, uri)
++            val saved = frame != null && MediaExport.saveImage(context, frame, "ComfyChair-still")
++            _events.emit(GenerationScreenEvent.ShowToast(if (saved) R.string.msg_still_saved else R.string.error_still_not_saved))
++        }
 +    }
 +
 +    fun onViewModeChange(mode: ReferenceToVideoViewMode) {
@@ -4538,7 +4678,8 @@ index 0000000..8a7b7b3
 +        if (!connected) return null  // Dialog already shown by ensureConnection
 +
 +        val state = _uiState.value
-+        val p = state.params
++        // Still mode: a short clip, whatever length is set
++        val p = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString()) else state.params
 +        if (state.references.none { it.kind != ReferenceKind.AUDIO }) {
 +            _events.emit(GenerationScreenEvent.ShowToast(
 +                if (state.references.isEmpty()) R.string.msg_no_references else R.string.msg_audio_needs_visual
@@ -4580,7 +4721,7 @@ index 0000000..8a7b7b3
 +
 +            WorkflowManager.prepareWorkflow(
 +                p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(references = uploaded)
-+            )
++            ).also { if (it != null) stillPending = state.stillMode }
 +        } finally {
 +            _uiState.update { it.copy(isUploading = false) }
 +        }
@@ -4728,6 +4869,36 @@ index fa776ba..8dc0a02 100644
          updateParams(save = error == null) { it.copy(megapixels = megapixels, megapixelsError = error) }
      }
  
+diff --git a/app/src/main/java/sh/hnet/comfychair/viewmodel/base/BaseVideoGenerationViewModel.kt b/app/src/main/java/sh/hnet/comfychair/viewmodel/base/BaseVideoGenerationViewModel.kt
+index 96871cf..eb33e47 100644
+--- a/app/src/main/java/sh/hnet/comfychair/viewmodel/base/BaseVideoGenerationViewModel.kt
++++ b/app/src/main/java/sh/hnet/comfychair/viewmodel/base/BaseVideoGenerationViewModel.kt
+@@ -2,6 +2,7 @@ package sh.hnet.comfychair.viewmodel.base
+ 
+ import android.content.Context
+ import android.graphics.Bitmap
++import android.net.Uri
+ import androidx.lifecycle.viewModelScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.flow.distinctUntilChanged
+@@ -357,6 +358,7 @@ abstract class BaseVideoGenerationViewModel<UiState> : BaseGenerationViewModel<U
+                 // Remove the stored preview too, so it isn't restored after a restart
+                 viewModelScope.launch { MediaStateHolder.evictAndDeleteFromDisk(context, previewKey) }
+                 generationViewModelRef?.completeGeneration(promptId)
++                onVideoFetched(uri)
+             } else {
+                 // Generation isn't completed, so the fetch is retried on the next return
+                 DebugLogger.w(tag, "Video fetch failed")
+@@ -364,6 +366,9 @@ abstract class BaseVideoGenerationViewModel<UiState> : BaseGenerationViewModel<U
+         }
+     }
+ 
++    /** Called once a generated video has been fetched and shown. */
++    protected open fun onVideoFetched(uri: Uri) {}
++
+     private companion object {
+         // Global preferences (camelCase keys for BackupManager compatibility)
+         const val KEY_SELECTED_WORKFLOW_ID = "selectedWorkflowId"
 diff --git a/app/src/main/java/sh/hnet/comfychair/workflow/TemplateKeyRegistry.kt b/app/src/main/java/sh/hnet/comfychair/workflow/TemplateKeyRegistry.kt
 index 0ea0ad1..a40c4b3 100644
 --- a/app/src/main/java/sh/hnet/comfychair/workflow/TemplateKeyRegistry.kt
@@ -5320,7 +5491,7 @@ index 0000000..12197ae
 +}
 \ No newline at end of file
 diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
-index c56bada..83c321d 100644
+index c56bada..2ba6be6 100644
 --- a/app/src/main/res/values-de/strings.xml
 +++ b/app/src/main/res/values-de/strings.xml
 @@ -572,6 +572,9 @@
@@ -5333,7 +5504,7 @@ index c56bada..83c321d 100644
      <string name="button_edit_this_frame">Dieses Bild bearbeiten</string>
      <string name="button_animate_this_frame">Dieses Bild animieren</string>
      <string name="error_frame_unreadable">Dieses Bild konnte nicht gelesen werden</string>
-@@ -1161,4 +1164,135 @@
+@@ -1161,4 +1164,142 @@
      <string name="sg_remove_output">Ausgang entfernen</string>
      <string name="sg_connect_hint_inputs">Tippe auf einen hervorgehobenen Ausgang oder eine Hinzufügen-Buchse</string>
      <string name="sg_connect_hint_outputs">Tippe auf einen hervorgehobenen Eingang oder eine Hinzufügen-Buchse</string>
@@ -5468,9 +5639,16 @@ index c56bada..83c321d 100644
 +        <item quantity="one">Add %d photo</item>
 +        <item quantity="other">Add %d photos</item>
 +    </plurals>
++    <string name="media_viewer_save_frame">Save this frame</string>
++    <string name="msg_frame_saved">Frame saved to Pictures/ComfyChair</string>
++    <string name="error_frame_not_saved">Couldn\'t save the frame</string>
++    <string name="label_still_mode">Still image</string>
++    <string name="label_still_mode_hint">Makes a short clip and saves its middle frame as a picture</string>
++    <string name="msg_still_saved">Still saved to Pictures/ComfyChair</string>
++    <string name="error_still_not_saved">Couldn\'t save the still</string>
  </resources>
 diff --git a/app/src/main/res/values-es/strings.xml b/app/src/main/res/values-es/strings.xml
-index 8156a16..626348c 100644
+index 8156a16..71b4150 100644
 --- a/app/src/main/res/values-es/strings.xml
 +++ b/app/src/main/res/values-es/strings.xml
 @@ -572,6 +572,9 @@
@@ -5483,7 +5661,7 @@ index 8156a16..626348c 100644
      <string name="button_edit_this_frame">Editar este fotograma</string>
      <string name="button_animate_this_frame">Animar este fotograma</string>
      <string name="error_frame_unreadable">No se pudo leer este fotograma</string>
-@@ -1194,4 +1197,135 @@
+@@ -1194,4 +1197,142 @@
      <string name="sg_remove_output">Quitar salida</string>
      <string name="sg_connect_hint_inputs">Toca una salida resaltada o una toma «añadir»</string>
      <string name="sg_connect_hint_outputs">Toca una entrada resaltada o una toma «añadir»</string>
@@ -5618,9 +5796,16 @@ index 8156a16..626348c 100644
 +        <item quantity="one">Add %d photo</item>
 +        <item quantity="other">Add %d photos</item>
 +    </plurals>
++    <string name="media_viewer_save_frame">Save this frame</string>
++    <string name="msg_frame_saved">Frame saved to Pictures/ComfyChair</string>
++    <string name="error_frame_not_saved">Couldn\'t save the frame</string>
++    <string name="label_still_mode">Still image</string>
++    <string name="label_still_mode_hint">Makes a short clip and saves its middle frame as a picture</string>
++    <string name="msg_still_saved">Still saved to Pictures/ComfyChair</string>
++    <string name="error_still_not_saved">Couldn\'t save the still</string>
  </resources>
 diff --git a/app/src/main/res/values-fr/strings.xml b/app/src/main/res/values-fr/strings.xml
-index 7ba9da1..c827bd4 100644
+index 7ba9da1..cedd110 100644
 --- a/app/src/main/res/values-fr/strings.xml
 +++ b/app/src/main/res/values-fr/strings.xml
 @@ -572,6 +572,9 @@
@@ -5633,7 +5818,7 @@ index 7ba9da1..c827bd4 100644
      <string name="button_edit_this_frame">Modifier cette image</string>
      <string name="button_animate_this_frame">Animer cette image</string>
      <string name="error_frame_unreadable">Impossible de lire cette image</string>
-@@ -1194,4 +1197,135 @@
+@@ -1194,4 +1197,142 @@
      <string name="sg_remove_output">Supprimer la sortie</string>
      <string name="sg_connect_hint_inputs">Touchez une sortie mise en évidence ou une prise « ajouter »</string>
      <string name="sg_connect_hint_outputs">Touchez une entrée mise en évidence ou une prise « ajouter »</string>
@@ -5768,9 +5953,16 @@ index 7ba9da1..c827bd4 100644
 +        <item quantity="one">Add %d photo</item>
 +        <item quantity="other">Add %d photos</item>
 +    </plurals>
++    <string name="media_viewer_save_frame">Save this frame</string>
++    <string name="msg_frame_saved">Frame saved to Pictures/ComfyChair</string>
++    <string name="error_frame_not_saved">Couldn\'t save the frame</string>
++    <string name="label_still_mode">Still image</string>
++    <string name="label_still_mode_hint">Makes a short clip and saves its middle frame as a picture</string>
++    <string name="msg_still_saved">Still saved to Pictures/ComfyChair</string>
++    <string name="error_still_not_saved">Couldn\'t save the still</string>
  </resources>
 diff --git a/app/src/main/res/values-pl/strings.xml b/app/src/main/res/values-pl/strings.xml
-index 007f98f..6cd002d 100644
+index 007f98f..53b886f 100644
 --- a/app/src/main/res/values-pl/strings.xml
 +++ b/app/src/main/res/values-pl/strings.xml
 @@ -586,6 +586,9 @@
@@ -5783,7 +5975,7 @@ index 007f98f..6cd002d 100644
      <string name="button_edit_this_frame">Edytuj tę klatkę</string>
      <string name="button_animate_this_frame">Animuj tę klatkę</string>
      <string name="error_frame_unreadable">Nie udało się odczytać tej klatki</string>
-@@ -1225,4 +1228,141 @@
+@@ -1225,4 +1228,148 @@
      <string name="sg_remove_output">Usuń wyjście</string>
      <string name="sg_connect_hint_inputs">Dotknij podświetlonego wyjścia albo gniazda „dodaj”</string>
      <string name="sg_connect_hint_outputs">Dotknij podświetlonego wejścia albo gniazda „dodaj”</string>
@@ -5924,9 +6116,16 @@ index 007f98f..6cd002d 100644
 +        <item quantity="many">Add %d photos</item>
 +        <item quantity="other">Add %d photos</item>
 +    </plurals>
++    <string name="media_viewer_save_frame">Save this frame</string>
++    <string name="msg_frame_saved">Frame saved to Pictures/ComfyChair</string>
++    <string name="error_frame_not_saved">Couldn\'t save the frame</string>
++    <string name="label_still_mode">Still image</string>
++    <string name="label_still_mode_hint">Makes a short clip and saves its middle frame as a picture</string>
++    <string name="msg_still_saved">Still saved to Pictures/ComfyChair</string>
++    <string name="error_still_not_saved">Couldn\'t save the still</string>
  </resources>
 diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
-index 054ce22..3f24338 100644
+index 054ce22..200ab9d 100644
 --- a/app/src/main/res/values-zh/strings.xml
 +++ b/app/src/main/res/values-zh/strings.xml
 @@ -544,6 +544,9 @@
@@ -5939,7 +6138,7 @@ index 054ce22..3f24338 100644
      <string name="button_edit_this_frame">编辑此帧</string>
      <string name="button_animate_this_frame">为此帧制作动画</string>
      <string name="error_frame_unreadable">无法读取此帧</string>
-@@ -1132,4 +1135,135 @@
+@@ -1132,4 +1135,142 @@
      <string name="sg_remove_output">移除输出</string>
      <string name="sg_connect_hint_inputs">点按高亮的输出或“添加”插口</string>
      <string name="sg_connect_hint_outputs">点按高亮的输入或“添加”插口</string>
@@ -6074,6 +6273,13 @@ index 054ce22..3f24338 100644
 +        <item quantity="one">Add %d photo</item>
 +        <item quantity="other">Add %d photos</item>
 +    </plurals>
++    <string name="media_viewer_save_frame">Save this frame</string>
++    <string name="msg_frame_saved">Frame saved to Pictures/ComfyChair</string>
++    <string name="error_frame_not_saved">Couldn\'t save the frame</string>
++    <string name="label_still_mode">Still image</string>
++    <string name="label_still_mode_hint">Makes a short clip and saves its middle frame as a picture</string>
++    <string name="msg_still_saved">Still saved to Pictures/ComfyChair</string>
++    <string name="error_still_not_saved">Couldn\'t save the still</string>
  </resources>
 diff --git a/app/src/main/res/values/mod_build.xml b/app/src/main/res/values/mod_build.xml
 new file mode 100644
@@ -6088,7 +6294,7 @@ index 0000000..2f2af20
 +    <string name="mod_update_repo" translatable="false">Sarcoma1942/ComfyChair</string>
 +</resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index c681ba6..d82b0f8 100644
+index c681ba6..5b0db2a 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -675,6 +675,9 @@
@@ -6101,7 +6307,7 @@ index c681ba6..d82b0f8 100644
      <string name="button_edit_this_frame">Edit this frame</string>
      <string name="button_animate_this_frame">Animate this frame</string>
      <string name="error_frame_unreadable">Couldn’t read this frame</string>
-@@ -1193,4 +1196,135 @@
+@@ -1193,4 +1196,142 @@
      <string name="sg_remove_output">Remove output</string>
      <string name="sg_connect_hint_inputs">Tap a highlighted output or an add socket</string>
      <string name="sg_connect_hint_outputs">Tap a highlighted input or an add socket</string>
@@ -6236,6 +6442,13 @@ index c681ba6..d82b0f8 100644
 +        <item quantity="one">Add %d photo</item>
 +        <item quantity="other">Add %d photos</item>
 +    </plurals>
++    <string name="media_viewer_save_frame">Save this frame</string>
++    <string name="msg_frame_saved">Frame saved to Pictures/ComfyChair</string>
++    <string name="error_frame_not_saved">Couldn\'t save the frame</string>
++    <string name="label_still_mode">Still image</string>
++    <string name="label_still_mode_hint">Makes a short clip and saves its middle frame as a picture</string>
++    <string name="msg_still_saved">Still saved to Pictures/ComfyChair</string>
++    <string name="error_still_not_saved">Couldn\'t save the still</string>
  </resources>
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
 index c824964..d1935e4 100644
