@@ -288,7 +288,8 @@ object WorkflowManager {
         "ttv_wan22_lightning" to R.raw.ttv_wan22_lightning,
         "v2v_minimax_h3" to R.raw.v2v_minimax_h3,
         "v2v_minimax_h3_turbo" to R.raw.v2v_minimax_h3_turbo,
-        "v2v_seedvr2" to R.raw.v2v_seedvr2
+        "v2v_seedvr2" to R.raw.v2v_seedvr2,
+        "r2v_minimax_h3" to R.raw.r2v_minimax_h3
     )
 
     /**

@@ -7,6 +7,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 21:** the built-in **MiniMax H3** workflow is back on the Refs tab (it went missing in the update to v0.10.1).
 - **Build 20:** tapping an image in Refs now also offers **Save to gallery** and **Add to person** (an existing person or a new one), so a cropped or erased image can go straight into the People library.
 - **Build 19:** signed with a new private key (the old public one is removed from the repository). Installing it needs one uninstall of earlier builds: back up first in Settings > Backup and Restore. Later builds update in place again.
 - **Build 18:** the mod's screens (People, Films, Still image, image editor, updates, Refs) are translated into German, Spanish, French, Polish and Chinese.
