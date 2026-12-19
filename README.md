@@ -19,6 +19,14 @@ A new **Refs** option on the Video tab, beside Text, Image and Video.
 - **Megapixels slider** (0.01–1.00, 0.4 balanced). Width and height set only the aspect ratio.
 - Comes with a bundled **MiniMax H3** workflow. Select the REF2VA diffusion model in it.
 
+### Films
+- **Add to film** on any video result (and in the viewer) adds the clip to a film project. Make a new film or pick one.
+- The **Films** button on the Refs screen lists your films. Open one to play, reorder or remove clips, then **Join and save video** to put them together into one MP4 in Movies/ComfyChair (done on the phone with Media3 Transformer).
+- Films and their clips are kept in the app, so you can come back and add more later.
+
+### Updates
+- On start, the app checks this repository's newest GitHub release. If it's a newer build, it offers to download it and opens Android's installer (you confirm the install).
+
 ### Upscale and frame interpolation
 These are settings in the bundled Reference to Video workflow and in the included Image to Video workflow.
 - **Frame rate:** MiniMax H3 renders at 24 fps. Setting 48 doubles it with frame interpolation, 72 triples it, and 24 turns interpolation off. Other values snap to a multiple of 24, so the sound stays in sync.

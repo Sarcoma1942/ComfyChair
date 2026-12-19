@@ -1,3 +1,28 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index e087a45..0c9d2af 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -96,6 +96,7 @@ dependencies {
+     // Media3 for video playback
+     implementation(libs.media3.exoplayer)
+     implementation(libs.media3.ui)
++    implementation(libs.media3.transformer)
+     implementation(libs.media3.ui.compose)
+ 
+     // Markdown parsing
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index c7a1dda..bb6b84b 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -4,6 +4,8 @@
+ 
+     <!-- Permission to access the internet for ComfyUI API communication -->
+     <uses-permission android:name="android.permission.INTERNET" />
++    <!-- In-app updates of the modded build: the downloaded APK is handed to the system installer -->
++    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+ 
+     <application
+         android:allowBackup="false"
 diff --git a/app/src/main/java/sh/hnet/comfychair/ComfyUIClient.kt b/app/src/main/java/sh/hnet/comfychair/ComfyUIClient.kt
 index 7bdb2ba..46825b6 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ComfyUIClient.kt
@@ -524,6 +549,127 @@ index 213c6b1..5cf75ca 100644
          }
      }
  
+diff --git a/app/src/main/java/sh/hnet/comfychair/storage/FilmStorage.kt b/app/src/main/java/sh/hnet/comfychair/storage/FilmStorage.kt
+new file mode 100644
+index 0000000..1398346
+--- /dev/null
++++ b/app/src/main/java/sh/hnet/comfychair/storage/FilmStorage.kt
+@@ -0,0 +1,115 @@
++package sh.hnet.comfychair.storage
++
++import android.content.Context
++import java.io.File
++import java.util.UUID
++import org.json.JSONArray
++import org.json.JSONObject
++
++/**
++ * Film projects: an ordered list of clips (generated videos) per film, to be joined into one video. The list is a
++ * JSON file and the clips MP4 files, in the app's own storage, so a film can be reopened and added to later.
++ */
++class FilmStorage(context: Context) {
++    private val root = File(context.applicationContext.filesDir, DIR).apply { mkdirs() }
++    private val index = File(root, INDEX)
++
++    /** A film: [clips] are file names in the film's folder, in playing order. */
++    data class Film(val id: String, val name: String, val clips: List<String>, val updated: Long)
++
++    companion object {
++        private const val DIR = "films"
++        private const val INDEX = "films.json"
++    }
++
++    /** The films, last changed first. */
++    @Synchronized
++    fun films(): List<Film> {
++        if (!index.exists()) return emptyList()
++        return try {
++            val array = JSONArray(index.readText())
++            (0 until array.length()).mapNotNull { i ->
++                val o = array.optJSONObject(i) ?: return@mapNotNull null
++                val id = o.optString("id").ifEmpty { return@mapNotNull null }
++                val clips = o.optJSONArray("clips")
++                Film(
++                    id = id,
++                    name = o.optString("name"),
++                    clips = if (clips == null) emptyList() else (0 until clips.length()).map { clips.optString(it) }
++                        .filter { it.isNotEmpty() && File(folder(id), it).exists() },
++                    updated = o.optLong("updated")
++                )
++            }.sortedByDescending { it.updated }
++        } catch (_: Exception) {
++            emptyList()
++        }
++    }
++
++    fun film(id: String): Film? = films().firstOrNull { it.id == id }
++
++    fun clipFile(film: Film, clip: String): File = File(folder(film.id), clip)
++
++    fun create(name: String): Film {
++        val film = Film(UUID.randomUUID().toString(), name.trim(), emptyList(), System.currentTimeMillis())
++        save(films() + film)
++        return film
++    }
++
++    fun rename(id: String, name: String) = change(id) { it.copy(name = name.trim()) }
++
++    fun delete(id: String) {
++        save(films().filterNot { it.id == id })
++        folder(id).deleteRecursively()
++    }
++
++    /** Add a video at the end of the film. */
++    fun addClip(id: String, bytes: ByteArray): Boolean {
++        val name = "${UUID.randomUUID()}.mp4"
++        return try {
++            File(folder(id).apply { mkdirs() }, name).writeBytes(bytes)
++            change(id) { it.copy(clips = it.clips + name) }
++            true
++        } catch (_: Exception) {
++            false
++        }
++    }
++
++    fun removeClip(id: String, clip: String) {
++        change(id) { it.copy(clips = it.clips - clip) }
++        File(folder(id), clip).delete()
++    }
++
++    /** Move a clip one place earlier ([by] = -1) or later ([by] = 1). */
++    fun moveClip(id: String, clip: String, by: Int) = change(id) { film ->
++        val list = film.clips.toMutableList()
++        val from = list.indexOf(clip)
++        val to = from + by
++        if (from < 0 || to !in list.indices) return@change film
++        list.removeAt(from)
++        list.add(to, clip)
++        film.copy(clips = list)
++    }
++
++    @Synchronized
++    private fun change(id: String, transform: (Film) -> Film) {
++        save(films().map { if (it.id == id) transform(it).copy(updated = System.currentTimeMillis()) else it })
++    }
++
++    private fun folder(id: String) = File(root, id)
++
++    @Synchronized
++    private fun save(films: List<Film>) {
++        val array = JSONArray()
++        films.forEach { film ->
++            array.put(JSONObject().apply {
++                put("id", film.id)
++                put("name", film.name)
++                put("clips", JSONArray(film.clips))
++                put("updated", film.updated)
++            })
++        }
++        val temp = File(root, "$INDEX.tmp")
++        temp.writeText(array.toString())
++        temp.renameTo(index)
++    }
++}
 diff --git a/app/src/main/java/sh/hnet/comfychair/storage/PeopleStorage.kt b/app/src/main/java/sh/hnet/comfychair/storage/PeopleStorage.kt
 new file mode 100644
 index 0000000..b24c73c
@@ -799,7 +945,7 @@ index 5d8824b..ec63faf 100644
       * Count favorites for a screen type.
       */
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
-index e463c7c..f1977ff 100644
+index e463c7c..b4be50d 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/components/ResultsPreview.kt
 @@ -548,7 +548,7 @@ fun Modifier.thumbnailFrame(corner: Dp, color: Color, width: Dp = 3.dp): Modifie
@@ -807,7 +953,7 @@ index e463c7c..f1977ff 100644
   * frame (to edit or animate on from where it ends); Video to Video takes a video.
   */
 -enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO }
-+enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO }
++enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO, FILM }
  
  /** A medium sent to a generation screen as its source, held in RAM. */
  sealed interface SourceMedia {
@@ -1204,6 +1350,418 @@ index 0000000..5d52ab3
 +                Text(stringResource(R.string.label_slider_recommended, format(mark)))
 +            }
 +        }
++    }
++}
+diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/FilmsSheet.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/FilmsSheet.kt
+new file mode 100644
+index 0000000..e08a913
+--- /dev/null
++++ b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/FilmsSheet.kt
+@@ -0,0 +1,406 @@
++package sh.hnet.comfychair.ui.components.generation
++
++import android.content.Context
++import android.content.Intent
++import android.net.Uri
++import android.widget.Toast
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.automirrored.rounded.ArrowBack
++import androidx.compose.material.icons.rounded.Add
++import androidx.compose.material.icons.rounded.Close
++import androidx.compose.material.icons.rounded.Delete
++import androidx.compose.material.icons.rounded.Edit
++import androidx.compose.material.icons.rounded.KeyboardArrowDown
++import androidx.compose.material.icons.rounded.KeyboardArrowUp
++import androidx.compose.material.icons.rounded.Movie
++import androidx.compose.material.icons.rounded.PlayArrow
++import androidx.compose.material3.AlertDialog
++import androidx.compose.material3.Button
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.FilledTonalButton
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.ModalBottomSheet
++import androidx.compose.material3.OutlinedTextField
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.material3.rememberModalBottomSheetState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.pluralStringResource
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.core.content.FileProvider
++import java.io.File
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++import sh.hnet.comfychair.R
++import sh.hnet.comfychair.storage.FilmStorage
++import sh.hnet.comfychair.util.FilmJoiner
++import sh.hnet.comfychair.util.MediaExport
++import sh.hnet.comfychair.util.VideoFrames
++
++/**
++ * The Films sheet: film projects, each an ordered list of generated clips, saved in the app so they can be reopened
++ * and added to later, and joined into one video saved to the gallery.
++ *
++ * @param pendingClip A video to add: tapping a film (or making a new one) adds it at the end
++ */
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++fun FilmsSheet(onDismiss: () -> Unit, pendingClip: ByteArray? = null) {
++    val context = LocalContext.current
++    val storage = remember { FilmStorage(context) }
++    val scope = rememberCoroutineScope()
++    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
++    var version by remember { mutableIntStateOf(0) }
++    var openId by remember { mutableStateOf<String?>(null) }
++    var naming by remember { mutableStateOf(false) }
++    // Added once: after that the sheet is an ordinary Films sheet
++    var clipToAdd by remember { mutableStateOf(pendingClip) }
++
++    val films by produceState(emptyList<FilmStorage.Film>(), version) {
++        value = withContext(Dispatchers.IO) { storage.films() }
++    }
++
++    fun addPendingTo(id: String) {
++        val bytes = clipToAdd ?: return
++        clipToAdd = null
++        scope.launch {
++            val ok = withContext(Dispatchers.IO) { storage.addClip(id, bytes) }
++            Toast.makeText(context, if (ok) R.string.films_clip_added else R.string.films_clip_failed, Toast.LENGTH_SHORT).show()
++            version++
++        }
++    }
++
++    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
++        val open = openId?.let { id -> films.firstOrNull { it.id == id } }
++        if (open != null) {
++            FilmEditor(
++                film = open,
++                storage = storage,
++                onChanged = { version++ },
++                onBack = { openId = null },
++                onDeleted = {
++                    openId = null
++                    version++
++                }
++            )
++        } else {
++            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
++                Row(verticalAlignment = Alignment.CenterVertically) {
++                    Text(
++                        stringResource(if (clipToAdd != null) R.string.films_add_to_title else R.string.films_title),
++                        style = MaterialTheme.typography.titleLarge,
++                        modifier = Modifier.weight(1f)
++                    )
++                    FilledTonalButton(onClick = { naming = true }) {
++                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
++                        Text(stringResource(R.string.films_new), modifier = Modifier.padding(start = 6.dp))
++                    }
++                }
++                Spacer(Modifier.height(12.dp))
++                if (films.isEmpty()) {
++                    Text(
++                        stringResource(R.string.films_empty),
++                        style = MaterialTheme.typography.bodyMedium,
++                        color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        modifier = Modifier.padding(vertical = 24.dp)
++                    )
++                } else {
++                    LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
++                        items(films, key = { it.id }) { film ->
++                            FilmRow(film, storage) {
++                                addPendingTo(film.id)
++                                openId = film.id
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    if (naming) {
++        TextDialog(
++            title = stringResource(R.string.films_name_title),
++            initial = "",
++            onDismiss = { naming = false },
++            onConfirm = { name ->
++                naming = false
++                scope.launch {
++                    val film = withContext(Dispatchers.IO) { storage.create(name) }
++                    version++
++                    addPendingTo(film.id)
++                    openId = film.id
++                }
++            }
++        )
++    }
++}
++
++@Composable
++private fun FilmRow(film: FilmStorage.Film, storage: FilmStorage, onClick: () -> Unit) {
++    val cover = rememberClipFrame(film.clips.firstOrNull()?.let { storage.clipFile(film, it) })
++    Row(
++        modifier = Modifier
++            .fillMaxWidth()
++            .clip(RoundedCornerShape(12.dp))
++            .clickable(onClick = onClick)
++            .padding(vertical = 8.dp, horizontal = 4.dp),
++        verticalAlignment = Alignment.CenterVertically
++    ) {
++        ClipThumb(cover)
++        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
++            Text(film.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
++            Text(
++                pluralStringResource(R.plurals.films_clip_count, film.clips.size, film.clips.size),
++                style = MaterialTheme.typography.bodySmall,
++                color = MaterialTheme.colorScheme.onSurfaceVariant
++            )
++        }
++    }
++}
++
++@Composable
++private fun FilmEditor(
++    film: FilmStorage.Film,
++    storage: FilmStorage,
++    onChanged: () -> Unit,
++    onBack: () -> Unit,
++    onDeleted: () -> Unit
++) {
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++    var renaming by remember { mutableStateOf(false) }
++    var confirmDelete by remember { mutableStateOf(false) }
++    var joining by remember { mutableStateOf(false) }
++    var joined by remember { mutableStateOf<File?>(null) }
++
++    fun change(block: () -> Unit) {
++        scope.launch {
++            withContext(Dispatchers.IO) { block() }
++            onChanged()
++        }
++    }
++
++    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
++        Row(verticalAlignment = Alignment.CenterVertically) {
++            IconButton(onClick = onBack) {
++                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.people_back))
++            }
++            Text(
++                film.name,
++                style = MaterialTheme.typography.titleLarge,
++                maxLines = 1,
++                overflow = TextOverflow.Ellipsis,
++                modifier = Modifier.weight(1f)
++            )
++            IconButton(onClick = { renaming = true }) {
++                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.people_rename))
++            }
++            IconButton(onClick = { confirmDelete = true }) {
++                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.people_delete))
++            }
++        }
++        Text(
++            stringResource(R.string.films_hint),
++            style = MaterialTheme.typography.bodySmall,
++            color = MaterialTheme.colorScheme.onSurfaceVariant,
++            modifier = Modifier.padding(vertical = 8.dp)
++        )
++        LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
++            itemsIndexed(film.clips, key = { _, clip -> clip }) { index, clip ->
++                val file = storage.clipFile(film, clip)
++                val frame = rememberClipFrame(file)
++                Row(
++                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
++                    verticalAlignment = Alignment.CenterVertically
++                ) {
++                    Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { playFile(context, file) }) {
++                        ClipThumb(frame)
++                        Icon(
++                            Icons.Rounded.PlayArrow,
++                            contentDescription = stringResource(R.string.films_play_clip, index + 1),
++                            modifier = Modifier.align(Alignment.Center)
++                        )
++                    }
++                    Text(
++                        stringResource(R.string.films_clip_label, index + 1),
++                        style = MaterialTheme.typography.bodyLarge,
++                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
++                    )
++                    IconButton(onClick = { change { storage.moveClip(film.id, clip, -1) } }, enabled = index > 0) {
++                        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.films_move_up))
++                    }
++                    IconButton(onClick = { change { storage.moveClip(film.id, clip, 1) } }, enabled = index < film.clips.lastIndex) {
++                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = stringResource(R.string.films_move_down))
++                    }
++                    IconButton(onClick = { change { storage.removeClip(film.id, clip) } }) {
++                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.films_remove_clip))
++                    }
++                }
++            }
++        }
++        Spacer(Modifier.height(12.dp))
++        Button(
++            onClick = {
++                joining = true
++                joined = null
++                scope.launch {
++                    val output = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "film.mp4")
++                    val clips = film.clips.map { storage.clipFile(film, it) }
++                    val ok = FilmJoiner.join(context, clips, output)
++                    val saved = ok && MediaExport.saveVideo(context, Uri.fromFile(output), "ComfyChair-film")
++                    joining = false
++                    if (ok) joined = output
++                    Toast.makeText(
++                        context,
++                        when {
++                            saved -> R.string.films_saved
++                            ok -> R.string.films_joined_not_saved
++                            else -> R.string.films_join_failed
++                        },
++                        Toast.LENGTH_LONG
++                    ).show()
++                }
++            },
++            enabled = !joining && film.clips.isNotEmpty(),
++            modifier = Modifier.fillMaxWidth()
++        ) {
++            Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
++            Text(
++                stringResource(if (joining) R.string.films_joining else R.string.films_join),
++                modifier = Modifier.padding(start = 6.dp)
++            )
++        }
++        joined?.let { file ->
++            TextButton(onClick = { playFile(context, file) }, modifier = Modifier.fillMaxWidth()) {
++                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
++                Text(stringResource(R.string.films_watch), modifier = Modifier.padding(start = 6.dp))
++            }
++        }
++    }
++
++    if (renaming) {
++        TextDialog(
++            title = stringResource(R.string.films_name_title),
++            initial = film.name,
++            onDismiss = { renaming = false },
++            onConfirm = { name ->
++                renaming = false
++                change { storage.rename(film.id, name) }
++            }
++        )
++    }
++    if (confirmDelete) {
++        AlertDialog(
++            onDismissRequest = { confirmDelete = false },
++            title = { Text(stringResource(R.string.people_delete_title, film.name)) },
++            text = { Text(stringResource(R.string.films_delete_body)) },
++            confirmButton = {
++                TextButton(onClick = {
++                    confirmDelete = false
++                    scope.launch {
++                        withContext(Dispatchers.IO) { storage.delete(film.id) }
++                        onDeleted()
++                    }
++                }) { Text(stringResource(R.string.people_delete)) }
++            },
++            dismissButton = {
++                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(android.R.string.cancel)) }
++            }
++        )
++    }
++}
++
++@Composable
++private fun ClipThumb(frame: ImageBitmap?) {
++    Box(
++        modifier = Modifier
++            .size(width = 80.dp, height = 48.dp)
++            .clip(RoundedCornerShape(8.dp))
++            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
++        contentAlignment = Alignment.Center
++    ) {
++        if (frame != null) {
++            Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
++        } else {
++            Icon(Icons.Rounded.Movie, contentDescription = null)
++        }
++    }
++}
++
++@Composable
++private fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
++    var text by remember { mutableStateOf(initial) }
++    AlertDialog(
++        onDismissRequest = onDismiss,
++        title = { Text(title) },
++        text = {
++            OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
++        },
++        confirmButton = {
++            TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text(stringResource(android.R.string.ok)) }
++        },
++        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } }
++    )
++}
++
++/** A clip's first frame, small, off the main thread. */
++@Composable
++private fun rememberClipFrame(file: File?): ImageBitmap? {
++    val context = LocalContext.current
++    val frame by produceState<ImageBitmap?>(null, file) {
++        value = if (file == null) null else withContext(Dispatchers.IO) {
++            runCatching { VideoFrames.firstFrame(context, Uri.fromFile(file), 240)?.asImageBitmap() }.getOrNull()
++        }
++    }
++    return frame
++}
++
++/** Open a video file of the app in the device's video player. */
++private fun playFile(context: Context, file: File) {
++    try {
++        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
++        context.startActivity(
++            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
++                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
++        )
++    } catch (_: Exception) {
++        Toast.makeText(context, R.string.films_no_player, Toast.LENGTH_SHORT).show()
 +    }
 +}
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/GenerationScreenParts.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/GenerationScreenParts.kt
@@ -1986,10 +2544,18 @@ index 5e2f09a..83a426e 100644
  }
  
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
-index 6d1344a..73e3dfe 100644
+index 6d1344a..57f9340 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/components/generation/ResultActions.kt
-@@ -147,7 +147,8 @@ fun imageSendActions(
+@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Download
+ import androidx.compose.material.icons.rounded.Edit
+ import androidx.compose.material.icons.rounded.Info
+ import androidx.compose.material.icons.rounded.MoreHoriz
++import androidx.compose.material.icons.rounded.Movie
+ import androidx.compose.material.icons.rounded.MovieFilter
+ import androidx.compose.material.icons.rounded.Share
+ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+@@ -147,7 +148,8 @@ fun imageSendActions(
      return listOfNotNull(
          ResultSendAction(R.string.button_edit_this_image, Icons.Rounded.Edit) { onUseAsSource(SourceTarget.IMAGE_TO_IMAGE, loadImage) },
          ResultSendAction(R.string.button_animate_it, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadImage) },
@@ -1999,30 +2565,34 @@ index 6d1344a..73e3dfe 100644
      )
  }
  
-@@ -158,7 +159,9 @@ fun imageSendActions(
+@@ -158,7 +160,11 @@ fun imageSendActions(
  fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> SourceMedia?): List<ResultSendAction> =
      listOf(
          ResultSendAction(R.string.button_edit_this_video, Icons.Rounded.MovieFilter) { onUseAsSource(SourceTarget.VIDEO_TO_VIDEO, loadVideo) },
 -        ResultSendAction(R.string.button_animate_last_frame, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadVideo) }
 +        ResultSendAction(R.string.button_animate_last_frame, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadVideo) },
 +        // The last frame as a MiniMax H3 reference image, to carry a shot on in Refs
-+        ResultSendAction(R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) }
++        ResultSendAction(R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) },
++        // The clip at the end of a film project (Films)
++        ResultSendAction(R.string.button_add_to_film, Icons.Rounded.Movie) { onUseAsSource(SourceTarget.FILM, loadVideo) }
      )
  
  /** Send actions for a result of either kind. */
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt b/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
-index 613d49a..68f1e1c 100644
+index 613d49a..c1037dd 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/navigation/MainNavHost.kt
-@@ -85,6 +85,7 @@ import sh.hnet.comfychair.ui.screens.SettingsRootScreen
+@@ -85,6 +85,9 @@ import sh.hnet.comfychair.ui.screens.SettingsRootScreen
  import sh.hnet.comfychair.ui.screens.TextToImageScreen
  import sh.hnet.comfychair.ui.screens.TextToVideoScreen
  import sh.hnet.comfychair.ui.screens.VideoToVideoScreen
 +import sh.hnet.comfychair.ui.screens.ReferenceToVideoScreen
++import sh.hnet.comfychair.ui.components.generation.FilmsSheet
++import sh.hnet.comfychair.update.UpdatePrompt
  import sh.hnet.comfychair.ui.screens.LicenseSettingsScreen
  import sh.hnet.comfychair.ui.screens.WhatsNewSettingsScreen
  import sh.hnet.comfychair.ui.screens.WorkflowDetailPage
-@@ -111,6 +112,7 @@ import sh.hnet.comfychair.viewmodel.SettingsViewModel
+@@ -111,6 +114,7 @@ import sh.hnet.comfychair.viewmodel.SettingsViewModel
  import sh.hnet.comfychair.viewmodel.TextToImageViewModel
  import sh.hnet.comfychair.viewmodel.TextToVideoViewModel
  import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
@@ -2030,7 +2600,7 @@ index 613d49a..68f1e1c 100644
  import sh.hnet.comfychair.viewmodel.WorkflowManagementViewModel
  
  /**
-@@ -128,6 +130,7 @@ fun MainNavHost(
+@@ -128,6 +132,7 @@ fun MainNavHost(
      textToVideoViewModel: TextToVideoViewModel,
      imageToVideoViewModel: ImageToVideoViewModel,
      videoToVideoViewModel: VideoToVideoViewModel,
@@ -2038,7 +2608,37 @@ index 613d49a..68f1e1c 100644
      galleryViewModel: GalleryViewModel,
      mediaViewerViewModel: MediaViewerViewModel,
      settingsViewModel: SettingsViewModel,
-@@ -168,7 +171,7 @@ fun MainNavHost(
+@@ -141,6 +146,15 @@ fun MainNavHost(
+     val scope = rememberCoroutineScope()
+     val context = LocalContext.current
+ 
++    // A video being added to a film project: the Films sheet is open while it's set
++    // A newer modded build on GitHub, offered once per start
++    UpdatePrompt()
++
++    var pendingFilmClip by remember { mutableStateOf<ByteArray?>(null) }
++    pendingFilmClip?.let { clip ->
++        FilmsSheet(onDismiss = { pendingFilmClip = null }, pendingClip = clip)
++    }
++
+     // Sends a generated medium to a screen as its source and switches to that screen the way the navigation bar
+     // does. The image screens take an image or a video's last frame, Video to Video a video (at most 100 MB).
+     // Launched on the composition's (main) scope; the loaders move their reading to IO themselves, which lint's thread
+@@ -159,7 +173,13 @@ fun MainNavHost(
+                 AppErrors.report(context, R.string.error_source_video_too_large)
+                 return@launch
+             }
++            if (target == SourceTarget.FILM) {
++                val video = media as? SourceMedia.Video ?: return@launch
++                pendingFilmClip = video.bytes
++                return@launch
++            }
+             val route = when (target) {
++                SourceTarget.FILM -> return@launch
+                 SourceTarget.VIDEO_TO_VIDEO -> {
+                     val video = media as? SourceMedia.Video ?: return@launch
+                     if (!videoToVideoViewModel.useAsSource(context, video.bytes)) {
+@@ -168,7 +188,7 @@ fun MainNavHost(
                      }
                      MainRoute.VideoToVideo
                  }
@@ -2047,7 +2647,7 @@ index 613d49a..68f1e1c 100644
                      val bitmap = when (media) {
                          is SourceMedia.Image -> media.bitmap
                          is SourceMedia.Video -> withContext(Dispatchers.IO) { VideoFrames.lastFrame(media.bytes) }
-@@ -178,7 +181,10 @@ fun MainNavHost(
+@@ -178,7 +198,10 @@ fun MainNavHost(
                          AppErrors.report(context, R.string.error_last_frame_unreadable)
                          return@launch
                      }
@@ -2059,7 +2659,7 @@ index 613d49a..68f1e1c 100644
                          imageToImageViewModel.useAsSource(context, bitmap)
                          MainRoute.ImageToImage
                      } else {
-@@ -450,6 +456,14 @@ fun MainNavHost(
+@@ -450,6 +473,14 @@ fun MainNavHost(
                                          onUseAsSource = useAsSource
                                      )
                                  }
@@ -2113,10 +2713,10 @@ index f4614fb..f74bbc3 100644
  }
  
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt b/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
-index 00f76ce..86d8c89 100644
+index 00f76ce..40005cc 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/screens/MediaViewerScreen.kt
-@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Delete
+@@ -31,10 +31,12 @@ import androidx.compose.material.icons.filled.Delete
  import androidx.compose.material.icons.filled.Save
  import androidx.compose.material.icons.filled.Share
  import androidx.compose.material.icons.outlined.Info
@@ -2124,14 +2724,20 @@ index 00f76ce..86d8c89 100644
  import androidx.compose.material.icons.rounded.Animation
  import androidx.compose.material.icons.rounded.Delete
  import androidx.compose.material.icons.rounded.Download
-@@ -591,12 +592,15 @@ private fun MediaViewerFloatingToolbar(
+ import androidx.compose.material.icons.rounded.Edit
++import androidx.compose.material.icons.rounded.Movie
+ import androidx.compose.material.icons.rounded.MovieFilter
+ import androidx.compose.material.icons.rounded.Share
+ import androidx.compose.material3.ContainedLoadingIndicator
+@@ -591,12 +593,16 @@ private fun MediaViewerFloatingToolbar(
                              SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, Icons.Rounded.Edit, currentFrame = true),
                              SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, Icons.Rounded.MovieFilter),
                              SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_this_frame, Icons.Rounded.Animation, currentFrame = true),
 -                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, Icons.Rounded.Animation)
 +                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, Icons.Rounded.Animation),
 +                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, Icons.Rounded.AddPhotoAlternate, currentFrame = true),
-+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate)
++                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate),
++                            SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, Icons.Rounded.Movie)
                          )
                      } else {
                          listOf(
@@ -2144,10 +2750,10 @@ index 00f76ce..86d8c89 100644
                      targets.forEachIndexed { index, (target, label, icon, currentFrame) ->
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt b/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt
 new file mode 100644
-index 0000000..36c3371
+index 0000000..0a279f7
 --- /dev/null
 +++ b/app/src/main/java/sh/hnet/comfychair/ui/screens/ReferenceToVideoScreen.kt
-@@ -0,0 +1,498 @@
+@@ -0,0 +1,509 @@
 +package sh.hnet.comfychair.ui.screens
 +
 +import androidx.activity.compose.rememberLauncherForActivityResult
@@ -2175,6 +2781,7 @@ index 0000000..36c3371
 +import androidx.compose.material.icons.rounded.Close
 +import androidx.compose.material.icons.rounded.MusicNote
 +import androidx.compose.material.icons.rounded.Groups
++import androidx.compose.material.icons.rounded.Movie
 +import androidx.compose.material.icons.rounded.MusicOff
 +import androidx.compose.material.icons.rounded.VideoCall
 +import androidx.compose.material3.ExperimentalMaterial3Api
@@ -2236,6 +2843,7 @@ index 0000000..36c3371
 +import sh.hnet.comfychair.ui.components.generation.SourceResultSwitcher
 +import sh.hnet.comfychair.ui.components.generation.SourceSheet
 +import sh.hnet.comfychair.ui.components.generation.PeopleSheet
++import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 +import sh.hnet.comfychair.ui.components.generation.WorkflowIcons
 +import sh.hnet.comfychair.ui.components.generation.rememberJobSubmitter
 +import sh.hnet.comfychair.ui.components.generation.rememberOutputThumbnail
@@ -2320,6 +2928,10 @@ index 0000000..36c3371
 +    )
 +    // The People library: saved people whose photos go in as references in one tap
 +    var showPeople by remember { mutableStateOf(false) }
++    var showFilms by remember { mutableStateOf(false) }
++    if (showFilms) {
++        FilmsSheet(onDismiss = { showFilms = false })
++    }
 +    if (showPeople) {
 +        PeopleSheet(
 +            onDismiss = { showPeople = false },
@@ -2383,6 +2995,7 @@ index 0000000..36c3371
 +                            onAddVideo = { videoPicker.open() },
 +                            onAddAudio = { pickAudio.launch("audio/*") },
 +                            onPeople = { showPeople = true },
++                            onFilms = { showFilms = true },
 +                            onInsertTag = referenceToVideoViewModel::insertTag,
 +                            onRemove = referenceToVideoViewModel::removeReference,
 +                            onSoundChange = referenceToVideoViewModel::onReferenceSoundChange
@@ -2506,6 +3119,7 @@ index 0000000..36c3371
 +    onAddVideo: () -> Unit,
 +    onAddAudio: () -> Unit,
 +    onPeople: () -> Unit,
++    onFilms: () -> Unit,
 +    onInsertTag: (ReferenceItem) -> Unit,
 +    onRemove: (String) -> Unit,
 +    onSoundChange: (String, Boolean) -> Unit
@@ -2517,7 +3131,10 @@ index 0000000..36c3371
 +            AddButton(Icons.Rounded.VideoCall, R.string.button_add_video_reference, onAddVideo, Modifier.weight(1f))
 +            AddButton(Icons.Rounded.MusicNote, R.string.button_add_audio_reference, onAddAudio, Modifier.weight(1f))
 +        }
-+        AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.fillMaxWidth().padding(top = 8.dp))
++        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++            AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
++            AddButton(Icons.Rounded.Movie, R.string.button_films, onFilms, Modifier.weight(1f))
++        }
 +        if (references.isEmpty()) {
 +            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
 +                Text(
@@ -2827,6 +3444,326 @@ index 341f542..8dff7ad 100644
      }
  }
  
+diff --git a/app/src/main/java/sh/hnet/comfychair/update/AppUpdater.kt b/app/src/main/java/sh/hnet/comfychair/update/AppUpdater.kt
+new file mode 100644
+index 0000000..286cf99
+--- /dev/null
++++ b/app/src/main/java/sh/hnet/comfychair/update/AppUpdater.kt
+@@ -0,0 +1,141 @@
++package sh.hnet.comfychair.update
++
++import android.content.Context
++import android.content.Intent
++import android.net.Uri
++import android.provider.Settings
++import androidx.core.content.FileProvider
++import java.io.File
++import java.net.HttpURLConnection
++import java.net.URL
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import org.json.JSONObject
++import sh.hnet.comfychair.R
++import sh.hnet.comfychair.util.DebugLogger
++
++/**
++ * Updates of the modded build from its GitHub releases: the newest release's build number (its tag, build-N) is
++ * compared with this build's, and its APK is downloaded and handed to the system installer, which asks the user.
++ */
++object AppUpdater {
++    private const val TAG = "AppUpdater"
++    private const val PREFS = "AppUpdaterPrefs"
++    private const val KEY_SKIPPED = "skipped_build"
++
++    /** A newer build: its number, the APK's address and the release notes. */
++    data class Update(val build: Int, val apkUrl: String, val notes: String)
++
++    fun currentBuild(context: Context): Int = context.resources.getInteger(R.integer.mod_build_number)
++
++    /** The newest release when it's newer than this build and not skipped; null otherwise or on any failure. */
++    suspend fun check(context: Context, ignoreSkipped: Boolean = false): Update? = withContext(Dispatchers.IO) {
++        val current = currentBuild(context)
++        if (current <= 0) return@withContext null
++        try {
++            val repo = context.getString(R.string.mod_update_repo)
++            val connection = (URL("https://api.github.com/repos/$repo/releases/latest").openConnection() as HttpURLConnection).apply {
++                connectTimeout = 10_000
++                readTimeout = 10_000
++                setRequestProperty("Accept", "application/vnd.github+json")
++            }
++            val body = try {
++                if (connection.responseCode != 200) return@withContext null
++                connection.inputStream.bufferedReader().use { it.readText() }
++            } finally {
++                connection.disconnect()
++            }
++            val release = JSONObject(body)
++            val build = Regex("\\d+").find(release.optString("tag_name"))?.value?.toIntOrNull() ?: return@withContext null
++            if (build <= current) return@withContext null
++            if (!ignoreSkipped && skipped(context) == build) return@withContext null
++            val assets = release.optJSONArray("assets") ?: return@withContext null
++            val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
++                .firstOrNull { it.optString("name").endsWith(".apk") }
++                ?.optString("browser_download_url")
++                ?.takeIf { it.isNotEmpty() }
++                ?: return@withContext null
++            Update(build, apk, release.optString("body"))
++        } catch (e: Exception) {
++            DebugLogger.w(TAG, "Update check failed: ${e.javaClass.simpleName}")
++            null
++        }
++    }
++
++    fun skip(context: Context, build: Int) {
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_SKIPPED, build).apply()
++    }
++
++    private fun skipped(context: Context): Int =
++        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_SKIPPED, 0)
++
++    /** Download the APK to the cache, reporting progress (0..1, or -1 when the size is unknown); null on failure. */
++    suspend fun download(context: Context, update: Update, onProgress: (Float) -> Unit): File? = withContext(Dispatchers.IO) {
++        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
++        dir.listFiles()?.forEach { it.delete() }
++        val file = File(dir, "ComfyChair-build-${update.build}.apk")
++        try {
++            var url = URL(update.apkUrl)
++            var opened: HttpURLConnection? = null
++            // GitHub sends release assets from another host: redirects are followed by hand, so none is missed
++            for (attempt in 0..5) {
++                val candidate = (url.openConnection() as HttpURLConnection).apply {
++                    connectTimeout = 15_000
++                    readTimeout = 30_000
++                    instanceFollowRedirects = false
++                }
++                val code = candidate.responseCode
++                if (code in 300..399) {
++                    val location = candidate.getHeaderField("Location")
++                    candidate.disconnect()
++                    if (location == null) break
++                    url = URL(url, location)
++                    continue
++                }
++                if (code == 200) opened = candidate else candidate.disconnect()
++                break
++            }
++            val connection = opened ?: return@withContext null
++            val total = connection.contentLengthLong
++            connection.inputStream.use { input ->
++                file.outputStream().use { output ->
++                    val buffer = ByteArray(64 * 1024)
++                    var done = 0L
++                    while (true) {
++                        val read = input.read(buffer)
++                        if (read < 0) break
++                        output.write(buffer, 0, read)
++                        done += read
++                        onProgress(if (total > 0) done.toFloat() / total else -1f)
++                    }
++                }
++            }
++            connection.disconnect()
++            file
++        } catch (e: Exception) {
++            DebugLogger.w(TAG, "Update download failed: ${e.javaClass.simpleName}")
++            file.delete()
++            null
++        }
++    }
++
++    /** Whether the user has let this app install apps (asked once, in the system settings). */
++    fun canInstall(context: Context): Boolean = context.packageManager.canRequestPackageInstalls()
++
++    /** The system settings page where the user lets this app install apps. */
++    fun openInstallPermission(context: Context) {
++        context.startActivity(
++            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++        )
++    }
++
++    /** Hand the APK to the system installer, which asks the user to confirm. */
++    fun install(context: Context, apk: File) {
++        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk)
++        context.startActivity(
++            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
++                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
++        )
++    }
++}
+diff --git a/app/src/main/java/sh/hnet/comfychair/update/UpdatePrompt.kt b/app/src/main/java/sh/hnet/comfychair/update/UpdatePrompt.kt
+new file mode 100644
+index 0000000..b49b135
+--- /dev/null
++++ b/app/src/main/java/sh/hnet/comfychair/update/UpdatePrompt.kt
+@@ -0,0 +1,108 @@
++package sh.hnet.comfychair.update
++
++import android.widget.Toast
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.AlertDialog
++import androidx.compose.material3.LinearProgressIndicator
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.unit.dp
++import kotlinx.coroutines.launch
++import sh.hnet.comfychair.R
++
++/**
++ * Checks for a newer modded build once when the app starts and, when there is one, offers it: Update downloads the
++ * APK and opens the system installer; Later asks again next start; Skip stays quiet until a newer build.
++ */
++@Composable
++fun UpdatePrompt() {
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++    var update by remember { mutableStateOf<AppUpdater.Update?>(null) }
++    var downloading by remember { mutableStateOf(false) }
++    var progress by remember { mutableFloatStateOf(-1f) }
++
++    LaunchedEffect(Unit) { update = AppUpdater.check(context) }
++
++    val shown = update ?: return
++    AlertDialog(
++        onDismissRequest = { if (!downloading) update = null },
++        title = { Text(stringResource(R.string.update_title, shown.build)) },
++        text = {
++            Column {
++                if (downloading) {
++                    Text(stringResource(R.string.update_downloading))
++                    Spacer(Modifier.height(12.dp))
++                    if (progress >= 0f) {
++                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
++                    } else {
++                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
++                    }
++                } else {
++                    Text(stringResource(R.string.update_body))
++                    if (shown.notes.isNotBlank()) {
++                        Spacer(Modifier.height(8.dp))
++                        Text(
++                            shown.notes,
++                            style = MaterialTheme.typography.bodySmall,
++                            modifier = Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())
++                        )
++                    }
++                }
++            }
++        },
++        confirmButton = {
++            TextButton(
++                enabled = !downloading,
++                onClick = {
++                    if (!AppUpdater.canInstall(context)) {
++                        Toast.makeText(context, R.string.update_allow_install, Toast.LENGTH_LONG).show()
++                        AppUpdater.openInstallPermission(context)
++                    } else {
++                    downloading = true
++                    progress = -1f
++                    scope.launch {
++                        val apk = AppUpdater.download(context, shown) { value -> progress = value }
++                        downloading = false
++                        if (apk == null) {
++                            Toast.makeText(context, R.string.update_failed, Toast.LENGTH_LONG).show()
++                        } else {
++                            update = null
++                            AppUpdater.install(context, apk)
++                        }
++                    }
++                    }
++                }
++            ) { Text(stringResource(R.string.update_button)) }
++        },
++        dismissButton = {
++            if (!downloading) {
++                Column {
++                    TextButton(onClick = { update = null }) { Text(stringResource(R.string.update_later)) }
++                    TextButton(onClick = {
++                        AppUpdater.skip(context, shown.build)
++                        update = null
++                    }) { Text(stringResource(R.string.update_skip)) }
++                }
++            }
++        }
++    )
++}
+diff --git a/app/src/main/java/sh/hnet/comfychair/util/FilmJoiner.kt b/app/src/main/java/sh/hnet/comfychair/util/FilmJoiner.kt
+new file mode 100644
+index 0000000..4535b69
+--- /dev/null
++++ b/app/src/main/java/sh/hnet/comfychair/util/FilmJoiner.kt
+@@ -0,0 +1,53 @@
++package sh.hnet.comfychair.util
++
++import android.content.Context
++import android.net.Uri
++import android.os.Handler
++import android.os.Looper
++import androidx.annotation.OptIn
++import androidx.media3.common.MediaItem
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.transformer.Composition
++import androidx.media3.transformer.EditedMediaItem
++import androidx.media3.transformer.EditedMediaItemSequence
++import androidx.media3.transformer.ExportException
++import androidx.media3.transformer.ExportResult
++import androidx.media3.transformer.Transformer
++import java.io.File
++import kotlin.coroutines.resume
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.suspendCancellableCoroutine
++import kotlinx.coroutines.withContext
++
++/**
++ * Joins a film's clips into one MP4, one after another, with Media3 Transformer on the device. Clips without a
++ * soundtrack get silence, so the sound of the others stays in sync.
++ */
++object FilmJoiner {
++    private const val TAG = "FilmJoiner"
++
++    /** Join [clips] into [output]; true when it worked. */
++    @OptIn(UnstableApi::class)
++    suspend fun join(context: Context, clips: List<File>, output: File): Boolean = withContext(Dispatchers.Main) {
++        if (clips.isEmpty()) return@withContext false
++        output.delete()
++        val items = clips.map { EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build() }
++        val composition = Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items)).build()
++        suspendCancellableCoroutine { continuation ->
++            val transformer = Transformer.Builder(context)
++                .addListener(object : Transformer.Listener {
++                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
++                        if (continuation.isActive) continuation.resume(true)
++                    }
++
++                    override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
++                        DebugLogger.w(TAG, "Join failed: ${exportException.errorCodeName}")
++                        if (continuation.isActive) continuation.resume(false)
++                    }
++                })
++                .build()
++            continuation.invokeOnCancellation { Handler(Looper.getMainLooper()).post { transformer.cancel() } }
++            transformer.start(composition, output.absolutePath)
++        }
++    }
++}
 diff --git a/app/src/main/java/sh/hnet/comfychair/util/ValidationUtils.kt b/app/src/main/java/sh/hnet/comfychair/util/ValidationUtils.kt
 index f3c11fc..153f57b 100644
 --- a/app/src/main/java/sh/hnet/comfychair/util/ValidationUtils.kt
@@ -4234,7 +5171,7 @@ index 0000000..12197ae
 +}
 \ No newline at end of file
 diff --git a/app/src/main/res/values-de/strings.xml b/app/src/main/res/values-de/strings.xml
-index c56bada..df0572e 100644
+index c56bada..9bf7282 100644
 --- a/app/src/main/res/values-de/strings.xml
 +++ b/app/src/main/res/values-de/strings.xml
 @@ -572,6 +572,9 @@
@@ -4247,7 +5184,7 @@ index c56bada..df0572e 100644
      <string name="button_edit_this_frame">Dieses Bild bearbeiten</string>
      <string name="button_animate_this_frame">Dieses Bild animieren</string>
      <string name="error_frame_unreadable">Dieses Bild konnte nicht gelesen werden</string>
-@@ -1161,4 +1164,90 @@
+@@ -1161,4 +1164,127 @@
      <string name="sg_remove_output">Ausgang entfernen</string>
      <string name="sg_connect_hint_inputs">Tippe auf einen hervorgehobenen Ausgang oder eine Hinzufügen-Buchse</string>
      <string name="sg_connect_hint_outputs">Tippe auf einen hervorgehobenen Eingang oder eine Hinzufügen-Buchse</string>
@@ -4337,9 +5274,46 @@ index c56bada..df0572e 100644
 +    </plurals>
 +    <string name="msg_person_no_photos">This person has no photos yet</string>
 +    <string name="msg_person_some_photos">Not all of their photos fit in Refs (9 images at most)</string>
++    <!-- Films (film projects of generated clips) -->
++    <string name="button_films">Films</string>
++    <string name="button_add_to_film">Add to film</string>
++    <string name="films_title">Films</string>
++    <string name="films_add_to_title">Add clip to film</string>
++    <string name="films_new">New film</string>
++    <string name="films_empty">No films yet. Make one, then add clips to it with "Add to film" on any video result.</string>
++    <string name="films_name_title">Film name</string>
++    <string name="films_hint">Clips play in this order. Add more with "Add to film" on any video.</string>
++    <string name="films_clip_label">Clip %1$d</string>
++    <string name="films_play_clip">Play clip %1$d</string>
++    <string name="films_move_up">Move earlier</string>
++    <string name="films_move_down">Move later</string>
++    <string name="films_remove_clip">Remove clip</string>
++    <string name="films_join">Join and save video</string>
++    <string name="films_joining">Joining clips…</string>
++    <string name="films_watch">Watch the film</string>
++    <string name="films_saved">Film saved to Movies/ComfyChair</string>
++    <string name="films_joined_not_saved">Film joined, but couldn\'t be saved to the gallery</string>
++    <string name="films_join_failed">Couldn\'t join the clips</string>
++    <string name="films_clip_added">Clip added to the film</string>
++    <string name="films_clip_failed">Couldn\'t add the clip</string>
++    <string name="films_delete_body">The film and its clips are removed from the app. Videos already saved to the gallery stay.</string>
++    <string name="films_no_player">No video player found</string>
++    <plurals name="films_clip_count">
++        <item quantity="one">%d clip</item>
++        <item quantity="other">%d clips</item>
++    </plurals>
++    <!-- Updates of the modded build -->
++    <string name="update_title">Build %1$d is available</string>
++    <string name="update_body">A newer version of ComfyChair is ready. Update now? Android will ask you to confirm the install.</string>
++    <string name="update_button">Update</string>
++    <string name="update_later">Later</string>
++    <string name="update_skip">Skip this build</string>
++    <string name="update_downloading">Downloading the update…</string>
++    <string name="update_failed">Couldn\'t download the update</string>
++    <string name="update_allow_install">Allow ComfyChair to install apps, then tap Update again</string>
  </resources>
 diff --git a/app/src/main/res/values-es/strings.xml b/app/src/main/res/values-es/strings.xml
-index 8156a16..2a5f806 100644
+index 8156a16..b678e53 100644
 --- a/app/src/main/res/values-es/strings.xml
 +++ b/app/src/main/res/values-es/strings.xml
 @@ -572,6 +572,9 @@
@@ -4352,7 +5326,7 @@ index 8156a16..2a5f806 100644
      <string name="button_edit_this_frame">Editar este fotograma</string>
      <string name="button_animate_this_frame">Animar este fotograma</string>
      <string name="error_frame_unreadable">No se pudo leer este fotograma</string>
-@@ -1194,4 +1197,90 @@
+@@ -1194,4 +1197,127 @@
      <string name="sg_remove_output">Quitar salida</string>
      <string name="sg_connect_hint_inputs">Toca una salida resaltada o una toma «añadir»</string>
      <string name="sg_connect_hint_outputs">Toca una entrada resaltada o una toma «añadir»</string>
@@ -4442,9 +5416,46 @@ index 8156a16..2a5f806 100644
 +    </plurals>
 +    <string name="msg_person_no_photos">This person has no photos yet</string>
 +    <string name="msg_person_some_photos">Not all of their photos fit in Refs (9 images at most)</string>
++    <!-- Films (film projects of generated clips) -->
++    <string name="button_films">Films</string>
++    <string name="button_add_to_film">Add to film</string>
++    <string name="films_title">Films</string>
++    <string name="films_add_to_title">Add clip to film</string>
++    <string name="films_new">New film</string>
++    <string name="films_empty">No films yet. Make one, then add clips to it with "Add to film" on any video result.</string>
++    <string name="films_name_title">Film name</string>
++    <string name="films_hint">Clips play in this order. Add more with "Add to film" on any video.</string>
++    <string name="films_clip_label">Clip %1$d</string>
++    <string name="films_play_clip">Play clip %1$d</string>
++    <string name="films_move_up">Move earlier</string>
++    <string name="films_move_down">Move later</string>
++    <string name="films_remove_clip">Remove clip</string>
++    <string name="films_join">Join and save video</string>
++    <string name="films_joining">Joining clips…</string>
++    <string name="films_watch">Watch the film</string>
++    <string name="films_saved">Film saved to Movies/ComfyChair</string>
++    <string name="films_joined_not_saved">Film joined, but couldn\'t be saved to the gallery</string>
++    <string name="films_join_failed">Couldn\'t join the clips</string>
++    <string name="films_clip_added">Clip added to the film</string>
++    <string name="films_clip_failed">Couldn\'t add the clip</string>
++    <string name="films_delete_body">The film and its clips are removed from the app. Videos already saved to the gallery stay.</string>
++    <string name="films_no_player">No video player found</string>
++    <plurals name="films_clip_count">
++        <item quantity="one">%d clip</item>
++        <item quantity="other">%d clips</item>
++    </plurals>
++    <!-- Updates of the modded build -->
++    <string name="update_title">Build %1$d is available</string>
++    <string name="update_body">A newer version of ComfyChair is ready. Update now? Android will ask you to confirm the install.</string>
++    <string name="update_button">Update</string>
++    <string name="update_later">Later</string>
++    <string name="update_skip">Skip this build</string>
++    <string name="update_downloading">Downloading the update…</string>
++    <string name="update_failed">Couldn\'t download the update</string>
++    <string name="update_allow_install">Allow ComfyChair to install apps, then tap Update again</string>
  </resources>
 diff --git a/app/src/main/res/values-fr/strings.xml b/app/src/main/res/values-fr/strings.xml
-index 7ba9da1..571c62f 100644
+index 7ba9da1..bf85521 100644
 --- a/app/src/main/res/values-fr/strings.xml
 +++ b/app/src/main/res/values-fr/strings.xml
 @@ -572,6 +572,9 @@
@@ -4457,7 +5468,7 @@ index 7ba9da1..571c62f 100644
      <string name="button_edit_this_frame">Modifier cette image</string>
      <string name="button_animate_this_frame">Animer cette image</string>
      <string name="error_frame_unreadable">Impossible de lire cette image</string>
-@@ -1194,4 +1197,90 @@
+@@ -1194,4 +1197,127 @@
      <string name="sg_remove_output">Supprimer la sortie</string>
      <string name="sg_connect_hint_inputs">Touchez une sortie mise en évidence ou une prise « ajouter »</string>
      <string name="sg_connect_hint_outputs">Touchez une entrée mise en évidence ou une prise « ajouter »</string>
@@ -4547,9 +5558,46 @@ index 7ba9da1..571c62f 100644
 +    </plurals>
 +    <string name="msg_person_no_photos">This person has no photos yet</string>
 +    <string name="msg_person_some_photos">Not all of their photos fit in Refs (9 images at most)</string>
++    <!-- Films (film projects of generated clips) -->
++    <string name="button_films">Films</string>
++    <string name="button_add_to_film">Add to film</string>
++    <string name="films_title">Films</string>
++    <string name="films_add_to_title">Add clip to film</string>
++    <string name="films_new">New film</string>
++    <string name="films_empty">No films yet. Make one, then add clips to it with "Add to film" on any video result.</string>
++    <string name="films_name_title">Film name</string>
++    <string name="films_hint">Clips play in this order. Add more with "Add to film" on any video.</string>
++    <string name="films_clip_label">Clip %1$d</string>
++    <string name="films_play_clip">Play clip %1$d</string>
++    <string name="films_move_up">Move earlier</string>
++    <string name="films_move_down">Move later</string>
++    <string name="films_remove_clip">Remove clip</string>
++    <string name="films_join">Join and save video</string>
++    <string name="films_joining">Joining clips…</string>
++    <string name="films_watch">Watch the film</string>
++    <string name="films_saved">Film saved to Movies/ComfyChair</string>
++    <string name="films_joined_not_saved">Film joined, but couldn\'t be saved to the gallery</string>
++    <string name="films_join_failed">Couldn\'t join the clips</string>
++    <string name="films_clip_added">Clip added to the film</string>
++    <string name="films_clip_failed">Couldn\'t add the clip</string>
++    <string name="films_delete_body">The film and its clips are removed from the app. Videos already saved to the gallery stay.</string>
++    <string name="films_no_player">No video player found</string>
++    <plurals name="films_clip_count">
++        <item quantity="one">%d clip</item>
++        <item quantity="other">%d clips</item>
++    </plurals>
++    <!-- Updates of the modded build -->
++    <string name="update_title">Build %1$d is available</string>
++    <string name="update_body">A newer version of ComfyChair is ready. Update now? Android will ask you to confirm the install.</string>
++    <string name="update_button">Update</string>
++    <string name="update_later">Later</string>
++    <string name="update_skip">Skip this build</string>
++    <string name="update_downloading">Downloading the update…</string>
++    <string name="update_failed">Couldn\'t download the update</string>
++    <string name="update_allow_install">Allow ComfyChair to install apps, then tap Update again</string>
  </resources>
 diff --git a/app/src/main/res/values-pl/strings.xml b/app/src/main/res/values-pl/strings.xml
-index 007f98f..87016bf 100644
+index 007f98f..3a25ccc 100644
 --- a/app/src/main/res/values-pl/strings.xml
 +++ b/app/src/main/res/values-pl/strings.xml
 @@ -586,6 +586,9 @@
@@ -4562,7 +5610,7 @@ index 007f98f..87016bf 100644
      <string name="button_edit_this_frame">Edytuj tę klatkę</string>
      <string name="button_animate_this_frame">Animuj tę klatkę</string>
      <string name="error_frame_unreadable">Nie udało się odczytać tej klatki</string>
-@@ -1225,4 +1228,92 @@
+@@ -1225,4 +1228,131 @@
      <string name="sg_remove_output">Usuń wyjście</string>
      <string name="sg_connect_hint_inputs">Dotknij podświetlonego wyjścia albo gniazda „dodaj”</string>
      <string name="sg_connect_hint_outputs">Dotknij podświetlonego wejścia albo gniazda „dodaj”</string>
@@ -4654,9 +5702,48 @@ index 007f98f..87016bf 100644
 +    </plurals>
 +    <string name="msg_person_no_photos">This person has no photos yet</string>
 +    <string name="msg_person_some_photos">Not all of their photos fit in Refs (9 images at most)</string>
++    <!-- Films (film projects of generated clips) -->
++    <string name="button_films">Films</string>
++    <string name="button_add_to_film">Add to film</string>
++    <string name="films_title">Films</string>
++    <string name="films_add_to_title">Add clip to film</string>
++    <string name="films_new">New film</string>
++    <string name="films_empty">No films yet. Make one, then add clips to it with "Add to film" on any video result.</string>
++    <string name="films_name_title">Film name</string>
++    <string name="films_hint">Clips play in this order. Add more with "Add to film" on any video.</string>
++    <string name="films_clip_label">Clip %1$d</string>
++    <string name="films_play_clip">Play clip %1$d</string>
++    <string name="films_move_up">Move earlier</string>
++    <string name="films_move_down">Move later</string>
++    <string name="films_remove_clip">Remove clip</string>
++    <string name="films_join">Join and save video</string>
++    <string name="films_joining">Joining clips…</string>
++    <string name="films_watch">Watch the film</string>
++    <string name="films_saved">Film saved to Movies/ComfyChair</string>
++    <string name="films_joined_not_saved">Film joined, but couldn\'t be saved to the gallery</string>
++    <string name="films_join_failed">Couldn\'t join the clips</string>
++    <string name="films_clip_added">Clip added to the film</string>
++    <string name="films_clip_failed">Couldn\'t add the clip</string>
++    <string name="films_delete_body">The film and its clips are removed from the app. Videos already saved to the gallery stay.</string>
++    <string name="films_no_player">No video player found</string>
++    <plurals name="films_clip_count">
++        <item quantity="one">%d clip</item>
++        <item quantity="few">%d clips</item>
++        <item quantity="many">%d clips</item>
++        <item quantity="other">%d clips</item>
++    </plurals>
++    <!-- Updates of the modded build -->
++    <string name="update_title">Build %1$d is available</string>
++    <string name="update_body">A newer version of ComfyChair is ready. Update now? Android will ask you to confirm the install.</string>
++    <string name="update_button">Update</string>
++    <string name="update_later">Later</string>
++    <string name="update_skip">Skip this build</string>
++    <string name="update_downloading">Downloading the update…</string>
++    <string name="update_failed">Couldn\'t download the update</string>
++    <string name="update_allow_install">Allow ComfyChair to install apps, then tap Update again</string>
  </resources>
 diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
-index 054ce22..8d270ac 100644
+index 054ce22..5828bff 100644
 --- a/app/src/main/res/values-zh/strings.xml
 +++ b/app/src/main/res/values-zh/strings.xml
 @@ -544,6 +544,9 @@
@@ -4669,7 +5756,7 @@ index 054ce22..8d270ac 100644
      <string name="button_edit_this_frame">编辑此帧</string>
      <string name="button_animate_this_frame">为此帧制作动画</string>
      <string name="error_frame_unreadable">无法读取此帧</string>
-@@ -1132,4 +1135,90 @@
+@@ -1132,4 +1135,127 @@
      <string name="sg_remove_output">移除输出</string>
      <string name="sg_connect_hint_inputs">点按高亮的输出或“添加”插口</string>
      <string name="sg_connect_hint_outputs">点按高亮的输入或“添加”插口</string>
@@ -4759,9 +5846,58 @@ index 054ce22..8d270ac 100644
 +    </plurals>
 +    <string name="msg_person_no_photos">This person has no photos yet</string>
 +    <string name="msg_person_some_photos">Not all of their photos fit in Refs (9 images at most)</string>
++    <!-- Films (film projects of generated clips) -->
++    <string name="button_films">Films</string>
++    <string name="button_add_to_film">Add to film</string>
++    <string name="films_title">Films</string>
++    <string name="films_add_to_title">Add clip to film</string>
++    <string name="films_new">New film</string>
++    <string name="films_empty">No films yet. Make one, then add clips to it with "Add to film" on any video result.</string>
++    <string name="films_name_title">Film name</string>
++    <string name="films_hint">Clips play in this order. Add more with "Add to film" on any video.</string>
++    <string name="films_clip_label">Clip %1$d</string>
++    <string name="films_play_clip">Play clip %1$d</string>
++    <string name="films_move_up">Move earlier</string>
++    <string name="films_move_down">Move later</string>
++    <string name="films_remove_clip">Remove clip</string>
++    <string name="films_join">Join and save video</string>
++    <string name="films_joining">Joining clips…</string>
++    <string name="films_watch">Watch the film</string>
++    <string name="films_saved">Film saved to Movies/ComfyChair</string>
++    <string name="films_joined_not_saved">Film joined, but couldn\'t be saved to the gallery</string>
++    <string name="films_join_failed">Couldn\'t join the clips</string>
++    <string name="films_clip_added">Clip added to the film</string>
++    <string name="films_clip_failed">Couldn\'t add the clip</string>
++    <string name="films_delete_body">The film and its clips are removed from the app. Videos already saved to the gallery stay.</string>
++    <string name="films_no_player">No video player found</string>
++    <plurals name="films_clip_count">
++        <item quantity="one">%d clip</item>
++        <item quantity="other">%d clips</item>
++    </plurals>
++    <!-- Updates of the modded build -->
++    <string name="update_title">Build %1$d is available</string>
++    <string name="update_body">A newer version of ComfyChair is ready. Update now? Android will ask you to confirm the install.</string>
++    <string name="update_button">Update</string>
++    <string name="update_later">Later</string>
++    <string name="update_skip">Skip this build</string>
++    <string name="update_downloading">Downloading the update…</string>
++    <string name="update_failed">Couldn\'t download the update</string>
++    <string name="update_allow_install">Allow ComfyChair to install apps, then tap Update again</string>
  </resources>
+diff --git a/app/src/main/res/values/mod_build.xml b/app/src/main/res/values/mod_build.xml
+new file mode 100644
+index 0000000..2f2af20
+--- /dev/null
++++ b/app/src/main/res/values/mod_build.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- Build number of the modded build, set by the GitHub workflow (0 = a local build, which never offers updates) -->
++    <integer name="mod_build_number">0</integer>
++    <string name="mod_update_repo" translatable="false">Sarcoma1942/ComfyChair</string>
++</resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index c681ba6..1c0ff21 100644
+index c681ba6..1a73ea4 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -675,6 +675,9 @@
@@ -4774,7 +5910,7 @@ index c681ba6..1c0ff21 100644
      <string name="button_edit_this_frame">Edit this frame</string>
      <string name="button_animate_this_frame">Animate this frame</string>
      <string name="error_frame_unreadable">Couldn’t read this frame</string>
-@@ -1193,4 +1196,90 @@
+@@ -1193,4 +1196,127 @@
      <string name="sg_remove_output">Remove output</string>
      <string name="sg_connect_hint_inputs">Tap a highlighted output or an add socket</string>
      <string name="sg_connect_hint_outputs">Tap a highlighted input or an add socket</string>
@@ -4864,4 +6000,53 @@ index c681ba6..1c0ff21 100644
 +    </plurals>
 +    <string name="msg_person_no_photos">This person has no photos yet</string>
 +    <string name="msg_person_some_photos">Not all of their photos fit in Refs (9 images at most)</string>
++    <!-- Films (film projects of generated clips) -->
++    <string name="button_films">Films</string>
++    <string name="button_add_to_film">Add to film</string>
++    <string name="films_title">Films</string>
++    <string name="films_add_to_title">Add clip to film</string>
++    <string name="films_new">New film</string>
++    <string name="films_empty">No films yet. Make one, then add clips to it with "Add to film" on any video result.</string>
++    <string name="films_name_title">Film name</string>
++    <string name="films_hint">Clips play in this order. Add more with "Add to film" on any video.</string>
++    <string name="films_clip_label">Clip %1$d</string>
++    <string name="films_play_clip">Play clip %1$d</string>
++    <string name="films_move_up">Move earlier</string>
++    <string name="films_move_down">Move later</string>
++    <string name="films_remove_clip">Remove clip</string>
++    <string name="films_join">Join and save video</string>
++    <string name="films_joining">Joining clips…</string>
++    <string name="films_watch">Watch the film</string>
++    <string name="films_saved">Film saved to Movies/ComfyChair</string>
++    <string name="films_joined_not_saved">Film joined, but couldn\'t be saved to the gallery</string>
++    <string name="films_join_failed">Couldn\'t join the clips</string>
++    <string name="films_clip_added">Clip added to the film</string>
++    <string name="films_clip_failed">Couldn\'t add the clip</string>
++    <string name="films_delete_body">The film and its clips are removed from the app. Videos already saved to the gallery stay.</string>
++    <string name="films_no_player">No video player found</string>
++    <plurals name="films_clip_count">
++        <item quantity="one">%d clip</item>
++        <item quantity="other">%d clips</item>
++    </plurals>
++    <!-- Updates of the modded build -->
++    <string name="update_title">Build %1$d is available</string>
++    <string name="update_body">A newer version of ComfyChair is ready. Update now? Android will ask you to confirm the install.</string>
++    <string name="update_button">Update</string>
++    <string name="update_later">Later</string>
++    <string name="update_skip">Skip this build</string>
++    <string name="update_downloading">Downloading the update…</string>
++    <string name="update_failed">Couldn\'t download the update</string>
++    <string name="update_allow_install">Allow ComfyChair to install apps, then tap Update again</string>
  </resources>
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index c824964..d1935e4 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -54,6 +54,7 @@ navigation-compose = { group = "androidx.navigation", name = "navigation-compose
+ 
+ # Media3 for video playback
+ media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
++media3-transformer = { group = "androidx.media3", name = "media3-transformer", version.ref = "media3" }
+ media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
+ media3-ui-compose = { group = "androidx.media3", name = "media3-ui-compose", version.ref = "media3" }
+ 

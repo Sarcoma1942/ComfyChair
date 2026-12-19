@@ -17,6 +17,8 @@ jobs:
           java-version: 21
       - name: Apply patch
         run: git apply comfychair-relaxed-import-gguf.patch
+      - name: Build number (the app compares it with the newest release to offer updates)
+        run: sed -i 's|<integer name="mod_build_number">0</integer>|<integer name="mod_build_number">${{ github.run_number }}</integer>|' app/src/main/res/values/mod_build.xml
       - name: Fixed signing key (so each new APK installs over the last one)
         run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
       - name: Install side by side (separate app id)
@@ -33,5 +35,8 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: ComfyChair build ${{ github.run_number }}
-          body: Unofficial modded build of legal-hkr/comfychair v0.9.6 from ${{ github.ref_name }} (${{ github.sha }}). See README for changes.
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Unofficial modded build of legal-hkr/comfychair v0.9.6 (${{ github.ref_name }}).
           files: ComfyChair-mod-${{ github.run_number }}.apk
