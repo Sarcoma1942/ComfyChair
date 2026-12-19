@@ -1239,6 +1239,36 @@ index 0000000..31c3dcd
 +        modifier = Modifier.padding(vertical = 1.dp)
 +    )
 +}
+diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/SharedVideoPlayer.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/SharedVideoPlayer.kt
+index 4ea2eae..e1a7153 100644
+--- a/app/src/main/java/sh/hnet/comfychair/ui/components/SharedVideoPlayer.kt
++++ b/app/src/main/java/sh/hnet/comfychair/ui/components/SharedVideoPlayer.kt
+@@ -306,8 +306,10 @@ object SharedVideoPlayer {
+             val known = !tracks.isEmpty
+             val videoFormat = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }?.takeIf { it.length > 0 }?.getTrackFormat(0)
+             _state.value = State(
+-                isLoading = player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE ||
+-                    duration == null,
++                // Not tied to a known length: some videos (e.g. MiniMax H3 with sound) report none, and the controls
++                // would otherwise stay disabled while the video plays
++                isLoading = (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE) &&
++                    !player.isPlaying,
+                 isPlaying = player.isPlaying,
+                 durationMs = duration,
+                 hasAudio = if (known) tracks.containsType(C.TRACK_TYPE_AUDIO) else null,
+diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/ViewerPlaybackCard.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/ViewerPlaybackCard.kt
+index 45a2137..5a79ec4 100644
+--- a/app/src/main/java/sh/hnet/comfychair/ui/components/ViewerPlaybackCard.kt
++++ b/app/src/main/java/sh/hnet/comfychair/ui/components/ViewerPlaybackCard.kt
+@@ -102,7 +102,7 @@ fun ViewerPlaybackCard(
+ 
+     // Loading is the first load of the video (its length still unknown): seeking buffers briefly, and must neither
+     // disable the slider under the finger nor turn play/pause into a spinner
+-    val loading = state.durationMs == null
++    val loading = state.durationMs == null && state.isLoading
+     val durationMs = state.durationMs
+     val shownMs = dragPosition?.toLong() ?: positionMs
+     val elapsed = formatPlaybackTime(shownMs)
 diff --git a/app/src/main/java/sh/hnet/comfychair/ui/components/config/BottomSheetConfig.kt b/app/src/main/java/sh/hnet/comfychair/ui/components/config/BottomSheetConfig.kt
 index 83096b4..ebdabf6 100644
 --- a/app/src/main/java/sh/hnet/comfychair/ui/components/config/BottomSheetConfig.kt
