@@ -7,8 +7,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair) v0.9
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
-- **Build 10:** the video player writes what happens on each button tap to the Debug log (Settings), to track down the unresponsive controls.
-- **Build 9:** fixed the video controls (play/pause, sound, frame steps) doing nothing when a video doesn't report its length, which kept the player in its loading state.
+- **Build 10:** the video player writes what happens on each button tap to the Debug log (Settings), to track down the unresponsive controls. Also fixed the video controls (play/pause, sound, frame steps) doing nothing when a video doesn't report its length, which kept the player in its loading state.
 - **Build 8:** **Save this frame**: a camera button in the full-screen viewer (gallery and results) and a menu entry on the video preview save the frame on screen to Pictures/ComfyChair. **Still image** switch on Refs: makes a short clip (39 frames) and saves its middle frame as a picture.
 - **Build 6:** Refs shows how many slots are used under each button (Images 1/9, Videos 0/3, Audio 0/3). Tapping a person in the People library now lets you choose which of their photos to add; the first ones that fit are picked for you.
 - **Build 5:** every build is now signed with the same key (`signing/debug.keystore`) and has a higher version code, so new APKs install over the old one. Installing build 5 needs one last uninstall of builds 2–4.
