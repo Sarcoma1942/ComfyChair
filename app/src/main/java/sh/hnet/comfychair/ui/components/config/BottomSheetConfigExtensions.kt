@@ -9,6 +9,7 @@ import sh.hnet.comfychair.viewmodel.ImageToImageMode
 import sh.hnet.comfychair.viewmodel.ImageToImageUiState
 import sh.hnet.comfychair.viewmodel.ImageToVideoUiState
 import sh.hnet.comfychair.viewmodel.VideoToVideoUiState
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.TextToImageUiState
 import sh.hnet.comfychair.viewmodel.TextToVideoUiState
 
@@ -151,6 +152,16 @@ fun ImageToVideoUiState.toBottomSheetConfig(callbacks: UnifiedCallbacks): Bottom
 
 fun VideoToVideoUiState.toBottomSheetConfig(callbacks: UnifiedCallbacks): BottomSheetConfig =
     toBottomSheetConfig(availableWorkflows, callbacks)
+
+/** Reference to Video (MiniMax H3 only): megapixels on a 0.01-1.00 slider, 0.4 marked as balanced. */
+fun ReferenceToVideoUiState.toBottomSheetConfig(callbacks: UnifiedCallbacks): BottomSheetConfig =
+    toBottomSheetConfig(availableWorkflows, callbacks).let { config ->
+        config.copy(
+            parameters = config.parameters.copy(
+                megapixels = config.parameters.megapixels?.copy(slider = 0.01f..1.0f, sliderMark = 0.4f)
+            )
+        )
+    }
 
 /** The workflow menu of a screen with one kind of workflow: one untitled group. */
 fun singleWorkflowGroup(workflows: List<WorkflowItemBase>, onWorkflowChange: (String) -> Unit): List<WorkflowGroup> =

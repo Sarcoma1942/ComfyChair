@@ -18,6 +18,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -147,7 +149,8 @@ fun imageSendActions(
     return listOfNotNull(
         ResultSendAction(R.string.button_edit_this_image, Icons.Rounded.Edit) { onUseAsSource(SourceTarget.IMAGE_TO_IMAGE, loadImage) },
         ResultSendAction(R.string.button_animate_it, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadImage) },
-        onUseAsReference?.let { ResultSendAction(R.string.button_use_as_reference, Icons.Rounded.AddPhotoAlternate, it) }
+        onUseAsReference?.let { ResultSendAction(R.string.button_use_as_reference, Icons.Rounded.AddPhotoAlternate, it) },
+        ResultSendAction(R.string.button_add_to_refs, Icons.Rounded.AddPhotoAlternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadImage) }
     )
 }
 
@@ -158,7 +161,13 @@ fun imageSendActions(
 fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> SourceMedia?): List<ResultSendAction> =
     listOf(
         ResultSendAction(R.string.button_edit_this_video, Icons.Rounded.MovieFilter) { onUseAsSource(SourceTarget.VIDEO_TO_VIDEO, loadVideo) },
-        ResultSendAction(R.string.button_animate_last_frame, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadVideo) }
+        ResultSendAction(R.string.button_animate_last_frame, Icons.Rounded.Animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadVideo) },
+        // The last frame as a MiniMax H3 reference image, to carry a shot on in Refs
+        ResultSendAction(R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) },
+        // The clip at the end of a film project (Films)
+        ResultSendAction(R.string.button_add_to_film, Icons.Rounded.Movie) { onUseAsSource(SourceTarget.FILM, loadVideo) },
+        // The frame the preview is showing, saved to the gallery as an image
+        ResultSendAction(R.string.media_viewer_save_frame, Icons.Rounded.PhotoCamera) { onUseAsSource(SourceTarget.SAVE_FRAME, loadVideo) }
     )
 
 /** Send actions for a result of either kind. */

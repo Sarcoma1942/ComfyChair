@@ -102,7 +102,7 @@ fun ViewerPlaybackCard(
 
     // Loading is the first load of the video (its length still unknown): seeking buffers briefly, and must neither
     // disable the slider under the finger nor turn play/pause into a spinner
-    val loading = state.durationMs == null
+    val loading = state.durationMs == null && state.isLoading
     val durationMs = state.durationMs
     val shownMs = dragPosition?.toLong() ?: positionMs
     val elapsed = formatPlaybackTime(shownMs)

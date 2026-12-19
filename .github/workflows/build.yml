@@ -15,8 +15,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Apply patch
-        run: git apply comfychair-relaxed-import-gguf.patch
       - name: Build number (the app compares it with the newest release to offer updates)
         run: sed -i 's|<integer name="mod_build_number">0</integer>|<integer name="mod_build_number">${{ github.run_number }}</integer>|' app/src/main/res/values/mod_build.xml
       - name: Version code goes up every build (so Android treats each APK as an update)

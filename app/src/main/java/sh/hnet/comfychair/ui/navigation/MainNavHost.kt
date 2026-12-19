@@ -85,6 +85,11 @@ import sh.hnet.comfychair.ui.screens.SettingsRootScreen
 import sh.hnet.comfychair.ui.screens.TextToImageScreen
 import sh.hnet.comfychair.ui.screens.TextToVideoScreen
 import sh.hnet.comfychair.ui.screens.VideoToVideoScreen
+import sh.hnet.comfychair.ui.screens.ReferenceToVideoScreen
+import sh.hnet.comfychair.ui.components.generation.FilmsSheet
+import sh.hnet.comfychair.update.UpdatePrompt
+import sh.hnet.comfychair.util.MediaExport
+import sh.hnet.comfychair.ui.components.SharedVideoPlayer
 import sh.hnet.comfychair.ui.screens.LicenseSettingsScreen
 import sh.hnet.comfychair.ui.screens.WhatsNewSettingsScreen
 import sh.hnet.comfychair.ui.screens.WorkflowDetailPage
@@ -111,6 +116,7 @@ import sh.hnet.comfychair.viewmodel.SettingsViewModel
 import sh.hnet.comfychair.viewmodel.TextToImageViewModel
 import sh.hnet.comfychair.viewmodel.TextToVideoViewModel
 import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 import sh.hnet.comfychair.viewmodel.WorkflowManagementViewModel
 
 /**
@@ -128,6 +134,7 @@ fun MainNavHost(
     textToVideoViewModel: TextToVideoViewModel,
     imageToVideoViewModel: ImageToVideoViewModel,
     videoToVideoViewModel: VideoToVideoViewModel,
+    referenceToVideoViewModel: ReferenceToVideoViewModel,
     galleryViewModel: GalleryViewModel,
     mediaViewerViewModel: MediaViewerViewModel,
     settingsViewModel: SettingsViewModel,
@@ -140,6 +147,15 @@ fun MainNavHost(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    // A video being added to a film project: the Films sheet is open while it's set
+    // A newer modded build on GitHub, offered once per start
+    UpdatePrompt()
+
+    var pendingFilmClip by remember { mutableStateOf<ByteArray?>(null) }
+    pendingFilmClip?.let { clip ->
+        FilmsSheet(onDismiss = { pendingFilmClip = null }, pendingClip = clip)
+    }
 
     // Sends a generated medium to a screen as its source and switches to that screen the way the navigation bar
     // does. The image screens take an image or a video's last frame, Video to Video a video (at most 100 MB).
@@ -159,7 +175,23 @@ fun MainNavHost(
                 AppErrors.report(context, R.string.error_source_video_too_large)
                 return@launch
             }
+            if (target == SourceTarget.SAVE_FRAME) {
+                val video = media as? SourceMedia.Video ?: return@launch
+                // The shared player is the preview's: its position is the frame on screen
+                SharedVideoPlayer.pause()
+                val positionMs = SharedVideoPlayer.positionMs()
+                val frame = withContext(Dispatchers.IO) { VideoFrames.frameAtTime(video.bytes, positionMs) }
+                val saved = frame != null && MediaExport.saveImage(context, frame, "ComfyChair-frame")
+                AppErrors.notify(context, if (saved) R.string.msg_frame_saved else R.string.error_frame_not_saved)
+                return@launch
+            }
+            if (target == SourceTarget.FILM) {
+                val video = media as? SourceMedia.Video ?: return@launch
+                pendingFilmClip = video.bytes
+                return@launch
+            }
             val route = when (target) {
+                SourceTarget.FILM, SourceTarget.SAVE_FRAME -> return@launch
                 SourceTarget.VIDEO_TO_VIDEO -> {
                     val video = media as? SourceMedia.Video ?: return@launch
                     if (!videoToVideoViewModel.useAsSource(context, video.bytes)) {
@@ -168,7 +200,7 @@ fun MainNavHost(
                     }
                     MainRoute.VideoToVideo
                 }
-                SourceTarget.IMAGE_TO_IMAGE, SourceTarget.IMAGE_TO_VIDEO -> {
+                SourceTarget.IMAGE_TO_IMAGE, SourceTarget.IMAGE_TO_VIDEO, SourceTarget.REFERENCE_TO_VIDEO -> {
                     val bitmap = when (media) {
                         is SourceMedia.Image -> media.bitmap
                         is SourceMedia.Video -> withContext(Dispatchers.IO) { VideoFrames.lastFrame(media.bytes) }
@@ -178,7 +210,10 @@ fun MainNavHost(
                         AppErrors.report(context, R.string.error_last_frame_unreadable)
                         return@launch
                     }
-                    if (target == SourceTarget.IMAGE_TO_IMAGE) {
+                    if (target == SourceTarget.REFERENCE_TO_VIDEO) {
+                        referenceToVideoViewModel.addBitmapReference(context, bitmap)
+                        MainRoute.ReferenceToVideo
+                    } else if (target == SourceTarget.IMAGE_TO_IMAGE) {
                         imageToImageViewModel.useAsSource(context, bitmap)
                         MainRoute.ImageToImage
                     } else {
@@ -447,6 +482,14 @@ fun MainNavHost(
                                     VideoToVideoScreen(
                                         generationViewModel = generationViewModel,
                                         videoToVideoViewModel = videoToVideoViewModel,
+                                        onUseAsSource = useAsSource
+                                    )
+                                }
+
+                                composable(MainRoute.ReferenceToVideo.route) {
+                                    ReferenceToVideoScreen(
+                                        generationViewModel = generationViewModel,
+                                        referenceToVideoViewModel = referenceToVideoViewModel,
                                         onUseAsSource = useAsSource
                                     )
                                 }

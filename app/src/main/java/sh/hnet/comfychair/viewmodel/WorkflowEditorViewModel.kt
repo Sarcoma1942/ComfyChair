@@ -993,13 +993,8 @@ class WorkflowEditorViewModel : ViewModel() {
                 val missingNodes = workflowClassTypes.filter { it !in availableNodes }
 
                 if (missingNodes.isNotEmpty()) {
-                    DebugLogger.w(TAG, "proceedWithSave: Missing nodes: $missingNodes")
-                    _uiState.value = _uiState.value.copy(
-                        isSaveValidating = false,
-                        showMissingNodesDialog = true,
-                        missingNodes = missingNodes
-                    )
-                    return@launch
+                    // Saving is allowed with nodes the server lacks: the editor is where they get fixed or removed
+                    DebugLogger.w(TAG, "proceedWithSave: Missing nodes (save continues): $missingNodes")
                 }
 
                 DebugLogger.d(TAG, "proceedWithSave: All nodes validated, creating field mappings")
@@ -1102,13 +1097,8 @@ class WorkflowEditorViewModel : ViewModel() {
                 val missingNodes = workflowClassTypes.filter { it !in availableNodes }
 
                 if (missingNodes.isNotEmpty()) {
-                    DebugLogger.w(TAG, "proceedWithEditExistingSave: Missing nodes: $missingNodes")
-                    _uiState.value = _uiState.value.copy(
-                        isSaveValidating = false,
-                        showMissingNodesDialog = true,
-                        missingNodes = missingNodes
-                    )
-                    return@launch
+                    // Saving is allowed with nodes the server lacks: the editor is where they get fixed or removed
+                    DebugLogger.w(TAG, "proceedWithEditExistingSave: Missing nodes (save continues): $missingNodes")
                 }
 
                 DebugLogger.d(TAG, "proceedWithEditExistingSave: All nodes validated, creating field mappings")

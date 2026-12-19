@@ -221,7 +221,8 @@ fun WorkflowsSettingsScreen(
         WorkflowSectionData(WorkflowType.ITI_INPAINTING, R.string.workflow_section_iti_inpainting, uiState.itiInpaintingWorkflows),
         WorkflowSectionData(WorkflowType.TTV, R.string.workflow_section_ttv, uiState.ttvWorkflows),
         WorkflowSectionData(WorkflowType.ITV, R.string.workflow_section_itv, uiState.itvWorkflows),
-        WorkflowSectionData(WorkflowType.V2V, R.string.workflow_section_v2v, uiState.v2vWorkflows)
+        WorkflowSectionData(WorkflowType.V2V, R.string.workflow_section_v2v, uiState.v2vWorkflows),
+        WorkflowSectionData(WorkflowType.R2V, R.string.workflow_section_r2v, uiState.r2vWorkflows)
     )
     val allWorkflows = allSections.flatMap { it.workflows }
     val enabledTotal = allWorkflows.count { it.id !in uiState.disabledWorkflowIds }
@@ -286,7 +287,8 @@ fun WorkflowsSettingsScreen(
 
 /** Order of the sections on the list. */
 private val sectionOrder = listOf(
-    WorkflowType.TTI, WorkflowType.ITI_EDITING, WorkflowType.ITI_INPAINTING, WorkflowType.TTV, WorkflowType.ITV, WorkflowType.V2V
+    WorkflowType.TTI, WorkflowType.ITI_EDITING, WorkflowType.ITI_INPAINTING, WorkflowType.TTV, WorkflowType.ITV, WorkflowType.V2V,
+    WorkflowType.R2V
 )
 
 /** How long a just-imported workflow's row stays highlighted before fading back. */
@@ -301,7 +303,8 @@ private val filterLabels = listOf(
     WorkflowFilter.ITI to R.string.label_workflows_filter_iti,
     WorkflowFilter.TTV to R.string.workflow_section_ttv,
     WorkflowFilter.ITV to R.string.workflow_section_itv,
-    WorkflowFilter.V2V to R.string.workflow_section_v2v
+    WorkflowFilter.V2V to R.string.workflow_section_v2v,
+    WorkflowFilter.R2V to R.string.workflow_section_r2v
 )
 
 /** Which types the page shows: one choice, scrolled into view when picked. */
@@ -615,6 +618,7 @@ private fun WorkflowType.titleRes(): Int = when (this) {
     WorkflowType.TTV -> R.string.workflow_section_ttv
     WorkflowType.ITV -> R.string.workflow_section_itv
     WorkflowType.V2V -> R.string.workflow_section_v2v
+    WorkflowType.R2V -> R.string.workflow_section_r2v
 }
 
 /** The generation screen that offers workflows of a type. */
@@ -624,6 +628,7 @@ private fun WorkflowType.screenRes(): Int = when (this) {
     WorkflowType.TTV -> R.string.nav_text_to_video
     WorkflowType.ITV -> R.string.nav_image_to_video
     WorkflowType.V2V -> R.string.nav_video_to_video
+    WorkflowType.R2V -> R.string.nav_reference_to_video
 }
 
 /**
@@ -649,7 +654,7 @@ fun WorkflowDetailPage(
     val current = remember(uiState, workflowId) {
         listOf(
             uiState.ttiWorkflows, uiState.itiEditingWorkflows, uiState.itiInpaintingWorkflows, uiState.ttvWorkflows,
-            uiState.itvWorkflows, uiState.v2vWorkflows
+            uiState.itvWorkflows, uiState.v2vWorkflows, uiState.r2vWorkflows
         ).flatten()
             .firstOrNull { it.id == workflowId }
     }

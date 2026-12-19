@@ -399,7 +399,8 @@ class SettingsViewModel : ViewModel() {
                     "ImageToImageFragmentPrefs",
                     "TextToVideoFragmentPrefs",
                     "ImageToVideoFragmentPrefs",
-                    "VideoToVideoFragmentPrefs"
+                    "VideoToVideoFragmentPrefs",
+                    "ReferenceToVideoFragmentPrefs"
                 ).forEach { prefsName ->
                     context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().clear().commit()
                 }
@@ -441,7 +442,8 @@ class SettingsViewModel : ViewModel() {
                     "ImageToImageFragmentPrefs",
                     "TextToVideoFragmentPrefs",
                     "ImageToVideoFragmentPrefs",
-                    "VideoToVideoFragmentPrefs"
+                    "VideoToVideoFragmentPrefs",
+                    "ReferenceToVideoFragmentPrefs"
                 )
 
                 for (prefName in prefNames) {

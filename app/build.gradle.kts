@@ -17,6 +17,16 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The modded build's own key (signing/debug.keystore in the repository), so every build installs over the last
+    signingConfigs {
+        create("mod") {
+            storeFile = rootProject.file("signing/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -24,7 +34,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (rootProject.file("signing/debug.keystore").exists()) signingConfigs.getByName("mod") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -96,6 +106,7 @@ dependencies {
     // Media3 for video playback
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+    implementation(libs.media3.transformer)
     implementation(libs.media3.ui.compose)
 
     // Markdown parsing

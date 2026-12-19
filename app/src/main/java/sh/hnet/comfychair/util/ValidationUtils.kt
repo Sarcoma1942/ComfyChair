@@ -84,12 +84,13 @@ object ValidationUtils {
         value: String,
         context: Context? = null,
         min: Float = 0.1f,
-        max: Float = 8.3f
+        max: Float = 8.3f,
+        errorRes: Int = R.string.error_megapixels_range
     ): String? {
         val floatValue = value.toFloatOrNull()
             ?: return context?.getString(R.string.error_invalid_number) ?: "Invalid number"
         return if (floatValue !in min..max) {
-            context?.getString(R.string.error_megapixels_range) ?: "Must be $min-$max"
+            context?.getString(errorRes) ?: "Must be $min-$max"
         } else null
     }
 

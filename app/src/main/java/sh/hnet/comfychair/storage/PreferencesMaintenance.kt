@@ -22,6 +22,7 @@ object PreferencesMaintenance {
     private const val PREFS_TEXT_TO_VIDEO = "TextToVideoFragmentPrefs"
     private const val PREFS_IMAGE_TO_VIDEO = "ImageToVideoFragmentPrefs"
     private const val PREFS_VIDEO_TO_VIDEO = "VideoToVideoFragmentPrefs"
+    private const val PREFS_REFERENCE_TO_VIDEO = "ReferenceToVideoFragmentPrefs"
 
     private const val PREFS_APP_SETTINGS = "AppSettings"
 
@@ -176,7 +177,8 @@ object PreferencesMaintenance {
             PREFS_IMAGE_TO_IMAGE,
             PREFS_TEXT_TO_VIDEO,
             PREFS_IMAGE_TO_VIDEO,
-            PREFS_VIDEO_TO_VIDEO
+            PREFS_VIDEO_TO_VIDEO,
+            PREFS_REFERENCE_TO_VIDEO
         )
 
         var totalRemoved = 0

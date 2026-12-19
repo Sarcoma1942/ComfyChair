@@ -52,7 +52,8 @@ enum class WorkflowFilter(val types: Set<WorkflowType>) {
     ITI(setOf(WorkflowType.ITI_EDITING, WorkflowType.ITI_INPAINTING)),
     TTV(setOf(WorkflowType.TTV)),
     ITV(setOf(WorkflowType.ITV)),
-    V2V(setOf(WorkflowType.V2V))
+    V2V(setOf(WorkflowType.V2V)),
+    R2V(setOf(WorkflowType.R2V))
 }
 
 /**
@@ -66,6 +67,7 @@ data class WorkflowManagementUiState(
     val ttvWorkflows: List<WorkflowManager.Workflow> = emptyList(),
     val itvWorkflows: List<WorkflowManager.Workflow> = emptyList(),
     val v2vWorkflows: List<WorkflowManager.Workflow> = emptyList(),
+    val r2vWorkflows: List<WorkflowManager.Workflow> = emptyList(),
     // Workflows switched off by the user (not offered on the generation screens)
     val disabledWorkflowIds: Set<String> = emptySet(),
     // Types shown; kept while the app runs (the view model belongs to the activity), not saved
@@ -186,7 +188,8 @@ class WorkflowManagementViewModel : ViewModel() {
             itiEditingWorkflows = WorkflowManager.getWorkflowsByType(WorkflowType.ITI_EDITING),
             ttvWorkflows = WorkflowManager.getWorkflowsByType(WorkflowType.TTV),
             itvWorkflows = WorkflowManager.getWorkflowsByType(WorkflowType.ITV),
-            v2vWorkflows = WorkflowManager.getWorkflowsByType(WorkflowType.V2V)
+            v2vWorkflows = WorkflowManager.getWorkflowsByType(WorkflowType.V2V),
+            r2vWorkflows = WorkflowManager.getWorkflowsByType(WorkflowType.R2V)
         )
     }
 
@@ -381,13 +384,26 @@ class WorkflowManagementViewModel : ViewModel() {
                 // Validate nodes
                 val missingNodes = WorkflowManager.validateNodesAgainstServer(workflowClassTypes, availableNodes)
                 if (missingNodes.isNotEmpty()) {
-                    DebugLogger.w(TAG, "Import blocked: ${missingNodes.size} missing nodes: ${missingNodes.joinToString()}")
+                    // Strip nodes the server lacks (and what was wired to them) and import the rest, so the editor can
+                    // rebuild the gap; blocked only when removal is unsupported (subgraphs)
+                    val stripped = try {
+                        WorkflowJsonAnalyzer.removeNodes(jsonContent, missingNodes.toSet())
+                    } catch (e: Exception) { null }
+                    if (stripped == null) {
+                        DebugLogger.w(TAG, "Import blocked: ${missingNodes.size} missing nodes: ${missingNodes.joinToString()}")
+                        _uiState.value = _uiState.value.copy(
+                            isValidatingNodes = false,
+                            showMissingNodesDialog = true,
+                            missingNodes = missingNodes
+                        )
+                        return@launch
+                    }
+                    DebugLogger.w(TAG, "Import: removed ${missingNodes.size} missing nodes: ${missingNodes.joinToString()}")
+                    jsonContent = stripped
                     _uiState.value = _uiState.value.copy(
-                        isValidatingNodes = false,
-                        showMissingNodesDialog = true,
-                        missingNodes = missingNodes
+                        pendingImportWarnings = _uiState.value.pendingImportWarnings +
+                            missingNodes.map { "Removed (not on server): $it" }
                     )
-                    return@launch
                 }
 
                 // Validate required fields for type

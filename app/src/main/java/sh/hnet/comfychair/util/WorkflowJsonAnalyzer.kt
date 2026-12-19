@@ -32,8 +32,41 @@ internal object WorkflowJsonAnalyzer {
         "iti_editing_" to WorkflowType.ITI_EDITING,
         "ttv_" to WorkflowType.TTV,
         "itv_" to WorkflowType.ITV,
-        "v2v_" to WorkflowType.V2V
+        "v2v_" to WorkflowType.V2V,
+        "r2v_" to WorkflowType.R2V
     )
+
+    /** A diffusion-model loader: ComfyUI's UNETLoader or any variant (UnetLoaderGGUF, UnetLoaderGGUFAdvanced, ...). */
+    fun isUnetLoader(classType: String): Boolean =
+        classType.equals("UNETLoader", ignoreCase = true) || classType.startsWith("UnetLoader", ignoreCase = true)
+
+    /**
+     * Remove every node whose class_type is in [classTypes], and every input wired to one of them.
+     * Returns null when the workflow has subgraph definitions (removal there is not supported).
+     */
+    fun removeNodes(jsonContent: String, classTypes: Set<String>): String? {
+        val root = JSONObject(jsonContent)
+        if (Subgraphs.definitionsOf(root) != null) return null
+        val nodes = root.optJSONObject("nodes") ?: root
+        val removed = mutableSetOf<String>()
+        for (id in nodes.keys().asSequence().toList()) {
+            val node = nodes.optJSONObject(id) ?: continue
+            if (node.optString("class_type") in classTypes) removed.add(id)
+        }
+        removed.forEach { nodes.remove(it) }
+        for (id in nodes.keys()) {
+            val inputs = nodes.optJSONObject(id)?.optJSONObject("inputs") ?: continue
+            val dangling = inputs.keys().asSequence().filter { key ->
+                val v = inputs.opt(key)
+                v is org.json.JSONArray && v.length() == 2 && v.optString(0) in removed
+            }.toList()
+            dangling.forEach { inputs.remove(it) }
+        }
+        return root.toString(2)
+    }
+
+    /** MiniMax H3's reference-to-video conditioning node (ComfyUI core). */
+    fun isReferenceToVideoNode(classType: String): Boolean = classType == "MiniMaxH3ReferenceToVideo"
 
     /** A node that loads a video file: ComfyUI's LoadVideo or VideoHelperSuite's VHS_LoadVideo (and its FFmpeg variant). */
     fun isVideoLoader(classType: String): Boolean =
@@ -139,11 +172,14 @@ internal object WorkflowJsonAnalyzer {
 
         // Check for UNET loader
         val hasUNETLoader = classTypes.any { classType ->
-            classType.equals("UNETLoader", ignoreCase = true)
+            isUnetLoader(classType)
         }
 
         // Detection rules (order matters - most specific first):
         return when {
+            // Reference-to-video: MiniMax H3's reference node (references are added by the app, not by placeholders)
+            classTypes.any { isReferenceToVideoNode(it) } -> WorkflowType.R2V
+
             // Video-to-video: loads a video (most specific: such workflows also have video nodes)
             classTypes.any { isVideoLoader(it) } -> WorkflowType.V2V
 
@@ -193,9 +229,12 @@ internal object WorkflowJsonAnalyzer {
             it.contains("QwenImageEdit", ignoreCase = true)
         }
         val hasCheckpointLoader = classTypes.any { it.equals("CheckpointLoaderSimple", ignoreCase = true) }
-        val hasUNETLoader = classTypes.any { it.equals("UNETLoader", ignoreCase = true) }
+        val hasUNETLoader = classTypes.any { isUnetLoader(it) }
 
         return when {
+            // Reference-to-video: MiniMax H3's reference node (references are added by the app, not by placeholders)
+            classTypes.any { isReferenceToVideoNode(it) } -> WorkflowType.R2V
+
             // Video-to-video: loads a video (most specific: such workflows also have video nodes)
             classTypes.any { isVideoLoader(it) } -> WorkflowType.V2V
 

@@ -17,7 +17,8 @@ enum class ScreenType {
     IMAGE_TO_IMAGE,  // Shared for both Inpainting and Editing modes
     TEXT_TO_VIDEO,
     IMAGE_TO_VIDEO,
-    VIDEO_TO_VIDEO
+    VIDEO_TO_VIDEO,
+    REFERENCE_TO_VIDEO
 }
 
 /**
@@ -30,6 +31,7 @@ fun ScreenType.displayName(): String = when (this) {
     ScreenType.TEXT_TO_VIDEO -> stringResource(R.string.screen_type_text_to_video)
     ScreenType.IMAGE_TO_VIDEO -> stringResource(R.string.screen_type_image_to_video)
     ScreenType.VIDEO_TO_VIDEO -> stringResource(R.string.screen_type_video_to_video)
+    ScreenType.REFERENCE_TO_VIDEO -> stringResource(R.string.screen_type_reference_to_video)
 }
 
 /**

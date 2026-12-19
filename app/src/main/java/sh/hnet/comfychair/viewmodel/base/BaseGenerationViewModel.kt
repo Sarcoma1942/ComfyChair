@@ -313,8 +313,12 @@ abstract class BaseGenerationViewModel<UiState> : ViewModel() {
         updateParams(save = error == null) { it.copy(height = height, heightError = error) }
     }
 
+    /** Megapixels rule of the screen. */
+    protected open fun validateMegapixels(megapixels: String): String? =
+        ValidationUtils.validateMegapixels(megapixels, applicationContext)
+
     fun onMegapixelsChange(megapixels: String) {
-        val error = ValidationUtils.validateMegapixels(megapixels, applicationContext)
+        val error = validateMegapixels(megapixels)
         updateParams(save = error == null) { it.copy(megapixels = megapixels, megapixelsError = error) }
     }
 

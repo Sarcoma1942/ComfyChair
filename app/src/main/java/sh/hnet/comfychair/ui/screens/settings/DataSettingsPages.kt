@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SaveAlt
@@ -25,6 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.storage.PromptPresetStorage
 import sh.hnet.comfychair.ui.components.LogViewerDialog
 import sh.hnet.comfychair.ui.components.settings.ConfirmDestructiveDialog
 import sh.hnet.comfychair.ui.components.settings.SettingsActionRow
@@ -49,6 +52,26 @@ fun BackupSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit)
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { viewModel.startRestore(it) }
     }
+    // The prompt library alone, as its own file
+    val exportPromptsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use {
+                it.write(PromptPresetStorage(context).exportJson().toByteArray(Charsets.UTF_8))
+            } != null
+        }.getOrDefault(false)
+        Toast.makeText(context, if (ok) R.string.msg_prompt_library_exported else R.string.error_prompt_library_file, Toast.LENGTH_SHORT).show()
+    }
+    val importPromptsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        }.getOrNull()
+        val count = text?.let { PromptPresetStorage(context).importJson(it) } ?: -1
+        val message = if (count < 0) context.getString(R.string.error_prompt_library_file)
+            else context.getString(R.string.msg_prompt_library_imported, count)
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
 
     SettingsPage(stringResource(R.string.title_backup_restore), onNavigateBack) {
         SettingsDescription(stringResource(R.string.desc_backup_restore))
@@ -67,6 +90,24 @@ fun BackupSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit)
                     icon = Icons.Rounded.SettingsBackupRestore,
                     title = stringResource(R.string.button_backup_restore),
                     onClick = { restoreLauncher.launch("application/json") }
+                )
+            }
+        }
+        SettingsGroup(stringResource(R.string.title_prompt_library_file)) {
+            row { shapes ->
+                SettingsActionRow(
+                    shapes = shapes,
+                    icon = Icons.Rounded.FileUpload,
+                    title = stringResource(R.string.button_prompt_library_export),
+                    onClick = { exportPromptsLauncher.launch("comfychair_prompts_${timestamp()}.json") }
+                )
+            }
+            row { shapes ->
+                SettingsActionRow(
+                    shapes = shapes,
+                    icon = Icons.Rounded.FileDownload,
+                    title = stringResource(R.string.button_prompt_library_import),
+                    onClick = { importPromptsLauncher.launch("application/json") }
                 )
             }
         }

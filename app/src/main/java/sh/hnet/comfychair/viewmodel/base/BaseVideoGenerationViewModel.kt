@@ -2,6 +2,7 @@ package sh.hnet.comfychair.viewmodel.base
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -357,12 +358,16 @@ abstract class BaseVideoGenerationViewModel<UiState> : BaseGenerationViewModel<U
                 // Remove the stored preview too, so it isn't restored after a restart
                 viewModelScope.launch { MediaStateHolder.evictAndDeleteFromDisk(context, previewKey) }
                 generationViewModelRef?.completeGeneration(promptId)
+                onVideoFetched(uri)
             } else {
                 // Generation isn't completed, so the fetch is retried on the next return
                 DebugLogger.w(tag, "Video fetch failed")
             }
         }
     }
+
+    /** Called once a generated video has been fetched and shown. */
+    protected open fun onVideoFetched(uri: Uri) {}
 
     private companion object {
         // Global preferences (camelCase keys for BackupManager compatibility)

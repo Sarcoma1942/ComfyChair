@@ -1,0 +1,131 @@
+package sh.hnet.comfychair.storage
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import java.io.File
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The People library: named people, each with reference photos (different angles, outfits, expressions) to add to
+ * Reference to Video in one go. The list is a JSON file and the photos PNG files, all in the app's own storage, so
+ * they're kept across restarts.
+ */
+class PeopleStorage(context: Context) {
+    private val root = File(context.applicationContext.filesDir, DIR).apply { mkdirs() }
+    private val index = File(root, INDEX)
+
+    /** A person: [photos] are file names in the person's folder, in the order they were added. */
+    data class Person(val id: String, val name: String, val photos: List<String>)
+
+    companion object {
+        private const val DIR = "people"
+        private const val INDEX = "people.json"
+
+        /** MiniMax H3 reads reference images at a 2048 px short edge at most: nothing above it is kept */
+        private const val MAX_SHORT_EDGE = 2048
+    }
+
+    @Synchronized
+    fun people(): List<Person> {
+        if (!index.exists()) return emptyList()
+        return try {
+            val array = JSONArray(index.readText())
+            (0 until array.length()).mapNotNull { i ->
+                val o = array.optJSONObject(i) ?: return@mapNotNull null
+                val photos = o.optJSONArray("photos")
+                Person(
+                    id = o.optString("id").ifEmpty { return@mapNotNull null },
+                    name = o.optString("name"),
+                    photos = if (photos == null) emptyList() else (0 until photos.length()).map { photos.optString(it) }
+                        .filter { it.isNotEmpty() && File(folder(o.optString("id")), it).exists() }
+                )
+            }.sortedBy { it.name.lowercase() }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun person(id: String): Person? = people().firstOrNull { it.id == id }
+
+    /** A photo's file. */
+    fun photoFile(person: Person, photo: String): File = File(folder(person.id), photo)
+
+    /** A new person with no photos yet. */
+    fun create(name: String): Person {
+        val person = Person(UUID.randomUUID().toString(), name.trim(), emptyList())
+        save(people() + person)
+        return person
+    }
+
+    fun rename(id: String, name: String) {
+        save(people().map { if (it.id == id) it.copy(name = name.trim()) else it })
+    }
+
+    fun delete(id: String) {
+        save(people().filterNot { it.id == id })
+        folder(id).deleteRecursively()
+    }
+
+    /** Copy a photo picked on the device into the person's folder, scaled down to what the model reads. */
+    fun addPhoto(context: Context, id: String, uri: Uri): Boolean {
+        val decoded = try {
+            // Upright: ImageDecoder applies a camera photo's EXIF orientation
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, _, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        return addPhoto(id, decoded)
+    }
+
+    /** Store [bitmap] as a photo of the person. */
+    fun addPhoto(id: String, bitmap: Bitmap): Boolean {
+        val shortEdge = minOf(bitmap.width, bitmap.height)
+        val scaled = if (shortEdge > MAX_SHORT_EDGE) {
+            val factor = MAX_SHORT_EDGE.toFloat() / shortEdge
+            Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt().coerceAtLeast(1),
+                (bitmap.height * factor).toInt().coerceAtLeast(1), true)
+        } else {
+            bitmap
+        }
+        val name = "${UUID.randomUUID()}.png"
+        return try {
+            File(folder(id).apply { mkdirs() }, name).outputStream().use {
+                scaled.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            synchronized(this) {
+                save(people().map { if (it.id == id) it.copy(photos = it.photos + name) else it })
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun removePhoto(id: String, photo: String) {
+        save(people().map { if (it.id == id) it.copy(photos = it.photos - photo) else it })
+        File(folder(id), photo).delete()
+    }
+
+    private fun folder(id: String) = File(root, id)
+
+    @Synchronized
+    private fun save(people: List<Person>) {
+        val array = JSONArray()
+        people.forEach { person ->
+            array.put(JSONObject().apply {
+                put("id", person.id)
+                put("name", person.name)
+                put("photos", JSONArray(person.photos))
+            })
+        }
+        val temp = File(root, "$INDEX.tmp")
+        temp.writeText(array.toString())
+        temp.renameTo(index)
+    }
+}

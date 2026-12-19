@@ -72,6 +72,7 @@ class BackupManager(private val context: Context) {
         private const val PREFS_TEXT_TO_VIDEO = "TextToVideoFragmentPrefs"
         private const val PREFS_IMAGE_TO_VIDEO = "ImageToVideoFragmentPrefs"
         private const val PREFS_VIDEO_TO_VIDEO = "VideoToVideoFragmentPrefs"
+        private const val PREFS_REFERENCE_TO_VIDEO = "ReferenceToVideoFragmentPrefs"
         private const val PREFS_WORKFLOW_VALUES = "WorkflowValuesPrefs"
         private const val PREFS_USER_WORKFLOWS = "UserWorkflowsPrefs"
         private const val PREFS_PROMPT_PRESETS = "PromptPresetPrefs"
@@ -275,6 +276,7 @@ class BackupManager(private val context: Context) {
                 put("textToVideo", readTextToVideoPrefs(server.id))
                 put("imageToVideo", readImageToVideoPrefs(server.id))
                 put("videoToVideo", readVideoScreenPrefs(PREFS_VIDEO_TO_VIDEO, server.id))
+                put("referenceToVideo", readVideoScreenPrefs(PREFS_REFERENCE_TO_VIDEO, server.id))
             })
         }
         return result
@@ -460,6 +462,9 @@ class BackupManager(private val context: Context) {
             }
             serverPrefs.optJSONObject("videoToVideo")?.let {
                 restoreVideoScreenPrefs(PREFS_VIDEO_TO_VIDEO, it, actualServerId)
+            }
+            serverPrefs.optJSONObject("referenceToVideo")?.let {
+                restoreVideoScreenPrefs(PREFS_REFERENCE_TO_VIDEO, it, actualServerId)
             }
         }
     }

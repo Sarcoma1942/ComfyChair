@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -228,6 +230,8 @@ private fun PromptEditor(
     onDismiss: () -> Unit
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var showHistory by remember { mutableStateOf(false) }
+    var showBuilder by remember { mutableStateOf(false) }
     val text = if (tab == PromptTab.POSITIVE) positive else negative
     val onTextChange = if (tab == PromptTab.POSITIVE) onPositiveChange else onNegativeChange
 
@@ -327,6 +331,8 @@ private fun PromptEditor(
                             { presetViewModel.showSaveDialog(positive) },
                             enabled = positive.isNotBlank()
                         )
+                        TooltipIconButton(Icons.Rounded.History, stringResource(R.string.title_prompt_history), { showHistory = true })
+                        TooltipIconButton(Icons.Rounded.Build, stringResource(R.string.title_h3_builder), { showBuilder = true })
                     }
                     TooltipIconButton(
                         Icons.AutoMirrored.Rounded.Backspace,
@@ -348,5 +354,18 @@ private fun PromptEditor(
                 }
             }
         }
+    }
+
+    if (showHistory) {
+        PromptHistoryDialog(onUse = onPositiveChange, onDismiss = { showHistory = false })
+    }
+    if (showBuilder) {
+        H3PromptBuilderDialog(
+            prompt = positive,
+            // A prompt already naming videos or audio, or laid out for references, opens on the reference layout
+            referenceMode = positive.contains("subject_definitions") || Regex("<(Video|Audio) \\d+>").containsMatchIn(positive),
+            onApply = onPositiveChange,
+            onDismiss = { showBuilder = false }
+        )
     }
 }

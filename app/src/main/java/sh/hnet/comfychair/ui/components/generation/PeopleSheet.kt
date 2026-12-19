@@ -1,0 +1,489 @@
+package sh.hnet.comfychair.ui.components.generation
+
+import android.graphics.BitmapFactory
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.R
+import sh.hnet.comfychair.storage.PeopleStorage
+
+/**
+ * The People library sheet of Reference to Video: the saved people, each with their reference photos. Tapping a
+ * person shows their photos to choose from (the first ones that fit [freeImageSlots] already chosen); adding puts the
+ * chosen photos in the references and the person's name with their tags in the prompt ([onUse]). The pencil opens the
+ * person to rename them or change their photos.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PeopleSheet(freeImageSlots: Int, onDismiss: () -> Unit, onUse: (personId: String, photos: List<String>) -> Unit) {
+    val context = LocalContext.current
+    val storage = remember { PeopleStorage(context) }
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // Bumped after every change, so the lists read the storage again
+    var version by remember { mutableIntStateOf(0) }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var pickingId by remember { mutableStateOf<String?>(null) }
+    var naming by remember { mutableStateOf(false) }
+
+    val people by produceState(emptyList<PeopleStorage.Person>(), version) {
+        value = withContext(Dispatchers.IO) { storage.people() }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        val editing = editingId?.let { id -> people.firstOrNull { it.id == id } }
+        val picking = pickingId?.let { id -> people.firstOrNull { it.id == id } }
+        if (picking != null && editing == null) {
+            PhotoPicker(
+                person = picking,
+                storage = storage,
+                freeSlots = freeImageSlots,
+                onBack = { pickingId = null },
+                onAdd = { photos ->
+                    scope.launch { sheetState.hide() }.invokeOnCompletion {
+                        onDismiss()
+                        onUse(picking.id, photos)
+                    }
+                }
+            )
+        } else if (editing != null) {
+            PersonEditor(
+                person = editing,
+                storage = storage,
+                onChanged = { version++ },
+                onBack = { editingId = null },
+                onDeleted = {
+                    editingId = null
+                    version++
+                }
+            )
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.people_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilledTonalButton(onClick = { naming = true }) {
+                        Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.people_new), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                if (people.isEmpty()) {
+                    Text(
+                        stringResource(R.string.people_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
+                        items(people, key = { it.id }) { person ->
+                            PersonRow(
+                                person = person,
+                                storage = storage,
+                                onClick = { pickingId = person.id },
+                                onEdit = { editingId = person.id }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (naming) {
+        NameDialog(
+            initial = "",
+            onDismiss = { naming = false },
+            onConfirm = { name ->
+                naming = false
+                scope.launch {
+                    val person = withContext(Dispatchers.IO) { storage.create(name) }
+                    version++
+                    editingId = person.id
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PersonRow(
+    person: PeopleStorage.Person,
+    storage: PeopleStorage,
+    onClick: () -> Unit,
+    onEdit: () -> Unit
+) {
+    val cover = rememberPhoto(person.photos.firstOrNull()?.let { storage.photoFile(person, it) }, 128)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center
+        ) {
+            if (cover != null) {
+                Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Icon(Icons.Rounded.Person, contentDescription = null)
+            }
+        }
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(person.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                pluralStringResource(R.plurals.people_photo_count, person.photos.size, person.photos.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onEdit) {
+            Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.people_edit, person.name))
+        }
+    }
+}
+
+@Composable
+private fun PersonEditor(
+    person: PeopleStorage.Person,
+    storage: PeopleStorage,
+    onChanged: () -> Unit,
+    onBack: () -> Unit,
+    onDeleted: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var renaming by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+
+    val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        adding = true
+        scope.launch {
+            withContext(Dispatchers.IO) { uris.forEach { storage.addPhoto(context, person.id, it) } }
+            adding = false
+            onChanged()
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.people_back))
+            }
+            Text(
+                person.name,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = { renaming = true }) {
+                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.people_rename))
+            }
+            IconButton(onClick = { confirmDelete = true }) {
+                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.people_delete))
+            }
+        }
+        Text(
+            stringResource(R.string.people_photos_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+        FilledTonalButton(
+            onClick = { pickPhotos.launch("image/*") },
+            enabled = !adding,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                stringResource(if (adding) R.string.people_adding_photos else R.string.people_add_photos),
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 96.dp),
+            modifier = Modifier.heightIn(max = 420.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(person.photos, key = { it }) { photo ->
+                val bitmap = rememberPhoto(storage.photoFile(person, photo), 256)
+                Box(
+                    modifier = Modifier
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                ) {
+                    if (bitmap != null) {
+                        Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    }
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                withContext(Dispatchers.IO) { storage.removePhoto(person.id, photo) }
+                                onChanged()
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.people_remove_photo), modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    if (renaming) {
+        NameDialog(
+            initial = person.name,
+            onDismiss = { renaming = false },
+            onConfirm = { name ->
+                renaming = false
+                scope.launch {
+                    withContext(Dispatchers.IO) { storage.rename(person.id, name) }
+                    onChanged()
+                }
+            }
+        )
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.people_delete_title, person.name)) },
+            text = { Text(stringResource(R.string.people_delete_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    scope.launch {
+                        withContext(Dispatchers.IO) { storage.delete(person.id) }
+                        onDeleted()
+                    }
+                }) { Text(stringResource(R.string.people_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
+}
+
+/** A person's photos to choose from before adding them; at most [freeSlots] can be chosen. */
+@Composable
+private fun PhotoPicker(
+    person: PeopleStorage.Person,
+    storage: PeopleStorage,
+    freeSlots: Int,
+    onBack: () -> Unit,
+    onAdd: (List<String>) -> Unit
+) {
+    val context = LocalContext.current
+    var chosen by remember(person.id) { mutableStateOf(person.photos.take(freeSlots.coerceAtLeast(0)).toSet()) }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.people_back))
+            }
+            Text(
+                person.name,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            stringResource(R.string.people_pick_hint, chosen.size, freeSlots.coerceAtLeast(0)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 96.dp),
+            modifier = Modifier.heightIn(max = 420.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(person.photos, key = { it }) { photo ->
+                val bitmap = rememberPhoto(storage.photoFile(person, photo), 256)
+                val selected = photo in chosen
+                Box(
+                    modifier = Modifier
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .border(
+                            width = if (selected) 3.dp else 0.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable {
+                            chosen = when {
+                                selected -> chosen - photo
+                                chosen.size < freeSlots -> chosen + photo
+                                else -> {
+                                    Toast.makeText(context, R.string.msg_reference_limit_images, Toast.LENGTH_SHORT).show()
+                                    chosen
+                                }
+                            }
+                        }
+                ) {
+                    if (bitmap != null) {
+                        Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    }
+                    if (selected) {
+                        Icon(
+                            Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        )
+                    }
+                }
+            }
+        }
+        Button(
+            onClick = { onAdd(person.photos.filter { it in chosen }) },
+            enabled = chosen.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(pluralStringResource(R.plurals.people_add_n_photos, chosen.size, chosen.size))
+        }
+    }
+}
+
+@Composable
+private fun NameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.people_name_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.people_name_label)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        }
+    )
+}
+
+/** A photo file decoded small, off the main thread; null while loading or when unreadable. */
+@Composable
+private fun rememberPhoto(file: File?, maxPx: Int): ImageBitmap? {
+    val bitmap by produceState<ImageBitmap?>(null, file) {
+        value = if (file == null) null else withContext(Dispatchers.IO) {
+            try {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, bounds)
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxPx) sample *= 2
+                BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+                    ?.asImageBitmap()
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    return bitmap
+}

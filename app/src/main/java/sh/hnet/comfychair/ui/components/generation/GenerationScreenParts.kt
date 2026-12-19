@@ -67,6 +67,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.storage.PromptHistoryStorage
 import sh.hnet.comfychair.WorkflowEditorActivity
 import sh.hnet.comfychair.WorkflowManager
 import sh.hnet.comfychair.connection.ConnectionManager
@@ -381,6 +382,8 @@ fun rememberJobSubmitter(
                 val description = describe()
                 generationViewModel.startGeneration(workflowJson, ownerId, contentType, front) { success, promptId, errorMessage ->
                     if (success && promptId != null && description != null) JobRegistry.describeJob(promptId, description)
+                    // Kept for the prompt history, from any screen
+                    if (success && description != null) PromptHistoryStorage(context).record(description.prompt, ownerId)
                     if (!success) {
                         // The server's reasons (e.g. the inputs that failed validation) behind Show
                         AppErrors.report(

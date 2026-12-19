@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import org.json.JSONArray
+import org.json.JSONObject
 import sh.hnet.comfychair.model.PromptPreset
 import sh.hnet.comfychair.model.ScreenType
 
@@ -20,6 +21,7 @@ class PromptPresetStorage(context: Context) {
         const val PREFS_NAME = "PromptPresetPrefs"
         private const val KEY_PRESETS_JSON = "presets_json"
         const val MAX_FAVORITES_PER_SCREEN = 8
+        private const val LIBRARY_FORMAT = "comfychair-prompt-library"
 
         private val _changes = MutableStateFlow(0)
 
@@ -159,6 +161,34 @@ class PromptPresetStorage(context: Context) {
             it.name.equals(name, ignoreCase = true) &&
                 (excludeId == null || it.id != excludeId)
         }
+    }
+
+    /** The whole library (every screen's prompts) as a file's text, to move it to another device or keep it. */
+    fun exportJson(): String {
+        val presets = JSONArray()
+        getPresets().forEach { presets.put(it.toJson()) }
+        return JSONObject()
+            .put("format", LIBRARY_FORMAT)
+            .put("version", 1)
+            .put("presets", presets)
+            .toString(2)
+    }
+
+    /**
+     * Prompts from [exportJson]'s text added to the library; one with an ID already there replaces it. Returns how many
+     * were read, or -1 when the text isn't a prompt library.
+     */
+    fun importJson(text: String): Int {
+        val presets = try {
+            JSONObject(text).optJSONArray("presets")
+        } catch (_: Exception) {
+            null
+        } ?: return -1
+        val read = (0 until presets.length()).mapNotNull { i -> presets.optJSONObject(i)?.let { PromptPreset.fromJson(it) } }
+        if (read.isEmpty()) return 0
+        val ids = read.map { it.id }.toSet()
+        savePresets(getPresets().filterNot { it.id in ids } + read)
+        return read.size
     }
 
     /**

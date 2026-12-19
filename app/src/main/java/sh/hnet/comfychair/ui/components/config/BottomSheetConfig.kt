@@ -121,7 +121,11 @@ data class NumericField(
     val value: String,
     val onValueChange: (String) -> Unit,
     val error: String? = null,
-    val isVisible: Boolean = true
+    val isVisible: Boolean = true,
+    /** Shown as a slider over this range (two decimals) instead of a text field; null for a text field */
+    val slider: ClosedFloatingPointRange<Float>? = null,
+    /** On the slider, the value marked as the recommended one */
+    val sliderMark: Float? = null
 )
 
 /**

@@ -110,7 +110,9 @@ object TemplateKeyRegistry {
         WorkflowType.ITI_EDITING to setOf("image"),
         WorkflowType.TTV to emptySet(),
         WorkflowType.ITV to setOf("image"),
-        WorkflowType.V2V to setOf("video")
+        WorkflowType.V2V to setOf("video"),
+        // References are wired in by the app when generating, so no field is required
+        WorkflowType.R2V to emptySet()
     )
 
     /**
@@ -139,7 +141,8 @@ object TemplateKeyRegistry {
         WorkflowType.ITI_EDITING to UNIVERSAL_OPTIONAL_KEYS,
         WorkflowType.TTV to UNIVERSAL_OPTIONAL_KEYS,
         WorkflowType.ITV to UNIVERSAL_OPTIONAL_KEYS,
-        WorkflowType.V2V to UNIVERSAL_OPTIONAL_KEYS
+        WorkflowType.V2V to UNIVERSAL_OPTIONAL_KEYS,
+        WorkflowType.R2V to UNIVERSAL_OPTIONAL_KEYS
     )
 
     /**

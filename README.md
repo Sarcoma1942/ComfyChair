@@ -1,6 +1,6 @@
 # ComfyChair (modded fork)
 
-Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair) v0.9.6. All credit for the app goes to the original author. Every change is in one file, `comfychair-relaxed-import-gguf.patch`, which is applied at build time.
+Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair) v0.9.6. All credit for the app goes to the original author. The changes are made directly in the source code; the changelog below lists them.
 
 **My personal spin on ComfyChair: QoL tweaks and new features built around how I actually use it. The real credit goes to its developer. This app is a godsend.**
 

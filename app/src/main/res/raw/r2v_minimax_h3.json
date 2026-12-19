@@ -1,0 +1,559 @@
+{
+  "name": "MiniMax H3",
+  "description": "Workflow for MiniMax H3 reference to video (images, videos and audio as references) with native stereo sound",
+  "defaults": {
+    "steps": 20,
+    "sampler_name": "res_multistep",
+    "scheduler": "simple",
+    "width": 480,
+    "height": 864,
+    "length": 124,
+    "frame_rate": 48,
+    "upscale_method": "lanczos",
+    "scale_by": 0.5,
+    "megapixels": 0.4
+  },
+  "groups": [
+    {
+      "id": 1,
+      "title": "Model Loaders",
+      "member_nodes": [
+        "10",
+        "11",
+        "12",
+        "13",
+        "note:1"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "References",
+      "member_nodes": [
+        "7",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "note:2"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Post-processing",
+      "member_nodes": [
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "29",
+        "30",
+        "48",
+        "note:9"
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "id": 1,
+      "title": "Model Selection",
+      "content": "### Recommended Models\n\n- **Diffusion model:** **MiniMax H3 REF2VA** (reference to video, Int8)\n- **Text encoder:** **Qwen3-VL 32B** for MiniMax H3 (NVFP4 AWQ)\n- **VAE:** the MiniMax H3 **video** VAE\n- **Audio VAE:** the MiniMax H3 **audio** VAE\n\n---\n\n*MiniMax H3 generates the picture and its stereo sound together, at 24 fps.*"
+    },
+    {
+      "id": 2,
+      "title": "References",
+      "content": "### How It Works\n\nThe references chosen on the screen are wired into **Reference to Video** when generating: up to **9 images**, **3 videos** (their first 15 seconds, with their sound if you keep it) and **3 audio clips**.\n\n- Each reference has a tag: **<Picture N>**, **<Video N>**, **<Audio N>**. Tap a reference to put its tag in the prompt; a reference the prompt doesn't name is ignored.\n- A video's sound is numbered before the standalone audio clips.\n- **Megapixels:** 0.01–1.00; **0.4** is balanced, ~1.0 is the 768p native canvas\n- **Aspect width / height:** only the shape (480 x 864 = 9:16 portrait, 864 x 480 = landscape); megapixels sets the size, in multiples of 32\n- **Length:** 124 frames (~5 s at 24 fps); 5 + 17n\n\n---\n\n*Audio alone isn't enough: add at least one image or video. MiniMax H3 uses no negative prompt.*"
+    },
+    {
+      "id": 9,
+      "title": "Post-processing",
+      "content": "### Upscale and Frame Rate\n\n- **Frame rate:** MiniMax H3 makes 24 fps. **48** doubles it with frame interpolation (RIFE or FILM from *models/frame_interpolation*), 72 triples it; **24** turns interpolation off. Other values snap to a multiple of 24, so the sound stays in sync.\n- **Upscale:** off by default. On, each frame goes through the **Upscale model** (e.g. 4x-UltraSharp, from *models/upscale_models*), then **Scale after upscale** (0.5 after a 4x model = 2x overall).\n\n---\n\n*Upscaling runs before interpolation. A 4x model on every frame needs a lot of memory: lower the megapixels or the length if it runs out.*"
+    }
+  ],
+  "nodes": {
+    "7": {
+      "class_type": "MiniMaxH3ReferenceToVideo",
+      "inputs": {
+        "clip": [
+          "11",
+          0
+        ],
+        "vae": [
+          "12",
+          0
+        ],
+        "audio_vae": [
+          "13",
+          0
+        ],
+        "prompt": "{{positive_prompt}}",
+        "width": [
+          "52",
+          1
+        ],
+        "height": [
+          "53",
+          1
+        ],
+        "length": "{{length}}",
+        "ref_image_size": "match"
+      },
+      "_meta": {
+        "title": "Reference to Video"
+      }
+    },
+    "10": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "{{unet_name}}",
+        "weight_dtype": "default"
+      },
+      "_meta": {
+        "title": "Load Diffusion Model"
+      }
+    },
+    "11": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "{{clip_name}}",
+        "type": "minimax",
+        "device": "default"
+      },
+      "_meta": {
+        "title": "Load Text Encoder"
+      }
+    },
+    "12": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "{{vae_name}}"
+      },
+      "_meta": {
+        "title": "Load Video VAE"
+      }
+    },
+    "13": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "{{audio_vae_name}}"
+      },
+      "_meta": {
+        "title": "Load Audio VAE"
+      }
+    },
+    "20": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": "{{seed}}"
+      },
+      "_meta": {
+        "title": "Noise"
+      }
+    },
+    "21": {
+      "class_type": "BasicGuider",
+      "inputs": {
+        "model": [
+          "10",
+          0
+        ],
+        "conditioning": [
+          "7",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Guider"
+      }
+    },
+    "22": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "{{sampler_name}}"
+      },
+      "_meta": {
+        "title": "Sampler"
+      }
+    },
+    "23": {
+      "class_type": "BasicScheduler",
+      "inputs": {
+        "model": [
+          "10",
+          0
+        ],
+        "scheduler": "{{scheduler}}",
+        "steps": "{{steps}}",
+        "denoise": 1.0
+      },
+      "_meta": {
+        "title": "Scheduler"
+      }
+    },
+    "24": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": [
+          "20",
+          0
+        ],
+        "guider": [
+          "21",
+          0
+        ],
+        "sampler": [
+          "22",
+          0
+        ],
+        "sigmas": [
+          "23",
+          0
+        ],
+        "latent_image": [
+          "7",
+          1
+        ]
+      },
+      "_meta": {
+        "title": "Sample"
+      }
+    },
+    "25": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "24",
+          0
+        ],
+        "vae": [
+          "12",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Decode Video"
+      }
+    },
+    "26": {
+      "class_type": "VAEDecodeAudio",
+      "inputs": {
+        "samples": [
+          "24",
+          0
+        ],
+        "vae": [
+          "13",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Decode Audio"
+      }
+    },
+    "27": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "images": [
+          "48",
+          0
+        ],
+        "audio": [
+          "26",
+          0
+        ],
+        "fps": [
+          "47",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Create Video"
+      }
+    },
+    "28": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "filename_prefix": "video/ComfyChair",
+        "format": "auto",
+        "codec": "auto",
+        "video": [
+          "27",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Save Video"
+      }
+    },
+    "29": {
+      "class_type": "FrameInterpolationModelLoader",
+      "inputs": {
+        "model_name": "{{field_033cd2fd7b37ad429ee2b2bddbe25170}}"
+      },
+      "_meta": {
+        "title": "Load Frame Interpolation Model"
+      }
+    },
+    "30": {
+      "class_type": "FrameInterpolate",
+      "inputs": {
+        "interp_model": [
+          "29",
+          0
+        ],
+        "images": [
+          "43",
+          0
+        ],
+        "multiplier": [
+          "45",
+          1
+        ]
+      },
+      "_meta": {
+        "title": "Frame Interpolation"
+      }
+    },
+    "40": {
+      "class_type": "UpscaleModelLoader",
+      "inputs": {
+        "model_name": "{{field_beda1d82efae903f710709cbdb380c33}}"
+      },
+      "_meta": {
+        "title": "Load Upscale Model"
+      }
+    },
+    "41": {
+      "class_type": "ImageUpscaleWithModel",
+      "inputs": {
+        "upscale_model": [
+          "40",
+          0
+        ],
+        "image": [
+          "25",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Upscale with Model"
+      }
+    },
+    "42": {
+      "class_type": "ImageScaleBy",
+      "inputs": {
+        "image": [
+          "41",
+          0
+        ],
+        "upscale_method": "{{upscale_method}}",
+        "scale_by": "{{scale_by}}"
+      },
+      "_meta": {
+        "title": "Scale After Upscale"
+      }
+    },
+    "43": {
+      "class_type": "ComfySwitchNode",
+      "inputs": {
+        "switch": "{{field_8d2cb79ae7db49f0dbeef73afe244daf}}",
+        "on_false": [
+          "25",
+          0
+        ],
+        "on_true": [
+          "42",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Upscale On/Off"
+      }
+    },
+    "44": {
+      "class_type": "PrimitiveInt",
+      "inputs": {
+        "value": "{{frame_rate}}"
+      },
+      "_meta": {
+        "title": "Output Frame Rate"
+      }
+    },
+    "45": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "expression": "max(2, round(a / 24))",
+        "values.a": [
+          "44",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Interpolation Multiplier"
+      }
+    },
+    "46": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "expression": "round(a / 24) >= 2",
+        "values.a": [
+          "44",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Interpolate?"
+      }
+    },
+    "47": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "expression": "24 * max(1, round(a / 24))",
+        "values.a": [
+          "44",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Frame Rate (multiple of 24)"
+      }
+    },
+    "48": {
+      "class_type": "ComfySwitchNode",
+      "inputs": {
+        "switch": [
+          "46",
+          2
+        ],
+        "on_false": [
+          "43",
+          0
+        ],
+        "on_true": [
+          "30",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Interpolation On/Off"
+      }
+    },
+    "49": {
+      "class_type": "PrimitiveInt",
+      "inputs": {
+        "value": "{{width}}"
+      },
+      "_meta": {
+        "title": "Aspect Width"
+      }
+    },
+    "50": {
+      "class_type": "PrimitiveInt",
+      "inputs": {
+        "value": "{{height}}"
+      },
+      "_meta": {
+        "title": "Aspect Height"
+      }
+    },
+    "51": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": "{{megapixels}}"
+      },
+      "_meta": {
+        "title": "Megapixels"
+      }
+    },
+    "52": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "expression": "max(32, round(sqrt(c * 1048576 * a / b) / 32) * 32)",
+        "values.a": [
+          "49",
+          0
+        ],
+        "values.b": [
+          "50",
+          0
+        ],
+        "values.c": [
+          "51",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Video Width"
+      }
+    },
+    "53": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "expression": "max(32, round(sqrt(c * 1048576 * b / a) / 32) * 32)",
+        "values.a": [
+          "49",
+          0
+        ],
+        "values.b": [
+          "50",
+          0
+        ],
+        "values.c": [
+          "51",
+          0
+        ]
+      },
+      "_meta": {
+        "title": "Video Height"
+      }
+    }
+  },
+  "customFields": [
+    {
+      "id": "8d2cb79ae7db49f0dbeef73afe244daf",
+      "name": "Upscale",
+      "type": "BOOLEAN",
+      "default": "false",
+      "targets": [
+        {
+          "node": "43",
+          "input": "switch"
+        }
+      ]
+    },
+    {
+      "id": "beda1d82efae903f710709cbdb380c33",
+      "name": "Upscale model",
+      "type": "LIST",
+      "default": "4x-UltraSharp.pth",
+      "targets": [
+        {
+          "node": "40",
+          "input": "model_name"
+        }
+      ]
+    },
+    {
+      "id": "033cd2fd7b37ad429ee2b2bddbe25170",
+      "name": "Interpolation model",
+      "type": "LIST",
+      "default": "rife_v4.26.safetensors",
+      "targets": [
+        {
+          "node": "29",
+          "input": "model_name"
+        }
+      ]
+    }
+  ],
+  "fieldLabels": {
+    "frame_rate": "Frame rate (24 = no interpolation)",
+    "scale_by": "Scale after upscale",
+    "width": "Aspect width",
+    "height": "Aspect height"
+  }
+}

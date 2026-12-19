@@ -103,6 +103,23 @@ object VideoFrames {
         byIndex ?: it.getFrameAtTime(positionMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
     }
 
+    /** The frame at [positionMs] of a video held in RAM, at full size. */
+    fun frameAtTime(bytes: ByteArray, positionMs: Long): Bitmap? = withRetriever {
+        it.setDataSource(InMemoryVideo.ByteArrayMediaDataSource(bytes))
+        it.getFrameAtTime(positionMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
+    }
+
+    /** The frame in the middle of the video, at full size (a Still from a short MiniMax H3 clip). */
+    fun middleFrame(context: Context, uri: Uri): Bitmap? = withRetriever {
+        InMemoryVideo.setDataSource(it, context, uri)
+        val frameCount = it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull() ?: 0
+        val byIndex = if (frameCount > 0) runCatching { it.getFrameAtIndex(frameCount / 2) }.getOrNull() else null
+        byIndex ?: run {
+            val durationMs = it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            it.getFrameAtTime(durationMs * 500, MediaMetadataRetriever.OPTION_CLOSEST)
+        }
+    }
+
     private fun withRetriever(block: (MediaMetadataRetriever) -> Bitmap?): Bitmap? = try {
         val retriever = MediaMetadataRetriever()
         try {

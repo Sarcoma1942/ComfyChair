@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Build number of the modded build, set by the GitHub workflow (0 = a local build, which never offers updates) -->
+    <integer name="mod_build_number">0</integer>
+    <string name="mod_update_repo" translatable="false">Sarcoma1942/ComfyChair</string>
+</resources>

@@ -39,7 +39,8 @@ enum class WorkflowType {
     ITI_EDITING,      // Image-to-Image Editing
     TTV,              // Text-to-Video
     ITV,              // Image-to-Video
-    V2V               // Video-to-Video
+    V2V,              // Video-to-Video
+    R2V               // Reference-to-Video (MiniMax H3 ref2va: images, videos, audio as references)
 }
 
 /**
@@ -57,7 +58,8 @@ object WorkflowTypeDisplay {
         WorkflowType.ITI_EDITING to R.string.workflow_section_iti_editing,
         WorkflowType.TTV to R.string.workflow_section_ttv,
         WorkflowType.ITV to R.string.workflow_section_itv,
-        WorkflowType.V2V to R.string.workflow_section_v2v
+        WorkflowType.V2V to R.string.workflow_section_v2v,
+        WorkflowType.R2V to R.string.workflow_section_r2v
     )
 
     /**
@@ -624,10 +626,12 @@ object WorkflowManager {
         val placeholder = "{{${TemplateKeyRegistry.getPlaceholderForKey(fieldKey)}}}"
         val (classType, inputKey) = placeholderInputIndex(workflow.jsonContent)[placeholder] ?: return null
         // Node definitions are looked up on each call: the registry may be loaded after the index was built
-        return ConnectionManager.nodeTypeRegistry.getNodeDefinition(classType)
-            ?.inputs
-            ?.find { it.name == inputKey }
-            ?.options
+        val registry = ConnectionManager.nodeTypeRegistry
+        val own = registry.getNodeDefinition(classType)?.inputs?.find { it.name == inputKey }?.options
+        // A loader and its GGUF twin both offered: the loader is swapped to match the file picked (see swapGgufLoaders)
+        val twin = GGUF_TWINS[classType] ?: GGUF_TWINS.entries.find { it.value == classType }?.key
+        val twinOptions = twin?.let { registry.getNodeDefinition(it)?.inputs?.find { i -> i.name == inputKey }?.options }
+        return if (own == null) null else (own + twinOptions.orEmpty()).distinct().sorted()
     }
 
     /** Placeholder index per workflow JSON; screens query it for many fields right after loading a workflow. */
@@ -1744,8 +1748,19 @@ object WorkflowManager {
         val reference1: String? = null,
         val reference2: String? = null,
         /** The uploaded source video (Video to Video) */
-        val video: String? = null
+        val video: String? = null,
+        /** The uploaded references of Reference to Video, in the order they are presented to the model */
+        val references: List<WorkflowReference> = emptyList()
     )
+
+    /** What a reference is: MiniMax H3 takes up to 9 images, 3 videos and 3 standalone audio clips. */
+    enum class ReferenceKind { IMAGE, VIDEO, AUDIO }
+
+    /**
+     * A reference of Reference to Video: its kind, its file in the server's input folder, and for a video whether its
+     * soundtrack is passed on too (it then takes an <Audio N> tag, numbered before the standalone audio).
+     */
+    data class WorkflowReference(val kind: ReferenceKind, val filename: String, val withSound: Boolean = false)
 
     /**
      * Prepare a workflow for submission: every placeholder filled from [params] (prompts, all model
@@ -1828,6 +1843,8 @@ object WorkflowManager {
         // From here on the nodes that run: subgraphs flattened, their values back inside
         json = Subgraphs.flattenJson(json)
         json = removeUnusedReferenceImages(json, images)
+        // Reference to Video: the references chosen on the screen wired into MiniMax H3's reference node
+        if (workflow.type == WorkflowType.R2V) json = injectReferences(json, images.references)
         json = applyBypassedNodes(json)
 
         // LoRA chains: the main chain after the model loader, the high/low noise chains after a
@@ -1841,7 +1858,141 @@ object WorkflowManager {
         if (params.lownoiseLoraChain.isNotEmpty()) {
             json = injectAdditionalVideoLoras(json, params.lownoiseLoraChain, isHighNoise = false)
         }
+        json = swapGgufLoaders(json)
         return json
+    }
+
+    /** Standard loader class <-> its ComfyUI-GGUF twin. */
+    private val GGUF_TWINS = mapOf(
+        "UNETLoader" to "UnetLoaderGGUF",
+        "CLIPLoader" to "CLIPLoaderGGUF",
+        "DualCLIPLoader" to "DualCLIPLoaderGGUF",
+        "TripleCLIPLoader" to "TripleCLIPLoaderGGUF",
+        "QuadrupleCLIPLoader" to "QuadrupleCLIPLoaderGGUF"
+    )
+    private val STANDARD_ONLY_INPUTS = listOf("weight_dtype", "device")
+
+    /**
+     * Make each model loader match the file picked in it: a .gguf in a standard loader turns it into its GGUF twin,
+     * a non-GGUF file in a GGUF loader turns it back. Swaps only when the target node exists on the server.
+     */
+    private fun swapGgufLoaders(processedJson: String): String {
+        if (!processedJson.contains("class_type")) return processedJson
+        return try {
+            val json = JSONObject(processedJson)
+            val nodes = json.optJSONObject("nodes") ?: json
+            val registry = ConnectionManager.nodeTypeRegistry
+            val reverse = GGUF_TWINS.entries.associate { it.value to it.key }
+            for (id in nodes.keys()) {
+                val node = nodes.optJSONObject(id) ?: continue
+                val inputs = node.optJSONObject("inputs") ?: continue
+                val cls = node.optString("class_type")
+                val fileKeys = inputs.keys().asSequence().filter { it == "unet_name" || it.startsWith("clip_name") }.toList()
+                val values = fileKeys.mapNotNull { inputs.optString(it, null) }.filter { it.isNotEmpty() && !it.startsWith("{{") }
+                if (values.isEmpty()) continue
+                val anyGguf = values.any { it.endsWith(".gguf", ignoreCase = true) }
+                val target = when {
+                    anyGguf && cls in GGUF_TWINS -> GGUF_TWINS.getValue(cls)
+                    !anyGguf && cls in reverse -> reverse.getValue(cls)
+                    else -> continue
+                }
+                if (registry.getNodeDefinition(target) == null) continue
+                node.put("class_type", target)
+                if (target in reverse) STANDARD_ONLY_INPUTS.forEach { inputs.remove(it) }
+                else if (target == "UNETLoader" && !inputs.has("weight_dtype")) inputs.put("weight_dtype", "default")
+                DebugLogger.i(TAG, "Loader swapped: $cls -> $target")
+            }
+            json.toString()
+        } catch (e: Exception) {
+            processedJson
+        }
+    }
+
+    /** The reference groups of MiniMaxH3ReferenceToVideo (ComfyUI core), as an API prompt keys them: "group.slot". */
+    private val REFERENCE_GROUPS = listOf("ref_images", "ref_videos", "ref_video_audios", "ref_audios")
+    /** A reference slot without its group (a numbered slot only: ref_image_size is a setting, not a slot). */
+    private val REFERENCE_SLOT = Regex("^ref_(image|video|video_audio|audio)_\\d+$")
+
+    /** Longest part of a reference video that is read: MiniMax H3 takes 2-15 s of a reference video. */
+    private const val REFERENCE_VIDEO_SECONDS = 15.0
+
+    /**
+     * Wire [references] into every MiniMaxH3ReferenceToVideo node, in place of the references the workflow came with:
+     * - an image: LoadImage -> ref_images.ref_image_N
+     * - a video: LoadVideo -> Video Slice (first 15 s) -> GetVideoComponents; its frames -> ref_videos.ref_video_N and,
+     *   with its sound, its audio -> ref_video_audios.ref_video_audio_N (paired by number, as the node pairs them)
+     * - an audio clip: LoadAudio -> ref_audios.ref_audio_N
+     * Slots count from 0 within each kind; the node presents images, then videos (each soundtrack before its video),
+     * then standalone audio, which is how the screen numbers the <Picture N>, <Video N> and <Audio N> tags.
+     * The workflow's former reference loaders stay, unconnected, and so don't run.
+     */
+    private fun injectReferences(processedJson: String, references: List<WorkflowReference>): String {
+        return try {
+            val root = JSONObject(processedJson)
+            val nodes = root.optJSONObject("nodes") ?: root
+            val targets = nodes.keys().asSequence()
+                .filter { WorkflowJsonAnalyzer.isReferenceToVideoNode(nodes.optJSONObject(it)?.optString("class_type") ?: "") }
+                .toList()
+            if (targets.isEmpty()) {
+                DebugLogger.w(TAG, "Reference to Video: no MiniMaxH3ReferenceToVideo node in the workflow")
+                return processedJson
+            }
+
+            fun link(nodeId: String, output: Int) = JSONArray().put(nodeId).put(output)
+            fun node(classType: String, inputs: JSONObject) = JSONObject().put("class_type", classType).put("inputs", inputs)
+
+            val wiring = linkedMapOf<String, JSONArray>()
+            var images = 0
+            var videos = 0
+            var audios = 0
+            for (ref in references) {
+                when (ref.kind) {
+                    ReferenceKind.IMAGE -> {
+                        val id = "r2v_image_$images"
+                        nodes.put(id, node("LoadImage", JSONObject().put("image", ref.filename)))
+                        wiring["ref_images.ref_image_$images"] = link(id, 0)
+                        images++
+                    }
+                    ReferenceKind.VIDEO -> {
+                        val load = "r2v_video_$videos"
+                        val slice = "r2v_video_slice_$videos"
+                        val parts = "r2v_video_parts_$videos"
+                        nodes.put(load, node("LoadVideo", JSONObject().put("file", ref.filename)))
+                        nodes.put(slice, node("Video Slice", JSONObject()
+                            .put("video", link(load, 0))
+                            .put("start_time", 0.0)
+                            .put("duration", REFERENCE_VIDEO_SECONDS)
+                            .put("strict_duration", false)))
+                        nodes.put(parts, node("GetVideoComponents", JSONObject().put("video", link(slice, 0))))
+                        wiring["ref_videos.ref_video_$videos"] = link(parts, 0)
+                        if (ref.withSound) wiring["ref_video_audios.ref_video_audio_$videos"] = link(parts, 1)
+                        videos++
+                    }
+                    ReferenceKind.AUDIO -> {
+                        val id = "r2v_audio_$audios"
+                        nodes.put(id, node("LoadAudio", JSONObject().put("audio", ref.filename)))
+                        wiring["ref_audios.ref_audio_$audios"] = link(id, 0)
+                        audios++
+                    }
+                }
+            }
+
+            for (target in targets) {
+                val inputs = nodes.optJSONObject(target)?.optJSONObject("inputs") ?: continue
+                // The workflow's own references give way to the chosen ones
+                inputs.keys().asSequence()
+                    .filter { key -> REFERENCE_GROUPS.any { key.startsWith("$it.") } || REFERENCE_SLOT.matches(key) }
+                    .toList()
+                    .forEach { inputs.remove(it) }
+                wiring.forEach { (key, source) -> inputs.put(key, source) }
+            }
+            DebugLogger.i(TAG, "Reference to Video: $images image(s), $videos video(s), $audios audio clip(s) wired " +
+                "into ${targets.size} node(s)")
+            root.toString()
+        } catch (e: Exception) {
+            DebugLogger.e(TAG, "Reference to Video: references not wired: ${Obfuscator.error(e)}")
+            processedJson
+        }
     }
 
     /**

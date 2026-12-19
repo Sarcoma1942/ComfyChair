@@ -1,0 +1,589 @@
+package sh.hnet.comfychair.ui.screens
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Groups
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import android.widget.Toast
+import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.VideoCall
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import sh.hnet.comfychair.R
+import sh.hnet.comfychair.WorkflowManager.ReferenceKind
+import sh.hnet.comfychair.model.ScreenType
+import sh.hnet.comfychair.navigation.MainRoute
+import sh.hnet.comfychair.queue.JobDescription
+import sh.hnet.comfychair.queue.JobRegistry
+import sh.hnet.comfychair.ui.components.LocalMediaViewer
+import sh.hnet.comfychair.ui.components.ResultHeroImage
+import sh.hnet.comfychair.ui.components.ResultHeroVideo
+import sh.hnet.comfychair.ui.components.ResultsPreview
+import sh.hnet.comfychair.ui.components.UseAsSource
+import sh.hnet.comfychair.ui.components.VideoPlayer
+import sh.hnet.comfychair.ui.components.config.singleWorkflowGroup
+import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
+import sh.hnet.comfychair.ui.components.generation.EmptyResultState
+import sh.hnet.comfychair.ui.components.generation.GenerationControls
+import sh.hnet.comfychair.ui.components.generation.GenerationOptionsSheet
+import sh.hnet.comfychair.ui.components.generation.GenerationPreviewArea
+import sh.hnet.comfychair.ui.components.generation.GenerationScreenEffects
+import sh.hnet.comfychair.ui.components.generation.GenerationTopBar
+import sh.hnet.comfychair.ui.components.generation.PromptDock
+import sh.hnet.comfychair.ui.components.generation.PromptPresetDialogs
+import sh.hnet.comfychair.ui.components.generation.RecipeChips
+import sh.hnet.comfychair.ui.components.generation.ResultActionsMenu
+import sh.hnet.comfychair.ui.components.generation.ResultMedia
+import sh.hnet.comfychair.ui.components.generation.ScreenJobStatus
+import sh.hnet.comfychair.ui.components.generation.SourceResultSwitcher
+import sh.hnet.comfychair.ui.components.generation.SourceSheet
+import sh.hnet.comfychair.ui.components.generation.PeopleSheet
+import sh.hnet.comfychair.ui.components.generation.FilmsSheet
+import sh.hnet.comfychair.ui.components.generation.ImageEditDialog
+import sh.hnet.comfychair.ui.components.generation.WorkflowIcons
+import sh.hnet.comfychair.ui.components.generation.rememberJobSubmitter
+import sh.hnet.comfychair.ui.components.generation.rememberOutputThumbnail
+import sh.hnet.comfychair.ui.components.generation.rememberPromptInputState
+import sh.hnet.comfychair.ui.components.generation.rememberSourcePickerState
+import sh.hnet.comfychair.ui.components.generation.rememberVideoFrame
+import sh.hnet.comfychair.ui.components.generation.resultSendActions
+import sh.hnet.comfychair.ui.components.generation.videoSendActions
+import sh.hnet.comfychair.ui.components.loadResultBitmap
+import sh.hnet.comfychair.ui.components.readShownVideo
+import sh.hnet.comfychair.ui.components.rememberResultsViewer
+import sh.hnet.comfychair.util.VideoUtils
+import sh.hnet.comfychair.viewmodel.ContentType
+import sh.hnet.comfychair.viewmodel.GenerationViewModel
+import sh.hnet.comfychair.viewmodel.PromptPresetViewModel
+import sh.hnet.comfychair.viewmodel.ReferenceItem
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewMode
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
+import sh.hnet.comfychair.viewmodel.tags
+
+/**
+ * Reference to Video (MiniMax H3 ref2va): images, videos and audio clips as references, each with the tag that names
+ * it in the prompt. The workflow's MiniMaxH3ReferenceToVideo node gets them when generating.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReferenceToVideoScreen(
+    generationViewModel: GenerationViewModel,
+    referenceToVideoViewModel: ReferenceToVideoViewModel,
+    onUseAsSource: UseAsSource,
+    presetViewModel: PromptPresetViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val ownerId = ReferenceToVideoViewModel.OWNER_ID
+
+    val uiState by referenceToVideoViewModel.uiState.collectAsState()
+    val presetUiState by presetViewModel.uiState.collectAsState()
+    val queueState by JobRegistry.queueState.collectAsState()
+
+    GenerationScreenEffects(
+        referenceToVideoViewModel, generationViewModel, presetViewModel, ScreenType.REFERENCE_TO_VIDEO, ownerId,
+        onJobStarted = { referenceToVideoViewModel.onViewModeChange(ReferenceToVideoViewMode.PREVIEW) }
+    )
+    val promptInput = rememberPromptInputState()
+    var showOptionsSheet by remember { mutableStateOf(false) }
+
+    val isThisScreenExecuting = queueState.executingOwnerId == ownerId
+    val showResults = !isThisScreenExecuting && uiState.generationOutputs.size > 1
+    val isThisScreenQueued = !isThisScreenExecuting && queueState.hasWaitingJob(ownerId)
+    val videoUri = uiState.currentVideoUri
+    val previewBitmap = uiState.previewBitmap
+    val references = uiState.references
+    val hasVisualReference = references.any { it.kind != ReferenceKind.AUDIO }
+
+    // Video plays only while the screen is resumed, so it doesn't render over navigation transitions
+    var isScreenVisible by remember { mutableStateOf(true) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            isScreenVisible = event.targetState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Images and videos: the source sheet (from the device or the server's input folder), as on Image to Video
+    val imagePicker = rememberSourcePickerState()
+    SourceSheet(
+        state = imagePicker,
+        video = false,
+        current = null,
+        onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.IMAGE) },
+        onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.IMAGE) }
+    )
+    val videoPicker = rememberSourcePickerState()
+    SourceSheet(
+        state = videoPicker,
+        video = true,
+        current = null,
+        onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.VIDEO) },
+        onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.VIDEO) }
+    )
+    // The People library: saved people whose photos go in as references in one tap
+    var showPeople by remember { mutableStateOf(false) }
+    var showFilms by remember { mutableStateOf(false) }
+    // A reference image being cropped or erased: its id and the full-size image
+    var editing by remember { mutableStateOf<Pair<String, android.graphics.Bitmap>?>(null) }
+    val scope = rememberCoroutineScope()
+    editing?.let { (id, bitmap) ->
+        ImageEditDialog(
+            image = bitmap,
+            onDismiss = { editing = null },
+            onDone = { edited ->
+                editing = null
+                referenceToVideoViewModel.replaceReferenceImage(context, id, edited)
+            }
+        )
+    }
+    if (showFilms) {
+        FilmsSheet(onDismiss = { showFilms = false })
+    }
+    if (showPeople) {
+        PeopleSheet(
+            freeImageSlots = ReferenceToVideoViewModel.MAX_IMAGES - references.count { it.kind == ReferenceKind.IMAGE },
+            onDismiss = { showPeople = false },
+            onUse = { personId, photos -> referenceToVideoViewModel.addPerson(context, personId, photos) }
+        )
+    }
+    // Audio: from the device only
+    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) referenceToVideoViewModel.addReference(context, uri, ReferenceKind.AUDIO)
+    }
+
+    val mediaViewer = LocalMediaViewer.current
+
+    val submitJob = rememberJobSubmitter(
+        generationViewModel = generationViewModel,
+        ownerId = ownerId,
+        describeJob = { JobDescription(uiState.positivePrompt, uiState.selectedWorkflow) },
+        prepareWorkflow = { referenceToVideoViewModel.prepareWorkflow() },
+        contentType = ContentType.VIDEO
+    )
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        GenerationTopBar(
+            screen = MainRoute.ReferenceToVideo,
+            ownerId = ownerId,
+            generationViewModel = generationViewModel
+        )
+
+        val firstThumbnail = references.firstNotNullOfOrNull { it.thumbnail }
+        val sourceThumb = remember(firstThumbnail) { firstThumbnail?.asImageBitmap() }
+        val liveThumb = remember(previewBitmap) { previewBitmap?.asImageBitmap() }
+        val outputThumb = rememberOutputThumbnail(uiState.generationOutputs.getOrNull(uiState.currentResultIndex).takeIf { showResults })
+        val videoFrame = rememberVideoFrame(videoUri.takeIf { !showResults }, sizeDp = 180.dp)
+        val resultThumb = liveThumb ?: (if (showResults) outputThumb else videoFrame)
+
+        GenerationPreviewArea {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .heightIn(min = 150.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable(
+                        enabled = uiState.viewMode == ReferenceToVideoViewMode.PREVIEW && videoUri != null && !showResults,
+                        onClick = { videoUri?.let { uri -> mediaViewer.openVideo(uri, originKey = VIDEO_ORIGIN) } }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                SourceResultSwitcher(
+                    showSource = uiState.viewMode == ReferenceToVideoViewMode.SOURCE,
+                    onShowSourceChange = { showSource ->
+                        referenceToVideoViewModel.onViewModeChange(
+                            if (showSource) ReferenceToVideoViewMode.SOURCE else ReferenceToVideoViewMode.PREVIEW
+                        )
+                    },
+                    sourceThumb = sourceThumb,
+                    resultThumb = resultThumb,
+                    source = { _ ->
+                        ReferencePanel(
+                            references = references,
+                            onAddImage = { imagePicker.open() },
+                            onAddVideo = { videoPicker.open() },
+                            onAddAudio = { pickAudio.launch("audio/*") },
+                            onPeople = { showPeople = true },
+                            onFilms = { showFilms = true },
+                            stillMode = uiState.stillMode,
+                            onStillModeChange = referenceToVideoViewModel::onStillModeChange,
+                            onInsertTag = referenceToVideoViewModel::insertTag,
+                            onRemove = referenceToVideoViewModel::removeReference,
+                            onEdit = { item ->
+                                scope.launch {
+                                    val bitmap = referenceToVideoViewModel.loadForEditing(item)
+                                    if (bitmap == null) {
+                                        Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        editing = item.id to bitmap
+                                    }
+                                }
+                            },
+                            onSoundChange = referenceToVideoViewModel::onReferenceSoundChange
+                        )
+                    },
+                    result = { inTransition ->
+                        when {
+                            showResults -> {
+                                val results = uiState.generationOutputs
+                                val openViewer = rememberResultsViewer(results, referenceToVideoViewModel::onCurrentResultChange)
+                                val firstVideo = results.firstOrNull { it.isVideo }
+                                ResultsPreview(
+                                    results = results,
+                                    currentIndex = uiState.currentResultIndex,
+                                    onCurrentIndexChange = referenceToVideoViewModel::onCurrentResultChange,
+                                    onOpenViewer = openViewer,
+                                    stripEnabled = !isThisScreenQueued,
+                                    heroOverlay = { current ->
+                                        key(current.id) {
+                                            ResultActionsMenu(
+                                                media = ResultMedia.output(current, VideoUtils.GalleryPrefix.REFERENCE_TO_VIDEO),
+                                                sendActions = resultSendActions(onUseAsSource, current) { loadResultBitmap(current) },
+                                                resultNumber = results.indexOf(current) + 1
+                                            )
+                                        }
+                                    }
+                                ) { output, isCurrent ->
+                                    if (output.isVideo) {
+                                        ResultHeroVideo(
+                                            output = output,
+                                            isCurrent = isCurrent,
+                                            isActive = isScreenVisible && !inTransition,
+                                            preloadedUri = videoUri.takeIf { output == firstVideo }
+                                        )
+                                    } else {
+                                        ResultHeroImage(output)
+                                    }
+                                }
+                            }
+                            previewBitmap != null -> {
+                                Image(
+                                    bitmap = previewBitmap.asImageBitmap(),
+                                    contentDescription = stringResource(R.string.content_description_preview),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            videoUri != null -> {
+                                VideoPlayer(
+                                    videoUri = videoUri,
+                                    modifier = Modifier.fillMaxSize(),
+                                    isActive = isScreenVisible && !inTransition,
+                                    showPlaybackStatus = true,
+                                    placeholder = videoFrame?.asAndroidBitmap(),
+                                    originKey = VIDEO_ORIGIN,
+                                    originCorner = 28.dp
+                                )
+                                ResultActionsMenu(
+                                    media = ResultMedia.video(videoUri, VideoUtils.GalleryPrefix.REFERENCE_TO_VIDEO),
+                                    sendActions = videoSendActions(onUseAsSource) { readShownVideo(context, videoUri) }
+                                )
+                            }
+                            else -> {
+                                EmptyResultState()
+                            }
+                        }
+                        ScreenJobStatus(ownerId, generationViewModel)
+                    }
+                )
+            }
+        }
+
+        PromptDock(
+            state = uiState,
+            onPositiveChange = referenceToVideoViewModel::onPositivePromptChange,
+            onNegativeChange = referenceToVideoViewModel::onNegativePromptChange,
+            preview = uiState.previewBitmap ?: firstThumbnail,
+            presetViewModel = presetViewModel,
+            presetUiState = presetUiState,
+            spellCheckEnabled = promptInput.spellCheckEnabled,
+            generateEnabled = referenceToVideoViewModel.hasValidConfiguration(),
+            onGenerate = { submitJob(false) }
+        )
+
+        RecipeChips(
+            state = uiState,
+            viewModel = referenceToVideoViewModel,
+            icon = WorkflowIcons.default,
+            groups = singleWorkflowGroup(uiState.availableWorkflows, referenceToVideoViewModel::onWorkflowChange)
+        )
+
+        GenerationControls(
+            missingSource = !hasVisualReference,
+            isEnabled = referenceToVideoViewModel.hasValidConfiguration(),
+            generationViewModel = generationViewModel,
+            ownerId = ownerId,
+            hasPositivePrompt = uiState.capabilities.hasPositivePrompt,
+            isFetching = uiState.isFetching,
+            optionsOpen = showOptionsSheet,
+            onOpenOptions = { showOptionsSheet = true },
+            isUploading = uiState.isUploading,
+            submit = submitJob
+        )
+    }
+
+    GenerationOptionsSheet(
+        visible = showOptionsSheet,
+        onDismiss = { showOptionsSheet = false },
+        viewModel = referenceToVideoViewModel,
+        state = uiState
+    ) { callbacks -> uiState.toBottomSheetConfig(callbacks) }
+
+    PromptPresetDialogs(presetViewModel, presetUiState, uiState.positivePrompt)
+}
+
+/** The references with their tags, and a button per kind to add one. */
+@Composable
+private fun ReferencePanel(
+    references: List<ReferenceItem>,
+    onAddImage: () -> Unit,
+    onAddVideo: () -> Unit,
+    onAddAudio: () -> Unit,
+    onPeople: () -> Unit,
+    onFilms: () -> Unit,
+    stillMode: Boolean,
+    onStillModeChange: (Boolean) -> Unit,
+    onInsertTag: (ReferenceItem) -> Unit,
+    onRemove: (String) -> Unit,
+    onEdit: (ReferenceItem) -> Unit,
+    onSoundChange: (String, Boolean) -> Unit
+) {
+    val tags = remember(references) { references.tags() }
+    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AddButton(Icons.Rounded.AddPhotoAlternate, R.string.button_add_image_reference, onAddImage, Modifier.weight(1f))
+            AddButton(Icons.Rounded.VideoCall, R.string.button_add_video_reference, onAddVideo, Modifier.weight(1f))
+            AddButton(Icons.Rounded.MusicNote, R.string.button_add_audio_reference, onAddAudio, Modifier.weight(1f))
+        }
+        // How many of each kind are in use, under its button: "Images 1/9"
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SlotCount(R.string.label_slots_images, references.count { it.kind == ReferenceKind.IMAGE }, ReferenceToVideoViewModel.MAX_IMAGES, Modifier.weight(1f))
+            SlotCount(R.string.label_slots_videos, references.count { it.kind == ReferenceKind.VIDEO }, ReferenceToVideoViewModel.MAX_VIDEOS, Modifier.weight(1f))
+            SlotCount(R.string.label_slots_audio, references.count { it.kind == ReferenceKind.AUDIO }, ReferenceToVideoViewModel.MAX_AUDIOS, Modifier.weight(1f))
+        }
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
+            AddButton(Icons.Rounded.Movie, R.string.button_films, onFilms, Modifier.weight(1f))
+        }
+        // Still mode: a short clip whose middle frame is saved as an image
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.label_still_mode), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.label_still_mode_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = stillMode, onCheckedChange = onStillModeChange)
+        }
+        if (references.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.label_r2v_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 96.dp),
+                modifier = Modifier.fillMaxSize().padding(top = 8.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(references, key = { it.id }) { item ->
+                    ReferenceCard(
+                        item = item,
+                        tags = tags[item.id].orEmpty().joinToString(" "),
+                        onClick = { onInsertTag(item) },
+                        onRemove = { onRemove(item.id) },
+                        onEdit = { onEdit(item) },
+                        onSoundChange = { onSoundChange(item.id, it) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlotCount(labelRes: Int, used: Int, max: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(labelRes, used, max),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (used >= max) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun AddButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    labelRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(
+            text = stringResource(labelRes),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+    }
+}
+
+/** A reference: its picture (or a note for audio), its tag; tapping it puts the tag in the prompt. */
+@Composable
+private fun ReferenceCard(
+    item: ReferenceItem,
+    tags: String,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    onEdit: () -> Unit,
+    onSoundChange: (Boolean) -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val thumbnail = remember(item.thumbnail) { item.thumbnail?.asImageBitmap() }
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(onClick = onClick)
+    ) {
+        if (thumbnail != null) {
+            Image(
+                bitmap = thumbnail,
+                contentDescription = item.name,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(8.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(28.dp))
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        // The tag, as the prompt names the reference
+        Surface(
+            modifier = Modifier.align(Alignment.BottomStart).padding(4.dp),
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.9f)
+        ) {
+            Text(
+                text = tags,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 2,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+        IconButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
+            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.content_description_remove_reference),
+                    modifier = Modifier.padding(4.dp).size(16.dp)
+                )
+            }
+        }
+        if (item.kind == ReferenceKind.IMAGE) {
+            IconButton(onClick = onEdit, modifier = Modifier.align(Alignment.TopStart).size(32.dp)) {
+                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+                    Icon(
+                        Icons.Rounded.Crop,
+                        contentDescription = stringResource(R.string.edit_image_title),
+                        modifier = Modifier.padding(4.dp).size(16.dp)
+                    )
+                }
+            }
+        }
+        if (item.kind == ReferenceKind.VIDEO && item.hasSound) {
+            IconButton(onClick = { onSoundChange(!item.withSound) }, modifier = Modifier.align(Alignment.TopStart).size(32.dp)) {
+                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+                    Icon(
+                        if (item.withSound) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                        contentDescription = stringResource(R.string.label_reference_video_sound),
+                        modifier = Modifier.padding(4.dp).size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val VIDEO_ORIGIN = "r2v_video"

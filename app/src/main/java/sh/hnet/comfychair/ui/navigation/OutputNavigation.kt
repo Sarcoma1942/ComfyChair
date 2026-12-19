@@ -12,6 +12,7 @@ import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.navigation.SettingsRoute
 import sh.hnet.comfychair.viewmodel.ImageToImageViewModel
 import sh.hnet.comfychair.viewmodel.ImageToVideoViewModel
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 import sh.hnet.comfychair.viewmodel.TextToImageViewModel
 import sh.hnet.comfychair.viewmodel.TextToVideoViewModel
 import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
@@ -34,7 +35,8 @@ val OutputTab.sources: List<ScreenSource>
         OutputTab.VIDEO -> listOf(
             ScreenSource(R.string.label_source_text, MainRoute.TextToVideo),
             ScreenSource(R.string.label_source_image, MainRoute.ImageToVideo),
-            ScreenSource(R.string.label_source_video, MainRoute.VideoToVideo)
+            ScreenSource(R.string.label_source_video, MainRoute.VideoToVideo),
+            ScreenSource(R.string.label_source_references, MainRoute.ReferenceToVideo)
         )
     }
 
@@ -48,6 +50,7 @@ fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.TextToVideo.route -> MainRoute.TextToVideo
     MainRoute.ImageToVideo.route -> MainRoute.ImageToVideo
     MainRoute.VideoToVideo.route -> MainRoute.VideoToVideo
+    MainRoute.ReferenceToVideo.route -> MainRoute.ReferenceToVideo
     MainRoute.Gallery.route -> MainRoute.Gallery
     MainRoute.Settings.route -> MainRoute.Settings
     else -> null
@@ -60,6 +63,7 @@ fun routeForOwner(ownerId: String?): MainRoute? = when (ownerId) {
     TextToVideoViewModel.OWNER_ID -> MainRoute.TextToVideo
     ImageToVideoViewModel.OWNER_ID -> MainRoute.ImageToVideo
     VideoToVideoViewModel.OWNER_ID -> MainRoute.VideoToVideo
+    ReferenceToVideoViewModel.OWNER_ID -> MainRoute.ReferenceToVideo
     else -> null
 }
 

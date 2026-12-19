@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Polyline
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -23,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import sh.hnet.comfychair.ui.components.ServerLogDialog
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import sh.hnet.comfychair.R
@@ -54,6 +58,7 @@ fun SettingsRootScreen(viewModel: SettingsViewModel, onOpenPage: (SettingsRoute)
     val debugLogging by viewModel.isDebugLoggingEnabled.collectAsState()
     val routerId by viewModel.edgeRouterId.collectAsState()
     val languageTag = remember { currentLanguageTag(context) }
+    var showServerLog by remember { mutableStateOf(false) }
 
     // Settings tapped again on this list: back to its top
     val reselects = LocalTabReselects.current
@@ -130,6 +135,12 @@ fun SettingsRootScreen(viewModel: SettingsViewModel, onOpenPage: (SettingsRoute)
             }
             row { shapes ->
                 SettingsNavigationRow(
+                    shapes, Icons.Rounded.Terminal, stringResource(R.string.title_server_log),
+                    supporting = stringResource(R.string.desc_server_log)
+                ) { showServerLog = true }
+            }
+            row { shapes ->
+                SettingsNavigationRow(
                     shapes, Icons.Rounded.BugReport, stringResource(R.string.title_settings_debug_log),
                     supporting = stringResource(if (debugLogging) R.string.state_enabled else R.string.state_disabled)
                 ) { onOpenPage(SettingsRoute.DebugLog) }
@@ -148,4 +159,5 @@ fun SettingsRootScreen(viewModel: SettingsViewModel, onOpenPage: (SettingsRoute)
             }
         }
     }
+    if (showServerLog) ServerLogDialog(onDismiss = { showServerLog = false })
 }

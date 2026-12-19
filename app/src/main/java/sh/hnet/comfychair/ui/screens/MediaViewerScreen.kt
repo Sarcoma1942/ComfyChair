@@ -31,11 +31,14 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MovieFilter
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenuGroup
@@ -100,6 +103,7 @@ import sh.hnet.comfychair.ui.components.shared.CircleArrowButton
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.ui.components.viewerSwipeToDismiss
 import sh.hnet.comfychair.util.AppErrors
+import sh.hnet.comfychair.util.MediaExport
 import sh.hnet.comfychair.viewmodel.MediaViewerEvent
 import sh.hnet.comfychair.viewmodel.MediaViewerViewModel
 import sh.hnet.comfychair.viewmodel.ViewerMode
@@ -481,6 +485,19 @@ fun MediaViewerScreen(
                         }
                     } else null,
                     onSave = { viewModel.saveCurrentItem() },
+                    // Videos: the frame on screen, saved to the gallery as an image
+                    onSaveFrame = {
+                        SharedVideoPlayer.pause()
+                        scope.launch {
+                            val frame = viewModel.currentFrame(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
+                            if (frame == null) {
+                                AppErrors.report(context, R.string.error_frame_unreadable)
+                            } else {
+                                val saved = MediaExport.saveImage(context, frame, "ComfyChair-frame")
+                                AppErrors.notify(context, if (saved) R.string.msg_frame_saved else R.string.error_frame_not_saved)
+                            }
+                        }
+                    },
                     onShare = { viewModel.shareCurrentItem() },
                     onUseAsSource = { target, currentFrame ->
                         scope.launch {
@@ -567,6 +584,7 @@ private fun MediaViewerFloatingToolbar(
     isVideo: Boolean,
     onDelete: (() -> Unit)?,
     onSave: () -> Unit,
+    onSaveFrame: () -> Unit,
     onShare: () -> Unit,
     onUseAsSource: (target: SourceTarget, currentFrame: Boolean) -> Unit,
     onInfo: () -> Unit,
@@ -577,6 +595,9 @@ private fun MediaViewerFloatingToolbar(
     LaunchedEffect(sourceMenuOpen) { onMenuOpenChange(sourceMenuOpen) }
     HorizontalFloatingToolbar(expanded = true, modifier = modifier) {
         TooltipIconButton(Icons.Rounded.Download, stringResource(R.string.media_viewer_save), onSave)
+        if (isVideo) {
+            TooltipIconButton(Icons.Rounded.PhotoCamera, stringResource(R.string.media_viewer_save_frame), onSaveFrame)
+        }
         TooltipIconButton(Icons.Rounded.Share, stringResource(R.string.media_viewer_share), onShare)
         Box {
             TooltipIconButton(
@@ -591,12 +612,16 @@ private fun MediaViewerFloatingToolbar(
                             SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, Icons.Rounded.Edit, currentFrame = true),
                             SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, Icons.Rounded.MovieFilter),
                             SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_this_frame, Icons.Rounded.Animation, currentFrame = true),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, Icons.Rounded.Animation)
+                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, Icons.Rounded.Animation),
+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, Icons.Rounded.AddPhotoAlternate, currentFrame = true),
+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, Icons.Rounded.AddPhotoAlternate),
+                            SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, Icons.Rounded.Movie)
                         )
                     } else {
                         listOf(
                             SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_image, Icons.Rounded.Edit),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, Icons.Rounded.Animation)
+                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, Icons.Rounded.Animation),
+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_add_to_refs, Icons.Rounded.AddPhotoAlternate)
                         )
                     }
                     targets.forEachIndexed { index, (target, label, icon, currentFrame) ->

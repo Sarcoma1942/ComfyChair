@@ -1,5 +1,7 @@
 package sh.hnet.comfychair.ui.components
 
+import sh.hnet.comfychair.util.DebugLogger
+
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -191,6 +193,7 @@ object SharedVideoPlayer {
 
     /** Turn the sound of the video shown off or on: in the preview for this video only, in the viewer for its session. */
     fun setMuted(muted: Boolean) {
+        DebugLogger.i("SharedVideoPlayer", "setMuted($muted): player=${exoPlayer != null} surface=$surface")
         val player = exoPlayer ?: return
         when (surface) {
             Surface.PREVIEW -> previewSoundUri = if (muted) null else currentUri
@@ -220,6 +223,7 @@ object SharedVideoPlayer {
 
     /** Play, or pause; a video that ended (looping off) starts again from the beginning. */
     fun togglePlayback() {
+        DebugLogger.i("SharedVideoPlayer", "togglePlayback: player=${exoPlayer != null} state=${exoPlayer?.playbackState} playing=${exoPlayer?.isPlaying} surface=$surface")
         val player = exoPlayer ?: return
         when {
             player.playbackState == Player.STATE_ENDED -> {
@@ -299,15 +303,26 @@ object SharedVideoPlayer {
         _state.update { it.copy(muted = muted) }
     }
 
+    private var lastLoggedState = -1
+    private var lastLoggedNoDuration = false
+
     private val stateListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0L }
             val tracks = player.currentTracks
             val known = !tracks.isEmpty
             val videoFormat = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }?.takeIf { it.length > 0 }?.getTrackFormat(0)
+            val playbackState = player.playbackState
+            if (playbackState != lastLoggedState || (duration == null) != lastLoggedNoDuration) {
+                lastLoggedState = playbackState
+                lastLoggedNoDuration = duration == null
+                DebugLogger.i("SharedVideoPlayer", "state=$playbackState playing=${player.isPlaying} duration=$duration tracks=${tracks.groups.size}")
+            }
             _state.value = State(
-                isLoading = player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE ||
-                    duration == null,
+                // Not tied to a known length: some videos (e.g. MiniMax H3 with sound) report none, and the controls
+                // would otherwise stay disabled while the video plays
+                isLoading = (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE) &&
+                    !player.isPlaying,
                 isPlaying = player.isPlaying,
                 durationMs = duration,
                 hasAudio = if (known) tracks.containsType(C.TRACK_TYPE_AUDIO) else null,

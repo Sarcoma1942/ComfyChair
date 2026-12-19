@@ -47,6 +47,7 @@ import sh.hnet.comfychair.viewmodel.SettingsViewModel
 import sh.hnet.comfychair.viewmodel.TextToImageViewModel
 import sh.hnet.comfychair.viewmodel.TextToVideoViewModel
 import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 import sh.hnet.comfychair.viewmodel.WorkflowManagementViewModel
 
 /**
@@ -68,6 +69,7 @@ class MainContainerActivity : ComponentActivity() {
     private val textToVideoViewModel: TextToVideoViewModel by viewModels()
     private val imageToVideoViewModel: ImageToVideoViewModel by viewModels()
     private val videoToVideoViewModel: VideoToVideoViewModel by viewModels()
+    private val referenceToVideoViewModel: ReferenceToVideoViewModel by viewModels()
     private val galleryViewModel: GalleryViewModel by viewModels()
     private val mediaViewerViewModel: MediaViewerViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
@@ -161,6 +163,7 @@ class MainContainerActivity : ComponentActivity() {
             TextToVideoViewModel.OWNER_ID -> MainRoute.TextToVideo.route
             ImageToVideoViewModel.OWNER_ID -> MainRoute.ImageToVideo.route
             VideoToVideoViewModel.OWNER_ID -> MainRoute.VideoToVideo.route
+            ReferenceToVideoViewModel.OWNER_ID -> MainRoute.ReferenceToVideo.route
             else -> MainRoute.TextToImage.route
         }
 
@@ -175,7 +178,7 @@ class MainContainerActivity : ComponentActivity() {
                 // Settings changes reach the screens in place (workflows by themselves, through WorkflowManager);
                 // only offline mode, a change of the connection, restarts when leaving the Settings tab
                 LaunchedEffect(Unit) {
-                    val screens = listOf(textToImageViewModel, imageToImageViewModel, textToVideoViewModel, imageToVideoViewModel, videoToVideoViewModel)
+                    val screens = listOf(textToImageViewModel, imageToImageViewModel, textToVideoViewModel, imageToVideoViewModel, videoToVideoViewModel, referenceToVideoViewModel)
                     settingsViewModel.events.collect { event ->
                         when (event) {
                             is SettingsEvent.SavedStateChanged -> screens.forEach { it.reloadSavedState() }
@@ -199,6 +202,7 @@ class MainContainerActivity : ComponentActivity() {
                         textToVideoViewModel = textToVideoViewModel,
                         imageToVideoViewModel = imageToVideoViewModel,
                         videoToVideoViewModel = videoToVideoViewModel,
+                        referenceToVideoViewModel = referenceToVideoViewModel,
                         galleryViewModel = galleryViewModel,
                         mediaViewerViewModel = mediaViewerViewModel,
                         settingsViewModel = settingsViewModel,

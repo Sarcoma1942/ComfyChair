@@ -333,10 +333,22 @@ private fun Field(
     val models = config.models
     fun number(parameter: NumberParameter, numeric: NumericField?) = @Composable {
         numeric?.let {
-            ConstrainedNumberField(
-                parameter, workflowName, it.value, it.onValueChange, it.error, modifier,
-                label = fieldLabel(field, parameter.labelRes)
-            )
+            val range = it.slider
+            if (range != null) {
+                SliderNumberField(
+                    label = fieldLabel(field, parameter.labelRes),
+                    value = it.value,
+                    range = range,
+                    mark = it.sliderMark,
+                    onValueChange = it.onValueChange,
+                    modifier = modifier
+                )
+            } else {
+                ConstrainedNumberField(
+                    parameter, workflowName, it.value, it.onValueChange, it.error, modifier,
+                    label = fieldLabel(field, parameter.labelRes)
+                )
+            }
         }
     }
     fun dropdown(labelRes: Int, dropdown: DropdownField?) = @Composable {
