@@ -1,8 +1,34 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index e087a45..0c9d2af 100644
+index e087a45..5f5f3a7 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -96,6 +96,7 @@ dependencies {
+@@ -17,6 +17,16 @@ android {
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+     }
+ 
++    // The modded build's own key (signing/debug.keystore in the repository), so every build installs over the last
++    signingConfigs {
++        create("mod") {
++            storeFile = rootProject.file("signing/debug.keystore")
++            storePassword = "android"
++            keyAlias = "androiddebugkey"
++            keyPassword = "android"
++        }
++    }
++
+     buildTypes {
+         release {
+             isMinifyEnabled = false
+@@ -24,7 +34,7 @@ android {
+                 getDefaultProguardFile("proguard-android-optimize.txt"),
+                 "proguard-rules.pro"
+             )
+-            signingConfig = signingConfigs.getByName("debug")
++            signingConfig = if (rootProject.file("signing/debug.keystore").exists()) signingConfigs.getByName("mod") else signingConfigs.getByName("debug")
+         }
+     }
+     compileOptions {
+@@ -96,6 +106,7 @@ dependencies {
      // Media3 for video playback
      implementation(libs.media3.exoplayer)
      implementation(libs.media3.ui)
