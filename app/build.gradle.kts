@@ -20,21 +20,16 @@ android {
         versionName = "v0.10.1"
     }
 
-    // The modded build's own key: a private one from the repository's secrets when CI provides it (SIGNING_* variables),
-    // else the old public key in signing/debug.keystore, so every build installs over the last
+    // The modded build's own private key, from the repository's secrets (SIGNING_* variables in CI), so every build
+    // installs over the last; without it (a local build) the debug key
     val privateKey = System.getenv("SIGNING_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         create("mod") {
             if (privateKey != null) {
                 storeFile = privateKey
-                storePassword = System.getenv("SIGNING_PASSWORD")
+                storePassword = System.getenv("SIGNING_PASSWORD")?.trim()
                 keyAlias = System.getenv("SIGNING_ALIAS") ?: "comfychair-mod"
-                keyPassword = System.getenv("SIGNING_PASSWORD")
-            } else {
-                storeFile = rootProject.file("signing/debug.keystore")
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
+                keyPassword = System.getenv("SIGNING_PASSWORD")?.trim()
             }
         }
     }
@@ -48,7 +43,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (privateKey != null || rootProject.file("signing/debug.keystore").exists()) signingConfigs.getByName("mod") else signingConfigs.getByName("debug")
+            signingConfig = if (privateKey != null) signingConfigs.getByName("mod") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {
