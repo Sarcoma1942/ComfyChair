@@ -416,6 +416,21 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
      * A person of the People library: their photos as reference images (as many as still fit), and their name with
      * the photos' tags at the end of the prompt, e.g. "Sarah (<Picture 1> <Picture 2>)".
      */
+    /**
+     * A person as MiniMax H3 reads them: their name and image tags, with several images said to be one person, and their
+     * description. The tags stay in one pair of parentheses, so removing references (which drops their tags) leaves it
+     * readable. Written in English, the language the model follows best.
+     */
+    private fun personPrompt(name: String, description: String, tags: List<String>): String {
+        val described = description.trim().trimEnd('.').takeIf { it.isNotEmpty() }
+        val group = tags.joinToString(" ")
+        return if (tags.size > 1) {
+            "$name ($group): the same person in each of these images" + (described?.let { ", $it" } ?: "") + "."
+        } else {
+            "$name ($group)" + (described?.let { ", $it" } ?: "") + "."
+        }
+    }
+
     fun addPerson(context: Context, personId: String, photos: List<String>? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val storage = PeopleStorage(context)
@@ -456,11 +471,12 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
             }
             appendReferences(items)
             val tags = _uiState.value.references.tags()
-            val personTags = items.flatMap { tags[it.id].orEmpty() }.joinToString(" ")
+            val personTags = items.flatMap { tags[it.id].orEmpty() }
+            val text = personPrompt(person.name, person.description, personTags)
             withContext(Dispatchers.Main) {
                 val prompt = _uiState.value.params.positivePrompt
                 val separator = if (prompt.isEmpty() || prompt.endsWith(" ") || prompt.endsWith("\n")) "" else " "
-                onPositivePromptChange(prompt + separator + "${person.name} ($personTags)")
+                onPositivePromptChange(prompt + separator + text)
             }
         }
     }

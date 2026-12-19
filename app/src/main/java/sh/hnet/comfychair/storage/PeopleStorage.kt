@@ -19,7 +19,7 @@ class PeopleStorage(context: Context) {
     private val index = File(root, INDEX)
 
     /** A person: [photos] are file names in the person's folder, in the order they were added. */
-    data class Person(val id: String, val name: String, val photos: List<String>)
+    data class Person(val id: String, val name: String, val photos: List<String>, val description: String = "")
 
     companion object {
         private const val DIR = "people"
@@ -40,6 +40,7 @@ class PeopleStorage(context: Context) {
                 Person(
                     id = o.optString("id").ifEmpty { return@mapNotNull null },
                     name = o.optString("name"),
+                    description = o.optString("description"),
                     photos = if (photos == null) emptyList() else (0 until photos.length()).map { photos.optString(it) }
                         .filter { it.isNotEmpty() && File(folder(o.optString("id")), it).exists() }
                 )
@@ -63,6 +64,11 @@ class PeopleStorage(context: Context) {
 
     fun rename(id: String, name: String) {
         save(people().map { if (it.id == id) it.copy(name = name.trim()) else it })
+    }
+
+    /** A short description of the person, written into the prompt with their tags. */
+    fun setDescription(id: String, description: String) {
+        save(people().map { if (it.id == id) it.copy(description = description.trim()) else it })
     }
 
     fun delete(id: String) {
@@ -139,6 +145,7 @@ class PeopleStorage(context: Context) {
             array.put(JSONObject().apply {
                 put("id", person.id)
                 put("name", person.name)
+                put("description", person.description)
                 put("photos", JSONArray(person.photos))
             })
         }

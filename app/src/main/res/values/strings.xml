@@ -752,7 +752,6 @@
     <string name="content_description_move_reference_left">Move reference left</string>
     <string name="content_description_move_reference_right">Move reference right</string>
     <string name="content_description_replace_reference">Replace reference image</string>
-    <string name="content_description_remove_reference">Remove reference image</string>
     <string name="content_description_source_image">Source image</string>
     <string name="content_description_source_video">Source video</string>
     <string name="content_description_decrease">Decrease value</string>
@@ -1371,4 +1370,7 @@
     <string name="edit_image_done">Use edited image</string>
     <string name="films_joining_percent">Joining clips… %1$d%%</string>
     <string name="films_join_background">You can close this: the film keeps joining and is saved when it\'s done.</string>
+    <string name="people_description_add">Add a short description for the prompt</string>
+    <string name="people_description_title">Description</string>
+    <string name="people_description_label">e.g. a woman in her thirties with curly red hair</string>
 </resources>

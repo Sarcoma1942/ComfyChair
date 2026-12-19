@@ -2,6 +2,7 @@ package sh.hnet.comfychair.ui.components.generation
 
 import android.graphics.BitmapFactory
 import android.widget.Toast
+import sh.hnet.comfychair.viewmodel.SourceUploads
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -232,6 +233,7 @@ private fun PersonEditor(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
+    var describing by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     // A photo being cropped or erased: its name and the image
@@ -250,8 +252,9 @@ private fun PersonEditor(
         )
     }
 
-    val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+    // Photos from the device (several at once) or the server's input folder
+    val photoSource = rememberSourcePickerState()
+    fun addFromDevice(uris: List<android.net.Uri>) {
         adding = true
         scope.launch {
             withContext(Dispatchers.IO) { uris.forEach { storage.addPhoto(context, person.id, it) } }
@@ -259,6 +262,26 @@ private fun PersonEditor(
             onChanged()
         }
     }
+    val serverFailed = stringResource(R.string.error_reference_unreadable)
+    SourceSheet(
+        state = photoSource,
+        video = false,
+        current = null,
+        onDevice = { addFromDevice(listOf(it)) },
+        onDeviceMultiple = { addFromDevice(it) },
+        onServer = { name ->
+            adding = true
+            scope.launch {
+                val added = withContext(Dispatchers.IO) {
+                    val bitmap = try { SourceUploads.serverImage(name) } catch (_: Exception) { null }
+                    bitmap != null && storage.addPhoto(person.id, bitmap)
+                }
+                adding = false
+                if (!added) Toast.makeText(context, serverFailed, Toast.LENGTH_SHORT).show()
+                onChanged()
+            }
+        }
+    )
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -279,6 +302,17 @@ private fun PersonEditor(
                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.people_delete))
             }
         }
+        // The description written into the prompt with the person's tags
+        Text(
+            person.description.ifEmpty { stringResource(R.string.people_description_add) },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (person.description.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { describing = true }
+                .padding(vertical = 8.dp)
+        )
         Text(
             stringResource(R.string.people_photos_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -286,7 +320,7 @@ private fun PersonEditor(
             modifier = Modifier.padding(vertical = 8.dp)
         )
         FilledTonalButton(
-            onClick = { pickPhotos.launch("image/*") },
+            onClick = { photoSource.open() },
             enabled = !adding,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -354,6 +388,21 @@ private fun PersonEditor(
         }
     }
 
+    if (describing) {
+        NameDialog(
+            initial = person.description,
+            onDismiss = { describing = false },
+            onConfirm = { text ->
+                describing = false
+                storage.setDescription(person.id, text)
+                onChanged()
+            },
+            title = R.string.people_description_title,
+            label = R.string.people_description_label,
+            allowBlank = true,
+            singleLine = false
+        )
+    }
     if (renaming) {
         NameDialog(
             initial = person.name,
@@ -477,22 +526,30 @@ private fun PhotoPicker(
 }
 
 @Composable
-private fun NameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+private fun NameDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+    title: Int = R.string.people_name_title,
+    label: Int = R.string.people_name_label,
+    allowBlank: Boolean = false,
+    singleLine: Boolean = true
+) {
     var name by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.people_name_title)) },
+        title = { Text(stringResource(title)) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                singleLine = true,
-                label = { Text(stringResource(R.string.people_name_label)) },
+                singleLine = singleLine,
+                label = { Text(stringResource(label)) },
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+            TextButton(onClick = { onConfirm(name) }, enabled = allowBlank || name.isNotBlank()) {
                 Text(stringResource(android.R.string.ok))
             }
         },

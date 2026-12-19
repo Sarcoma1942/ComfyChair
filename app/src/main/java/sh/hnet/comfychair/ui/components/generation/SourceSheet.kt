@@ -117,10 +117,15 @@ fun SourceSheet(
     video: Boolean,
     current: String?,
     onDevice: (Uri) -> Unit,
-    onServer: (String) -> Unit
+    onServer: (String) -> Unit,
+    // Set, the device picker lets several files be chosen at once
+    onDeviceMultiple: ((List<Uri>) -> Unit)? = null
 ) {
     val deviceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let(onDevice)
+    }
+    val multipleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) onDeviceMultiple?.invoke(uris)
     }
     if (!state.isOpen) return
 
@@ -163,7 +168,12 @@ fun SourceSheet(
                 SourceSheetHeader(video, serverName, listing)
             }
             item {
-                FromDeviceTile { dismiss { deviceLauncher.launch(if (video) "video/*" else "image/*") } }
+                FromDeviceTile {
+                    dismiss {
+                        val type = if (video) "video/*" else "image/*"
+                        if (onDeviceMultiple != null) multipleLauncher.launch(type) else deviceLauncher.launch(type)
+                    }
+                }
             }
             when (val shown = listing) {
                 Listing.Loading -> item(span = { GridItemSpan(maxLineSpan) }) {

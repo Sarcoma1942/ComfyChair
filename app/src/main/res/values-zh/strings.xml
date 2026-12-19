@@ -617,7 +617,6 @@
     <string name="content_description_move_reference_left">参考图像左移</string>
     <string name="content_description_move_reference_right">参考图像右移</string>
     <string name="content_description_replace_reference">替换参考图像</string>
-    <string name="content_description_remove_reference">移除参考图像</string>
     <string name="content_description_source_image">源图像</string>
     <string name="content_description_source_video">源视频</string>
     <string name="content_description_decrease">减少值</string>
@@ -1307,4 +1306,7 @@
     <string name="edit_image_done">Use edited image</string>
     <string name="films_joining_percent">Joining clips… %1$d%%</string>
     <string name="films_join_background">You can close this: the film keeps joining and is saved when it\'s done.</string>
+    <string name="people_description_add">Add a short description for the prompt</string>
+    <string name="people_description_title">Description</string>
+    <string name="people_description_label">e.g. a woman in her thirties with curly red hair</string>
 </resources>
