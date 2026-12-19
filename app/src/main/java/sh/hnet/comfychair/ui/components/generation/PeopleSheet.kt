@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Person
@@ -233,6 +234,21 @@ private fun PersonEditor(
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    // A photo being cropped or erased: its name and the image
+    var editing by remember { mutableStateOf<Pair<String, android.graphics.Bitmap>?>(null) }
+    editing?.let { (photo, bitmap) ->
+        ImageEditDialog(
+            image = bitmap,
+            onDismiss = { editing = null },
+            onDone = { edited ->
+                editing = null
+                scope.launch {
+                    withContext(Dispatchers.IO) { storage.replacePhoto(person.id, photo, edited) }
+                    onChanged()
+                }
+            }
+        )
+    }
 
     val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -298,6 +314,24 @@ private fun PersonEditor(
                 ) {
                     if (bitmap != null) {
                         Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    }
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                val full = withContext(Dispatchers.IO) {
+                                    runCatching { BitmapFactory.decodeFile(storage.photoFile(person, photo).absolutePath) }.getOrNull()
+                                }
+                                if (full != null) editing = photo to full
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(4.dp)
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+                    ) {
+                        Icon(Icons.Rounded.Crop, contentDescription = stringResource(R.string.edit_image_title), modifier = Modifier.size(16.dp))
                     }
                     IconButton(
                         onClick = {

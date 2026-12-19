@@ -93,14 +93,32 @@ class PeopleStorage(context: Context) {
         } else {
             bitmap
         }
-        val name = "${UUID.randomUUID()}.png"
+        // JPEG at high quality: a fraction of a PNG's size, no difference the model sees
+        val name = "${UUID.randomUUID()}.jpg"
         return try {
             File(folder(id).apply { mkdirs() }, name).outputStream().use {
-                scaled.compress(Bitmap.CompressFormat.PNG, 100, it)
+                scaled.compress(Bitmap.CompressFormat.JPEG, 95, it)
             }
             synchronized(this) {
                 save(people().map { if (it.id == id) it.copy(photos = it.photos + name) else it })
             }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Replace a photo with an edited version (cropped or erased), in the same place in the list. */
+    fun replacePhoto(id: String, photo: String, bitmap: Bitmap): Boolean {
+        val name = "${UUID.randomUUID()}.jpg"
+        return try {
+            File(folder(id).apply { mkdirs() }, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            synchronized(this) {
+                save(people().map { person ->
+                    if (person.id == id) person.copy(photos = person.photos.map { if (it == photo) name else it }) else person
+                })
+            }
+            File(folder(id), photo).delete()
             true
         } catch (_: Exception) {
             false

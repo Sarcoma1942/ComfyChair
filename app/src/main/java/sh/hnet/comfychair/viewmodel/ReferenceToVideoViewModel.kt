@@ -12,6 +12,8 @@ import java.io.File
 import java.util.UUID
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,6 +26,7 @@ import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 import sh.hnet.comfychair.util.DebugLogger
+import sh.hnet.comfychair.util.GenerationOutput
 import sh.hnet.comfychair.util.MediaExport
 import sh.hnet.comfychair.util.SeasonalPrompts
 import sh.hnet.comfychair.util.ValidationUtils
@@ -100,7 +103,7 @@ data class ReferenceToVideoUiState(
  * ViewModel for the Reference to Video screen: MiniMax H3 ref2va with up to 9 images, 3 videos and 3 audio clips as
  * references, wired into the workflow's MiniMaxH3ReferenceToVideo node when generating.
  *
- * The references live in the app's cache while the app runs; they aren't restored after a restart.
+ * The references are kept in the app's files with their list, and restored after a restart.
  */
 class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoUiState>() {
 
@@ -123,6 +126,8 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         /** Still mode: the clip's length in frames (MiniMax H3's grid is 17k+5), short so a still comes back quickly */
         const val STILL_LENGTH = 39
         private const val KEY_STILL_MODE = "stillMode"
+        private const val KEY_REFERENCES = "references"
+        private const val STILL_PREFIX = "ComfyChair-still"
         private const val LOG_TAG = "ReferenceToVideo"
     }
 
@@ -156,11 +161,74 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.getBoolean(KEY_STILL_MODE, false)?.let { on ->
             _uiState.update { it.copy(stillMode = on) }
         }
-        // Files of references from before a restart (the list itself isn't kept): nothing names them any more
+        // The references are kept in the app's files with their list, so they come back after a restart
         val context = applicationContext ?: return
-        val kept = _uiState.value.references.map { it.file.name }.toSet()
+        if (restored) return
+        restored = true
         viewModelScope.launch(Dispatchers.IO) {
-            File(context.cacheDir, CACHE_DIR).listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
+            val items = loadSavedReferences(context)
+            if (items.isNotEmpty() && _uiState.value.references.isEmpty()) {
+                _uiState.update { it.copy(references = items) }
+            }
+            // Files nothing names any more (removed references, the old cache folder)
+            val kept = _uiState.value.references.map { it.file.name }.toSet()
+            File(context.filesDir, CACHE_DIR).listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
+            File(context.cacheDir, CACHE_DIR).deleteRecursively()
+            // From now on every change of the list is saved
+            _uiState.map { it.references }.distinctUntilChanged().collect { saveReferences(context, it) }
+        }
+    }
+
+    private var restored = false
+
+    private fun saveReferences(context: Context, items: List<ReferenceItem>) {
+        val array = org.json.JSONArray()
+        items.forEach { item ->
+            array.put(org.json.JSONObject().apply {
+                put("id", item.id)
+                put("kind", item.kind.name)
+                put("file", item.file.name)
+                put("extension", item.extension)
+                put("mimeType", item.mimeType)
+                put("name", item.name)
+                put("hasSound", item.hasSound)
+                put("withSound", item.withSound)
+                item.serverName?.let { put("serverName", it) }
+            })
+        }
+        context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString(KEY_REFERENCES, array.toString()).apply()
+    }
+
+    private fun loadSavedReferences(context: Context): List<ReferenceItem> {
+        val json = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getString(KEY_REFERENCES, null) ?: return emptyList()
+        val dir = File(context.filesDir, CACHE_DIR)
+        return try {
+            val array = org.json.JSONArray(json)
+            (0 until array.length()).mapNotNull { i ->
+                val o = array.optJSONObject(i) ?: return@mapNotNull null
+                val file = File(dir, o.optString("file"))
+                if (!file.exists()) return@mapNotNull null
+                val kind = runCatching { ReferenceKind.valueOf(o.optString("kind")) }.getOrNull() ?: return@mapNotNull null
+                val thumbnail = when (kind) {
+                    ReferenceKind.IMAGE -> android.graphics.BitmapFactory.decodeFile(file.absolutePath)?.let { scaled(it, THUMB_MAX_PX) }
+                    ReferenceKind.VIDEO -> VideoFrames.firstFrame(context, Uri.fromFile(file), THUMB_MAX_PX)
+                    ReferenceKind.AUDIO -> null
+                }
+                ReferenceItem(
+                    id = o.optString("id"),
+                    kind = kind,
+                    file = file,
+                    extension = o.optString("extension"),
+                    mimeType = o.optString("mimeType"),
+                    name = o.optString("name"),
+                    thumbnail = thumbnail,
+                    hasSound = o.optBoolean("hasSound"),
+                    withSound = o.optBoolean("withSound"),
+                    serverName = o.optString("serverName").ifEmpty { null }
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 
@@ -175,8 +243,6 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         return state.references.any { it.kind != ReferenceKind.AUDIO } && isReadyToGenerate(state.params)
     }
 
-    /** Jobs submitted in Still mode, whose middle frame is saved as an image once the clip arrives. */
-    private var stillPending = false
 
     /** Still mode: a short clip is made and its middle frame saved to the gallery as an image. */
     fun onStillModeChange(on: Boolean) {
@@ -184,9 +250,9 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_STILL_MODE, on)?.apply()
     }
 
-    override fun onVideoFetched(uri: Uri) {
-        if (!stillPending) return
-        stillPending = false
+    /** A Still mode job's clip (its SaveVideo prefix says so, whatever else was queued meanwhile): its middle frame is saved. */
+    override fun onVideoFetched(uri: Uri, outputs: List<GenerationOutput>) {
+        if (outputs.none { it.filename.contains(STILL_PREFIX) }) return
         val context = applicationContext ?: return
         viewModelScope.launch(Dispatchers.IO) {
             val frame = VideoFrames.middleFrame(context, uri)
@@ -218,7 +284,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
     fun replaceReferenceImage(context: Context, id: String, bitmap: Bitmap) {
         val old = _uiState.value.references.firstOrNull { it.id == id } ?: return
         viewModelScope.launch(Dispatchers.IO) {
-            val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
+            val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
             val file = File(dir, "${UUID.randomUUID()}.png")
             try {
                 file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -236,14 +302,79 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
     /** Pass a video's soundtrack on with it, or not. */
     fun onReferenceSoundChange(id: String, withSound: Boolean) {
+        val before = _uiState.value.references
         _uiState.update { state ->
             state.copy(references = state.references.map { if (it.id == id && it.hasSound) it.copy(withSound = withSound) else it })
         }
+        retagPrompt(before, _uiState.value.references)
+    }
+
+    /**
+     * Keep the prompt's tags pointing at the same references after the list changed: a removed reference renumbers
+     * the ones after it (<Picture 3> becomes <Picture 2>), so the prompt's tags are renumbered the same way, and the
+     * removed reference's own tags are taken out.
+     */
+    /** Add references at the end, keeping the prompt's tags right (a video's soundtrack renumbers the audio clips). */
+    private suspend fun appendReferences(items: List<ReferenceItem>) = withContext(Dispatchers.Main) {
+        val before = _uiState.value.references
+        _uiState.update { it.copy(references = it.references + items, viewMode = ReferenceToVideoViewMode.SOURCE) }
+        retagPrompt(before, _uiState.value.references)
+    }
+
+    /**
+     * A prepared workflow made into a Still mode job: its upscale switch off (a still needs one frame, not every frame
+     * upscaled) and its clip saved under a prefix that marks it, so the right result is turned into a still.
+     */
+    private fun stillWorkflow(json: String): String = try {
+        val root = org.json.JSONObject(json)
+        val prompt = root.optJSONObject("nodes") ?: root
+        val hasUpscaler = prompt.keys().asSequence().any { prompt.optJSONObject(it)?.optString("class_type") == "UpscaleModelLoader" }
+        if (hasUpscaler) {
+            prompt.keys().forEach { key ->
+                val node = prompt.optJSONObject(key) ?: return@forEach
+                val inputs = node.optJSONObject("inputs") ?: return@forEach
+                val switch = inputs.opt("switch")
+                if (node.optString("class_type") == "ComfySwitchNode" && (switch is Boolean || switch == "true" || switch == "false")) {
+                    inputs.put("switch", false)
+                }
+            }
+        }
+        prompt.keys().forEach { key ->
+            val node = prompt.optJSONObject(key) ?: return@forEach
+            if (node.optString("class_type") == "SaveVideo") node.optJSONObject("inputs")?.put("filename_prefix", "video/$STILL_PREFIX")
+        }
+        root.toString()
+    } catch (_: Exception) {
+        json
+    }
+
+    private fun retagPrompt(before: List<ReferenceItem>, after: List<ReferenceItem>) {
+        val oldTags = before.tags()
+        val newTags = after.tags()
+        val mapping = mutableMapOf<String, String>()
+        oldTags.forEach { (id, tags) ->
+            val replacement = newTags[id]
+            tags.forEach { tag ->
+                // A tag whose reference is gone, or whose kind of tag it no longer has (a muted soundtrack), goes
+                val kind = tag.substringBefore(' ')
+                mapping[tag] = replacement?.firstOrNull { it.substringBefore(' ') == kind }.orEmpty()
+            }
+        }
+        if (mapping.all { (old, new) -> old == new }) return
+        var prompt = _uiState.value.params.positivePrompt
+        // Through placeholders, so <Picture 3> -> <Picture 2> and <Picture 2> -> <Picture 1> don't run into each other
+        val keys = mapping.keys.toList()
+        keys.forEachIndexed { i, tag -> prompt = prompt.replace(tag, "\u0000$i\u0000") }
+        keys.forEachIndexed { i, tag -> prompt = prompt.replace("\u0000$i\u0000", mapping.getValue(tag)) }
+        prompt = prompt.replace(Regex("[ \t]{2,}"), " ").replace(Regex("\\(\\s*\\)"), "").replace(Regex(" +([,.)])"), "$1")
+        if (prompt != _uiState.value.params.positivePrompt) onPositivePromptChange(prompt)
     }
 
     fun removeReference(id: String) {
         val item = _uiState.value.references.firstOrNull { it.id == id } ?: return
+        val before = _uiState.value.references
         _uiState.update { state -> state.copy(references = state.references.filterNot { it.id == id }) }
+        retagPrompt(before, _uiState.value.references)
         viewModelScope.launch(Dispatchers.IO) { item.file.delete() }
     }
 
@@ -277,7 +408,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
                 _events.emit(GenerationScreenEvent.ShowToast(limitMessage(kind)!!))
                 return@launch
             }
-            _uiState.update { it.copy(references = it.references + item, viewMode = ReferenceToVideoViewMode.SOURCE) }
+            appendReferences(listOf(item))
         }
     }
 
@@ -298,17 +429,19 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
                 _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_reference_limit_images))
                 return@launch
             }
-            val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
+            val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
             val chosen = photos?.filter { it in person.photos } ?: person.photos
             val items = chosen.take(free).mapNotNull { photo ->
                 try {
                     val source = storage.photoFile(person, photo)
                     val id = UUID.randomUUID().toString()
-                    val file = File(dir, "$id.png")
+                    val extension = source.extension.lowercase().ifEmpty { "png" }
+                    val mimeType = if (extension == "png") "image/png" else "image/jpeg"
+                    val file = File(dir, "$id.$extension")
                     source.copyTo(file, overwrite = true)
                     val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }
                     val thumbnail = android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
-                    ReferenceItem(id, ReferenceKind.IMAGE, file, "png", "image/png", "${person.name} $photo", thumbnail)
+                    ReferenceItem(id, ReferenceKind.IMAGE, file, extension, mimeType, "${person.name} $photo", thumbnail)
                 } catch (e: Exception) {
                     DebugLogger.w(LOG_TAG, "Person photo not read: ${e.javaClass.simpleName}")
                     null
@@ -321,7 +454,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
             if (items.size < chosen.size) {
                 _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_person_some_photos))
             }
-            _uiState.update { it.copy(references = it.references + items, viewMode = ReferenceToVideoViewMode.SOURCE) }
+            appendReferences(items)
             val tags = _uiState.value.references.tags()
             val personTags = items.flatMap { tags[it.id].orEmpty() }.joinToString(" ")
             withContext(Dispatchers.Main) {
@@ -343,7 +476,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         }
         viewModelScope.launch(Dispatchers.IO) {
             val item = try {
-                val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
+                val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
                 val id = UUID.randomUUID().toString()
                 val file = File(dir, "$id.png")
                 file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -361,7 +494,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
                 _events.emit(GenerationScreenEvent.ShowToast(limitMessage(ReferenceKind.IMAGE)!!))
                 return@launch
             }
-            _uiState.update { it.copy(references = it.references + item, viewMode = ReferenceToVideoViewMode.SOURCE) }
+            appendReferences(listOf(item))
         }
     }
 
@@ -392,12 +525,12 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
                 _events.emit(GenerationScreenEvent.ShowToast(limitMessage(kind)!!))
                 return@launch
             }
-            _uiState.update { it.copy(references = it.references + item, viewMode = ReferenceToVideoViewMode.SOURCE) }
+            appendReferences(listOf(item))
         }
     }
 
     private suspend fun readServerReference(context: Context, name: String, kind: ReferenceKind): ReferenceItem? {
-        val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
+        val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
         val id = UUID.randomUUID().toString()
         val displayName = name.substringAfterLast('/')
         val extension = displayName.substringAfterLast('.', "").lowercase().takeIf { it.isNotEmpty() && it.length <= 5 }
@@ -439,7 +572,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
         } ?: uri.lastPathSegment ?: kind.name.lowercase()
-        val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
+        val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
         val id = UUID.randomUUID().toString()
 
         if (kind == ReferenceKind.IMAGE) {
@@ -538,7 +671,8 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
         val state = _uiState.value
         // Still mode: a short clip, whatever length is set
-        val p = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString()) else state.params
+        // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
+        val p = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
         if (state.references.none { it.kind != ReferenceKind.AUDIO }) {
             _events.emit(GenerationScreenEvent.ShowToast(
                 if (state.references.isEmpty()) R.string.msg_no_references else R.string.msg_audio_needs_visual
@@ -580,7 +714,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
             WorkflowManager.prepareWorkflow(
                 p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(references = uploaded)
-            ).also { if (it != null) stillPending = state.stillMode }
+            )?.let { json -> if (state.stillMode) stillWorkflow(json) else json }
         } finally {
             _uiState.update { it.copy(isUploading = false) }
         }

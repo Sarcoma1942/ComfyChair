@@ -1311,4 +1311,6 @@
     <string name="edit_image_crop_hint">Drag a corner to resize the box, or drag inside it to move it. Only what\'s inside is kept.</string>
     <string name="edit_image_erase_hint">Paint over anything you don\'t want used as a reference. It turns plain white.</string>
     <string name="edit_image_done">Use edited image</string>
+    <string name="films_joining_percent">Joining clips… %1$d%%</string>
+    <string name="films_join_background">You can close this: the film keeps joining and is saved when it\'s done.</string>
 </resources>

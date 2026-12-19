@@ -7,6 +7,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair) v0.9
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 13:** the code now lives directly in the repository (no more patch file). **Films** join in the background with a progress bar (closing the sheet no longer stops it), and clips that share a format are joined without re-encoding. **Refs** are kept across restarts, and removing a reference (or muting a video's sound) renumbers the tags in your prompt to match. **Still image** turns off frame interpolation and upscaling for the job by itself, and each still job is recognised by its file name, so queued jobs can't mix up. **People** photos can be cropped or erased too, and new ones are stored as smaller JPEGs.
 - **Build 12:** **Edit image** on any image in Refs (the crop button on its card), from the device or the server: **Crop** keeps a box of it, **Erase** paints over parts you don't want used (they turn white). Camera photos added to Refs or People now come in upright (EXIF orientation, from upstream v0.10.1).
 - **Build 10:** the video player writes what happens on each button tap to the Debug log (Settings), to track down the unresponsive controls. Also fixed the video controls (play/pause, sound, frame steps) doing nothing when a video doesn't report its length, which kept the player in its loading state.
 - **Build 8:** **Save this frame**: a camera button in the full-screen viewer (gallery and results) and a menu entry on the video preview save the frame on screen to Pictures/ComfyChair. **Still image** switch on Refs: makes a short clip (39 frames) and saves its middle frame as a picture.
@@ -74,7 +75,6 @@ Settings → Data → **ComfyUI server log** shows the server's console live: mo
 - ComfyUI-GGUF, only for GGUF models
 
 ## Known limits
-- References aren't kept after the app restarts (people saved in the People library are).
 - Some audio formats (e.g. `.ogg`/`.opus` voice messages) may be rejected by ComfyUI. Use mp3 or wav instead.
 - Reference to Video works only with the core ComfyUI node, not with custom director nodes such as DaSiWa's.
 - At least one image or video reference is required. Audio alone won't generate.

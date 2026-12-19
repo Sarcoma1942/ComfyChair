@@ -37,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +72,6 @@ import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.storage.FilmStorage
 import sh.hnet.comfychair.util.FilmJoiner
-import sh.hnet.comfychair.util.MediaExport
 import sh.hnet.comfychair.util.VideoFrames
 
 /**
@@ -207,7 +208,6 @@ private fun FilmEditor(
     val scope = rememberCoroutineScope()
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var joining by remember { mutableStateOf(false) }
     var joined by remember { mutableStateOf<File?>(null) }
 
     fun change(block: () -> Unit) {
@@ -276,26 +276,15 @@ private fun FilmEditor(
             }
         }
         Spacer(Modifier.height(12.dp))
+        val job by FilmJoiner.current.collectAsState()
+        val joining = job != null
+        val thisFilm = job?.filmId == film.id
         Button(
             onClick = {
-                joining = true
+                val output = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "film.mp4")
                 joined = null
-                scope.launch {
-                    val output = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "film.mp4")
-                    val clips = film.clips.map { storage.clipFile(film, it) }
-                    val ok = FilmJoiner.join(context, clips, output)
-                    val saved = ok && MediaExport.saveVideo(context, Uri.fromFile(output), "ComfyChair-film")
-                    joining = false
+                FilmJoiner.start(context, film.id, film.clips.map { storage.clipFile(film, it) }, output) { ok ->
                     if (ok) joined = output
-                    Toast.makeText(
-                        context,
-                        when {
-                            saved -> R.string.films_saved
-                            ok -> R.string.films_joined_not_saved
-                            else -> R.string.films_join_failed
-                        },
-                        Toast.LENGTH_LONG
-                    ).show()
                 }
             },
             enabled = !joining && film.clips.isNotEmpty(),
@@ -303,8 +292,27 @@ private fun FilmEditor(
         ) {
             Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(
-                stringResource(if (joining) R.string.films_joining else R.string.films_join),
+                when {
+                    thisFilm && (job?.progress ?: -1f) >= 0f ->
+                        stringResource(R.string.films_joining_percent, ((job?.progress ?: 0f) * 100).toInt())
+                    joining -> stringResource(R.string.films_joining)
+                    else -> stringResource(R.string.films_join)
+                },
                 modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+        if (thisFilm) {
+            val progress = job?.progress ?: -1f
+            if (progress >= 0f) {
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            } else {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            }
+            Text(
+                stringResource(R.string.films_join_background),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
         joined?.let { file ->
