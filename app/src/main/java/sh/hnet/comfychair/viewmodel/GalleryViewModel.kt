@@ -30,7 +30,9 @@ data class GalleryItem(
     val subfolder: String,
     val type: String,
     val isVideo: Boolean,
-    val index: Int = 0 // For sorting
+    val index: Int = 0, // For sorting
+    // When the job finished (ms since 1970), from the server's history; 0 when unknown (output-folder files)
+    val time: Long = 0
 ) {
     /** Create a cache key for this item */
     fun toCacheKey() = MediaCacheKey(promptId, filename)

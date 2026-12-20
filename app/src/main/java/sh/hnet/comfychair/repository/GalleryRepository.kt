@@ -496,6 +496,12 @@ class GalleryRepository private constructor() {
             val promptId = promptIds.next()
             val promptHistory = historyJson.optJSONObject(promptId) ?: continue
             val outputs = promptHistory.optJSONObject("outputs") ?: continue
+            // When the job ran: the latest timestamp among its status messages (execution_start/success)
+            val time = promptHistory.optJSONObject("status")?.optJSONArray("messages")?.let { messages ->
+                (0 until messages.length()).maxOfOrNull { i ->
+                    messages.optJSONArray(i)?.optJSONObject(1)?.optLong("timestamp") ?: 0L
+                }
+            } ?: 0L
 
             // The gallery lists every file, temporary previews included
             for (output in GenerationOutputs.parse(outputs, promptId, preferSaved = false)) {
@@ -505,12 +511,14 @@ class GalleryRepository private constructor() {
                     subfolder = output.subfolder,
                     type = output.type,
                     isVideo = output.isVideo,
-                    index = index++
+                    index = index++,
+                    time = time
                 ))
             }
         }
 
-        // Sort by index descending (newest first)
-        return items.sortedByDescending { it.index }
+        // Newest first: by when the job ran (the history's own order isn't always that, e.g. after a restart),
+        // then by the history's order
+        return items.sortedWith(compareByDescending<GalleryItem> { it.time }.thenByDescending { it.index })
     }
 }

@@ -32,7 +32,8 @@ object KeptGallery {
                     filename = o.optString("filename").ifEmpty { return@mapNotNull null },
                     subfolder = o.optString("subfolder"),
                     type = o.optString("type", "output"),
-                    isVideo = o.optBoolean("isVideo")
+                    isVideo = o.optBoolean("isVideo"),
+                    time = o.optLong("time")
                 )
             }
         }
@@ -52,6 +53,7 @@ object KeptGallery {
                     put("subfolder", item.subfolder)
                     put("type", item.type)
                     put("isVideo", item.isVideo)
+                    put("time", item.time)
                 })
             }
             val f = file(context, serverId)
@@ -89,15 +91,36 @@ object KeptGallery {
     }
 
     /**
-     * Files of the output folder ([names], newest first) that no job in [items] shows, after them: work from before
-     * the gallery was kept, or from the server's own web page.
+     * Files of the output folder ([names], newest first by file date) that no job in [items] shows: work from before
+     * the gallery was kept, or from the server's own web page. The listing gives no dates, so each file takes the time
+     * of the nearest newer file a known job made (just after it), or just ahead of the newest known one if none is newer,
+     * and everything is sorted newest first. With no known jobs in the folder they go after the rest.
      */
     fun withOutputFolder(items: List<GalleryItem>, names: List<String>, hidden: Set<String>, isVideo: (String) -> Boolean): List<GalleryItem> {
-        val shown = items.mapTo(HashSet()) { (if (it.subfolder.isEmpty()) "" else it.subfolder + "/") + it.filename }
-        val extra = names.filter { it !in shown && it !in hidden }.map { name ->
-            GalleryItem(promptId = OUTPUT_PREFIX + name, filename = name, subfolder = "", type = "output", isVideo = isVideo(name))
+        val timeOf = HashMap<String, Long>()
+        for (item in items) {
+            val key = (if (item.subfolder.isEmpty()) "" else item.subfolder + "/") + item.filename
+            if (item.time > 0) timeOf[key] = maxOf(timeOf[key] ?: 0L, item.time)
+            else timeOf.putIfAbsent(key, 0L)
         }
-        val all = items + extra
+        val firstAnchor = names.firstNotNullOfOrNull { n -> timeOf[n]?.takeIf { it > 0 } }
+        var anchor = firstAnchor?.plus(1) ?: 0L
+        val extra = ArrayList<GalleryItem>()
+        for (name in names) {
+            val known = timeOf[name]
+            if (known != null) {
+                if (known > 0) anchor = known
+                continue
+            }
+            if (name in hidden) continue
+            extra += GalleryItem(
+                promptId = OUTPUT_PREFIX + name, filename = name, subfolder = "", type = "output",
+                isVideo = isVideo(name), time = anchor
+            )
+        }
+        val all = (items + extra).withIndex()
+            .sortedWith(compareByDescending<IndexedValue<GalleryItem>> { it.value.time }.thenBy { it.index })
+            .map { it.value }
         return all.mapIndexed { i, item -> item.copy(index = all.size - i) }
     }
 
@@ -108,7 +131,11 @@ object KeptGallery {
     fun merge(server: List<GalleryItem>, kept: List<GalleryItem>, excluded: Set<String>): List<GalleryItem> {
         val seen = server.mapTo(HashSet()) { it.promptId to it.filename }
         val older = kept.filter { (it.promptId to it.filename) !in seen && it.promptId !in excluded && it.type == "output" }
-        val all = server + older
+        // Newest first by when the job ran; items without a time (kept before times were) after the ones with,
+        // in the order they had
+        val all = (server + older).withIndex()
+            .sortedWith(compareByDescending<IndexedValue<GalleryItem>> { it.value.time }.thenBy { it.index })
+            .map { it.value }
         return all.mapIndexed { i, item -> item.copy(index = all.size - i) }
     }
 }
