@@ -119,6 +119,9 @@ object MediaCache {
 
     // Context for temp file operations (set once when first needed)
     private var applicationContext: Context? = null
+
+    /** The app's context once initialized (the Gallery's thumbnails keep small copies under its cache folder). */
+    internal val appContext: Context? get() = applicationContext
     private var isPrefetchWorkersStarted = false
 
     // Caching mode - true for memory-first (default), false for disk-first

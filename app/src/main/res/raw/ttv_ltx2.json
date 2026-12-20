@@ -374,7 +374,7 @@
     "30": {
       "class_type": "SaveVideo",
       "inputs": {
-        "filename_prefix": "video/ComfyChair",
+        "filename_prefix": "ComfyChair_video",
         "format": "auto",
         "codec": "auto",
         "video": ["29", 0]

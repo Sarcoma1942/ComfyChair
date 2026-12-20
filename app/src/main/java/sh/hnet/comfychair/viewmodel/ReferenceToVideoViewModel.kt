@@ -617,7 +617,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         }
         prompt.keys().forEach { key ->
             val node = prompt.optJSONObject(key) ?: return@forEach
-            if (node.optString("class_type") == "SaveVideo") node.optJSONObject("inputs")?.put("filename_prefix", "video/$STILL_PREFIX")
+            if (node.optString("class_type") == "SaveVideo") node.optJSONObject("inputs")?.put("filename_prefix", STILL_PREFIX)
         }
         root.toString()
     } catch (_: Exception) {

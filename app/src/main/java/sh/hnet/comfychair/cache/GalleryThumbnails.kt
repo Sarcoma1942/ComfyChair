@@ -4,6 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.util.LruCache
+import java.io.File
+import java.security.MessageDigest
+import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.storage.AppSettings
+import sh.hnet.comfychair.storage.MediaStorageMode
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
@@ -74,6 +79,48 @@ object GalleryThumbnails {
             val thumbKey = key(key, size)
             cache.remove(thumbKey)
             broken.remove(thumbKey)
+            diskThumb(thumbKey)?.let { it.delete(); File(it.path + ".meta").delete() }
+        }
+    }
+
+    // Small copies of the thumbnails on the device (not in memory-only mode, which leaves nothing there): scrolling
+    // back, or opening the Gallery again, then reads a few KB instead of fetching each picture or whole video again
+
+    private fun diskThumb(thumbKey: String): File? {
+        val context = MediaCache.appContext ?: return null
+        if (AppSettings.getMediaStorageMode(context) == MediaStorageMode.MEMORY_ONLY) return null
+        val server = ConnectionManager.currentServerId ?: return null
+        val digest = MessageDigest.getInstance("SHA-1").digest("$server|$thumbKey".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return File(File(context.cacheDir, "gallery_thumbs").apply { mkdirs() }, "$digest.jpg")
+    }
+
+    private fun readDisk(key: MediaCacheKey, file: File): Bitmap? = try {
+        if (!file.exists()) null else {
+            File(file.path + ".meta").takeIf { it.exists() }?.readText()?.split(',')?.let { parts ->
+                val w = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                val h = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                if (w > 0 && h > 0) MediaCache.putVideoDimensions(key, VideoDimensions(w, h, parts.getOrNull(2)?.toLongOrNull()))
+            }
+            android.graphics.BitmapFactory.decodeFile(file.path)
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun writeDisk(key: MediaCacheKey, file: File, bitmap: Bitmap, isVideo: Boolean) {
+        try {
+            val soft = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return else bitmap
+            val temp = File(file.path + ".tmp")
+            temp.outputStream().use { soft.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            temp.renameTo(file)
+            if (isVideo) {
+                MediaCache.getVideoDimensions(key)?.let { d ->
+                    File(file.path + ".meta").writeText("${d.width},${d.height},${d.durationMs ?: ""}")
+                }
+            }
+        } catch (e: Exception) {
+            DebugLogger.w(TAG, "Thumbnail not kept: ${e.javaClass.simpleName}")
         }
     }
 
@@ -120,6 +167,14 @@ object GalleryThumbnails {
         val generation = MediaCache.generation
         val size = sizeFor(px)
         // A full image in memory already (opened in the viewer): scaled from it, nothing fetched
+        val disk = withContext(Dispatchers.IO) { diskThumb(thumbKey) }
+        if (disk != null) {
+            withContext(decoding) { readDisk(source.key, disk) }?.let { bitmap ->
+                val thumb = Thumb.Image(stored(bitmap))
+                if (generation == MediaCache.generation) cache.put(thumbKey, thumb.bitmap)
+                return thumb
+            }
+        }
         val full = MediaCache.getBitmap(source.key)?.takeIf { it.config != Bitmap.Config.HARDWARE }
         // In disk-first mode a stored file is read from the disk, not into memory whole
         val onDisk = if (full == null) withContext(Dispatchers.IO) { MediaCache.diskFile(source.key, source.isVideo) } else null
@@ -145,7 +200,10 @@ object GalleryThumbnails {
         // Cleared meanwhile (a refresh, a disconnect): shown, not kept
         if (generation == MediaCache.generation) {
             when (thumb) {
-                is Thumb.Image -> cache.put(thumbKey, thumb.bitmap)
+                is Thumb.Image -> {
+                    cache.put(thumbKey, thumb.bitmap)
+                    if (disk != null) withContext(decoding) { writeDisk(source.key, disk, thumb.bitmap, source.isVideo) }
+                }
                 Thumb.Broken -> broken.add(thumbKey)
                 Thumb.Unavailable -> Unit
             }
