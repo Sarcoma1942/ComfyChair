@@ -1417,4 +1417,15 @@
     <string name="label_source_still">Obraz</string>
     <string name="nav_h3_still">H3 Obraz</string>
     <string name="label_h3_still_hint">Dodaj obrazy lub osoby, a potem opisz obraz. Każde zadanie tworzy jeden obraz zapisany w Pictures/ComfyChair</string>
+    <string name="h3_create">Twórz</string>
+    <string name="h3_edit">Edytuj</string>
+    <string name="h3_edit_choose_image">Wybierz obraz do edycji</string>
+    <string name="h3_edit_choose_video">Wybierz wideo do edycji</string>
+    <string name="h3_edit_hint_image">Opisz zmianę w prompcie, np. ten sam obraz nocą, a potem Generuj. Dotknij obrazu, aby go zapisać lub dodać do osoby.</string>
+    <string name="h3_edit_hint_video">Opisz w prompcie, jak zmienić wideo, np. ten sam klip jako akwarela, a potem Generuj.</string>
+    <string name="h3_edit_choose">Wybierz</string>
+    <string name="h3_edit_change">Zmień</string>
+    <string name="h3_edit_crop_erase">Przytnij lub wymaż</string>
+    <string name="h3_edit_continue">Kontynuuj od ostatniej klatki</string>
+    <string name="msg_no_edit_item">Najpierw wybierz obraz lub wideo do edycji</string>
 </resources>

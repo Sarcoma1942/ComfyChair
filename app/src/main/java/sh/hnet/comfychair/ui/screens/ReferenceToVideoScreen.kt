@@ -183,6 +183,15 @@ fun ReferenceToVideoScreen(
         onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.VIDEO) },
         onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.VIDEO) }
     )
+    // Edit: the image (Still) or video (Video) to change
+    val editPicker = rememberSourcePickerState()
+    SourceSheet(
+        state = editPicker,
+        video = !still,
+        current = uiState.editItem?.serverName,
+        onDevice = { uri -> referenceToVideoViewModel.setEditFromDevice(context, uri) },
+        onServer = { name -> referenceToVideoViewModel.setEditFromServer(context, name) }
+    )
     // The People library: saved people whose photos go in as references in one tap
     var showPeople by remember { mutableStateOf(false) }
     var showFilms by remember { mutableStateOf(false) }
@@ -195,7 +204,11 @@ fun ReferenceToVideoScreen(
             onDismiss = { editing = null },
             onDone = { edited ->
                 editing = null
-                referenceToVideoViewModel.replaceReferenceImage(context, id, edited)
+                if (id == EDIT_ITEM_ID) {
+                    referenceToVideoViewModel.setEditBitmap(context, edited)
+                } else {
+                    referenceToVideoViewModel.replaceReferenceImage(context, id, edited)
+                }
             }
         )
     }
@@ -226,7 +239,7 @@ fun ReferenceToVideoScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         GenerationTopBar(
-            screen = MainRoute.ReferenceToVideo,
+            screen = if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo,
             ownerId = ownerId,
             generationViewModel = generationViewModel
         )
@@ -260,30 +273,73 @@ fun ReferenceToVideoScreen(
                     sourceThumb = sourceThumb,
                     resultThumb = resultThumb,
                     source = { _ ->
-                        ReferencePanel(
-                            references = references,
-                            onAddImage = { imagePicker.open() },
-                            onAddVideo = { videoPicker.open() },
-                            onAddAudio = { pickAudio.launch("audio/*") },
-                            onPeople = { showPeople = true },
-                            onFilms = { showFilms = true },
-                            still = still,
-                            stillMode = uiState.stillMode,
-                            onStillModeChange = referenceToVideoViewModel::onStillModeChange,
-                            onInsertTag = referenceToVideoViewModel::insertTag,
-                            onRemove = referenceToVideoViewModel::removeReference,
-                            onEdit = { item ->
-                                scope.launch {
-                                    val bitmap = referenceToVideoViewModel.loadForEditing(item)
-                                    if (bitmap == null) {
-                                        Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        editing = item.id to bitmap
-                                    }
+                        Column(Modifier.fillMaxSize()) {
+                            // Make something new, or change one image or video
+                            CreateEditSwitch(
+                                editMode = uiState.editMode,
+                                onEditModeChange = referenceToVideoViewModel::onEditModeChange,
+                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)
+                            )
+                            Box(Modifier.weight(1f)) {
+                                if (uiState.editMode) {
+                                    EditPanel(
+                                        still = still,
+                                        item = uiState.editItem,
+                                        onChoose = { editPicker.open() },
+                                        onCropErase = { item ->
+                                            scope.launch {
+                                                val bitmap = referenceToVideoViewModel.loadForEditing(item)
+                                                if (bitmap == null) {
+                                                    Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    editing = EDIT_ITEM_ID to bitmap
+                                                }
+                                            }
+                                        },
+                                        onContinue = { item ->
+                                            scope.launch {
+                                                val frame = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching { sh.hnet.comfychair.util.VideoFrames.lastFrame(item.file.readBytes()) }.getOrNull()
+                                                }
+                                                if (frame == null) {
+                                                    Toast.makeText(context, R.string.error_last_frame_unreadable, Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    referenceToVideoViewModel.addBitmapReference(context, frame)
+                                                    referenceToVideoViewModel.onEditModeChange(false)
+                                                }
+                                            }
+                                        },
+                                        onFilms = { showFilms = true },
+                                        onRemove = referenceToVideoViewModel::clearEditItem
+                                    )
+                                } else {
+                                ReferencePanel(
+                                    references = references,
+                                    onAddImage = { imagePicker.open() },
+                                    onAddVideo = { videoPicker.open() },
+                                    onAddAudio = { pickAudio.launch("audio/*") },
+                                    onPeople = { showPeople = true },
+                                    onFilms = { showFilms = true },
+                                    still = still,
+                                    stillMode = uiState.stillMode,
+                                    onStillModeChange = referenceToVideoViewModel::onStillModeChange,
+                                    onInsertTag = referenceToVideoViewModel::insertTag,
+                                    onRemove = referenceToVideoViewModel::removeReference,
+                                    onEdit = { item ->
+                                        scope.launch {
+                                            val bitmap = referenceToVideoViewModel.loadForEditing(item)
+                                            if (bitmap == null) {
+                                                Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                editing = item.id to bitmap
+                                            }
+                                        }
+                                    },
+                                    onSoundChange = referenceToVideoViewModel::onReferenceSoundChange
+                                )
                                 }
-                            },
-                            onSoundChange = referenceToVideoViewModel::onReferenceSoundChange
-                        )
+                            }
+                        }
                     },
                     result = { inTransition ->
                         when {
@@ -609,6 +665,9 @@ private fun ReferenceCard(
 
 private const val VIDEO_ORIGIN = "r2v_video"
 
+/** The id the crop/erase dialog is opened with for the Edit section's image */
+private const val EDIT_ITEM_ID = "edit"
+
 
 /**
  * A reference full size: an image (a server image fetched at full size, the card holding only its thumbnail), or a video
@@ -801,6 +860,111 @@ private fun ReferencePreviewDialog(item: ReferenceItem, tags: String, onInsertTa
                     Text(stringResource(R.string.button_reference_insert_tag, tags))
                 }
             }
+        }
+    }
+}
+
+
+/** Create or Edit: the H3 tab's two ways of working, in each of Still and Video. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CreateEditSwitch(editMode: Boolean, onEditModeChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        androidx.compose.material3.ToggleButton(
+            checked = !editMode,
+            onCheckedChange = { if (it) onEditModeChange(false) },
+            shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes(),
+            modifier = Modifier.weight(1f)
+        ) { Text(stringResource(R.string.h3_create)) }
+        androidx.compose.material3.ToggleButton(
+            checked = editMode,
+            onCheckedChange = { if (it) onEditModeChange(true) },
+            shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes(),
+            modifier = Modifier.weight(1f)
+        ) { Text(stringResource(R.string.h3_edit)) }
+    }
+}
+
+/**
+ * Edit: the one image (Still) or video (Video) to change, big, with its tools. The change itself is described in the
+ * prompt and made with Generate; tapping the picture opens it full size (save it, add it to a person, play it).
+ */
+@Composable
+private fun EditPanel(
+    still: Boolean,
+    item: ReferenceItem?,
+    onChoose: () -> Unit,
+    onCropErase: (ReferenceItem) -> Unit,
+    onContinue: (ReferenceItem) -> Unit,
+    onFilms: () -> Unit,
+    onRemove: () -> Unit
+) {
+    var previewing by remember { mutableStateOf(false) }
+    if (previewing && item != null) {
+        ReferencePreviewDialog(
+            item = item,
+            tags = if (still) "<Picture 1>" else "<Video 1>",
+            onInsertTag = { previewing = false },
+            onDismiss = { previewing = false }
+        )
+    }
+    Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val thumbnail = remember(item?.thumbnail) { item?.thumbnail?.asImageBitmap() }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .clickable { if (item == null) onChoose() else previewing = true },
+            contentAlignment = Alignment.Center
+        ) {
+            if (thumbnail != null) {
+                Image(thumbnail, contentDescription = item?.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                IconButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd)) {
+                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.content_description_remove_reference), modifier = Modifier.padding(4.dp).size(16.dp))
+                    }
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                    Icon(
+                        if (still) Icons.Rounded.AddPhotoAlternate else Icons.Rounded.VideoCall,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Text(
+                        stringResource(if (still) R.string.h3_edit_choose_image else R.string.h3_edit_choose_video),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(if (still) R.string.h3_edit_hint_image else R.string.h3_edit_hint_video),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AddButton(
+                if (still) Icons.Rounded.AddPhotoAlternate else Icons.Rounded.VideoCall,
+                if (item == null) R.string.h3_edit_choose else R.string.h3_edit_change,
+                onChoose,
+                Modifier.weight(1f)
+            )
+            if (still) {
+                AddButton(Icons.Rounded.Crop, R.string.h3_edit_crop_erase, { item?.let(onCropErase) }, Modifier.weight(1f))
+            } else {
+                AddButton(Icons.Rounded.Movie, R.string.button_films, onFilms, Modifier.weight(1f))
+            }
+        }
+        if (!still && item != null) {
+            AddButton(Icons.Rounded.AddPhotoAlternate, R.string.h3_edit_continue, { onContinue(item) }, Modifier.fillMaxWidth())
         }
     }
 }

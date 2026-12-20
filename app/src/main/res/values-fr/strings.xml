@@ -1380,4 +1380,15 @@
     <string name="label_source_still">Image</string>
     <string name="nav_h3_still">H3 Image</string>
     <string name="label_h3_still_hint">Ajoutez des images ou des personnes, puis décrivez l\'image. Chaque tâche crée une image fixe, enregistrée dans Pictures/ComfyChair</string>
+    <string name="h3_create">Créer</string>
+    <string name="h3_edit">Modifier</string>
+    <string name="h3_edit_choose_image">Choisir une image à modifier</string>
+    <string name="h3_edit_choose_video">Choisir une vidéo à modifier</string>
+    <string name="h3_edit_hint_image">Décrivez la modification dans le prompt, p. ex. la même image de nuit, puis Générer. Touchez l\'image pour l\'enregistrer ou l\'ajouter à une personne.</string>
+    <string name="h3_edit_hint_video">Décrivez dans le prompt comment modifier la vidéo, p. ex. le même clip en aquarelle, puis Générer.</string>
+    <string name="h3_edit_choose">Choisir</string>
+    <string name="h3_edit_change">Changer</string>
+    <string name="h3_edit_crop_erase">Recadrer ou effacer</string>
+    <string name="h3_edit_continue">Continuer depuis la dernière image</string>
+    <string name="msg_no_edit_item">Choisissez d\'abord une image ou une vidéo à modifier</string>
 </resources>

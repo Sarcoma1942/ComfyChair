@@ -96,7 +96,11 @@ data class ReferenceToVideoUiState(
     val viewMode: ReferenceToVideoViewMode = ReferenceToVideoViewMode.SOURCE,
     val references: List<ReferenceItem> = emptyList(),
     val isUploading: Boolean = false,
-    val stillMode: Boolean = false
+    val stillMode: Boolean = false,
+    /** Edit (H3 tab): one image or video is changed as the prompt says, instead of making something from references */
+    val editMode: Boolean = false,
+    /** The image (Still) or video (Video) being edited */
+    val editItem: ReferenceItem? = null
 ) : CommonGenerationState by params, VideoResultState by video
 
 /**
@@ -126,6 +130,8 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         const val STILL_LENGTH = 39
         private const val KEY_STILL_MODE = "stillMode"
         private const val KEY_REFERENCES = "references"
+        private const val KEY_EDIT_MODE = "editMode"
+        private const val KEY_EDIT_ITEM = "editItem"
         private const val STILL_PREFIX = "ComfyChair-still"
         private const val LOG_TAG = "ReferenceToVideo"
     }
@@ -174,16 +180,39 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             if (items.isNotEmpty() && _uiState.value.references.isEmpty()) {
                 _uiState.update { it.copy(references = items) }
             }
+            // The edit section's image or video and whether it's open
+            val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            val edit = prefs.getString(KEY_EDIT_ITEM, null)?.let { json ->
+                runCatching { itemsFromJson(context, "[$json]").firstOrNull() }.getOrNull()
+            }
+            _uiState.update { it.copy(editMode = prefs.getBoolean(KEY_EDIT_MODE, false), editItem = it.editItem ?: edit) }
             // Files nothing names any more (removed references, the old cache folder)
-            val kept = _uiState.value.references.map { it.file.name }.toSet()
+            val kept = (_uiState.value.references + listOfNotNull(_uiState.value.editItem)).map { it.file.name }.toSet()
             File(context.filesDir, referencesDir).listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
             File(context.cacheDir, referencesDir).deleteRecursively()
             // From now on every change of the list is saved
+            launch {
+                _uiState.map { it.editItem }.distinctUntilChanged().collect { item ->
+                    prefs.edit().putString(KEY_EDIT_ITEM, item?.let { itemToJson(it).toString() }).apply()
+                }
+            }
             _uiState.map { it.references }.distinctUntilChanged().collect { saveReferences(context, it) }
         }
     }
 
     private var restored = false
+
+    private fun itemToJson(item: ReferenceItem) = org.json.JSONObject().apply {
+        put("id", item.id)
+        put("kind", item.kind.name)
+        put("file", item.file.name)
+        put("extension", item.extension)
+        put("mimeType", item.mimeType)
+        put("name", item.name)
+        put("hasSound", item.hasSound)
+        put("withSound", item.withSound)
+        item.serverName?.let { put("serverName", it) }
+    }
 
     private fun saveReferences(context: Context, items: List<ReferenceItem>) {
         val array = org.json.JSONArray()
@@ -205,6 +234,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     private fun loadSavedReferences(context: Context): List<ReferenceItem> {
         val json = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getString(KEY_REFERENCES, null) ?: return emptyList()
+        return itemsFromJson(context, json)
+    }
+
+    private fun itemsFromJson(context: Context, json: String): List<ReferenceItem> {
         val dir = File(context.filesDir, referencesDir)
         return try {
             val array = org.json.JSONArray(json)
@@ -244,7 +277,87 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /** Ready with at least one image or video (audio alone isn't a reference MiniMax H3 can follow). */
     override fun hasValidConfiguration(): Boolean {
         val state = _uiState.value
-        return state.references.any { it.kind != ReferenceKind.AUDIO } && isReadyToGenerate(state.params)
+        val ready = if (state.editMode) state.editItem != null else state.references.any { it.kind != ReferenceKind.AUDIO }
+        return ready && isReadyToGenerate(state.params)
+    }
+
+    /** What Edit works on: an image on Still, a video on Video */
+    val editKind: ReferenceKind get() = if (alwaysStill) ReferenceKind.IMAGE else ReferenceKind.VIDEO
+
+    /** The prompt tag of the edited image or video, as the model is told about it */
+    val editTag: String get() = if (alwaysStill) "<Picture 1>" else "<Video 1>"
+
+    /** Create or Edit (the H3 tab's switch), remembered */
+    fun onEditModeChange(on: Boolean) {
+        _uiState.update { it.copy(editMode = on) }
+        applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, on)?.apply()
+    }
+
+    private fun replaceEditItem(item: ReferenceItem?) {
+        if (item == null) {
+            viewModelScope.launch { _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable)) }
+            return
+        }
+        val old = _uiState.value.editItem
+        _uiState.update { it.copy(editItem = item, editMode = true) }
+        applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, true)?.apply()
+        if (old != null && old.file != item.file) old.file.delete()
+    }
+
+    /** The image or video to edit, picked on the device */
+    fun setEditFromDevice(context: Context, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            replaceEditItem(runCatching { readReference(context, uri, editKind) }.getOrNull())
+        }
+    }
+
+    /** The image or video to edit, from the server's input folder */
+    fun setEditFromServer(context: Context, name: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            replaceEditItem(runCatching { readServerReference(context, name, editKind) }.getOrNull())
+        }
+    }
+
+    /** An image to edit (Still): sent from a result or the gallery, or the edited image after crop or erase */
+    fun setEditBitmap(context: Context, bitmap: Bitmap) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val item = try {
+                val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
+                val id = UUID.randomUUID().toString()
+                val file = File(dir, "$id.png")
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                ReferenceItem(id, ReferenceKind.IMAGE, file, "png", "image/png", "image.png", scaled(bitmap, THUMB_MAX_PX))
+            } catch (e: Exception) {
+                null
+            }
+            replaceEditItem(item)
+        }
+    }
+
+    /** A video to edit (Video): sent from a result or the gallery */
+    fun setEditVideoBytes(context: Context, bytes: ByteArray) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val item = try {
+                if (bytes.size > MAX_REFERENCE_BYTES) null else {
+                    val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
+                    val id = UUID.randomUUID().toString()
+                    val file = File(dir, "$id.mp4")
+                    file.writeBytes(bytes)
+                    val hasSound = hasAudioTrack(file)
+                    ReferenceItem(id, ReferenceKind.VIDEO, file, "mp4", "video/mp4", "video.mp4",
+                        VideoFrames.firstFrame(context, Uri.fromFile(file), THUMB_MAX_PX), hasSound = hasSound, withSound = hasSound)
+                }
+            } catch (e: Exception) {
+                null
+            }
+            replaceEditItem(item)
+        }
+    }
+
+    fun clearEditItem() {
+        val old = _uiState.value.editItem ?: return
+        _uiState.update { it.copy(editItem = null) }
+        viewModelScope.launch(Dispatchers.IO) { old.file.delete() }
     }
 
 
@@ -693,8 +806,19 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         val state = _uiState.value
         // Still mode: a short clip, whatever length is set
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
-        val p = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
-        if (state.references.none { it.kind != ReferenceKind.AUDIO }) {
+        val stillParams = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
+        // Edit: the one image or video, named in the prompt so the model works from it
+        val p = if (state.editMode && !stillParams.positivePrompt.contains(editTag)) {
+            stillParams.copy(positivePrompt = "$editTag ${stillParams.positivePrompt}".trim())
+        } else {
+            stillParams
+        }
+        val references = if (state.editMode) listOfNotNull(state.editItem) else state.references
+        if (state.editMode && references.isEmpty()) {
+            _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_no_edit_item))
+            return null
+        }
+        if (references.none { it.kind != ReferenceKind.AUDIO }) {
             _events.emit(GenerationScreenEvent.ShowToast(
                 if (state.references.isEmpty()) R.string.msg_no_references else R.string.msg_audio_needs_visual
             ))
@@ -711,7 +835,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         _uiState.update { it.copy(isUploading = true) }
         return try {
             val uploaded = mutableListOf<WorkflowManager.WorkflowReference>()
-            for (item in state.references) {
+            for (item in references) {
                 // Already on the server: used by its name there
                 val serverName = item.serverName
                 if (serverName != null) {

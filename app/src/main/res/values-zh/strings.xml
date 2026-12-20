@@ -1318,4 +1318,15 @@
     <string name="label_source_still">静态图</string>
     <string name="nav_h3_still">H3 静态图</string>
     <string name="label_h3_still_hint">添加图像或人物，然后描述画面。每个任务生成一张静态图像，保存到 Pictures/ComfyChair</string>
+    <string name="h3_create">创作</string>
+    <string name="h3_edit">编辑</string>
+    <string name="h3_edit_choose_image">选择要编辑的图片</string>
+    <string name="h3_edit_choose_video">选择要编辑的视频</string>
+    <string name="h3_edit_hint_image">在提示词中描述修改，例如“同一张图片的夜景”，然后点击生成。点按图片可保存或添加到人物。</string>
+    <string name="h3_edit_hint_video">在提示词中描述如何修改视频，例如“同一片段的水彩画风格”，然后点击生成。</string>
+    <string name="h3_edit_choose">选择</string>
+    <string name="h3_edit_change">更换</string>
+    <string name="h3_edit_crop_erase">裁剪或擦除</string>
+    <string name="h3_edit_continue">从最后一帧继续</string>
+    <string name="msg_no_edit_item">请先选择要编辑的图片或视频</string>
 </resources>
