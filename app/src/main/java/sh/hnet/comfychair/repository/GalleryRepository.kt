@@ -225,6 +225,11 @@ class GalleryRepository private constructor() {
             }
 
             if (historyJson == null) {
+                // No history (the server asleep or starting): the kept gallery is still worth showing
+                if (context != null && serverId != null && _galleryItems.value.isEmpty()) {
+                    val kept = withContext(Dispatchers.IO) { KeptGallery.load(context, serverId) }
+                    if (kept.isNotEmpty()) _galleryItems.value = KeptGallery.merge(emptyList(), kept, emptySet())
+                }
                 _isLoading.value = false
                 _isRefreshing.value = false
                 return false
@@ -249,6 +254,18 @@ class GalleryRepository private constructor() {
                 items = withContext(Dispatchers.IO) {
                     KeptGallery.merge(server, KeptGallery.load(context, serverId), deletionsSnapshot).also {
                         KeptGallery.save(context, serverId, it)
+                    }
+                }
+            }
+
+            // Files in the output folder that no job shows (made before the gallery was kept, or elsewhere)
+            if (context != null && serverId != null) {
+                val names = runCatching { sh.hnet.comfychair.util.ServerInputs.listOutput(client) }.getOrNull()
+                if (names != null) {
+                    val server = items
+                    val hidden = withContext(Dispatchers.IO) { KeptGallery.hidden(context, serverId) }
+                    items = KeptGallery.withOutputFolder(server, names, hidden + deletionsSnapshot.map { it.removePrefix(KeptGallery.OUTPUT_PREFIX) }) {
+                        sh.hnet.comfychair.util.ServerInputs.isVideoName(it)
                     }
                 }
             }
@@ -382,8 +399,16 @@ class GalleryRepository private constructor() {
         scope.launch {
             val client = comfyUIClient
             var failed = 0
+            // Output-folder files have no job to delete: hidden from the gallery instead (the file stays on the server)
+            val folderIds = promptIds.filter { it.startsWith(KeptGallery.OUTPUT_PREFIX) }
+            val ctx = applicationContext
+            val sid = ConnectionManager.currentServerId
+            if (folderIds.isNotEmpty() && ctx != null && sid != null) {
+                withContext(Dispatchers.IO) { KeptGallery.hide(ctx, sid, folderIds.map { it.removePrefix(KeptGallery.OUTPUT_PREFIX) }) }
+            }
             try {
                 for (promptId in promptIds) {
+                    if (promptId.startsWith(KeptGallery.OUTPUT_PREFIX)) continue
                     val success = client != null && withContext(Dispatchers.IO) {
                         kotlin.coroutines.suspendCoroutine { continuation ->
                             client.deleteHistoryItem(promptId) { continuation.resumeWith(Result.success(it)) }

@@ -45,7 +45,7 @@ object KeptGallery {
     fun save(context: Context, serverId: String, items: List<GalleryItem>) {
         try {
             val array = JSONArray()
-            items.filter { it.type == "output" }.forEach { item ->
+            items.filter { it.type == "output" && !it.promptId.startsWith(OUTPUT_PREFIX) }.forEach { item ->
                 array.put(JSONObject().apply {
                     put("promptId", item.promptId)
                     put("filename", item.filename)
@@ -61,6 +61,44 @@ object KeptGallery {
         } catch (e: Exception) {
             DebugLogger.w(TAG, "Kept gallery not saved: ${e.javaClass.simpleName}")
         }
+    }
+
+    /** The prompt id given to a file found in the output folder with no job behind it */
+    const val OUTPUT_PREFIX = "output:"
+
+    private fun hiddenFile(context: Context, serverId: String) =
+        File(File(context.filesDir, DIR).apply { mkdirs() }, "${serverId.replace(Regex("[^A-Za-z0-9_-]"), "_")}.hidden.json")
+
+    /** Output-folder files deleted from the gallery: the file stays on the server, so it is hidden from then on. */
+    @Synchronized
+    fun hidden(context: Context, serverId: String): Set<String> = try {
+        val f = hiddenFile(context, serverId)
+        if (!f.exists()) emptySet() else JSONArray(f.readText()).let { a -> (0 until a.length()).map { a.optString(it) }.toSet() }
+    } catch (_: Exception) {
+        emptySet()
+    }
+
+    @Synchronized
+    fun hide(context: Context, serverId: String, names: Collection<String>) {
+        try {
+            val all = hidden(context, serverId) + names
+            hiddenFile(context, serverId).writeText(JSONArray(all.toList()).toString())
+        } catch (e: Exception) {
+            DebugLogger.w(TAG, "Hidden list not saved: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Files of the output folder ([names], newest first) that no job in [items] shows, after them: work from before
+     * the gallery was kept, or from the server's own web page.
+     */
+    fun withOutputFolder(items: List<GalleryItem>, names: List<String>, hidden: Set<String>, isVideo: (String) -> Boolean): List<GalleryItem> {
+        val shown = items.mapTo(HashSet()) { (if (it.subfolder.isEmpty()) "" else it.subfolder + "/") + it.filename }
+        val extra = names.filter { it !in shown && it !in hidden }.map { name ->
+            GalleryItem(promptId = OUTPUT_PREFIX + name, filename = name, subfolder = "", type = "output", isVideo = isVideo(name))
+        }
+        val all = items + extra
+        return all.mapIndexed { i, item -> item.copy(index = all.size - i) }
     }
 
     /**

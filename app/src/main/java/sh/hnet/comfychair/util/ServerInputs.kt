@@ -73,10 +73,24 @@ object ServerInputs {
         }
     }
 
+    /**
+     * The images and videos at the top of the server's output folder, newest first (ComfyUI's listing doesn't go into
+     * subfolders); null when the server gives no listing.
+     */
+    suspend fun listOutput(client: ComfyUIClient): List<String>? {
+        val listing = client.getText("/internal/files/output", MAX_LIST_BYTES) as? ComfyUIClient.TextResult.Ok ?: return null
+        return parseListing(listing.text)?.filter {
+            val ext = it.substringAfterLast('.').lowercase()
+            ext in IMAGE_EXTENSIONS || ext in VIDEO_EXTENSIONS
+        }
+    }
+
     /** The file listing's names ("name [input]"), without the folder mark; null if it isn't one. */
     internal fun parseListing(text: String): List<String>? = try {
         val array = JSONArray(text)
-        (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotEmpty)?.removeSuffix(" [input]") }
+        (0 until array.length()).mapNotNull {
+            array.optString(it).takeIf(String::isNotEmpty)?.removeSuffix(" [input]")?.removeSuffix(" [output]")
+        }
     } catch (_: Exception) {
         null
     }
