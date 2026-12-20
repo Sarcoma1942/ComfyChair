@@ -1393,4 +1393,28 @@
     <string name="msg_no_edit_item">Choisissez d\'abord une image ou une vidéo à modifier</string>
     <string name="button_add_to_h3_still">Ajouter à l\'image H3</string>
     <string name="button_edit_in_h3">Modifier dans H3</string>
+    <string name="button_sets">Sauvegardes</string>
+    <string name="button_swap_reference">Remplacer %1$s par un autre fichier</string>
+    <string name="msg_reference_swapped">Remplacé, la balise reste la même</string>
+    <string name="msg_set_saved">Ensemble enregistré</string>
+    <string name="error_set_not_saved">Impossible d\'enregistrer l\'ensemble</string>
+    <string name="msg_set_loaded">Ensemble chargé</string>
+    <string name="error_set_not_loaded">Impossible de charger l\'ensemble</string>
+    <string name="sets_title">Ensembles enregistrés</string>
+    <string name="sets_hint">Vos références et votre prompt, enregistrés ensemble. Touchez un ensemble pour le charger.</string>
+    <string name="sets_save_current">Enregistrer les références et le prompt actuels</string>
+    <string name="sets_save_title">Enregistrer comme ensemble</string>
+    <string name="sets_name">Nom</string>
+    <string name="sets_save">Enregistrer</string>
+    <string name="sets_empty">Aucun ensemble enregistré</string>
+    <string name="sets_load_title">Charger « %1$s » ?</string>
+    <string name="sets_load_message">Cela remplace vos références et votre prompt actuels.</string>
+    <string name="sets_load">Charger</string>
+    <string name="sets_delete_title">Supprimer « %1$s » ?</string>
+    <string name="sets_delete">Supprimer</string>
+    <plurals name="sets_count">
+        <item quantity="one">%d référence</item>
+        <item quantity="many">%d références</item>
+        <item quantity="other">%d références</item>
+    </plurals>
 </resources>

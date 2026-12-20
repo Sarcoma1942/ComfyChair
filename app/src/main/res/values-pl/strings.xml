@@ -1430,4 +1430,29 @@
     <string name="msg_no_edit_item">Najpierw wybierz obraz lub wideo do edycji</string>
     <string name="button_add_to_h3_still">Dodaj do obrazu H3</string>
     <string name="button_edit_in_h3">Edytuj w H3</string>
+    <string name="button_sets">Zapisane</string>
+    <string name="button_swap_reference">Zamień %1$s na inny plik</string>
+    <string name="msg_reference_swapped">Zamieniono, tag pozostaje ten sam</string>
+    <string name="msg_set_saved">Zestaw zapisany</string>
+    <string name="error_set_not_saved">Nie udało się zapisać zestawu</string>
+    <string name="msg_set_loaded">Zestaw wczytany</string>
+    <string name="error_set_not_loaded">Nie udało się wczytać zestawu</string>
+    <string name="sets_title">Zapisane zestawy</string>
+    <string name="sets_hint">Twoje referencje i prompt zapisane razem. Dotknij zestawu, aby go wczytać.</string>
+    <string name="sets_save_current">Zapisz bieżące referencje i prompt</string>
+    <string name="sets_save_title">Zapisz jako zestaw</string>
+    <string name="sets_name">Nazwa</string>
+    <string name="sets_save">Zapisz</string>
+    <string name="sets_empty">Brak zapisanych zestawów</string>
+    <string name="sets_load_title">Wczytać „%1$s”?</string>
+    <string name="sets_load_message">To zastąpi bieżące referencje i prompt.</string>
+    <string name="sets_load">Wczytaj</string>
+    <string name="sets_delete_title">Usunąć „%1$s”?</string>
+    <string name="sets_delete">Usuń</string>
+    <plurals name="sets_count">
+        <item quantity="one">%d referencja</item>
+        <item quantity="few">%d referencje</item>
+        <item quantity="many">%d referencji</item>
+        <item quantity="other">%d referencji</item>
+    </plurals>
 </resources>

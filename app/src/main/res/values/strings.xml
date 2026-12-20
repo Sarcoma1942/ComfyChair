@@ -1395,4 +1395,27 @@
     <string name="msg_no_edit_item">Choose an image or video to edit first</string>
     <string name="button_add_to_h3_still">Add to H3 still</string>
     <string name="button_edit_in_h3">Edit in H3</string>
+    <string name="button_sets">Sets</string>
+    <string name="button_swap_reference">Swap %1$s for another file</string>
+    <string name="msg_reference_swapped">Swapped, the tag stays the same</string>
+    <string name="msg_set_saved">Set saved</string>
+    <string name="error_set_not_saved">Couldn\'t save the set</string>
+    <string name="msg_set_loaded">Set loaded</string>
+    <string name="error_set_not_loaded">Couldn\'t load the set</string>
+    <string name="sets_title">Saved sets</string>
+    <string name="sets_hint">Your references and prompt, saved together. Tap a set to load it.</string>
+    <string name="sets_save_current">Save current references and prompt</string>
+    <string name="sets_save_title">Save as a set</string>
+    <string name="sets_name">Name</string>
+    <string name="sets_save">Save</string>
+    <string name="sets_empty">No saved sets yet</string>
+    <string name="sets_load_title">Load \"%1$s\"?</string>
+    <string name="sets_load_message">This replaces your current references and prompt.</string>
+    <string name="sets_load">Load</string>
+    <string name="sets_delete_title">Delete \"%1$s\"?</string>
+    <string name="sets_delete">Delete</string>
+    <plurals name="sets_count">
+        <item quantity="one">%d reference</item>
+        <item quantity="other">%d references</item>
+    </plurals>
 </resources>

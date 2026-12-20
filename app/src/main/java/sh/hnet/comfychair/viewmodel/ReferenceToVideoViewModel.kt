@@ -65,6 +65,16 @@ data class ReferenceItem(
     val serverName: String? = null
 )
 
+/** A saved set of references and a prompt. */
+data class ReferenceSet(
+    val id: String,
+    val name: String,
+    val prompt: String,
+    val count: Int,
+    val saved: Long,
+    val thumbnail: Bitmap?
+)
+
 /**
  * The prompt tags of the references, numbered as MiniMax H3 presents them: <Picture N> by image, <Video N> by video,
  * <Audio N> first for the videos' soundtracks (in video order), then for the standalone audio clips.
@@ -128,6 +138,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
         /** Still mode: the clip's length in frames (MiniMax H3's grid is 17k+5), short so a still comes back quickly */
         const val STILL_LENGTH = 39
+        private const val SET_FILE = "set.json"
         private const val KEY_STILL_MODE = "stillMode"
         private const val KEY_REFERENCES = "references"
         private const val KEY_EDIT_MODE = "editMode"
@@ -237,8 +248,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         return itemsFromJson(context, json)
     }
 
-    private fun itemsFromJson(context: Context, json: String): List<ReferenceItem> {
-        val dir = File(context.filesDir, referencesDir)
+    private fun itemsFromJson(context: Context, json: String, dir: File = File(context.filesDir, referencesDir)): List<ReferenceItem> {
         return try {
             val array = org.json.JSONArray(json)
             (0 until array.length()).mapNotNull { i ->
@@ -424,6 +434,141 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             _uiState.update { state -> state.copy(references = state.references.map { if (it.id == id) edited else it }) }
             old.file.delete()
         }
+    }
+
+    /**
+     * Swap a reference for another file of the same kind, in the same place: it keeps its position and so its tag
+     * (<Picture 2> stays <Picture 2>), and the prompt is left as it is.
+     */
+    fun swapReferenceFromDevice(context: Context, id: String, uri: Uri) {
+        val old = _uiState.value.references.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            swapIn(id, runCatching { readReference(context, uri, old.kind) }.getOrNull())
+        }
+    }
+
+    /** As [swapReferenceFromDevice], with a file of the server's input folder. */
+    fun swapReferenceFromServer(context: Context, id: String, name: String) {
+        val old = _uiState.value.references.firstOrNull { it.id == id } ?: return
+        if (old.kind == ReferenceKind.AUDIO) return
+        viewModelScope.launch(Dispatchers.IO) {
+            swapIn(id, runCatching { readServerReference(context, name, old.kind) }.getOrNull())
+        }
+    }
+
+    private suspend fun swapIn(id: String, item: ReferenceItem?) {
+        if (item == null) {
+            _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable))
+            return
+        }
+        withContext(Dispatchers.Main) {
+            val old = _uiState.value.references.firstOrNull { it.id == id }
+            if (old == null) {
+                item.file.delete()
+                return@withContext
+            }
+            val before = _uiState.value.references
+            val swapped = item.copy(id = id)
+            _uiState.update { state -> state.copy(references = state.references.map { if (it.id == id) swapped else it }) }
+            // Only a change in soundtrack (a video with or without sound) can move any tag
+            retagPrompt(before, _uiState.value.references)
+            _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_reference_swapped))
+            if (old.file != swapped.file) withContext(Dispatchers.IO) { old.file.delete() }
+        }
+    }
+
+    // Saved sets: the references and the prompt, kept under a name to load again later
+
+    private fun setsDir(context: Context) = File(context.filesDir, "${referencesDir}_sets")
+
+    /** The saved sets, newest first. */
+    suspend fun listSets(context: Context): List<ReferenceSet> = withContext(Dispatchers.IO) {
+        setsDir(context).listFiles()?.mapNotNull { dir ->
+            val o = runCatching { org.json.JSONObject(File(dir, SET_FILE).readText()) }.getOrNull() ?: return@mapNotNull null
+            val items = o.optJSONArray("items") ?: org.json.JSONArray()
+            val firstImage = (0 until items.length()).mapNotNull { items.optJSONObject(it) }
+                .firstOrNull { it.optString("kind") != ReferenceKind.AUDIO.name }
+            val thumbnail = firstImage?.let { first ->
+                val file = File(dir, first.optString("file"))
+                if (first.optString("kind") == ReferenceKind.IMAGE.name) {
+                    runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath)?.let { scaled(it, THUMB_MAX_PX) } }.getOrNull()
+                } else {
+                    runCatching { VideoFrames.firstFrame(context, Uri.fromFile(file), THUMB_MAX_PX) }.getOrNull()
+                }
+            }
+            ReferenceSet(dir.name, o.optString("name"), o.optString("prompt"), items.length(), o.optLong("saved"), thumbnail)
+        }.orEmpty().sortedByDescending { it.saved }
+    }
+
+    /** Save the current references and prompt as a set called [name] (a set of that name is replaced). */
+    suspend fun saveSet(context: Context, name: String) {
+        val references = _uiState.value.references
+        val prompt = _uiState.value.params.positivePrompt
+        withContext(Dispatchers.IO) {
+            val ok = try {
+                val root = setsDir(context).apply { mkdirs() }
+                // Same name: replace that set
+                root.listFiles()?.forEach { dir ->
+                    val existing = runCatching { org.json.JSONObject(File(dir, SET_FILE).readText()).optString("name") }.getOrNull()
+                    if (existing.equals(name, ignoreCase = true)) dir.deleteRecursively()
+                }
+                val dir = File(root, UUID.randomUUID().toString()).apply { mkdirs() }
+                val items = org.json.JSONArray()
+                references.forEach { item ->
+                    item.file.copyTo(File(dir, item.file.name), overwrite = true)
+                    items.put(itemToJson(item))
+                }
+                File(dir, SET_FILE).writeText(org.json.JSONObject().apply {
+                    put("name", name)
+                    put("prompt", prompt)
+                    put("saved", System.currentTimeMillis())
+                    put("items", items)
+                }.toString())
+                true
+            } catch (e: Exception) {
+                DebugLogger.w(LOG_TAG, "Set not saved: ${e.javaClass.simpleName}")
+                false
+            }
+            _events.emit(GenerationScreenEvent.ShowToast(if (ok) R.string.msg_set_saved else R.string.error_set_not_saved))
+        }
+    }
+
+    /** Load a saved set: its references replace the current ones, and its prompt replaces the prompt. */
+    fun loadSet(context: Context, setId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val loaded = try {
+                val dir = File(setsDir(context), setId)
+                val o = org.json.JSONObject(File(dir, SET_FILE).readText())
+                val saved = itemsFromJson(context, (o.optJSONArray("items") ?: org.json.JSONArray()).toString(), dir)
+                // Copies in the working folder, so the set itself stays as saved
+                val work = File(context.filesDir, referencesDir).apply { mkdirs() }
+                val items = saved.map { item ->
+                    val copy = File(work, "${UUID.randomUUID()}.${item.file.extension.ifEmpty { item.extension }}")
+                    item.file.copyTo(copy, overwrite = true)
+                    item.copy(file = copy)
+                }
+                items to o.optString("prompt")
+            } catch (e: Exception) {
+                DebugLogger.w(LOG_TAG, "Set not loaded: ${e.javaClass.simpleName}")
+                null
+            }
+            if (loaded == null) {
+                _events.emit(GenerationScreenEvent.ShowToast(R.string.error_set_not_loaded))
+                return@launch
+            }
+            withContext(Dispatchers.Main) {
+                val old = _uiState.value.references
+                _uiState.update { it.copy(references = loaded.first, editMode = false, viewMode = ReferenceToVideoViewMode.SOURCE) }
+                applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, false)?.apply()
+                onPositivePromptChange(loaded.second)
+                withContext(Dispatchers.IO) { old.forEach { it.file.delete() } }
+                _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_set_loaded))
+            }
+        }
+    }
+
+    suspend fun deleteSet(context: Context, setId: String) {
+        withContext(Dispatchers.IO) { File(setsDir(context), setId).deleteRecursively() }
     }
 
     /** Pass a video's soundtrack on with it, or not. */

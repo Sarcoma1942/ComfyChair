@@ -1331,4 +1331,26 @@
     <string name="msg_no_edit_item">请先选择要编辑的图片或视频</string>
     <string name="button_add_to_h3_still">添加到 H3 图片</string>
     <string name="button_edit_in_h3">在 H3 中编辑</string>
+    <string name="button_sets">已保存</string>
+    <string name="button_swap_reference">将 %1$s 换成其他文件</string>
+    <string name="msg_reference_swapped">已替换，标签保持不变</string>
+    <string name="msg_set_saved">组合已保存</string>
+    <string name="error_set_not_saved">无法保存组合</string>
+    <string name="msg_set_loaded">组合已载入</string>
+    <string name="error_set_not_loaded">无法载入组合</string>
+    <string name="sets_title">已保存的组合</string>
+    <string name="sets_hint">参考素材和提示词一起保存。点按组合即可载入。</string>
+    <string name="sets_save_current">保存当前参考素材和提示词</string>
+    <string name="sets_save_title">另存为组合</string>
+    <string name="sets_name">名称</string>
+    <string name="sets_save">保存</string>
+    <string name="sets_empty">还没有保存的组合</string>
+    <string name="sets_load_title">载入“%1$s”？</string>
+    <string name="sets_load_message">这会替换当前的参考素材和提示词。</string>
+    <string name="sets_load">载入</string>
+    <string name="sets_delete_title">删除“%1$s”？</string>
+    <string name="sets_delete">删除</string>
+    <plurals name="sets_count">
+        <item quantity="other">%d 个参考素材</item>
+    </plurals>
 </resources>

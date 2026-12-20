@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Groups
 import kotlinx.coroutines.launch
@@ -192,6 +194,29 @@ fun ReferenceToVideoScreen(
         onDevice = { uri -> referenceToVideoViewModel.setEditFromDevice(context, uri) },
         onServer = { name -> referenceToVideoViewModel.setEditFromServer(context, name) }
     )
+    // Swap: a reference changed for another file in the same place, so its tag stays the same
+    var swapping by remember { mutableStateOf<ReferenceItem?>(null) }
+    val swapPicker = rememberSourcePickerState()
+    SourceSheet(
+        state = swapPicker,
+        video = swapping?.kind == ReferenceKind.VIDEO,
+        current = null,
+        onDevice = { uri -> swapping?.let { referenceToVideoViewModel.swapReferenceFromDevice(context, it.id, uri) } },
+        onServer = { name -> swapping?.let { referenceToVideoViewModel.swapReferenceFromServer(context, it.id, name) } }
+    )
+    val swapAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val item = swapping
+        if (uri != null && item != null) referenceToVideoViewModel.swapReferenceFromDevice(context, item.id, uri)
+    }
+    // Saved sets: the references and the prompt, saved and loaded by name
+    var showSets by remember { mutableStateOf(false) }
+    if (showSets) {
+        ReferenceSetsSheet(
+            viewModel = referenceToVideoViewModel,
+            hasContent = references.isNotEmpty() || uiState.positivePrompt.isNotBlank(),
+            onDismiss = { showSets = false }
+        )
+    }
     // The People library: saved people whose photos go in as references in one tap
     var showPeople by remember { mutableStateOf(false) }
     var showFilms by remember { mutableStateOf(false) }
@@ -321,6 +346,11 @@ fun ReferenceToVideoScreen(
                                     onAddVideo = { videoPicker.open() },
                                     onAddAudio = { pickAudio.launch("audio/*") },
                                     onPeople = { showPeople = true },
+                                    onSets = { showSets = true },
+                                    onSwap = { item ->
+                                        swapping = item
+                                        if (item.kind == ReferenceKind.AUDIO) swapAudio.launch("audio/*") else swapPicker.open()
+                                    },
                                     still = still,
                                     stillMode = uiState.stillMode,
                                     onStillModeChange = referenceToVideoViewModel::onStillModeChange,
@@ -460,6 +490,8 @@ private fun ReferencePanel(
     onAddVideo: () -> Unit,
     onAddAudio: () -> Unit,
     onPeople: () -> Unit,
+    onSets: () -> Unit,
+    onSwap: (ReferenceItem) -> Unit,
     still: Boolean,
     stillMode: Boolean,
     onStillModeChange: (Boolean) -> Unit,
@@ -478,6 +510,10 @@ private fun ReferencePanel(
                 previewing = null
                 onInsertTag(item)
             },
+            onSwap = {
+                previewing = null
+                onSwap(item)
+            },
             onDismiss = { previewing = null }
         )
     }
@@ -488,10 +524,11 @@ private fun ReferencePanel(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AddButton(Icons.Rounded.AddPhotoAlternate, R.string.button_add_image_reference, onAddImage, Modifier.weight(1f))
                 AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
+                AddButton(Icons.Rounded.Bookmarks, R.string.button_sets, onSets, Modifier.weight(1f))
             }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SlotCount(R.string.label_slots_images, references.count { it.kind == ReferenceKind.IMAGE }, ReferenceToVideoViewModel.MAX_IMAGES, Modifier.weight(1f))
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(2f))
             }
         } else {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -507,6 +544,7 @@ private fun ReferencePanel(
             }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
+                AddButton(Icons.Rounded.Bookmarks, R.string.button_sets, onSets, Modifier.weight(1f))
             }
         }
         if (references.isEmpty()) {
@@ -673,7 +711,13 @@ private const val EDIT_ITEM_ID = "edit"
  * or audio clip played with the system's controls. Its tag can go in the prompt from here.
  */
 @Composable
-private fun ReferencePreviewDialog(item: ReferenceItem, tags: String, onInsertTag: () -> Unit, onDismiss: () -> Unit) {
+private fun ReferencePreviewDialog(
+    item: ReferenceItem,
+    tags: String,
+    onInsertTag: () -> Unit,
+    onDismiss: () -> Unit,
+    onSwap: (() -> Unit)? = null
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     // An image at full size: a server image fetched, a device or edited one read from its file
@@ -852,6 +896,13 @@ private fun ReferencePreviewDialog(item: ReferenceItem, tags: String, onInsertTa
                         ) { Text(stringResource(R.string.button_add_to_person)) }
                     }
                 }
+                onSwap?.let { swap ->
+                    // Another file in this one's place: same position, same tag, prompt untouched
+                    FilledTonalButton(
+                        onClick = swap,
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                    ) { Text(stringResource(R.string.button_swap_reference, tags)) }
+                }
                 Button(
                     onClick = onInsertTag,
                     modifier = Modifier.fillMaxWidth().padding(16.dp)
@@ -968,6 +1019,164 @@ private fun EditPanel(
         }
         if (!still && item != null) {
             AddButton(Icons.Rounded.AddPhotoAlternate, R.string.h3_edit_continue, { onContinue(item) }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+
+/**
+ * Saved sets: the current references and prompt saved under a name, and the saved ones to load (which replaces the
+ * references and the prompt) or delete.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ReferenceSetsSheet(viewModel: ReferenceToVideoViewModel, hasContent: Boolean, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var refresh by remember { mutableStateOf(0) }
+    val sets by androidx.compose.runtime.produceState<List<sh.hnet.comfychair.viewmodel.ReferenceSet>?>(null, refresh) {
+        value = viewModel.listSets(context)
+    }
+    var naming by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf<sh.hnet.comfychair.viewmodel.ReferenceSet?>(null) }
+    var deleting by remember { mutableStateOf<sh.hnet.comfychair.viewmodel.ReferenceSet?>(null) }
+
+    if (naming) {
+        var name by remember { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { naming = false },
+            title = { Text(stringResource(R.string.sets_save_title)) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.sets_name)) },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        naming = false
+                        val chosen = name.trim()
+                        scope.launch {
+                            viewModel.saveSet(context, chosen)
+                            refresh++
+                        }
+                    },
+                    enabled = name.isNotBlank()
+                ) { Text(stringResource(R.string.sets_save)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { naming = false }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
+    loading?.let { set ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { loading = null },
+            title = { Text(stringResource(R.string.sets_load_title, set.name)) },
+            text = { Text(stringResource(R.string.sets_load_message)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    loading = null
+                    viewModel.loadSet(context, set.id)
+                    onDismiss()
+                }) { Text(stringResource(R.string.sets_load)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { loading = null }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
+    deleting?.let { set ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.sets_delete_title, set.name)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    deleting = null
+                    scope.launch {
+                        viewModel.deleteSet(context, set.id)
+                        refresh++
+                    }
+                }) { Text(stringResource(R.string.sets_delete)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
+
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.sets_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.sets_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Button(
+                onClick = { naming = true },
+                enabled = hasContent,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+            ) { Text(stringResource(R.string.sets_save_current)) }
+            val list = sets
+            when {
+                list == null -> Unit
+                list.isEmpty() -> Text(
+                    stringResource(R.string.sets_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(24.dp)
+                )
+                else -> androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.heightIn(max = 480.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(list.size) { index ->
+                        val set = list[index]
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .clickable { if (hasContent) loading = set else { viewModel.loadSet(context, set.id); onDismiss() } }
+                                .padding(8.dp)
+                        ) {
+                            val thumb = remember(set.thumbnail) { set.thumbnail?.asImageBitmap() }
+                            Box(
+                                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (thumb != null) {
+                                    Image(thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                } else {
+                                    Icon(Icons.Rounded.Bookmarks, contentDescription = null)
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(set.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    androidx.compose.ui.res.pluralStringResource(R.plurals.sets_count, set.count, set.count) +
+                                        if (set.prompt.isNotBlank()) " · " + set.prompt else "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            IconButton(onClick = { deleting = set }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.sets_delete))
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

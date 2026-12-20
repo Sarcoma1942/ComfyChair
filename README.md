@@ -7,6 +7,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 29:** H3 Create: **Sets** saves your current references and prompt under a name, and loads them back later (loading replaces what's there). **Swap**: tap a reference and choose *Swap <Picture N> for another file* to put a different image, video or audio clip in the same place. It keeps its tag, so the prompt stays as it is.
 - **Build 28:** H3 Edit polish: the small Source picture at the top shows the picture or clip you're editing (not your Create references), and "Put <Picture 1> in the prompt" in its preview now really adds the tag.
 - **Build 27:** the send menus on results and in the viewer now point at the H3 sections: **Edit in H3** (a picture goes to Still > Edit, a clip to Video > Edit), **Add to H3 still**, and **Add to H3 video** / **Last frame to H3 video** (the old "to Refs" actions). **Films** moved from Video > Create to Video > Edit.
 - **Build 26:** H3 **Still** and **Video** each get a **Create | Edit** switch. **Create** makes new pictures or clips from references and People. **Edit** works on one picture or clip you choose (gallery, server or phone): describe the change in the prompt and Generate. Still Edit also has crop/erase, save and add to a person; Video Edit has Films and continue from the last frame.
