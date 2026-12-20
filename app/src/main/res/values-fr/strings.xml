@@ -1376,4 +1376,8 @@
     <string name="button_save_to_gallery">Enregistrer dans la galerie</string>
     <string name="msg_added_to_person">Ajoutée à %1$s</string>
     <string name="msg_reference_saved">Image enregistrée dans Pictures/ComfyChair</string>
+    <string name="nav_tab_h3">H3</string>
+    <string name="label_source_still">Image</string>
+    <string name="nav_h3_still">H3 Image</string>
+    <string name="label_h3_still_hint">Ajoutez des images ou des personnes, puis décrivez l\'image. Chaque tâche crée une image fixe, enregistrée dans Pictures/ComfyChair</string>
 </resources>

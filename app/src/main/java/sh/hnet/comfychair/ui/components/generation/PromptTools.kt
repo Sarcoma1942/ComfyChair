@@ -61,6 +61,7 @@ private fun ownerLabel(ownerId: String): Int? = when (ownerId) {
     "IMAGE_TO_VIDEO" -> R.string.nav_image_to_video
     "VIDEO_TO_VIDEO" -> R.string.nav_video_to_video
     "REFERENCE_TO_VIDEO" -> R.string.nav_reference_to_video
+    "H3_STILL" -> R.string.nav_h3_still
     else -> null
 }
 

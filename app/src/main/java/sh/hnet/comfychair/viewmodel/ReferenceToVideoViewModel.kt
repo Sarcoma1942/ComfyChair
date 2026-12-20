@@ -105,7 +105,7 @@ data class ReferenceToVideoUiState(
  *
  * The references are kept in the app's files with their list, and restored after a restart.
  */
-class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoUiState>() {
+open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoUiState>() {
 
     companion object {
         const val OWNER_ID = "REFERENCE_TO_VIDEO"
@@ -121,7 +121,6 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
         /** MiniMax H3 scales reference images down to a 2048 px short edge at most (never up): nothing above it counts */
         private const val IMAGE_MAX_SHORT_EDGE = 2048
-        private const val CACHE_DIR = "r2v_references"
 
         /** Still mode: the clip's length in frames (MiniMax H3's grid is 17k+5), short so a still comes back quickly */
         const val STILL_LENGTH = 39
@@ -133,14 +132,20 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
     override val initialState = ReferenceToVideoUiState()
 
+    /** The app folder the references' files are kept in (each screen its own) */
+    protected open val referencesDir = "r2v_references"
+
+    /** Still only (the H3 Still screen): every job makes a still, the switch isn't offered */
+    open val alwaysStill = false
+
     override val tag = "ReferenceToVideo"
     override val ownerId = OWNER_ID
     override val workflowType = WorkflowType.R2V
     override val prefsName = "ReferenceToVideoFragmentPrefs"
     override val videoFilePrefix = VideoUtils.FilePrefix.REFERENCE_TO_VIDEO
-    override val previewKey = MediaStateHolder.MediaKey.R2vPreview
-    override fun videoKey(promptId: String) = MediaStateHolder.MediaKey.R2vVideo(promptId)
-    override fun currentVideoPromptId() = MediaStateHolder.getCurrentR2vPromptId()
+    override val previewKey: MediaStateHolder.MediaKey = MediaStateHolder.MediaKey.R2vPreview
+    override fun videoKey(promptId: String): MediaStateHolder.MediaKey = MediaStateHolder.MediaKey.R2vVideo(promptId)
+    override fun currentVideoPromptId(): String? = MediaStateHolder.getCurrentR2vPromptId()
     override fun clearCurrentVideoPromptId() = MediaStateHolder.clearCurrentR2vPromptId()
     override fun defaultPositivePrompt() = SeasonalPrompts.getImageToVideoPrompt()
 
@@ -158,9 +163,8 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
     override fun onInitialize() {
         super.onInitialize()
-        applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.getBoolean(KEY_STILL_MODE, false)?.let { on ->
-            _uiState.update { it.copy(stillMode = on) }
-        }
+        // Stills have their own screen now (H3 → Still): Video always makes clips
+        _uiState.update { it.copy(stillMode = alwaysStill) }
         // The references are kept in the app's files with their list, so they come back after a restart
         val context = applicationContext ?: return
         if (restored) return
@@ -172,8 +176,8 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
             }
             // Files nothing names any more (removed references, the old cache folder)
             val kept = _uiState.value.references.map { it.file.name }.toSet()
-            File(context.filesDir, CACHE_DIR).listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
-            File(context.cacheDir, CACHE_DIR).deleteRecursively()
+            File(context.filesDir, referencesDir).listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
+            File(context.cacheDir, referencesDir).deleteRecursively()
             // From now on every change of the list is saved
             _uiState.map { it.references }.distinctUntilChanged().collect { saveReferences(context, it) }
         }
@@ -201,7 +205,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
     private fun loadSavedReferences(context: Context): List<ReferenceItem> {
         val json = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getString(KEY_REFERENCES, null) ?: return emptyList()
-        val dir = File(context.filesDir, CACHE_DIR)
+        val dir = File(context.filesDir, referencesDir)
         return try {
             val array = org.json.JSONArray(json)
             (0 until array.length()).mapNotNull { i ->
@@ -246,6 +250,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
 
     /** Still mode: a short clip is made and its middle frame saved to the gallery as an image. */
     fun onStillModeChange(on: Boolean) {
+        if (alwaysStill) return
         _uiState.update { it.copy(stillMode = on) }
         applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_STILL_MODE, on)?.apply()
     }
@@ -284,7 +289,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
     fun replaceReferenceImage(context: Context, id: String, bitmap: Bitmap) {
         val old = _uiState.value.references.firstOrNull { it.id == id } ?: return
         viewModelScope.launch(Dispatchers.IO) {
-            val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
+            val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
             val file = File(dir, "${UUID.randomUUID()}.png")
             try {
                 file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -444,7 +449,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
                 _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_reference_limit_images))
                 return@launch
             }
-            val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
+            val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
             val chosen = photos?.filter { it in person.photos } ?: person.photos
             val items = chosen.take(free).mapNotNull { photo ->
                 try {
@@ -492,7 +497,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         }
         viewModelScope.launch(Dispatchers.IO) {
             val item = try {
-                val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
+                val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
                 val id = UUID.randomUUID().toString()
                 val file = File(dir, "$id.png")
                 file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -546,7 +551,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
     }
 
     private suspend fun readServerReference(context: Context, name: String, kind: ReferenceKind): ReferenceItem? {
-        val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
+        val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
         val id = UUID.randomUUID().toString()
         val displayName = name.substringAfterLast('/')
         val extension = displayName.substringAfterLast('.', "").lowercase().takeIf { it.isNotEmpty() && it.length <= 5 }
@@ -588,7 +593,7 @@ class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToVideoU
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
         } ?: uri.lastPathSegment ?: kind.name.lowercase()
-        val dir = File(context.filesDir, CACHE_DIR).apply { mkdirs() }
+        val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
         val id = UUID.randomUUID().toString()
 
         if (kind == ReferenceKind.IMAGE) {

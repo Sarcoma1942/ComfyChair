@@ -64,6 +64,7 @@ object MediaStateHolder {
         data object ItvPreview : MediaKey("itv_last_preview.png")
         data object V2vPreview : MediaKey("v2v_last_preview.png")
         data object R2vPreview : MediaKey("r2v_last_preview.png")
+        data object H3StillPreview : MediaKey("h3_still_last_preview.png")
 
         // Source images (user-selected images for Image-to-X workflows)
         data object ItiSource : MediaKey("iti_last_source.png")
@@ -80,6 +81,7 @@ object MediaStateHolder {
         data class ItvVideo(val promptId: String) : MediaKey("${VideoUtils.FilePrefix.IMAGE_TO_VIDEO}$promptId.mp4")
         data class V2vVideo(val promptId: String) : MediaKey("${VideoUtils.FilePrefix.VIDEO_TO_VIDEO}$promptId.mp4")
         data class R2vVideo(val promptId: String) : MediaKey("${VideoUtils.FilePrefix.REFERENCE_TO_VIDEO}$promptId.mp4")
+        data class H3StillVideo(val promptId: String) : MediaKey("${VideoUtils.FilePrefix.H3_STILL}$promptId.mp4")
 
         /**
          * Get the full filename including server ID prefix.
@@ -93,6 +95,7 @@ object MediaStateHolder {
                 is ItvVideo -> "${VideoUtils.FilePrefix.IMAGE_TO_VIDEO}${Obfuscator.promptId(promptId)}"
                 is V2vVideo -> "${VideoUtils.FilePrefix.VIDEO_TO_VIDEO}${Obfuscator.promptId(promptId)}"
                 is R2vVideo -> "${VideoUtils.FilePrefix.REFERENCE_TO_VIDEO}${Obfuscator.promptId(promptId)}"
+                is H3StillVideo -> "${VideoUtils.FilePrefix.H3_STILL}${Obfuscator.promptId(promptId)}"
                 else -> baseFilename
             }
     }
@@ -137,6 +140,8 @@ object MediaStateHolder {
     private var currentV2vPromptId: String? = null
     @Volatile
     private var currentR2vPromptId: String? = null
+    @Volatile
+    private var currentH3StillPromptId: String? = null
 
     // Serializes everything that reads, writes or deletes media files, so a background persist
     // never overlaps a load, a mode switch or the memory-only cleanup
@@ -322,7 +327,8 @@ object MediaStateHolder {
             MediaKey.ItvSource,
             MediaKey.V2vPreview,
             MediaKey.V2vSource,
-            MediaKey.R2vPreview
+            MediaKey.R2vPreview,
+            MediaKey.H3StillPreview
         ) + referenceKeys
 
         for (key in allKeys) {
@@ -345,6 +351,7 @@ object MediaStateHolder {
                     file.name.contains(VideoUtils.FilePrefix.IMAGE_TO_VIDEO) ||
                     file.name.contains(VideoUtils.FilePrefix.VIDEO_TO_VIDEO) ||
                     file.name.contains(VideoUtils.FilePrefix.REFERENCE_TO_VIDEO) ||
+                    file.name.contains(VideoUtils.FilePrefix.H3_STILL) ||
                     file.name.endsWith(OUTPUTS_FILE_SUFFIX)
                 )
             }?.forEach { file ->
@@ -443,6 +450,7 @@ object MediaStateHolder {
             is MediaKey.ItvVideo -> currentItvPromptId = key.promptId
             is MediaKey.V2vVideo -> currentV2vPromptId = key.promptId
             is MediaKey.R2vVideo -> currentR2vPromptId = key.promptId
+            is MediaKey.H3StillVideo -> currentH3StillPromptId = key.promptId
             else -> { }
         }
 
@@ -453,6 +461,7 @@ object MediaStateHolder {
             is MediaKey.ItvVideo -> VideoUtils.FilePrefix.IMAGE_TO_VIDEO
             is MediaKey.V2vVideo -> VideoUtils.FilePrefix.VIDEO_TO_VIDEO
             is MediaKey.R2vVideo -> VideoUtils.FilePrefix.REFERENCE_TO_VIDEO
+            is MediaKey.H3StillVideo -> VideoUtils.FilePrefix.H3_STILL
             else -> null
         }
         if (prefix != null) {
@@ -677,7 +686,8 @@ object MediaStateHolder {
                 MediaKey.ItvPreview,
                 MediaKey.ItvSource,
                 MediaKey.V2vPreview,
-                MediaKey.R2vPreview
+                MediaKey.R2vPreview,
+                MediaKey.H3StillPreview
             ) + referenceKeys
 
             var bitmapsLoaded = 0
@@ -734,6 +744,11 @@ object MediaStateHolder {
                 DebugLogger.d(TAG, "loadFromDisk: R2V video -> LOADED (promptId: ${promptId.take(8)}...)")
             }
 
+            if (dirtyVideos.none { it is MediaKey.H3StillVideo }) loadLatestVideoFile(context, serverPrefix, VideoUtils.FilePrefix.H3_STILL) { promptId, bytes ->
+                videoBytes[MediaKey.H3StillVideo(promptId)] = bytes
+                currentH3StillPromptId = promptId
+            }
+
             // Video to Video's source video
             if (MediaKey.V2vSource !in dirtyVideos) {
                 try {
@@ -786,6 +801,7 @@ object MediaStateHolder {
             is MediaKey.ItvVideo -> if (key.promptId == currentItvPromptId) currentItvPromptId = null
             is MediaKey.V2vVideo -> if (key.promptId == currentV2vPromptId) currentV2vPromptId = null
             is MediaKey.R2vVideo -> if (key.promptId == currentR2vPromptId) currentR2vPromptId = null
+            is MediaKey.H3StillVideo -> if (key.promptId == currentH3StillPromptId) currentH3StillPromptId = null
             else -> { }
         }
     }
@@ -823,6 +839,7 @@ object MediaStateHolder {
         currentItvPromptId = null
         currentV2vPromptId = null
         currentR2vPromptId = null
+        currentH3StillPromptId = null
     }
 
     /**
@@ -840,6 +857,9 @@ object MediaStateHolder {
 
     /** The current Reference-to-Video prompt ID (if any video is loaded). */
     fun getCurrentR2vPromptId(): String? = currentR2vPromptId
+
+    /** The current H3 Still prompt ID (if any clip is loaded). */
+    fun getCurrentH3StillPromptId(): String? = currentH3StillPromptId
 
     /**
      * Clear the current Text-to-Video prompt ID tracking.
@@ -865,6 +885,11 @@ object MediaStateHolder {
     /** Clear the current Reference-to-Video prompt ID tracking. */
     fun clearCurrentR2vPromptId() {
         currentR2vPromptId = null
+    }
+
+    /** Clear the current H3 Still prompt ID tracking. */
+    fun clearCurrentH3StillPromptId() {
+        currentH3StillPromptId = null
     }
 
     /**
@@ -918,6 +943,17 @@ object MediaStateHolder {
                         .removePrefix(fullPrefix)
                         .removeSuffix(".mp4")
                 }
+        } catch (_: Exception) {
+            // Ignore discovery failures
+        }
+
+        // Discover H3 Still clip
+        try {
+            val fullPrefix = "$serverPrefix${VideoUtils.FilePrefix.H3_STILL}"
+            context.filesDir.listFiles()
+                ?.filter { it.name.startsWith(fullPrefix) && it.name.endsWith(".mp4") }
+                ?.maxByOrNull { it.lastModified() }
+                ?.let { file -> currentH3StillPromptId = file.name.removePrefix(fullPrefix).removeSuffix(".mp4") }
         } catch (_: Exception) {
             // Ignore discovery failures
         }

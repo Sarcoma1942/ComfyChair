@@ -21,7 +21,7 @@ import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
  * Navigation by what is made: an Image tab and a Video tab, each holding the screens for its sources. The screens stay
  * separate routes with their own state; a tab only groups them, and the source switch picks one.
  */
-enum class OutputTab { IMAGE, VIDEO }
+enum class OutputTab { IMAGE, VIDEO, H3 }
 
 /** One source of a tab: its label on the source switch and the screen it shows. */
 class ScreenSource(val labelRes: Int, val route: MainRoute)
@@ -35,8 +35,12 @@ val OutputTab.sources: List<ScreenSource>
         OutputTab.VIDEO -> listOf(
             ScreenSource(R.string.label_source_text, MainRoute.TextToVideo),
             ScreenSource(R.string.label_source_image, MainRoute.ImageToVideo),
-            ScreenSource(R.string.label_source_video, MainRoute.VideoToVideo),
-            ScreenSource(R.string.label_source_references, MainRoute.ReferenceToVideo)
+            ScreenSource(R.string.label_source_video, MainRoute.VideoToVideo)
+        )
+        // MiniMax H3: stills and clips from references and People
+        OutputTab.H3 -> listOf(
+            ScreenSource(R.string.label_source_still, MainRoute.H3Still),
+            ScreenSource(R.string.label_source_video, MainRoute.ReferenceToVideo)
         )
     }
 
@@ -51,6 +55,7 @@ fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.ImageToVideo.route -> MainRoute.ImageToVideo
     MainRoute.VideoToVideo.route -> MainRoute.VideoToVideo
     MainRoute.ReferenceToVideo.route -> MainRoute.ReferenceToVideo
+    MainRoute.H3Still.route -> MainRoute.H3Still
     MainRoute.Gallery.route -> MainRoute.Gallery
     MainRoute.Settings.route -> MainRoute.Settings
     else -> null
@@ -64,6 +69,7 @@ fun routeForOwner(ownerId: String?): MainRoute? = when (ownerId) {
     ImageToVideoViewModel.OWNER_ID -> MainRoute.ImageToVideo
     VideoToVideoViewModel.OWNER_ID -> MainRoute.VideoToVideo
     ReferenceToVideoViewModel.OWNER_ID -> MainRoute.ReferenceToVideo
+    sh.hnet.comfychair.viewmodel.StillImageViewModel.OWNER_ID -> MainRoute.H3Still
     else -> null
 }
 

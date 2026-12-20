@@ -1413,4 +1413,8 @@
     <string name="button_save_to_gallery">Zapisz w galerii</string>
     <string name="msg_added_to_person">Dodano do: %1$s</string>
     <string name="msg_reference_saved">Obraz zapisany w Pictures/ComfyChair</string>
+    <string name="nav_tab_h3">H3</string>
+    <string name="label_source_still">Obraz</string>
+    <string name="nav_h3_still">H3 Obraz</string>
+    <string name="label_h3_still_hint">Dodaj obrazy lub osoby, a potem opisz obraz. Każde zadanie tworzy jeden obraz zapisany w Pictures/ComfyChair</string>
 </resources>

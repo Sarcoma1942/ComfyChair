@@ -12,6 +12,7 @@ sealed class MainRoute(val route: String) {
     data object ImageToVideo : MainRoute("image_to_video")
     data object VideoToVideo : MainRoute("video_to_video")
     data object ReferenceToVideo : MainRoute("reference_to_video")
+    data object H3Still : MainRoute("h3_still")
     data object Gallery : MainRoute("gallery")
     data object Settings : MainRoute("settings")
 }

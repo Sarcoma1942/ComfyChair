@@ -75,6 +75,7 @@ private fun ownerInfo(ownerId: String?): OwnerInfo? = when (ownerId) {
     "IMAGE_TO_VIDEO" -> OwnerInfo(R.string.nav_image_to_video, R.drawable.image_to_video_24px)
     "VIDEO_TO_VIDEO" -> OwnerInfo(R.string.nav_video_to_video, R.drawable.video_to_video_24px)
     "REFERENCE_TO_VIDEO" -> OwnerInfo(R.string.nav_reference_to_video, R.drawable.image_to_video_24px)
+    "H3_STILL" -> OwnerInfo(R.string.nav_h3_still, R.drawable.ic_image)
     else -> null
 }
 

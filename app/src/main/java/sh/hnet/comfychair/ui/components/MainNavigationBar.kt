@@ -47,6 +47,7 @@ fun MainNavigationBar(
     navController: NavController,
     lastImageRoute: MainRoute,
     lastVideoRoute: MainRoute,
+    lastH3Route: MainRoute,
     ownJobs: Map<OutputTab, Int>,
     unseenResults: Set<OutputTab>,
     /** Show a screen anew, as when first opened (its tab tapped again) */
@@ -76,6 +77,16 @@ fun MainNavigationBar(
             badgeDot = OutputTab.VIDEO in unseenResults,
             onClick = { navController.navigateToScreen(lastVideoRoute) },
             onReselect = { showFirstSource(navController, OutputTab.VIDEO, currentRoute) }
+        )
+        TabItem(
+            selected = currentTab == OutputTab.H3,
+            label = stringResource(R.string.nav_tab_h3),
+            selectedIcon = ImageVector.vectorResource(R.drawable.ic_auto_awesome),
+            icon = ImageVector.vectorResource(R.drawable.ic_auto_awesome),
+            badgeCount = ownJobs[OutputTab.H3] ?: 0,
+            badgeDot = OutputTab.H3 in unseenResults,
+            onClick = { navController.navigateToScreen(lastH3Route) },
+            onReselect = { showFirstSource(navController, OutputTab.H3, currentRoute) }
         )
         TabItem(
             selected = currentRoute == MainRoute.Gallery,

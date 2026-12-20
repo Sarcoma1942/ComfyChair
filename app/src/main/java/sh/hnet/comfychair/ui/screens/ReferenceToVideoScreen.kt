@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,11 +129,13 @@ fun ReferenceToVideoScreen(
     generationViewModel: GenerationViewModel,
     referenceToVideoViewModel: ReferenceToVideoViewModel,
     onUseAsSource: UseAsSource,
-    presetViewModel: PromptPresetViewModel = viewModel()
+    presetViewModel: PromptPresetViewModel = viewModel(),
+    /** The H3 tab's Still screen: reference images and People only, every job a still */
+    still: Boolean = false,
+    ownerId: String = ReferenceToVideoViewModel.OWNER_ID
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val ownerId = ReferenceToVideoViewModel.OWNER_ID
 
     val uiState by referenceToVideoViewModel.uiState.collectAsState()
     val presetUiState by presetViewModel.uiState.collectAsState()
@@ -264,6 +267,7 @@ fun ReferenceToVideoScreen(
                             onAddAudio = { pickAudio.launch("audio/*") },
                             onPeople = { showPeople = true },
                             onFilms = { showFilms = true },
+                            still = still,
                             stillMode = uiState.stillMode,
                             onStillModeChange = referenceToVideoViewModel::onStillModeChange,
                             onInsertTag = referenceToVideoViewModel::insertTag,
@@ -400,6 +404,7 @@ private fun ReferencePanel(
     onAddAudio: () -> Unit,
     onPeople: () -> Unit,
     onFilms: () -> Unit,
+    still: Boolean,
     stillMode: Boolean,
     onStillModeChange: (Boolean) -> Unit,
     onInsertTag: (ReferenceItem) -> Unit,
@@ -422,40 +427,37 @@ private fun ReferencePanel(
     }
     val tags = remember(references) { references.tags() }
     Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AddButton(Icons.Rounded.AddPhotoAlternate, R.string.button_add_image_reference, onAddImage, Modifier.weight(1f))
-            AddButton(Icons.Rounded.VideoCall, R.string.button_add_video_reference, onAddVideo, Modifier.weight(1f))
-            AddButton(Icons.Rounded.MusicNote, R.string.button_add_audio_reference, onAddAudio, Modifier.weight(1f))
-        }
-        // How many of each kind are in use, under its button: "Images 1/9"
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SlotCount(R.string.label_slots_images, references.count { it.kind == ReferenceKind.IMAGE }, ReferenceToVideoViewModel.MAX_IMAGES, Modifier.weight(1f))
-            SlotCount(R.string.label_slots_videos, references.count { it.kind == ReferenceKind.VIDEO }, ReferenceToVideoViewModel.MAX_VIDEOS, Modifier.weight(1f))
-            SlotCount(R.string.label_slots_audio, references.count { it.kind == ReferenceKind.AUDIO }, ReferenceToVideoViewModel.MAX_AUDIOS, Modifier.weight(1f))
-        }
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
-            AddButton(Icons.Rounded.Movie, R.string.button_films, onFilms, Modifier.weight(1f))
-        }
-        // Still mode: a short clip whose middle frame is saved as an image
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.label_still_mode), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stringResource(R.string.label_still_mode_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        if (still) {
+            // Still: what the picture is made from, images and People
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AddButton(Icons.Rounded.AddPhotoAlternate, R.string.button_add_image_reference, onAddImage, Modifier.weight(1f))
+                AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
             }
-            Switch(checked = stillMode, onCheckedChange = onStillModeChange)
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SlotCount(R.string.label_slots_images, references.count { it.kind == ReferenceKind.IMAGE }, ReferenceToVideoViewModel.MAX_IMAGES, Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AddButton(Icons.Rounded.AddPhotoAlternate, R.string.button_add_image_reference, onAddImage, Modifier.weight(1f))
+                AddButton(Icons.Rounded.VideoCall, R.string.button_add_video_reference, onAddVideo, Modifier.weight(1f))
+                AddButton(Icons.Rounded.MusicNote, R.string.button_add_audio_reference, onAddAudio, Modifier.weight(1f))
+            }
+            // How many of each kind are in use, under its button: "Images 1/9"
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SlotCount(R.string.label_slots_images, references.count { it.kind == ReferenceKind.IMAGE }, ReferenceToVideoViewModel.MAX_IMAGES, Modifier.weight(1f))
+                SlotCount(R.string.label_slots_videos, references.count { it.kind == ReferenceKind.VIDEO }, ReferenceToVideoViewModel.MAX_VIDEOS, Modifier.weight(1f))
+                SlotCount(R.string.label_slots_audio, references.count { it.kind == ReferenceKind.AUDIO }, ReferenceToVideoViewModel.MAX_AUDIOS, Modifier.weight(1f))
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
+                AddButton(Icons.Rounded.Movie, R.string.button_films, onFilms, Modifier.weight(1f))
+            }
         }
         if (references.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = stringResource(R.string.label_r2v_hint),
+                    text = stringResource(if (still) R.string.label_h3_still_hint else R.string.label_r2v_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

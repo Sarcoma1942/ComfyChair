@@ -7,6 +7,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 25:** a new **H3** tab in the bottom bar for MiniMax H3, with a **Still | Video** switch. **Still** makes single pictures from reference images and People (each job saves a still to Pictures/ComfyChair); **Video** is the former Refs screen, which leaves the Video tab. Still and Video keep their own references, prompts and results.
 - **Build 24:** the **Gallery keeps your earlier results** when ComfyUI restarts or goes to sleep (ComfyUI forgets its job history then, but the files are still in its output folder). Deleting from the gallery removes them for good. Refs: the old width×height box is gone from the bottom bar; the shape is still set in the options sheet (Aspect width/height).
 - **Build 23:** on Refs, the **Size** chip now changes the video's resolution (the MiniMax H3 workflow sets it from megapixels) and shows the resolution you'll get, e.g. 480×864. Width and height moved to a separate **Aspect** chip, because there they only set the shape.
 - **Build 22:** another fix for the video preview's **play/pause** and **sound** buttons: they no longer ignore taps while the player thinks it's still loading, and a player that stopped or hit a playback error starts again when you tap play.

@@ -65,6 +65,7 @@ object VideoUtils {
                     FilePrefix.IMAGE_TO_VIDEO -> MediaStateHolder.MediaKey.ItvVideo(promptId)
                     FilePrefix.VIDEO_TO_VIDEO -> MediaStateHolder.MediaKey.V2vVideo(promptId)
                     FilePrefix.REFERENCE_TO_VIDEO -> MediaStateHolder.MediaKey.R2vVideo(promptId)
+                    FilePrefix.H3_STILL -> MediaStateHolder.MediaKey.H3StillVideo(promptId)
                     else -> null
                 }
 
@@ -93,6 +94,7 @@ object VideoUtils {
         const val IMAGE_TO_VIDEO = "image_to_video_last_generated_"
         const val VIDEO_TO_VIDEO = "video_to_video_last_generated_"
         const val REFERENCE_TO_VIDEO = "reference_to_video_last_generated_"
+        const val H3_STILL = "h3_still_last_generated_"
     }
 
     /**

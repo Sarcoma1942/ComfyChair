@@ -541,6 +541,7 @@ class GenerationViewModel : ViewModel() {
                     "IMAGE_TO_VIDEO" -> VideoUtils.FilePrefix.IMAGE_TO_VIDEO
                     "VIDEO_TO_VIDEO" -> VideoUtils.FilePrefix.VIDEO_TO_VIDEO
                     "REFERENCE_TO_VIDEO" -> VideoUtils.FilePrefix.REFERENCE_TO_VIDEO
+                    "H3_STILL" -> VideoUtils.FilePrefix.H3_STILL
                     else -> {
                         DebugLogger.w(TAG, "Unknown video owner: $ownerId")
                         return

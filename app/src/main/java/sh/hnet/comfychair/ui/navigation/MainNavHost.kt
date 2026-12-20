@@ -142,6 +142,7 @@ fun MainNavHost(
     imageToVideoViewModel: ImageToVideoViewModel,
     videoToVideoViewModel: VideoToVideoViewModel,
     referenceToVideoViewModel: ReferenceToVideoViewModel,
+    stillImageViewModel: sh.hnet.comfychair.viewmodel.StillImageViewModel,
     galleryViewModel: GalleryViewModel,
     mediaViewerViewModel: MediaViewerViewModel,
     settingsViewModel: SettingsViewModel,
@@ -256,10 +257,12 @@ fun MainNavHost(
     // The source used last in each tab, so the tab opens where the user left it
     var lastImageRoute by rememberSaveable { mutableStateOf(MainRoute.TextToImage.route) }
     var lastVideoRoute by rememberSaveable { mutableStateOf(MainRoute.TextToVideo.route) }
+    var lastH3Route by rememberSaveable { mutableStateOf(MainRoute.H3Still.route) }
     LaunchedEffect(currentScreen) {
         when (currentScreen?.outputTab) {
             OutputTab.IMAGE -> lastImageRoute = currentScreen.route
             OutputTab.VIDEO -> lastVideoRoute = currentScreen.route
+            OutputTab.H3 -> lastH3Route = currentScreen.route
             null -> Unit
         }
     }
@@ -347,6 +350,7 @@ fun MainNavHost(
                                 navController = navController,
                                 lastImageRoute = mainRouteOf(lastImageRoute) ?: MainRoute.TextToImage,
                                 lastVideoRoute = mainRouteOf(lastVideoRoute) ?: MainRoute.TextToVideo,
+                                lastH3Route = mainRouteOf(lastH3Route) ?: MainRoute.H3Still,
                                 ownJobs = ownJobsPerTab,
                                 unseenResults = unseenResults.toSet(),
                                 onReopen = { route ->
@@ -509,6 +513,16 @@ fun MainNavHost(
                                         generationViewModel = generationViewModel,
                                         videoToVideoViewModel = videoToVideoViewModel,
                                         onUseAsSource = useAsSource
+                                    )
+                                }
+
+                                composable(MainRoute.H3Still.route) {
+                                    ReferenceToVideoScreen(
+                                        generationViewModel = generationViewModel,
+                                        referenceToVideoViewModel = stillImageViewModel,
+                                        onUseAsSource = useAsSource,
+                                        still = true,
+                                        ownerId = sh.hnet.comfychair.viewmodel.StillImageViewModel.OWNER_ID
                                     )
                                 }
 

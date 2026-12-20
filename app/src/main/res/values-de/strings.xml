@@ -1343,4 +1343,8 @@
     <string name="button_save_to_gallery">In Galerie speichern</string>
     <string name="msg_added_to_person">Zu %1$s hinzugefügt</string>
     <string name="msg_reference_saved">Bild in Pictures/ComfyChair gespeichert</string>
+    <string name="nav_tab_h3">H3</string>
+    <string name="label_source_still">Standbild</string>
+    <string name="nav_h3_still">H3 Standbild</string>
+    <string name="label_h3_still_hint">Füge Bilder oder Personen hinzu und beschreibe dann das Bild. Jeder Auftrag erzeugt ein Standbild, gespeichert in Pictures/ComfyChair</string>
 </resources>
