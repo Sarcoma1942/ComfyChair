@@ -9,7 +9,7 @@ permissions:
 env:
   # A second APK that installs under another app's id, so the phone's video enhancer (which only works in apps on
   # the maker's list) treats it as that app. Empty: no second APK.
-  BORROWED_APP_ID: 'com.netflix.mediaclient'
+  BORROWED_APP_ID: 'com.amazon.avod.thirdpartyclient'
 jobs:
   build:
     runs-on: ubuntu-latest
