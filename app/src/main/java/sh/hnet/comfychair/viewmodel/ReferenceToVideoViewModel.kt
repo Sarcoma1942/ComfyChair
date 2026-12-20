@@ -391,6 +391,14 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         onPositivePromptChange(prompt + separator + tags)
     }
 
+    /** Edit: put the edited item's tag in the prompt */
+    fun insertEditTag() {
+        val prompt = _uiState.value.params.positivePrompt
+        if (prompt.contains(editTag)) return
+        val separator = if (prompt.isEmpty() || prompt.endsWith(" ") || prompt.endsWith("\n")) "" else " "
+        onPositivePromptChange(prompt + separator + editTag)
+    }
+
     /** A reference image at full size, to edit: from the server for a server file, else its stored copy. */
     suspend fun loadForEditing(item: ReferenceItem): Bitmap? = withContext(Dispatchers.IO) {
         if (item.kind != ReferenceKind.IMAGE) return@withContext null

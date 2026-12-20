@@ -244,7 +244,8 @@ fun ReferenceToVideoScreen(
             generationViewModel = generationViewModel
         )
 
-        val firstThumbnail = references.firstNotNullOfOrNull { it.thumbnail }
+        // The switcher's Source thumbnail: the item being edited in Edit, else the first reference
+        val firstThumbnail = if (uiState.editMode) uiState.editItem?.thumbnail else references.firstNotNullOfOrNull { it.thumbnail }
         val sourceThumb = remember(firstThumbnail) { firstThumbnail?.asImageBitmap() }
         val liveThumb = remember(previewBitmap) { previewBitmap?.asImageBitmap() }
         val outputThumb = rememberOutputThumbnail(uiState.generationOutputs.getOrNull(uiState.currentResultIndex).takeIf { showResults })
@@ -310,6 +311,7 @@ fun ReferenceToVideoScreen(
                                             }
                                         },
                                         onFilms = { showFilms = true },
+                                        onInsertTag = referenceToVideoViewModel::insertEditTag,
                                         onRemove = referenceToVideoViewModel::clearEditItem
                                     )
                                 } else {
@@ -897,6 +899,7 @@ private fun EditPanel(
     onCropErase: (ReferenceItem) -> Unit,
     onContinue: (ReferenceItem) -> Unit,
     onFilms: () -> Unit,
+    onInsertTag: () -> Unit,
     onRemove: () -> Unit
 ) {
     var previewing by remember { mutableStateOf(false) }
@@ -904,7 +907,10 @@ private fun EditPanel(
         ReferencePreviewDialog(
             item = item,
             tags = if (still) "<Picture 1>" else "<Video 1>",
-            onInsertTag = { previewing = false },
+            onInsertTag = {
+                previewing = false
+                onInsertTag()
+            },
             onDismiss = { previewing = false }
         )
     }
