@@ -51,7 +51,11 @@ object AppUpdater {
             if (!ignoreSkipped && skipped(context) == build) return@withContext null
             val assets = release.optJSONArray("assets") ?: return@withContext null
             val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
-                .firstOrNull { it.optString("name").endsWith(".apk") }
+                // The build under a borrowed app id (for the phone's video enhancer) updates from its own APK
+                .firstOrNull {
+                    val name = it.optString("name")
+                    name.endsWith(".apk") && name.endsWith("-enhanced.apk") == (context.packageName != MOD_PACKAGE)
+                }
                 ?.optString("browser_download_url")
                 ?.takeIf { it.isNotEmpty() }
                 ?: return@withContext null
@@ -61,6 +65,8 @@ object AppUpdater {
             null
         }
     }
+
+    private const val MOD_PACKAGE = "sh.hnet.comfychair.mod"
 
     fun skip(context: Context, build: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_SKIPPED, build).apply()

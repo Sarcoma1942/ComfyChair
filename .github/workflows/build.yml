@@ -6,6 +6,10 @@ on:
     paths-ignore: ['README.md']
 permissions:
   contents: write
+env:
+  # A second APK that installs under another app's id, so the phone's video enhancer (which only works in apps on
+  # the maker's list) treats it as that app. Empty: no second APK.
+  BORROWED_APP_ID: ''
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,6 +45,15 @@ jobs:
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Rename APK
         run: mv app/build/outputs/apk/release/*.apk ComfyChair-mod-${{ github.run_number }}.apk
+      - name: Second APK under the borrowed app id
+        if: env.BORROWED_APP_ID != ''
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          sed -i "s/applicationId = \"sh.hnet.comfychair.mod\"/applicationId = \"$BORROWED_APP_ID\"/" app/build.gradle.kts
+          grep -q "applicationId = \"$BORROWED_APP_ID\"" app/build.gradle.kts
+          ./gradlew assembleRelease --no-daemon
+          mv app/build/outputs/apk/release/*.apk ComfyChair-mod-${{ github.run_number }}-enhanced.apk
       - name: Release notes (the commit message without trailers)
         run: |
           git log -1 --format=%B | grep -v -i -E '^[[:space:]]*(Co-Authored-By:|Claude-Session:)' | cat -s > notes.md
@@ -50,4 +63,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: ComfyChair build ${{ github.run_number }}
           body_path: notes.md
-          files: ComfyChair-mod-${{ github.run_number }}.apk
+          files: |
+            ComfyChair-mod-${{ github.run_number }}.apk
+            ComfyChair-mod-${{ github.run_number }}-enhanced.apk
+          fail_on_unmatched_files: false
