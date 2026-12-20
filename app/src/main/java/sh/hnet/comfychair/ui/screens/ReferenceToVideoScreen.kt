@@ -459,7 +459,11 @@ fun ReferenceToVideoScreen(
         )
 
         GenerationControls(
-            missingSource = !hasVisualReference,
+            missingSource = when {
+                uiState.editMode -> uiState.editItem == null
+                still -> false
+                else -> !hasVisualReference
+            },
             isEnabled = referenceToVideoViewModel.hasValidConfiguration(),
             generationViewModel = generationViewModel,
             ownerId = ownerId,

@@ -287,7 +287,12 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /** Ready with at least one image or video (audio alone isn't a reference MiniMax H3 can follow). */
     override fun hasValidConfiguration(): Boolean {
         val state = _uiState.value
-        val ready = if (state.editMode) state.editItem != null else state.references.any { it.kind != ReferenceKind.AUDIO }
+        // Still Create can run from the prompt alone (H3 makes it from text); Video Create needs a picture or clip
+        val ready = when {
+            state.editMode -> state.editItem != null
+            alwaysStill -> true
+            else -> state.references.any { it.kind != ReferenceKind.AUDIO }
+        }
         return ready && isReadyToGenerate(state.params)
     }
 
@@ -971,7 +976,8 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_no_edit_item))
             return null
         }
-        if (references.none { it.kind != ReferenceKind.AUDIO }) {
+        val promptOnly = alwaysStill && !state.editMode && references.isEmpty()
+        if (!promptOnly && references.none { it.kind != ReferenceKind.AUDIO }) {
             _events.emit(GenerationScreenEvent.ShowToast(
                 if (state.references.isEmpty()) R.string.msg_no_references else R.string.msg_audio_needs_visual
             ))

@@ -1416,7 +1416,7 @@
     <string name="nav_tab_h3">H3</string>
     <string name="label_source_still">Obraz</string>
     <string name="nav_h3_still">H3 Obraz</string>
-    <string name="label_h3_still_hint">Dodaj obrazy lub osoby, a potem opisz obraz. Każde zadanie tworzy jeden obraz zapisany w Pictures/ComfyChair</string>
+    <string name="label_h3_still_hint">Wpisz prompt i dotknij Generuj albo dodaj obrazy lub osoby jako podstawę. Każde zadanie tworzy jeden obraz zapisany w Pictures/ComfyChair</string>
     <string name="h3_create">Twórz</string>
     <string name="h3_edit">Edytuj</string>
     <string name="h3_edit_choose_image">Wybierz obraz do edycji</string>

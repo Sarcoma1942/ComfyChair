@@ -1346,7 +1346,7 @@
     <string name="nav_tab_h3">H3</string>
     <string name="label_source_still">Standbild</string>
     <string name="nav_h3_still">H3 Standbild</string>
-    <string name="label_h3_still_hint">Füge Bilder oder Personen hinzu und beschreibe dann das Bild. Jeder Auftrag erzeugt ein Standbild, gespeichert in Pictures/ComfyChair</string>
+    <string name="label_h3_still_hint">Gib einen Prompt ein und tippe auf Generieren, oder füge Bilder oder Personen als Vorlage hinzu. Jeder Auftrag erzeugt ein Standbild, gespeichert in Pictures/ComfyChair</string>
     <string name="h3_create">Erstellen</string>
     <string name="h3_edit">Bearbeiten</string>
     <string name="h3_edit_choose_image">Bild zum Bearbeiten wählen</string>

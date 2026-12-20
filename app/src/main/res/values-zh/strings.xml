@@ -1317,7 +1317,7 @@
     <string name="nav_tab_h3">H3</string>
     <string name="label_source_still">静态图</string>
     <string name="nav_h3_still">H3 静态图</string>
-    <string name="label_h3_still_hint">添加图像或人物，然后描述画面。每个任务生成一张静态图像，保存到 Pictures/ComfyChair</string>
+    <string name="label_h3_still_hint">输入提示词后点击生成，或添加图像或人物作为参考。每个任务生成一张静态图像，保存到 Pictures/ComfyChair</string>
     <string name="h3_create">创作</string>
     <string name="h3_edit">编辑</string>
     <string name="h3_edit_choose_image">选择要编辑的图片</string>
