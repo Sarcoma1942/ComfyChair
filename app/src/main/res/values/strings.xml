@@ -1418,4 +1418,24 @@
         <item quantity="one">%d reference</item>
         <item quantity="other">%d references</item>
     </plurals>
+    <string name="error_server_action">The server didn\'t do that</string>
+    <string name="server_swap_address_title">llama-swap address</string>
+    <string name="server_swap_address_hint">Where llama-swap answers on the server machine, e.g. http://192.168.1.10:5800. Leave empty for this server on port 5800.</string>
+    <string name="server_save">Save</string>
+    <string name="server_status_title">Server</string>
+    <string name="server_refresh">Refresh</string>
+    <string name="server_gpu_memory">%1$s: %2$s of %3$s GB in use</string>
+    <string name="server_gpu_unknown">GPU memory not available</string>
+    <string name="server_comfy_asleep">ComfyUI is asleep (not loaded)</string>
+    <string name="server_wake_comfy">Wake ComfyUI</string>
+    <string name="server_free_comfy">Free ComfyUI memory</string>
+    <string name="server_loaded_models">Loaded in llama-swap</string>
+    <string name="server_swap_unreachable">llama-swap didn\'t answer at this address. Tap the pencil to set it.</string>
+    <string name="server_nothing_loaded">Nothing loaded</string>
+    <string name="server_unload">Unload</string>
+    <string name="server_unload_all">Unload everything</string>
+    <string name="notify_channel_jobs">Finished jobs</string>
+    <string name="notify_job_done">Your job is done</string>
+    <string name="notify_job_failed">Your job failed</string>
+    <string name="notify_job_process">Upscale / smooth</string>
 </resources>

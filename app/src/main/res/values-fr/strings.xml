@@ -1417,4 +1417,24 @@
         <item quantity="many">%d références</item>
         <item quantity="other">%d références</item>
     </plurals>
+    <string name="error_server_action">Le serveur ne l\'a pas fait</string>
+    <string name="server_swap_address_title">Adresse de llama-swap</string>
+    <string name="server_swap_address_hint">Où llama-swap répond sur le serveur, p. ex. http://192.168.1.10:5800. Laissez vide pour ce serveur sur le port 5800.</string>
+    <string name="server_save">Enregistrer</string>
+    <string name="server_status_title">Serveur</string>
+    <string name="server_refresh">Actualiser</string>
+    <string name="server_gpu_memory">%1$s : %2$s sur %3$s Go utilisés</string>
+    <string name="server_gpu_unknown">Mémoire GPU indisponible</string>
+    <string name="server_comfy_asleep">ComfyUI est en veille (non chargé)</string>
+    <string name="server_wake_comfy">Réveiller ComfyUI</string>
+    <string name="server_free_comfy">Libérer la mémoire de ComfyUI</string>
+    <string name="server_loaded_models">Chargé dans llama-swap</string>
+    <string name="server_swap_unreachable">llama-swap n\'a pas répondu à cette adresse. Touchez le crayon pour la modifier.</string>
+    <string name="server_nothing_loaded">Rien de chargé</string>
+    <string name="server_unload">Décharger</string>
+    <string name="server_unload_all">Tout décharger</string>
+    <string name="notify_channel_jobs">Tâches terminées</string>
+    <string name="notify_job_done">Votre tâche est terminée</string>
+    <string name="notify_job_failed">Votre tâche a échoué</string>
+    <string name="notify_job_process">Agrandir / lisser</string>
 </resources>

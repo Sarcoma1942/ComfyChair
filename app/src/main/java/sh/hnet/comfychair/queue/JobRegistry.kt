@@ -277,6 +277,7 @@ object JobRegistry {
 
         if (job != null) {
             DebugLogger.i(TAG, "Job completed: ${Obfuscator.promptId(promptId)} (owner: ${job.ownerId})")
+            sh.hnet.comfychair.util.JobNotifier.jobFinished(job.ownerId)
         } else {
             DebugLogger.d(TAG, "External job completed: ${Obfuscator.promptId(promptId)}")
         }
@@ -314,6 +315,7 @@ object JobRegistry {
 
         if (job != null) {
             DebugLogger.w(TAG, "Job failed: ${Obfuscator.promptId(promptId)} (owner: ${job.ownerId})")
+            sh.hnet.comfychair.util.JobNotifier.jobFinished(job.ownerId, failed = true)
 
             // Remove the failed job
             val newJobs = currentState.ownJobs - promptId

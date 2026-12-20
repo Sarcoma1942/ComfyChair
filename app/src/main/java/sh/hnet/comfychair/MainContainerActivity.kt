@@ -109,6 +109,17 @@ class MainContainerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Before anything is shown: after an update, the main screens offer What's new once
         WhatsNew.recordStart(this)
+        // A notification when a job finishes while the app is in the background: asked for once
+        sh.hnet.comfychair.util.JobNotifier.init(this)
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            val prefs = getSharedPreferences("JobNotifier", MODE_PRIVATE)
+            if (!prefs.getBoolean("asked", false)) {
+                prefs.edit().putBoolean("asked", true).apply()
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4711)
+            }
+        }
 
         // Guard check - redirect to login if not connected (unless in offline mode)
         val isOfflineMode = AppSettings.isOfflineMode(this)
@@ -299,8 +310,14 @@ class MainContainerActivity : ComponentActivity() {
         finish()
     }
 
+    override fun onStart() {
+        super.onStart()
+        sh.hnet.comfychair.util.JobNotifier.appVisible = true
+    }
+
     override fun onStop() {
         super.onStop()
+        sh.hnet.comfychair.util.JobNotifier.appVisible = false
         DebugLogger.d("MainContainer", "onStop - saving generation state")
         // Save generation state when going to background
         generationViewModel.saveGenerationState(this)

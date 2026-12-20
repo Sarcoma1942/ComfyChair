@@ -1417,4 +1417,24 @@
         <item quantity="many">%d referencias</item>
         <item quantity="other">%d referencias</item>
     </plurals>
+    <string name="error_server_action">El servidor no lo hizo</string>
+    <string name="server_swap_address_title">Dirección de llama-swap</string>
+    <string name="server_swap_address_hint">Dónde responde llama-swap en el servidor, p. ej. http://192.168.1.10:5800. Déjalo vacío para este servidor en el puerto 5800.</string>
+    <string name="server_save">Guardar</string>
+    <string name="server_status_title">Servidor</string>
+    <string name="server_refresh">Actualizar</string>
+    <string name="server_gpu_memory">%1$s: %2$s de %3$s GB en uso</string>
+    <string name="server_gpu_unknown">Memoria de GPU no disponible</string>
+    <string name="server_comfy_asleep">ComfyUI está dormido (no cargado)</string>
+    <string name="server_wake_comfy">Despertar ComfyUI</string>
+    <string name="server_free_comfy">Liberar memoria de ComfyUI</string>
+    <string name="server_loaded_models">Cargado en llama-swap</string>
+    <string name="server_swap_unreachable">llama-swap no respondió en esta dirección. Toca el lápiz para cambiarla.</string>
+    <string name="server_nothing_loaded">Nada cargado</string>
+    <string name="server_unload">Descargar</string>
+    <string name="server_unload_all">Descargar todo</string>
+    <string name="notify_channel_jobs">Trabajos terminados</string>
+    <string name="notify_job_done">Tu trabajo está listo</string>
+    <string name="notify_job_failed">Tu trabajo ha fallado</string>
+    <string name="notify_job_process">Escalar / suavizar</string>
 </resources>

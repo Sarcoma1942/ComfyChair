@@ -1878,6 +1878,50 @@ class ComfyUIClient(
         }
     }
 
+    /** The server's host name, for addresses of other services on the same machine (llama-swap). */
+    val host: String get() = hostname
+
+    /** The protocol in use ("http" or "https"); null before the first connection. */
+    val protocol: String? get() = workingProtocol
+
+    /**
+     * A request to any [url] (another service on the server, such as llama-swap), answered as text. GET without
+     * [postBody], else POST with it as JSON. Cancelling the coroutine cancels the request.
+     */
+    suspend fun requestText(url: String, postBody: String? = null, maxBytes: Long = 1024 * 1024): TextResult {
+        val builder = try {
+            Request.Builder().url(url)
+        } catch (e: IllegalArgumentException) {
+            return TextResult.Failed(e.message)
+        }
+        val request = if (postBody == null) builder.get().build()
+            else builder.post(postBody.toRequestBody("application/json".toMediaType())).build()
+        val call = httpClient.newCall(request)
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: IOException) {
+                    if (continuation.isActive) continuation.resume(TextResult.Failed(e.message))
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: Response) {
+                    val result = response.use {
+                        when {
+                            !response.isSuccessful -> TextResult.HttpError(response.code)
+                            else -> try {
+                                val source = response.body.source()
+                                if (source.request(maxBytes + 1)) TextResult.TooLarge else TextResult.Ok(source.readUtf8())
+                            } catch (e: IOException) {
+                                TextResult.Failed(e.message)
+                            }
+                        }
+                    }
+                    if (continuation.isActive) continuation.resume(result)
+                }
+            })
+        }
+    }
+
     /**
      * Clean up resources
      * Should be called when done with the client

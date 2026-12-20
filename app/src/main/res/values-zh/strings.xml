@@ -1353,4 +1353,24 @@
     <plurals name="sets_count">
         <item quantity="other">%d 个参考素材</item>
     </plurals>
+    <string name="error_server_action">服务器未执行该操作</string>
+    <string name="server_swap_address_title">llama-swap 地址</string>
+    <string name="server_swap_address_hint">llama-swap 在服务器上的地址，例如 http://192.168.1.10:5800。留空则使用此服务器的 5800 端口。</string>
+    <string name="server_save">保存</string>
+    <string name="server_status_title">服务器</string>
+    <string name="server_refresh">刷新</string>
+    <string name="server_gpu_memory">%1$s：已用 %2$s / %3$s GB</string>
+    <string name="server_gpu_unknown">无法获取显存信息</string>
+    <string name="server_comfy_asleep">ComfyUI 处于休眠（未加载）</string>
+    <string name="server_wake_comfy">唤醒 ComfyUI</string>
+    <string name="server_free_comfy">释放 ComfyUI 显存</string>
+    <string name="server_loaded_models">llama-swap 已加载</string>
+    <string name="server_swap_unreachable">此地址的 llama-swap 无响应。点按铅笔进行设置。</string>
+    <string name="server_nothing_loaded">未加载任何模型</string>
+    <string name="server_unload">卸载</string>
+    <string name="server_unload_all">全部卸载</string>
+    <string name="notify_channel_jobs">已完成的任务</string>
+    <string name="notify_job_done">任务已完成</string>
+    <string name="notify_job_failed">任务失败</string>
+    <string name="notify_job_process">放大 / 补帧</string>
 </resources>

@@ -123,6 +123,8 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
+            // The machine behind the queue: GPU memory, llama-swap's models, wake/free ComfyUI
+            item { ServerStatusSection() }
             if (current != null && current.running.isEmpty() && current.pending.isEmpty()) {
                 item {
                     Text(

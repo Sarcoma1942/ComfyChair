@@ -1383,4 +1383,24 @@
         <item quantity="one">%d Referenz</item>
         <item quantity="other">%d Referenzen</item>
     </plurals>
+    <string name="error_server_action">Der Server hat das nicht ausgeführt</string>
+    <string name="server_swap_address_title">llama-swap-Adresse</string>
+    <string name="server_swap_address_hint">Wo llama-swap auf dem Server läuft, z. B. http://192.168.1.10:5800. Leer lassen für diesen Server auf Port 5800.</string>
+    <string name="server_save">Speichern</string>
+    <string name="server_status_title">Server</string>
+    <string name="server_refresh">Aktualisieren</string>
+    <string name="server_gpu_memory">%1$s: %2$s von %3$s GB belegt</string>
+    <string name="server_gpu_unknown">GPU-Speicher nicht verfügbar</string>
+    <string name="server_comfy_asleep">ComfyUI schläft (nicht geladen)</string>
+    <string name="server_wake_comfy">ComfyUI wecken</string>
+    <string name="server_free_comfy">ComfyUI-Speicher freigeben</string>
+    <string name="server_loaded_models">In llama-swap geladen</string>
+    <string name="server_swap_unreachable">llama-swap antwortet unter dieser Adresse nicht. Tippe auf den Stift, um sie zu ändern.</string>
+    <string name="server_nothing_loaded">Nichts geladen</string>
+    <string name="server_unload">Entladen</string>
+    <string name="server_unload_all">Alles entladen</string>
+    <string name="notify_channel_jobs">Fertige Aufträge</string>
+    <string name="notify_job_done">Dein Auftrag ist fertig</string>
+    <string name="notify_job_failed">Dein Auftrag ist fehlgeschlagen</string>
+    <string name="notify_job_process">Hochskalieren / glätten</string>
 </resources>
