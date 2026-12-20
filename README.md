@@ -7,6 +7,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 23:** on Refs, the **Size** chip now changes the video's resolution (the MiniMax H3 workflow sets it from megapixels) and shows the resolution you'll get, e.g. 480×864. Width and height moved to a separate **Aspect** chip, because there they only set the shape.
 - **Build 22:** another fix for the video preview's **play/pause** and **sound** buttons: they no longer ignore taps while the player thinks it's still loading, and a player that stopped or hit a playback error starts again when you tap play.
 - **Build 21:** the built-in **MiniMax H3** workflow is back on the Refs tab (it went missing in the update to v0.10.1).
 - **Build 20:** tapping an image in Refs now also offers **Save to gallery** and **Add to person** (an existing person or a new one), so a cropped or erased image can go straight into the People library.

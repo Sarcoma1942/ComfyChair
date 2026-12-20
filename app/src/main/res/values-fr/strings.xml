@@ -1376,4 +1376,5 @@
     <string name="button_save_to_gallery">Enregistrer dans la galerie</string>
     <string name="msg_added_to_person">Ajoutée à %1$s</string>
     <string name="msg_reference_saved">Image enregistrée dans Pictures/ComfyChair</string>
+    <string name="label_aspect">Proportions</string>
 </resources>

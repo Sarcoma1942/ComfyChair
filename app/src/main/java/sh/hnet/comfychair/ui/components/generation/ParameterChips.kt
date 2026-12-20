@@ -70,7 +70,36 @@ fun ParameterChips(state: CommonGenerationState, viewModel: BaseGenerationViewMo
             ConstrainedNumberField(NumberParameter.STEPS, workflowName, state.steps, viewModel::onStepsChange, state.stepsError)
         }
     }
-    if (caps.hasWidth && caps.hasHeight) {
+    if (caps.hasWidth && caps.hasHeight && caps.hasMegapixels) {
+        // Width and height as the shape only, megapixels as the size (MiniMax H3 Refs): the size chip shows the
+        // resolution the workflow works out from them, rounded to multiples of 32 as it does
+        val a = state.width.toDoubleOrNull()
+        val b = state.height.toDoubleOrNull()
+        val mp = state.megapixels.toDoubleOrNull()
+        val resolution = if (a != null && b != null && mp != null && a > 0 && b > 0 && mp > 0) {
+            fun side(x: Double, y: Double) = maxOf(32L, Math.round(Math.sqrt(mp * 1048576 * x / y) / 32) * 32)
+            "${side(a, b)}×${side(b, a)}"
+        } else {
+            stringResource(R.string.label_megapixels_value, state.megapixels)
+        }
+        ParameterChip(
+            title = stringResource(R.string.label_size),
+            label = resolution,
+            isError = state.megapixelsError != null
+        ) {
+            ConstrainedNumberField(
+                NumberParameter.MEGAPIXELS, workflowName, state.megapixels, viewModel::onMegapixelsChange, state.megapixelsError
+            )
+        }
+        ParameterChip(
+            title = stringResource(R.string.label_aspect),
+            label = "${state.width}:${state.height}",
+            isError = state.widthError != null || state.heightError != null
+        ) {
+            ConstrainedNumberField(NumberParameter.WIDTH, workflowName, state.width, viewModel::onWidthChange, state.widthError)
+            ConstrainedNumberField(NumberParameter.HEIGHT, workflowName, state.height, viewModel::onHeightChange, state.heightError)
+        }
+    } else if (caps.hasWidth && caps.hasHeight) {
         ParameterChip(
             title = stringResource(R.string.label_size),
             label = "${state.width}×${state.height}",

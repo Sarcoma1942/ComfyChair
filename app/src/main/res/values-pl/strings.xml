@@ -1413,4 +1413,5 @@
     <string name="button_save_to_gallery">Zapisz w galerii</string>
     <string name="msg_added_to_person">Dodano do: %1$s</string>
     <string name="msg_reference_saved">Obraz zapisany w Pictures/ComfyChair</string>
+    <string name="label_aspect">Proporcje</string>
 </resources>
