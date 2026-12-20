@@ -482,6 +482,36 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         }
     }
 
+    /**
+     * Recreate an output: its prompt, its seed (fixed, so the same picture comes back unless something is changed) and
+     * the references it was made from, by their names in the server's input folder, in their original order.
+     */
+    fun applyRecipe(context: Context, metadata: sh.hnet.comfychair.util.GenerationMetadata) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val items = metadata.references.mapNotNull { (kind, name) ->
+                val k = when (kind) {
+                    "video" -> ReferenceKind.VIDEO
+                    "audio" -> ReferenceKind.AUDIO
+                    else -> ReferenceKind.IMAGE
+                }
+                runCatching { readServerReference(context, name, k) }.getOrNull()
+            }
+            val missing = metadata.references.size - items.size
+            withContext(Dispatchers.Main) {
+                val old = _uiState.value.references
+                _uiState.update { it.copy(references = items, editMode = false, viewMode = ReferenceToVideoViewMode.SOURCE) }
+                applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, false)?.apply()
+                metadata.positivePrompt?.let { onPositivePromptChange(it) }
+                metadata.seed?.let { seed ->
+                    if (_uiState.value.params.randomSeed) onRandomSeedToggle()
+                    onSeedChange(seed.toString())
+                }
+                withContext(Dispatchers.IO) { old.forEach { it.file.delete() } }
+                _events.emit(GenerationScreenEvent.ShowToast(if (missing > 0) R.string.msg_recipe_partly else R.string.msg_recipe_loaded))
+            }
+        }
+    }
+
     // Saved sets: the references and the prompt, kept under a name to load again later
 
     private fun setsDir(context: Context) = File(context.filesDir, "${referencesDir}_sets")

@@ -1438,4 +1438,13 @@
     <string name="notify_job_done">Your job is done</string>
     <string name="notify_job_failed">Your job failed</string>
     <string name="notify_job_process">Upscale / smooth</string>
+    <string name="label_runs">Runs</string>
+    <string name="label_runs_value">×%1$d</string>
+    <string name="label_runs_hint">How many jobs one tap on Generate queues. With Seed on Random, each run gets a new seed.</string>
+    <string name="msg_recipe_loaded">Recipe loaded: prompt, seed and references</string>
+    <string name="msg_recipe_partly">Recipe loaded, but some references are no longer in the server\'s input folder</string>
+    <plurals name="button_reuse_recipe">
+        <item quantity="one">Reuse: prompt, seed and %d reference</item>
+        <item quantity="other">Reuse: prompt, seed and %d references</item>
+    </plurals>
 </resources>

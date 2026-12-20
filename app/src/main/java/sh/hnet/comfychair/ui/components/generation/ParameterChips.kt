@@ -60,6 +60,7 @@ fun ParameterChips(state: CommonGenerationState, viewModel: BaseGenerationViewMo
     val workflowName = state.selectedWorkflow
 
     if (caps.hasSeed) SeedChip(state, viewModel)
+    RunsChip()
     if (caps.hasSteps) {
         val steps = state.steps.toIntOrNull()
         ParameterChip(
@@ -130,6 +131,33 @@ fun ParameterChips(state: CommonGenerationState, viewModel: BaseGenerationViewMo
         ) {
             ConstrainedNumberField(NumberParameter.SCALE_BY, workflowName, state.scaleBy, viewModel::onScaleByChange, state.scaleByError)
         }
+    }
+}
+
+/** How many jobs one tap on Generate queues: variations, each with a new seed while Seed is random. */
+object JobRuns {
+    var count by mutableStateOf(1)
+    const val MAX = 10
+}
+
+@Composable
+private fun RunsChip() {
+    ParameterChip(
+        title = stringResource(R.string.label_runs),
+        label = stringResource(R.string.label_runs_value, JobRuns.count),
+        icon = ImageVector.vectorResource(R.drawable.ic_casino)
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = { if (JobRuns.count > 1) JobRuns.count-- }, enabled = JobRuns.count > 1) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            Text(
+                JobRuns.count.toString(),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = { if (JobRuns.count < JobRuns.MAX) JobRuns.count++ }, enabled = JobRuns.count < JobRuns.MAX) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
+        Text(stringResource(R.string.label_runs_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

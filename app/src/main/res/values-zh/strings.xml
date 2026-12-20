@@ -1373,4 +1373,12 @@
     <string name="notify_job_done">任务已完成</string>
     <string name="notify_job_failed">任务失败</string>
     <string name="notify_job_process">放大 / 补帧</string>
+    <string name="label_runs">运行次数</string>
+    <string name="label_runs_value">×%1$d</string>
+    <string name="label_runs_hint">点一次生成会排入多少个任务。种子设为随机时，每次运行都会使用新种子。</string>
+    <string name="msg_recipe_loaded">已载入配方：提示词、种子和参考素材</string>
+    <string name="msg_recipe_partly">已载入配方，但部分参考素材已不在服务器的输入文件夹中</string>
+    <plurals name="button_reuse_recipe">
+        <item quantity="other">重用：提示词、种子和 %d 个参考素材</item>
+    </plurals>
 </resources>

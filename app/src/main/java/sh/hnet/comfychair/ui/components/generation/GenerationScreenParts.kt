@@ -390,13 +390,17 @@ fun rememberJobSubmitter(
                     AppErrors.notify(context, messageRes)
                     return@launch
                 }
+                // Runs: the workflow prepared again for each job, so a random seed differs every time
+                repeat(JobRuns.count.coerceIn(1, JobRuns.MAX)) { run ->
                 val workflowJson = prepare()
                 if (workflowJson == null) {
-                    AppErrors.report(context, R.string.error_failed_load_workflow)
+                    if (run == 0) AppErrors.report(context, R.string.error_failed_load_workflow)
                     return@launch
                 }
                 val description = describe()
+                kotlinx.coroutines.suspendCancellableCoroutine<Unit> { done ->
                 generationViewModel.startGeneration(workflowJson, ownerId, contentType, front) { success, promptId, errorMessage ->
+                    if (done.isActive) done.resumeWith(Result.success(Unit))
                     if (success && promptId != null && description != null) JobRegistry.describeJob(promptId, description)
                     // Kept for the prompt history, from any screen
                     if (success && description != null) PromptHistoryStorage(context).record(description.prompt, ownerId)
@@ -409,6 +413,8 @@ fun rememberJobSubmitter(
                             )
                         )
                     }
+                }
+                }
                 }
             }
         }

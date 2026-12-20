@@ -1475,4 +1475,15 @@
     <string name="notify_job_done">Twoje zadanie jest gotowe</string>
     <string name="notify_job_failed">Twoje zadanie nie powiodło się</string>
     <string name="notify_job_process">Powiększ / wygładź</string>
+    <string name="label_runs">Przebiegi</string>
+    <string name="label_runs_value">×%1$d</string>
+    <string name="label_runs_hint">Ile zadań kolejkuje jedno dotknięcie Generuj. Gdy ziarno jest losowe, każdy przebieg dostaje nowe ziarno.</string>
+    <string name="msg_recipe_loaded">Przepis wczytany: prompt, ziarno i referencje</string>
+    <string name="msg_recipe_partly">Przepis wczytany, ale niektórych referencji nie ma już w folderze wejściowym serwera</string>
+    <plurals name="button_reuse_recipe">
+        <item quantity="one">Użyj ponownie: prompt, ziarno i %d referencja</item>
+        <item quantity="few">Użyj ponownie: prompt, ziarno i %d referencji</item>
+        <item quantity="many">Użyj ponownie: prompt, ziarno i %d referencji</item>
+        <item quantity="other">Użyj ponownie: prompt, ziarno i %d referencji</item>
+    </plurals>
 </resources>

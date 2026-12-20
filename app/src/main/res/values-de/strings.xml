@@ -1403,4 +1403,13 @@
     <string name="notify_job_done">Dein Auftrag ist fertig</string>
     <string name="notify_job_failed">Dein Auftrag ist fehlgeschlagen</string>
     <string name="notify_job_process">Hochskalieren / glätten</string>
+    <string name="label_runs">Durchläufe</string>
+    <string name="label_runs_value">×%1$d</string>
+    <string name="label_runs_hint">Wie viele Aufträge ein Tippen auf Generieren einreiht. Mit Seed auf Zufall bekommt jeder Durchlauf einen neuen Seed.</string>
+    <string name="msg_recipe_loaded">Rezept geladen: Prompt, Seed und Referenzen</string>
+    <string name="msg_recipe_partly">Rezept geladen, aber einige Referenzen sind nicht mehr im Eingabeordner des Servers</string>
+    <plurals name="button_reuse_recipe">
+        <item quantity="one">Wiederverwenden: Prompt, Seed und %d Referenz</item>
+        <item quantity="other">Wiederverwenden: Prompt, Seed und %d Referenzen</item>
+    </plurals>
 </resources>

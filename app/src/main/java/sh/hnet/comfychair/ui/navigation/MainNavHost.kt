@@ -248,6 +248,20 @@ fun MainNavHost(
         }
     }
 
+    // Reuse on an output's details: its recipe goes back to the H3 section that made it
+    LaunchedEffect(Unit) {
+        sh.hnet.comfychair.util.RecipeReuse.requests.collect { metadata ->
+            mediaViewerViewModel.close()
+            if (metadata.h3Kind == "still") {
+                stillImageViewModel.applyRecipe(context, metadata)
+                navController.navigateToScreen(MainRoute.H3Still)
+            } else {
+                referenceToVideoViewModel.applyRecipe(context, metadata)
+                navController.navigateToScreen(MainRoute.ReferenceToVideo)
+            }
+        }
+    }
+
     // The media viewer, over everything below (navigation bar included)
     val viewerOpen by mediaViewerViewModel.isOpen.collectAsState()
     val mediaViewer = remember(mediaViewerViewModel) { MediaViewerOpener(context, mediaViewerViewModel) }

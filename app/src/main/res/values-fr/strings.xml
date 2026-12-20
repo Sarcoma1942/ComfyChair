@@ -1437,4 +1437,14 @@
     <string name="notify_job_done">Votre tâche est terminée</string>
     <string name="notify_job_failed">Votre tâche a échoué</string>
     <string name="notify_job_process">Agrandir / lisser</string>
+    <string name="label_runs">Exécutions</string>
+    <string name="label_runs_value">×%1$d</string>
+    <string name="label_runs_hint">Nombre de tâches mises en file par un appui sur Générer. Avec la graine sur Aléatoire, chaque exécution a une nouvelle graine.</string>
+    <string name="msg_recipe_loaded">Recette chargée : prompt, graine et références</string>
+    <string name="msg_recipe_partly">Recette chargée, mais certaines références ne sont plus dans le dossier d\'entrée du serveur</string>
+    <plurals name="button_reuse_recipe">
+        <item quantity="one">Réutiliser : prompt, graine et %d référence</item>
+        <item quantity="many">Réutiliser : prompt, graine et %d références</item>
+        <item quantity="other">Réutiliser : prompt, graine et %d références</item>
+    </plurals>
 </resources>

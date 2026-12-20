@@ -1437,4 +1437,14 @@
     <string name="notify_job_done">Tu trabajo está listo</string>
     <string name="notify_job_failed">Tu trabajo ha fallado</string>
     <string name="notify_job_process">Escalar / suavizar</string>
+    <string name="label_runs">Ejecuciones</string>
+    <string name="label_runs_value">×%1$d</string>
+    <string name="label_runs_hint">Cuántos trabajos pone en cola un toque en Generar. Con la semilla en Aleatoria, cada ejecución usa una semilla nueva.</string>
+    <string name="msg_recipe_loaded">Receta cargada: prompt, semilla y referencias</string>
+    <string name="msg_recipe_partly">Receta cargada, pero algunas referencias ya no están en la carpeta de entrada del servidor</string>
+    <plurals name="button_reuse_recipe">
+        <item quantity="one">Reutilizar: prompt, semilla y %d referencia</item>
+        <item quantity="many">Reutilizar: prompt, semilla y %d referencias</item>
+        <item quantity="other">Reutilizar: prompt, semilla y %d referencias</item>
+    </plurals>
 </resources>

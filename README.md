@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 39:** a **Runs** chip next to Seed queues several jobs with one tap on Generate (each gets a new seed while Seed is Random). **Reuse** on an H3 output's details (the info button) brings back its prompt, its seed (locked) and the references it was made from, on the H3 Still or Video screen.
 - **Build 38:** the **queue** sheet (top right) starts with a **Server** card: GPU memory in use, what llama-swap has loaded (unload one or everything; set llama-swap's address with the pencil, default port 5800), **Wake ComfyUI** and **Free ComfyUI memory**. A **notification** tells you when your job finishes or fails while the app is in the background (Android asks once for permission).
 - **Build 37:** every release now carries all three APKs: **normal**, **Prime Video id** and **Netflix id**, named so you can tell them apart. Each one updates from its own APK.
 - **Build 36:** release notes now say which app id each APK uses; README has a table of the normal, Netflix and Prime Video APKs.

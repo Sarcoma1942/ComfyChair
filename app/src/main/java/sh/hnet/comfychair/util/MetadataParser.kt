@@ -21,7 +21,11 @@ data class GenerationMetadata(
     val unets: List<String> = emptyList(),
     /** The file's own size, from its header; larger than [width] × [height] after an upscaler */
     val fileWidth: Int? = null,
-    val fileHeight: Int? = null
+    val fileHeight: Int? = null,
+    /** Files the workflow loaded from the server's input folder (references), in node order: kind and name */
+    val references: List<Pair<String, String>> = emptyList(),
+    /** A MiniMax H3 job: "still" (H3 Still) or "video"; null for other workflows */
+    val h3Kind: String? = null
 )
 
 /**
@@ -187,7 +191,37 @@ object MetadataParser {
             }
         }
 
+        // MiniMax H3: the prompt is on its own node, the seed on RandomNoise; the references are the files it loads
+        val h3Node = nodeTypes.entries.firstOrNull { it.value.startsWith("MiniMaxH3") }
+        val h3Kind = h3Node?.let {
+            val still = nodeTypes.entries.any { (id, type) ->
+                type == "SaveVideo" && nodeInputs[id]?.optString("filename_prefix").orEmpty().contains("ComfyChair-still")
+            }
+            if (still) "still" else "video"
+        }
+        if (positivePrompt == null && h3Node != null) {
+            positivePrompt = nodeInputs[h3Node.key]?.opt("prompt")?.let { it as? String }?.takeIf { it.isNotEmpty() }
+        }
+        if (seed == null) {
+            seed = nodeTypes.entries.firstOrNull { it.value == "RandomNoise" }
+                ?.let { nodeInputs[it.key]?.opt("noise_seed") }
+                ?.let { (it as? Number)?.toLong() }
+        }
+        val references = nodeTypes.entries
+            .sortedBy { it.key }
+            .mapNotNull { (id, type) ->
+                val inputs = nodeInputs[id] ?: return@mapNotNull null
+                when (type) {
+                    "LoadImage" -> (inputs.opt("image") as? String)?.let { "image" to it }
+                    "LoadVideo" -> (inputs.opt("file") as? String)?.let { "video" to it }
+                    "LoadAudio" -> (inputs.opt("audio") as? String)?.let { "audio" to it }
+                    else -> null
+                }
+            }
+
         return GenerationMetadata(
+            references = references,
+            h3Kind = h3Kind,
             positivePrompt = positivePrompt,
             negativePrompt = negativePrompt,
             seed = seed,

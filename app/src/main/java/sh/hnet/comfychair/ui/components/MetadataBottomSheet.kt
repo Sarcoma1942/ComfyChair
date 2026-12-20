@@ -89,6 +89,22 @@ fun MetadataBottomSheet(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
+                // Recreate it: prompt, seed and references back on the H3 screen that made it
+                if (!isLoading && metadata?.h3Kind != null) {
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            sh.hnet.comfychair.util.RecipeReuse.request(metadata)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                    ) {
+                        Text(
+                            androidx.compose.ui.res.pluralStringResource(
+                                R.plurals.button_reuse_recipe, metadata.references.size, metadata.references.size
+                            )
+                        )
+                    }
+                }
 
                 when {
                     isLoading -> {
