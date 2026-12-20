@@ -4,9 +4,19 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now
 
 **My personal spin on ComfyChair: QoL tweaks and new features built around how I actually use it. The real credit goes to its developer. This app is a godsend.**
 
+### Which APK to install
+Releases are on the [Releases page](https://github.com/Sarcoma1942/ComfyChair/releases). Each build has a normal APK and, from build 34, an "enhanced" one that borrows another app's id so a phone's video enhancer may treat ComfyChair as that app. The real app with the same id can't be installed at the same time.
+
+| APK | App id | Where |
+|---|---|---|
+| ComfyChair-mod-N.apk (normal) | sh.hnet.comfychair.mod | every build |
+| Enhanced, Netflix | com.netflix.mediaclient | [build-34](https://github.com/Sarcoma1942/ComfyChair/releases/tag/build-34) |
+| Enhanced, Prime Video | com.amazon.avod.thirdpartyclient | [build-35](https://github.com/Sarcoma1942/ComfyChair/releases/tag/build-35) and later |
+
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 36:** release notes now say which app id each APK uses; README has a table of the normal, Netflix and Prime Video APKs.
 - **Build 35:** the enhanced APK now borrows **Amazon Prime Video's** app id instead of Netflix's (Netflix is built into some phones and can't be removed, which blocks the install). Uninstall the real Prime Video app before installing it.
 - **Build 34:** each release now also has **ComfyChair-mod-N-enhanced.apk**, which installs under Netflix's app id so the phone's video smoothing/sharpening may treat it as Netflix. It can't be installed next to the real Netflix app, and it's a separate install from the normal mod (move settings with Settings > Backup and Restore). Each one updates from its own APK.
 - **Build 33:** new videos are saved at the top of ComfyUI's output folder (ComfyChair_video_…, no longer in output/video), so the Gallery can always find them. The Gallery keeps small copies of its thumbnails on the phone (except in memory-only storage mode), so scrolling back or reopening it doesn't fetch every picture and whole video again.

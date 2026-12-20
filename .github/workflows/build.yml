@@ -58,6 +58,10 @@ jobs:
         run: |
           git log -1 --format=%B | grep -v -i -E '^[[:space:]]*(Co-Authored-By:|Claude-Session:)' | cat -s > notes.md
           printf '\nUnofficial modded build of legal-hkr/comfychair v0.10.1.\n' >> notes.md
+          printf '\n**Which APK is which**\n- ComfyChair-mod-${{ github.run_number }}.apk: normal build (app id sh.hnet.comfychair.mod)\n' >> notes.md
+          if [ -n "$BORROWED_APP_ID" ]; then
+            printf -- '- ComfyChair-mod-${{ github.run_number }}-enhanced.apk: borrows the app id %s\n' "$BORROWED_APP_ID" >> notes.md
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
