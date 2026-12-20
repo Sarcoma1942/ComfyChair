@@ -575,7 +575,7 @@ fun Modifier.thumbnailFrame(corner: Dp, color: Color, width: Dp = 3.dp): Modifie
  * Screens a generated medium can be sent to as their source. The image screens take an image, or a video's last
  * frame (to edit or animate on from where it ends); Video to Video takes a video.
  */
-enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO, FILM, SAVE_FRAME }
+enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO, H3_STILL, H3_EDIT_IMAGE, H3_EDIT_VIDEO, FILM, SAVE_FRAME }
 
 /** A medium sent to a generation screen as its source, held in RAM. */
 sealed interface SourceMedia {

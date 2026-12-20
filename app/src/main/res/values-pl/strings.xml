@@ -586,9 +586,9 @@
     <string name="button_animate_it">Animuj</string>
     <string name="button_edit_this_video">Edytuj to wideo</string>
     <string name="button_animate_last_frame">Animuj ostatnią klatkę</string>
-    <string name="button_add_to_refs">Dodaj do Refs</string>
-    <string name="button_last_frame_to_refs">Ostatnia klatka do Refs</string>
-    <string name="button_this_frame_to_refs">Ta klatka do Refs</string>
+    <string name="button_add_to_refs">Dodaj do wideo H3</string>
+    <string name="button_last_frame_to_refs">Ostatnia klatka do wideo H3</string>
+    <string name="button_this_frame_to_refs">Ta klatka do wideo H3</string>
     <string name="button_edit_this_frame">Edytuj tę klatkę</string>
     <string name="button_animate_this_frame">Animuj tę klatkę</string>
     <string name="error_frame_unreadable">Nie udało się odczytać tej klatki</string>
@@ -1428,4 +1428,6 @@
     <string name="h3_edit_crop_erase">Przytnij lub wymaż</string>
     <string name="h3_edit_continue">Kontynuuj od ostatniej klatki</string>
     <string name="msg_no_edit_item">Najpierw wybierz obraz lub wideo do edycji</string>
+    <string name="button_add_to_h3_still">Dodaj do obrazu H3</string>
+    <string name="button_edit_in_h3">Edytuj w H3</string>
 </resources>

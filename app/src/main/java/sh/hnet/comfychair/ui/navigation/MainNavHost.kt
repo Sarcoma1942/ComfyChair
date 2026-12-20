@@ -200,6 +200,11 @@ fun MainNavHost(
             }
             val route = when (target) {
                 SourceTarget.FILM, SourceTarget.SAVE_FRAME -> return@launch
+                SourceTarget.H3_EDIT_VIDEO -> {
+                    val video = media as? SourceMedia.Video ?: return@launch
+                    referenceToVideoViewModel.setEditVideoBytes(context, video.bytes)
+                    MainRoute.ReferenceToVideo
+                }
                 SourceTarget.VIDEO_TO_VIDEO -> {
                     val video = media as? SourceMedia.Video ?: return@launch
                     if (!videoToVideoViewModel.useAsSource(context, video.bytes)) {
@@ -208,7 +213,8 @@ fun MainNavHost(
                     }
                     MainRoute.VideoToVideo
                 }
-                SourceTarget.IMAGE_TO_IMAGE, SourceTarget.IMAGE_TO_VIDEO, SourceTarget.REFERENCE_TO_VIDEO -> {
+                SourceTarget.IMAGE_TO_IMAGE, SourceTarget.IMAGE_TO_VIDEO, SourceTarget.REFERENCE_TO_VIDEO,
+                SourceTarget.H3_STILL, SourceTarget.H3_EDIT_IMAGE -> {
                     val bitmap = when (media) {
                         is SourceMedia.Image -> media.bitmap
                         is SourceMedia.Video -> withContext(Dispatchers.IO) { VideoFrames.lastFrame(media.bytes) }
@@ -219,8 +225,16 @@ fun MainNavHost(
                         return@launch
                     }
                     if (target == SourceTarget.REFERENCE_TO_VIDEO) {
+                        referenceToVideoViewModel.onEditModeChange(false)
                         referenceToVideoViewModel.addBitmapReference(context, bitmap)
                         MainRoute.ReferenceToVideo
+                    } else if (target == SourceTarget.H3_STILL) {
+                        stillImageViewModel.onEditModeChange(false)
+                        stillImageViewModel.addBitmapReference(context, bitmap)
+                        MainRoute.H3Still
+                    } else if (target == SourceTarget.H3_EDIT_IMAGE) {
+                        stillImageViewModel.setEditBitmap(context, bitmap)
+                        MainRoute.H3Still
                     } else if (target == SourceTarget.IMAGE_TO_IMAGE) {
                         imageToImageViewModel.useAsSource(context, bitmap)
                         MainRoute.ImageToImage

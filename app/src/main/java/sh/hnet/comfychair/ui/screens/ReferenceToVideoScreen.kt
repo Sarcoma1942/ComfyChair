@@ -319,7 +319,6 @@ fun ReferenceToVideoScreen(
                                     onAddVideo = { videoPicker.open() },
                                     onAddAudio = { pickAudio.launch("audio/*") },
                                     onPeople = { showPeople = true },
-                                    onFilms = { showFilms = true },
                                     still = still,
                                     stillMode = uiState.stillMode,
                                     onStillModeChange = referenceToVideoViewModel::onStillModeChange,
@@ -459,7 +458,6 @@ private fun ReferencePanel(
     onAddVideo: () -> Unit,
     onAddAudio: () -> Unit,
     onPeople: () -> Unit,
-    onFilms: () -> Unit,
     still: Boolean,
     stillMode: Boolean,
     onStillModeChange: (Boolean) -> Unit,
@@ -507,7 +505,6 @@ private fun ReferencePanel(
             }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
-                AddButton(Icons.Rounded.Movie, R.string.button_films, onFilms, Modifier.weight(1f))
             }
         }
         if (references.isEmpty()) {

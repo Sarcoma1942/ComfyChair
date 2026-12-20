@@ -675,9 +675,9 @@
     <string name="button_animate_it">Animate it</string>
     <string name="button_edit_this_video">Edit this video</string>
     <string name="button_animate_last_frame">Animate the last frame</string>
-    <string name="button_add_to_refs">Add to Refs</string>
-    <string name="button_last_frame_to_refs">Last frame to Refs</string>
-    <string name="button_this_frame_to_refs">This frame to Refs</string>
+    <string name="button_add_to_refs">Add to H3 video</string>
+    <string name="button_last_frame_to_refs">Last frame to H3 video</string>
+    <string name="button_this_frame_to_refs">This frame to H3 video</string>
     <string name="button_edit_this_frame">Edit this frame</string>
     <string name="button_animate_this_frame">Animate this frame</string>
     <string name="error_frame_unreadable">Couldn’t read this frame</string>
@@ -1393,4 +1393,6 @@
     <string name="h3_edit_crop_erase">Crop or erase</string>
     <string name="h3_edit_continue">Continue from last frame</string>
     <string name="msg_no_edit_item">Choose an image or video to edit first</string>
+    <string name="button_add_to_h3_still">Add to H3 still</string>
+    <string name="button_edit_in_h3">Edit in H3</string>
 </resources>

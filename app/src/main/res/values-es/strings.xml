@@ -572,9 +572,9 @@
     <string name="button_animate_it">Animar</string>
     <string name="button_edit_this_video">Editar este vídeo</string>
     <string name="button_animate_last_frame">Animar el último fotograma</string>
-    <string name="button_add_to_refs">Añadir a Refs</string>
-    <string name="button_last_frame_to_refs">Último fotograma a Refs</string>
-    <string name="button_this_frame_to_refs">Este fotograma a Refs</string>
+    <string name="button_add_to_refs">Añadir a vídeo H3</string>
+    <string name="button_last_frame_to_refs">Último fotograma a vídeo H3</string>
+    <string name="button_this_frame_to_refs">Este fotograma a vídeo H3</string>
     <string name="button_edit_this_frame">Editar este fotograma</string>
     <string name="button_animate_this_frame">Animar este fotograma</string>
     <string name="error_frame_unreadable">No se pudo leer este fotograma</string>
@@ -1391,4 +1391,6 @@
     <string name="h3_edit_crop_erase">Recortar o borrar</string>
     <string name="h3_edit_continue">Continuar desde el último fotograma</string>
     <string name="msg_no_edit_item">Primero elige una imagen o un vídeo para editar</string>
+    <string name="button_add_to_h3_still">Añadir a imagen H3</string>
+    <string name="button_edit_in_h3">Editar en H3</string>
 </resources>

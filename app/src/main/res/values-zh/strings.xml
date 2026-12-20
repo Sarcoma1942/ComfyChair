@@ -544,9 +544,9 @@
     <string name="button_animate_it">制作动画</string>
     <string name="button_edit_this_video">编辑此视频</string>
     <string name="button_animate_last_frame">为最后一帧制作动画</string>
-    <string name="button_add_to_refs">添加到参考</string>
-    <string name="button_last_frame_to_refs">最后一帧添加到参考</string>
-    <string name="button_this_frame_to_refs">此帧添加到参考</string>
+    <string name="button_add_to_refs">添加到 H3 视频</string>
+    <string name="button_last_frame_to_refs">最后一帧添加到 H3 视频</string>
+    <string name="button_this_frame_to_refs">此帧添加到 H3 视频</string>
     <string name="button_edit_this_frame">编辑此帧</string>
     <string name="button_animate_this_frame">为此帧制作动画</string>
     <string name="error_frame_unreadable">无法读取此帧</string>
@@ -1329,4 +1329,6 @@
     <string name="h3_edit_crop_erase">裁剪或擦除</string>
     <string name="h3_edit_continue">从最后一帧继续</string>
     <string name="msg_no_edit_item">请先选择要编辑的图片或视频</string>
+    <string name="button_add_to_h3_still">添加到 H3 图片</string>
+    <string name="button_edit_in_h3">在 H3 中编辑</string>
 </resources>

@@ -572,9 +572,9 @@
     <string name="button_animate_it">Animieren</string>
     <string name="button_edit_this_video">Dieses Video bearbeiten</string>
     <string name="button_animate_last_frame">Letztes Bild animieren</string>
-    <string name="button_add_to_refs">Zu Refs hinzufügen</string>
-    <string name="button_last_frame_to_refs">Letztes Bild zu Refs</string>
-    <string name="button_this_frame_to_refs">Dieses Bild zu Refs</string>
+    <string name="button_add_to_refs">Zu H3-Video hinzufügen</string>
+    <string name="button_last_frame_to_refs">Letztes Bild zu H3-Video</string>
+    <string name="button_this_frame_to_refs">Dieses Bild zu H3-Video</string>
     <string name="button_edit_this_frame">Dieses Bild bearbeiten</string>
     <string name="button_animate_this_frame">Dieses Bild animieren</string>
     <string name="error_frame_unreadable">Dieses Bild konnte nicht gelesen werden</string>
@@ -1358,4 +1358,6 @@
     <string name="h3_edit_crop_erase">Zuschneiden oder radieren</string>
     <string name="h3_edit_continue">Ab letztem Frame fortsetzen</string>
     <string name="msg_no_edit_item">Wähle zuerst ein Bild oder Video zum Bearbeiten</string>
+    <string name="button_add_to_h3_still">Zu H3-Standbild hinzufügen</string>
+    <string name="button_edit_in_h3">In H3 bearbeiten</string>
 </resources>
