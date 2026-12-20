@@ -1486,4 +1486,21 @@
         <item quantity="many">Użyj ponownie: prompt, ziarno i %d referencji</item>
         <item quantity="other">Użyj ponownie: prompt, ziarno i %d referencji</item>
     </plurals>
+    <string name="gallery_favourite">Ulubione</string>
+    <string name="gallery_search_hint">Szukaj w promptach</string>
+    <string name="gallery_search_clear">Wyczyść wyszukiwanie</string>
+    <string name="gallery_filter_all">Wszystko</string>
+    <string name="gallery_filter_pictures">Obrazy</string>
+    <string name="gallery_filter_videos">Wideo</string>
+    <string name="gallery_filter_favourites">Ulubione</string>
+    <string name="button_process">Powiększ / wygładź</string>
+    <string name="process_upscale_2x">Powiększ 2×</string>
+    <string name="process_upscale_4x">Powiększ 4×</string>
+    <string name="process_smooth">Wygładź ruch (dwa razy więcej klatek)</string>
+    <string name="process_upscale_smooth">Powiększ 2× i wygładź</string>
+    <string name="process_to_film">Dodaj do filmu po zakończeniu</string>
+    <string name="process_hint">Działa na serwerze (4x-UltraSharp, RIFE). Wynik pojawi się w Galerii.</string>
+    <string name="process_start">Start</string>
+    <string name="msg_process_queued">W kolejce: wynik pojawi się w Galerii</string>
+    <string name="error_process_failed">Nie udało się dodać do kolejki</string>
 </resources>

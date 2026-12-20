@@ -39,8 +39,15 @@ data class GalleryItem(
 /**
  * UI state for the Gallery screen
  */
+/** Which items the Gallery shows */
+enum class GalleryFilter { ALL, PICTURES, VIDEOS, FAVOURITES }
+
 data class GalleryUiState(
     val items: List<GalleryItem> = emptyList(),
+    val totalCount: Int = 0,
+    val filter: GalleryFilter = GalleryFilter.ALL,
+    val query: String = "",
+    val favourites: Set<String> = emptySet(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val selectedItems: Set<String> = emptySet(), // Set of "${promptId}_${filename}" keys
@@ -73,6 +80,19 @@ class GalleryViewModel : ViewModel() {
     private val _selectedItems = MutableStateFlow<Set<String>>(emptySet())
     private val _isSelectionMode = MutableStateFlow(false)
 
+    // Search and filter
+    private val _filter = MutableStateFlow(GalleryFilter.ALL)
+    private val _query = MutableStateFlow("")
+
+    fun onFilterChange(filter: GalleryFilter) { _filter.value = filter }
+    fun onQueryChange(query: String) { _query.value = query }
+
+    /** Mark the selection as favourites (or unmark it when it already is all favourites). */
+    fun toggleFavouriteSelected(context: android.content.Context) {
+        val serverId = sh.hnet.comfychair.connection.ConnectionManager.currentServerId ?: return
+        sh.hnet.comfychair.storage.GalleryIndex.toggleFavourites(context, serverId, _selectedItems.value)
+    }
+
     // Combine repository state with local selection state
     private val _uiState = MutableStateFlow(GalleryUiState())
     val uiState: StateFlow<GalleryUiState> = _uiState.asStateFlow()
@@ -97,6 +117,29 @@ class GalleryViewModel : ViewModel() {
                     selectedItems = selectedItems,
                     isSelectionMode = isSelectionMode
                 )
+            }.combine(
+                combine(_filter, _query, sh.hnet.comfychair.storage.GalleryIndex.favourites, sh.hnet.comfychair.storage.GalleryIndex.prompts) { f, q, fav, prompts ->
+                    listOf(f, q, fav, prompts)
+                }
+            ) { state, extra ->
+                @Suppress("UNCHECKED_CAST")
+                val filter = extra[0] as GalleryFilter
+                val query = extra[1] as String
+                val q = query.trim()
+                @Suppress("UNCHECKED_CAST")
+                val favourites = extra[2] as Set<String>
+                @Suppress("UNCHECKED_CAST")
+                val prompts = extra[3] as Map<String, String>
+                val shown = state.items.filter { item ->
+                    when (filter) {
+                        GalleryFilter.ALL -> true
+                        GalleryFilter.PICTURES -> sh.hnet.comfychair.storage.GalleryIndex.isPicture(item)
+                        GalleryFilter.VIDEOS -> !sh.hnet.comfychair.storage.GalleryIndex.isPicture(item)
+                        GalleryFilter.FAVOURITES -> getItemKey(item) in favourites
+                    } && (q.isEmpty() || prompts[item.promptId].orEmpty().contains(q, ignoreCase = true) ||
+                        item.filename.contains(q, ignoreCase = true))
+                }
+                state.copy(items = shown, totalCount = state.items.size, filter = filter, query = query, favourites = favourites)
             }.collect { state ->
                 _uiState.value = state
             }

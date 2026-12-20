@@ -650,6 +650,7 @@ private fun MediaViewerFloatingToolbar(
                             SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, ImageVector.vectorResource(R.drawable.ic_animation)),
                             SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate), currentFrame = true),
                             SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
+                            SourceChoice(SourceTarget.PROCESS, R.string.button_process, ImageVector.vectorResource(R.drawable.ic_auto_awesome)),
                             SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, ImageVector.vectorResource(R.drawable.ic_movie))
                         )
                     } else {
@@ -658,7 +659,8 @@ private fun MediaViewerFloatingToolbar(
                             SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, ImageVector.vectorResource(R.drawable.ic_animation)),
                             SourceChoice(SourceTarget.H3_EDIT_IMAGE, R.string.button_edit_in_h3, ImageVector.vectorResource(R.drawable.ic_edit)),
                             SourceChoice(SourceTarget.H3_STILL, R.string.button_add_to_h3_still, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
-                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_add_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate))
+                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_add_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
+                            SourceChoice(SourceTarget.PROCESS, R.string.button_process, ImageVector.vectorResource(R.drawable.ic_auto_awesome))
                         )
                     }
                     targets.forEachIndexed { index, (target, label, icon, currentFrame) ->

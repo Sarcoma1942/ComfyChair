@@ -243,6 +243,13 @@ class GalleryRepository private constructor() {
 
             var items = parseHistoryToGalleryItems(historyJson)
 
+            // Each job's prompt, for the Gallery's search (the server forgets its history on a restart)
+            if (context != null && serverId != null) {
+                withContext(Dispatchers.IO) {
+                    runCatching { sh.hnet.comfychair.storage.GalleryIndex.indexHistory(context, serverId, historyJson) }
+                }
+            }
+
             // Filter out pending deletions to prevent reappearing
             if (deletionsSnapshot.isNotEmpty()) {
                 items = items.filter { it.promptId !in deletionsSnapshot }

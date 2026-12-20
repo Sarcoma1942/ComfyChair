@@ -330,6 +330,22 @@ fun GalleryScreen(
                 onSelectAll = { galleryViewModel.selectAll() },
                 onCloseSelection = { galleryViewModel.clearSelection() }
             )
+            // Search by prompt, and what to show: everything, pictures, videos or favourites
+            LaunchedEffect(Unit) {
+                sh.hnet.comfychair.connection.ConnectionManager.currentServerId?.let { id ->
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        sh.hnet.comfychair.storage.GalleryIndex.ensureLoaded(context, id)
+                    }
+                }
+            }
+            if (!uiState.isSelectionMode && (uiState.totalCount > 0 || uiState.query.isNotEmpty())) {
+                GalleryFilterBar(
+                    query = uiState.query,
+                    filter = uiState.filter,
+                    onQueryChange = galleryViewModel::onQueryChange,
+                    onFilterChange = galleryViewModel::onFilterChange
+                )
+            }
 
             PullToRefreshBox(
                 isRefreshing = uiState.isRefreshing,
@@ -544,6 +560,7 @@ fun GalleryScreen(
                                     isSelected = selected,
                                     goesWithSelection = !selected && item.promptId in selectedJobs,
                                     isOfflineMode = isOfflineMode,
+                                    isFavourite = "${item.promptId}_${item.filename}" in uiState.favourites,
                                     onTap = {
                                         if (uiState.isSelectionMode) {
                                             galleryViewModel.toggleSelection(item)
@@ -591,6 +608,12 @@ fun GalleryScreen(
                     ImageVector.vectorResource(R.drawable.ic_share),
                     stringResource(R.string.button_share),
                     { galleryViewModel.shareSelected(context) },
+                    enabled = hasSelection
+                )
+                TooltipIconButton(
+                    androidx.compose.material.icons.Icons.Rounded.Favorite,
+                    stringResource(R.string.gallery_favourite),
+                    { galleryViewModel.toggleFavouriteSelected(context) },
                     enabled = hasSelection
                 )
                 TooltipIconButton(
@@ -662,6 +685,49 @@ private fun GalleryTopBar(
     )
 }
 
+/** The search field and the filter chips under the Gallery's title. */
+@Composable
+private fun GalleryFilterBar(
+    query: String,
+    filter: sh.hnet.comfychair.viewmodel.GalleryFilter,
+    onQueryChange: (String) -> Unit,
+    onFilterChange: (sh.hnet.comfychair.viewmodel.GalleryFilter) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text(stringResource(R.string.gallery_search_hint)) },
+            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, contentDescription = null) },
+            trailingIcon = if (query.isNotEmpty()) {
+                { TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_close), stringResource(R.string.gallery_search_clear), { onQueryChange("") }) }
+            } else null,
+            singleLine = true,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        ) {
+            val options = listOf(
+                sh.hnet.comfychair.viewmodel.GalleryFilter.ALL to R.string.gallery_filter_all,
+                sh.hnet.comfychair.viewmodel.GalleryFilter.PICTURES to R.string.gallery_filter_pictures,
+                sh.hnet.comfychair.viewmodel.GalleryFilter.VIDEOS to R.string.gallery_filter_videos,
+                sh.hnet.comfychair.viewmodel.GalleryFilter.FAVOURITES to R.string.gallery_filter_favourites
+            )
+            items(options.size) { i ->
+                val (option, label) = options[i]
+                androidx.compose.material3.FilterChip(
+                    selected = filter == option,
+                    onClick = { onFilterChange(option) },
+                    label = { Text(stringResource(label)) }
+                )
+            }
+        }
+    }
+}
+
 /** A tile's corners, as the family's Gallery: the viewer flies the medium out of the tile and back with them. */
 private val TILE_CORNER = 6.dp
 
@@ -728,6 +794,7 @@ private fun GalleryTile(
     // Not selected, but from the same job as a selected item: deleted with it
     goesWithSelection: Boolean = false,
     isOfflineMode: Boolean = false,
+    isFavourite: Boolean = false,
     onTap: () -> Unit,
     onLongPress: () -> Unit
 ) {
@@ -814,6 +881,16 @@ private fun GalleryTile(
                     formatPlaybackTime(durationMs, roundUp = true),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+        if (isFavourite && !selecting) {
+            TileMark(Modifier.align(Alignment.BottomStart)) {
+                Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Favorite,
+                    contentDescription = stringResource(R.string.gallery_favourite),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(12.dp)
                 )
             }
         }

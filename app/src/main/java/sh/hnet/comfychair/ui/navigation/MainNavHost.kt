@@ -164,6 +164,30 @@ fun MainNavHost(
     pendingFilmClip?.let { clip ->
         FilmsSheet(onDismiss = { pendingFilmClip = null }, pendingClip = clip)
     }
+    // A processed clip asked to go on to a film: the film picker once it's done
+    LaunchedEffect(Unit) {
+        sh.hnet.comfychair.util.MediaProcessor.readyForFilm.collect { pendingFilmClip = it }
+    }
+    // Upscale / smooth: what to do with the picture or clip sent here
+    var pendingProcess by remember { mutableStateOf<SourceMedia?>(null) }
+    pendingProcess?.let { media ->
+        sh.hnet.comfychair.ui.components.generation.ProcessDialog(
+            isVideo = media is SourceMedia.Video,
+            onDismiss = { pendingProcess = null },
+            onConfirm = { op, toFilm ->
+                pendingProcess = null
+                scope.launch {
+                    val ok = sh.hnet.comfychair.util.MediaProcessor.submit(
+                        context, generationViewModel,
+                        image = (media as? SourceMedia.Image)?.bitmap,
+                        video = (media as? SourceMedia.Video)?.bytes,
+                        op = op, toFilm = toFilm
+                    )
+                    AppErrors.notify(context, if (ok) R.string.msg_process_queued else R.string.error_process_failed)
+                }
+            }
+        )
+    }
 
     // Sends a generated medium to a screen as its source and switches to that screen the way the navigation bar
     // does. The image screens take an image or a video's last frame, Video to Video a video (at most 100 MB).
@@ -198,8 +222,12 @@ fun MainNavHost(
                 pendingFilmClip = video.bytes
                 return@launch
             }
+            if (target == SourceTarget.PROCESS) {
+                pendingProcess = media
+                return@launch
+            }
             val route = when (target) {
-                SourceTarget.FILM, SourceTarget.SAVE_FRAME -> return@launch
+                SourceTarget.FILM, SourceTarget.SAVE_FRAME, SourceTarget.PROCESS -> return@launch
                 SourceTarget.H3_EDIT_VIDEO -> {
                     val video = media as? SourceMedia.Video ?: return@launch
                     referenceToVideoViewModel.setEditVideoBytes(context, video.bytes)

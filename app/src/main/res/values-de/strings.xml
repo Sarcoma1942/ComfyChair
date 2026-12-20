@@ -1412,4 +1412,21 @@
         <item quantity="one">Wiederverwenden: Prompt, Seed und %d Referenz</item>
         <item quantity="other">Wiederverwenden: Prompt, Seed und %d Referenzen</item>
     </plurals>
+    <string name="gallery_favourite">Favorit</string>
+    <string name="gallery_search_hint">Prompts durchsuchen</string>
+    <string name="gallery_search_clear">Suche löschen</string>
+    <string name="gallery_filter_all">Alle</string>
+    <string name="gallery_filter_pictures">Bilder</string>
+    <string name="gallery_filter_videos">Videos</string>
+    <string name="gallery_filter_favourites">Favoriten</string>
+    <string name="button_process">Hochskalieren / glätten</string>
+    <string name="process_upscale_2x">2× hochskalieren</string>
+    <string name="process_upscale_4x">4× hochskalieren</string>
+    <string name="process_smooth">Bewegung glätten (doppelte Bilder)</string>
+    <string name="process_upscale_smooth">2× hochskalieren und glätten</string>
+    <string name="process_to_film">Wenn fertig, zu einem Film hinzufügen</string>
+    <string name="process_hint">Läuft auf dem Server (4x-UltraSharp, RIFE). Das Ergebnis erscheint in der Galerie.</string>
+    <string name="process_start">Starten</string>
+    <string name="msg_process_queued">Eingereiht: das Ergebnis erscheint in der Galerie</string>
+    <string name="error_process_failed">Konnte nicht eingereiht werden</string>
 </resources>

@@ -1447,4 +1447,21 @@
         <item quantity="many">Reutilizar: prompt, semilla y %d referencias</item>
         <item quantity="other">Reutilizar: prompt, semilla y %d referencias</item>
     </plurals>
+    <string name="gallery_favourite">Favorito</string>
+    <string name="gallery_search_hint">Buscar en prompts</string>
+    <string name="gallery_search_clear">Borrar búsqueda</string>
+    <string name="gallery_filter_all">Todo</string>
+    <string name="gallery_filter_pictures">Imágenes</string>
+    <string name="gallery_filter_videos">Vídeos</string>
+    <string name="gallery_filter_favourites">Favoritos</string>
+    <string name="button_process">Escalar / suavizar</string>
+    <string name="process_upscale_2x">Escalar 2×</string>
+    <string name="process_upscale_4x">Escalar 4×</string>
+    <string name="process_smooth">Suavizar movimiento (el doble de fotogramas)</string>
+    <string name="process_upscale_smooth">Escalar 2× y suavizar</string>
+    <string name="process_to_film">Añadir a una película al terminar</string>
+    <string name="process_hint">Se ejecuta en el servidor (4x-UltraSharp, RIFE). El resultado aparece en la Galería.</string>
+    <string name="process_start">Empezar</string>
+    <string name="msg_process_queued">En cola: el resultado estará en la Galería</string>
+    <string name="error_process_failed">No se pudo poner en cola</string>
 </resources>

@@ -1447,4 +1447,21 @@
         <item quantity="many">Réutiliser : prompt, graine et %d références</item>
         <item quantity="other">Réutiliser : prompt, graine et %d références</item>
     </plurals>
+    <string name="gallery_favourite">Favori</string>
+    <string name="gallery_search_hint">Rechercher dans les prompts</string>
+    <string name="gallery_search_clear">Effacer la recherche</string>
+    <string name="gallery_filter_all">Tout</string>
+    <string name="gallery_filter_pictures">Images</string>
+    <string name="gallery_filter_videos">Vidéos</string>
+    <string name="gallery_filter_favourites">Favoris</string>
+    <string name="button_process">Agrandir / lisser</string>
+    <string name="process_upscale_2x">Agrandir 2×</string>
+    <string name="process_upscale_4x">Agrandir 4×</string>
+    <string name="process_smooth">Lisser le mouvement (deux fois plus d\'images)</string>
+    <string name="process_upscale_smooth">Agrandir 2× et lisser</string>
+    <string name="process_to_film">Ajouter à un film une fois terminé</string>
+    <string name="process_hint">S\'exécute sur le serveur (4x-UltraSharp, RIFE). Le résultat apparaît dans la Galerie.</string>
+    <string name="process_start">Démarrer</string>
+    <string name="msg_process_queued">En file : le résultat sera dans la Galerie</string>
+    <string name="error_process_failed">Impossible de le mettre en file</string>
 </resources>

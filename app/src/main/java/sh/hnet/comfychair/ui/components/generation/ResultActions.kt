@@ -142,7 +142,8 @@ fun imageSendActions(
         onUseAsReference?.let { ResultSendAction(R.string.button_use_as_reference, R.drawable.ic_add_photo_alternate, it) },
         ResultSendAction(R.string.button_edit_in_h3, R.drawable.ic_edit) { onUseAsSource(SourceTarget.H3_EDIT_IMAGE, loadImage) },
         ResultSendAction(R.string.button_add_to_h3_still, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.H3_STILL, loadImage) },
-        ResultSendAction(R.string.button_add_to_refs, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadImage) }
+        ResultSendAction(R.string.button_add_to_refs, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadImage) },
+        ResultSendAction(R.string.button_process, R.drawable.ic_auto_awesome) { onUseAsSource(SourceTarget.PROCESS, loadImage) }
     )
 }
 
@@ -158,6 +159,8 @@ fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> Source
         ResultSendAction(R.string.button_edit_in_h3, R.drawable.ic_movie_filter) { onUseAsSource(SourceTarget.H3_EDIT_VIDEO, loadVideo) },
         // The last frame as a MiniMax H3 reference image, to carry a shot on in H3 Video
         ResultSendAction(R.string.button_last_frame_to_refs, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) },
+        // Upscale or smooth it afterwards (optionally on to a film when done)
+        ResultSendAction(R.string.button_process, R.drawable.ic_auto_awesome) { onUseAsSource(SourceTarget.PROCESS, loadVideo) },
         // The clip at the end of a film project (Films)
         ResultSendAction(R.string.button_add_to_film, R.drawable.ic_movie) { onUseAsSource(SourceTarget.FILM, loadVideo) },
         // The frame the preview is showing, saved to the gallery as an image

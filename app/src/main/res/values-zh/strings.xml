@@ -1381,4 +1381,21 @@
     <plurals name="button_reuse_recipe">
         <item quantity="other">重用：提示词、种子和 %d 个参考素材</item>
     </plurals>
+    <string name="gallery_favourite">收藏</string>
+    <string name="gallery_search_hint">搜索提示词</string>
+    <string name="gallery_search_clear">清除搜索</string>
+    <string name="gallery_filter_all">全部</string>
+    <string name="gallery_filter_pictures">图片</string>
+    <string name="gallery_filter_videos">视频</string>
+    <string name="gallery_filter_favourites">收藏</string>
+    <string name="button_process">放大 / 补帧</string>
+    <string name="process_upscale_2x">放大 2 倍</string>
+    <string name="process_upscale_4x">放大 4 倍</string>
+    <string name="process_smooth">运动补帧（帧数翻倍）</string>
+    <string name="process_upscale_smooth">放大 2 倍并补帧</string>
+    <string name="process_to_film">完成后添加到影片</string>
+    <string name="process_hint">在服务器上运行（4x-UltraSharp、RIFE）。结果会出现在图库中。</string>
+    <string name="process_start">开始</string>
+    <string name="msg_process_queued">已排队：结果将出现在图库中</string>
+    <string name="error_process_failed">无法排队</string>
 </resources>

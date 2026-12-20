@@ -1447,4 +1447,21 @@
         <item quantity="one">Reuse: prompt, seed and %d reference</item>
         <item quantity="other">Reuse: prompt, seed and %d references</item>
     </plurals>
+    <string name="gallery_favourite">Favourite</string>
+    <string name="gallery_search_hint">Search prompts</string>
+    <string name="gallery_search_clear">Clear search</string>
+    <string name="gallery_filter_all">All</string>
+    <string name="gallery_filter_pictures">Pictures</string>
+    <string name="gallery_filter_videos">Videos</string>
+    <string name="gallery_filter_favourites">Favourites</string>
+    <string name="button_process">Upscale / smooth</string>
+    <string name="process_upscale_2x">Upscale 2×</string>
+    <string name="process_upscale_4x">Upscale 4×</string>
+    <string name="process_smooth">Smooth motion (twice the frames)</string>
+    <string name="process_upscale_smooth">Upscale 2× and smooth</string>
+    <string name="process_to_film">Add to a film when it\'s done</string>
+    <string name="process_hint">Runs on the server (4x-UltraSharp, RIFE). The result appears in the Gallery.</string>
+    <string name="process_start">Start</string>
+    <string name="msg_process_queued">Queued: the result will be in the Gallery</string>
+    <string name="error_process_failed">Couldn\'t queue it</string>
 </resources>
