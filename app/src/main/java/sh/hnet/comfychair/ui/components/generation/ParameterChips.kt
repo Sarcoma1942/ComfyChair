@@ -71,8 +71,8 @@ fun ParameterChips(state: CommonGenerationState, viewModel: BaseGenerationViewMo
         }
     }
     if (caps.hasWidth && caps.hasHeight && caps.hasMegapixels) {
-        // Width and height as the shape only, megapixels as the size (MiniMax H3 Refs): the size chip shows the
-        // resolution the workflow works out from them, rounded to multiples of 32 as it does
+        // Width and height as the shape only (set in the options sheet), megapixels as the size (MiniMax H3 Refs): the
+        // size chip shows the resolution the workflow works out from them, rounded to multiples of 32 as it does
         val a = state.width.toDoubleOrNull()
         val b = state.height.toDoubleOrNull()
         val mp = state.megapixels.toDoubleOrNull()
@@ -90,14 +90,6 @@ fun ParameterChips(state: CommonGenerationState, viewModel: BaseGenerationViewMo
             ConstrainedNumberField(
                 NumberParameter.MEGAPIXELS, workflowName, state.megapixels, viewModel::onMegapixelsChange, state.megapixelsError
             )
-        }
-        ParameterChip(
-            title = stringResource(R.string.label_aspect),
-            label = "${state.width}:${state.height}",
-            isError = state.widthError != null || state.heightError != null
-        ) {
-            ConstrainedNumberField(NumberParameter.WIDTH, workflowName, state.width, viewModel::onWidthChange, state.widthError)
-            ConstrainedNumberField(NumberParameter.HEIGHT, workflowName, state.height, viewModel::onHeightChange, state.heightError)
         }
     } else if (caps.hasWidth && caps.hasHeight) {
         ParameterChip(

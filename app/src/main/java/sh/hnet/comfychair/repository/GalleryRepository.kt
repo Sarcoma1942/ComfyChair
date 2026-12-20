@@ -19,6 +19,7 @@ import sh.hnet.comfychair.cache.MediaCacheKey
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.storage.GalleryMetadataCache
+import sh.hnet.comfychair.storage.KeptGallery
 import sh.hnet.comfychair.storage.MediaStorageMode
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.DebugLogger
@@ -242,6 +243,16 @@ class GalleryRepository private constructor() {
                 items = items.filter { it.promptId !in deletionsSnapshot }
             }
 
+            // Earlier jobs the server forgot (ComfyUI restarted or slept): their saved files are still there
+            if (context != null && serverId != null) {
+                val server = items
+                items = withContext(Dispatchers.IO) {
+                    KeptGallery.merge(server, KeptGallery.load(context, serverId), deletionsSnapshot).also {
+                        KeptGallery.save(context, serverId, it)
+                    }
+                }
+            }
+
             val previousCount = _galleryItems.value.size
             _galleryItems.value = items
             _lastRefreshTime.value = System.currentTimeMillis()
@@ -386,6 +397,14 @@ class GalleryRepository private constructor() {
                 }
             } finally {
                 synchronized(pendingDeletions) { pendingDeletions.removeAll(promptIds) }
+            }
+            // Deleted jobs leave the kept gallery too, so they don't come back after a server restart
+            val context = applicationContext
+            val serverId = ConnectionManager.currentServerId
+            if (context != null && serverId != null) {
+                withContext(Dispatchers.IO) {
+                    KeptGallery.save(context, serverId, KeptGallery.load(context, serverId).filter { it.promptId !in promptIds })
+                }
             }
             if (failed > 0) {
                 DebugLogger.w(TAG, "$failed of ${promptIds.size} deletions failed")

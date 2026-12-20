@@ -1376,5 +1376,4 @@
     <string name="button_save_to_gallery">Guardar en galería</string>
     <string name="msg_added_to_person">Añadida a %1$s</string>
     <string name="msg_reference_saved">Imagen guardada en Pictures/ComfyChair</string>
-    <string name="label_aspect">Proporción</string>
 </resources>

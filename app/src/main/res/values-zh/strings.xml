@@ -1314,5 +1314,4 @@
     <string name="button_save_to_gallery">保存到图库</string>
     <string name="msg_added_to_person">已添加到 %1$s</string>
     <string name="msg_reference_saved">图像已保存到 Pictures/ComfyChair</string>
-    <string name="label_aspect">宽高比</string>
 </resources>
