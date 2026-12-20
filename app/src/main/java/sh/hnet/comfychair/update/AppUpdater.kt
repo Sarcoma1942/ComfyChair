@@ -52,10 +52,20 @@ object AppUpdater {
             val assets = release.optJSONArray("assets") ?: return@withContext null
             val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
                 // The build under a borrowed app id (for the phone's video enhancer) updates from its own APK
-                .firstOrNull {
-                    val name = it.optString("name")
-                    name.endsWith(".apk") && name.endsWith("-enhanced.apk") == (context.packageName != MOD_PACKAGE)
+                .map { it.optString("name") to it }
+                .let { named ->
+                    val apks = named.filter { (name, _) -> name.endsWith(".apk") }
+                    // Each install updates from the APK with its own app id
+                    val label = when (context.packageName) {
+                        MOD_PACKAGE -> null
+                        "com.amazon.avod.thirdpartyclient" -> "-PrimeVideo-id-"
+                        "com.netflix.mediaclient" -> "-Netflix-id-"
+                        else -> "-enhanced"
+                    }
+                    if (label == null) apks.firstOrNull { (name, _) -> !name.endsWith("-enhanced.apk") }
+                    else apks.firstOrNull { (name, _) -> name.contains(label) && name.endsWith("-enhanced.apk") }
                 }
+                ?.second
                 ?.optString("browser_download_url")
                 ?.takeIf { it.isNotEmpty() }
                 ?: return@withContext null

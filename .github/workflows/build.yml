@@ -7,9 +7,10 @@ on:
 permissions:
   contents: write
 env:
-  # A second APK that installs under another app's id, so the phone's video enhancer (which only works in apps on
-  # the maker's list) treats it as that app. Empty: no second APK.
-  BORROWED_APP_ID: 'com.amazon.avod.thirdpartyclient'
+  # Extra APKs that install under another app's id, so the phone's video enhancer (which only works in apps on the
+  # maker's list) treats ComfyChair as that app. The app's updater finds its own APK by these names.
+  PRIME_APP_ID: 'com.amazon.avod.thirdpartyclient'
+  NETFLIX_APP_ID: 'com.netflix.mediaclient'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,30 +45,35 @@ jobs:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Rename APK
-        run: mv app/build/outputs/apk/release/*.apk ComfyChair-mod-${{ github.run_number }}.apk
-      - name: Second APK under the borrowed app id
-        if: env.BORROWED_APP_ID != ''
+        run: mv app/build/outputs/apk/release/*.apk ComfyChair-mod-${{ github.run_number }}-normal.apk
+      - name: APKs under borrowed app ids (Prime Video, then Netflix)
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          sed -i "s/applicationId = \"sh.hnet.comfychair.mod\"/applicationId = \"$BORROWED_APP_ID\"/" app/build.gradle.kts
-          grep -q "applicationId = \"$BORROWED_APP_ID\"" app/build.gradle.kts
-          ./gradlew assembleRelease --no-daemon
-          mv app/build/outputs/apk/release/*.apk ComfyChair-mod-${{ github.run_number }}-enhanced.apk
+          build_as() {
+            sed -i -E "s/applicationId = \"[^\"]+\"/applicationId = \"$1\"/" app/build.gradle.kts
+            grep -q "applicationId = \"$1\"" app/build.gradle.kts
+            rm -rf app/build/outputs/apk/release
+            ./gradlew assembleRelease --no-daemon
+            mv app/build/outputs/apk/release/*.apk "$2"
+          }
+          build_as "$PRIME_APP_ID" ComfyChair-mod-${{ github.run_number }}-PrimeVideo-id-enhanced.apk
+          build_as "$NETFLIX_APP_ID" ComfyChair-mod-${{ github.run_number }}-Netflix-id-enhanced.apk
       - name: Release notes (the commit message without trailers)
         run: |
           git log -1 --format=%B | grep -v -i -E '^[[:space:]]*(Co-Authored-By:|Claude-Session:)' | cat -s > notes.md
           printf '\nUnofficial modded build of legal-hkr/comfychair v0.10.1.\n' >> notes.md
-          printf '\n**Which APK is which**\n- ComfyChair-mod-${{ github.run_number }}.apk: normal build (app id sh.hnet.comfychair.mod)\n' >> notes.md
-          if [ -n "$BORROWED_APP_ID" ]; then
-            printf -- '- ComfyChair-mod-${{ github.run_number }}-enhanced.apk: borrows the app id %s\n' "$BORROWED_APP_ID" >> notes.md
-          fi
+          printf '\n**Which APK is which**\n' >> notes.md
+          printf -- '- ComfyChair-mod-${{ github.run_number }}-normal.apk: normal build, app id sh.hnet.comfychair.mod\n' >> notes.md
+          printf -- '- ComfyChair-mod-${{ github.run_number }}-PrimeVideo-id-enhanced.apk: borrows Amazon Prime Video'"'"'s app id %s (uninstall Prime Video first)\n' "$PRIME_APP_ID" >> notes.md
+          printf -- '- ComfyChair-mod-${{ github.run_number }}-Netflix-id-enhanced.apk: borrows Netflix'"'"'s app id %s (uninstall Netflix first; not possible where it is built in)\n' "$NETFLIX_APP_ID" >> notes.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: ComfyChair build ${{ github.run_number }}
           body_path: notes.md
+          # Prime Video's before Netflix's: builds 35-36 (Prime Video id) took the first "-enhanced" APK to update
           files: |
-            ComfyChair-mod-${{ github.run_number }}.apk
-            ComfyChair-mod-${{ github.run_number }}-enhanced.apk
-          fail_on_unmatched_files: false
+            ComfyChair-mod-${{ github.run_number }}-normal.apk
+            ComfyChair-mod-${{ github.run_number }}-PrimeVideo-id-enhanced.apk
+            ComfyChair-mod-${{ github.run_number }}-Netflix-id-enhanced.apk
