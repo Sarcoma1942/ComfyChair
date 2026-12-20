@@ -28,7 +28,6 @@ import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.GenerationOutput
 import sh.hnet.comfychair.util.MediaExport
-import sh.hnet.comfychair.util.SeasonalPrompts
 import sh.hnet.comfychair.util.ValidationUtils
 import sh.hnet.comfychair.util.VideoFrames
 import sh.hnet.comfychair.util.VideoUtils
@@ -164,7 +163,8 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     override fun videoKey(promptId: String): MediaStateHolder.MediaKey = MediaStateHolder.MediaKey.R2vVideo(promptId)
     override fun currentVideoPromptId(): String? = MediaStateHolder.getCurrentR2vPromptId()
     override fun clearCurrentVideoPromptId() = MediaStateHolder.clearCurrentR2vPromptId()
-    override fun defaultPositivePrompt() = SeasonalPrompts.getImageToVideoPrompt()
+    // A new prompt starts as the main sections (People, Scene, Actions) to fill in
+    override fun defaultPositivePrompt() = sh.hnet.comfychair.model.PromptSections.SKELETON
 
     override fun ReferenceToVideoUiState.params() = params
     override fun ReferenceToVideoUiState.withParams(params: GenerationParams) = copy(params = params)
@@ -501,7 +501,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                 val old = _uiState.value.references
                 _uiState.update { it.copy(references = items, editMode = false, viewMode = ReferenceToVideoViewMode.SOURCE) }
                 applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, false)?.apply()
-                metadata.positivePrompt?.let { onPositivePromptChange(it) }
+                metadata.positivePrompt?.let { onPositivePromptChange(sh.hnet.comfychair.model.PromptSections.fromModel(it) ?: it) }
                 metadata.seed?.let { seed ->
                     if (_uiState.value.params.randomSeed) onRandomSeedToggle()
                     onSeedChange(seed.toString())
@@ -781,8 +781,13 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             val text = personPrompt(person.name, person.description, personTags)
             withContext(Dispatchers.Main) {
                 val prompt = _uiState.value.params.positivePrompt
-                val separator = if (prompt.isEmpty() || prompt.endsWith(" ") || prompt.endsWith("\n")) "" else " "
-                onPositivePromptChange(prompt + separator + text)
+                // Into the People section when the prompt is written in sections
+                if (sh.hnet.comfychair.model.PromptSections.isSectioned(prompt)) {
+                    onPositivePromptChange(sh.hnet.comfychair.model.PromptSections.add(prompt, text, "People"))
+                } else {
+                    val separator = if (prompt.isEmpty() || prompt.endsWith(" ") || prompt.endsWith("\n")) "" else " "
+                    onPositivePromptChange(prompt + separator + text)
+                }
             }
         }
     }
@@ -996,7 +1001,12 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
         val stillParams = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
         // Edit: the one image or video, named in the prompt so the model works from it
-        val p = if (state.editMode && !stillParams.positivePrompt.contains(editTag)) {
+        // A prompt written in sections goes as H3's reference layout (Edit's tag among the subjects)
+        val p = if (sh.hnet.comfychair.model.PromptSections.isSectioned(stillParams.positivePrompt)) {
+            stillParams.copy(positivePrompt = sh.hnet.comfychair.model.PromptSections.forModel(
+                stillParams.positivePrompt, extraSubject = if (state.editMode) editTag else null
+            ))
+        } else if (state.editMode && !stillParams.positivePrompt.contains(editTag)) {
             stillParams.copy(positivePrompt = "$editTag ${stillParams.positivePrompt}".trim())
         } else {
             stillParams

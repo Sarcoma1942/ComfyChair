@@ -95,6 +95,33 @@ class PromptPresetStorage(context: Context) {
     }
 
     /**
+     * The example prompts of each MiniMax H3 section (PromptSections.EXAMPLES), tagged with their section, added once to
+     * [screenType]'s library (names it already has are skipped). Listed in their order, after the user's own.
+     */
+    fun addExamplesOnce(screenType: ScreenType) {
+        val key = "examples_added_${screenType.name}"
+        if (prefs.getBoolean(key, false)) return
+        val presets = getPresets().toMutableList()
+        val taken = presets.filter { it.screenType == screenType }.mapTo(HashSet()) { it.name.lowercase() }
+        // Older than anything saved since, in the examples' order (the library lists newest first)
+        val base = System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 365
+        sh.hnet.comfychair.model.PromptSections.EXAMPLES.forEachIndexed { i, (name, section, text) ->
+            if (name.lowercase() in taken) return@forEachIndexed
+            presets += PromptPreset(
+                id = sh.hnet.comfychair.util.UuidUtils.generateRandomId(),
+                screenType = screenType,
+                name = name,
+                prompt = text,
+                tags = listOf(section),
+                isFavorite = false,
+                createdAt = base - i
+            )
+        }
+        prefs.edit().putBoolean(key, true).apply()
+        savePresets(presets)
+    }
+
+    /**
      * Add a new preset.
      */
     fun addPreset(preset: PromptPreset) {

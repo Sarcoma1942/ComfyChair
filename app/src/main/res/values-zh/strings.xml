@@ -1398,4 +1398,7 @@
     <string name="process_start">开始</string>
     <string name="msg_process_queued">已排队：结果将出现在图库中</string>
     <string name="error_process_failed">无法排队</string>
+    <string name="label_prompt_section_count">%1$s：%2$d</string>
+    <string name="msg_prompt_added">已添加到提示词</string>
+    <string name="msg_prompt_added_section">已添加到提示词的对应部分</string>
 </resources>

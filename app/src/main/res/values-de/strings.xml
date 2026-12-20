@@ -1429,4 +1429,7 @@
     <string name="process_start">Starten</string>
     <string name="msg_process_queued">Eingereiht: das Ergebnis erscheint in der Galerie</string>
     <string name="error_process_failed">Konnte nicht eingereiht werden</string>
+    <string name="label_prompt_section_count">%1$s: %2$d</string>
+    <string name="msg_prompt_added">Zum Prompt hinzugefügt</string>
+    <string name="msg_prompt_added_section">Zum passenden Abschnitt des Prompts hinzugefügt</string>
 </resources>

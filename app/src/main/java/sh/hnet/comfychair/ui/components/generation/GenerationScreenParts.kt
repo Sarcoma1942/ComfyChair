@@ -182,6 +182,10 @@ fun GenerationScreenEffects(
         presetViewModel.events.collect { event ->
             when (event) {
                 is PromptPresetEvent.PresetApplied -> viewModel.onPositivePromptChange(event.prompt)
+                is PromptPresetEvent.PresetAdded -> {
+                    val current = (viewModel.uiState.value as? CommonGenerationState)?.positivePrompt.orEmpty()
+                    viewModel.onPositivePromptChange(sh.hnet.comfychair.model.PromptSections.add(current, event.prompt, event.section))
+                }
                 // The prompt shown, when an edited template made it
                 is PromptPresetEvent.TemplateEdited -> (viewModel.uiState.value as? CommonGenerationState)?.positivePrompt
                     ?.let { event.rewritten[it] }

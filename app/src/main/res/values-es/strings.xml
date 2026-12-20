@@ -1464,4 +1464,7 @@
     <string name="process_start">Empezar</string>
     <string name="msg_process_queued">En cola: el resultado estará en la Galería</string>
     <string name="error_process_failed">No se pudo poner en cola</string>
+    <string name="label_prompt_section_count">%1$s: %2$d</string>
+    <string name="msg_prompt_added">Añadido al prompt</string>
+    <string name="msg_prompt_added_section">Añadido a su sección del prompt</string>
 </resources>

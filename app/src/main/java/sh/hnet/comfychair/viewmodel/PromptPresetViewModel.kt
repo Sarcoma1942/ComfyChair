@@ -51,6 +51,8 @@ data class PromptPresetUiState(
  */
 sealed class PromptPresetEvent {
     data class PresetApplied(val prompt: String) : PromptPresetEvent()
+    /** A saved prompt added to the screen's prompt: into [section] when it's one of PromptSections, else at the end. */
+    data class PresetAdded(val prompt: String, val section: String?) : PromptPresetEvent()
     /** A template applied to prompts was edited: each prompt it made (key) becomes the one it makes now (value). */
     data class TemplateEdited(val rewritten: Map<String, String>) : PromptPresetEvent()
     data class ShowToast(val messageResId: Int) : PromptPresetEvent()
@@ -90,6 +92,8 @@ class PromptPresetViewModel : ViewModel() {
     fun initialize(context: Context, screenType: ScreenType) {
         storage = PromptPresetStorage(context)
         currentScreenType = screenType
+        // MiniMax H3: example prompts for each section, once
+        if (screenType == ScreenType.REFERENCE_TO_VIDEO) storage?.addExamplesOnce(screenType)
         refreshPresets()
         // Writes from elsewhere in the app (a result's details save to any screen's library)
         if (changesJob == null) {
@@ -193,16 +197,13 @@ class PromptPresetViewModel : ViewModel() {
      */
     fun onPresetSelected(presetId: String) {
         val preset = storage?.getPreset(presetId) ?: return
-        _uiState.update { state ->
-            state.copy(
-                activePresetId = presetId,
-                showLibrarySideSheet = false,
-                searchQuery = "",
-                selectedTags = emptySet()
-            )
-        }
+        // Added to the prompt, not replacing it: the library stays open to add more
+        val section = sh.hnet.comfychair.model.PromptSections.sectionOfTags(preset.tags)
         viewModelScope.launch {
-            _events.emit(PromptPresetEvent.PresetApplied(preset.prompt))
+            _events.emit(PromptPresetEvent.PresetAdded(preset.prompt, section))
+            if (_uiState.value.showLibrarySideSheet) {
+                _libraryMessages.emit(if (section != null) R.string.msg_prompt_added_section else R.string.msg_prompt_added)
+            }
         }
     }
 

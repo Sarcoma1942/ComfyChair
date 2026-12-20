@@ -1464,4 +1464,7 @@
     <string name="process_start">Démarrer</string>
     <string name="msg_process_queued">En file : le résultat sera dans la Galerie</string>
     <string name="error_process_failed">Impossible de le mettre en file</string>
+    <string name="label_prompt_section_count">%1$s : %2$d</string>
+    <string name="msg_prompt_added">Ajouté au prompt</string>
+    <string name="msg_prompt_added_section">Ajouté à sa section du prompt</string>
 </resources>

@@ -1464,4 +1464,7 @@
     <string name="process_start">Start</string>
     <string name="msg_process_queued">Queued: the result will be in the Gallery</string>
     <string name="error_process_failed">Couldn\'t queue it</string>
+    <string name="label_prompt_section_count">%1$s: %2$d</string>
+    <string name="msg_prompt_added">Added to the prompt</string>
+    <string name="msg_prompt_added_section">Added to its section of the prompt</string>
 </resources>

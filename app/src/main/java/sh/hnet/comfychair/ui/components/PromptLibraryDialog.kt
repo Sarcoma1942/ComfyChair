@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.PromptPreset
+import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.PromptTemplates
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.dialogs.FullScreenDialogBars
@@ -84,7 +85,8 @@ import sh.hnet.comfychair.ui.components.shared.mainActionPlace
 /**
  * The prompt library, full screen: search, a Favorites chip and tag chips, then the templates and the prompts as
  * segmented rows, each kind with its count (GH #64). Tapping a template applies it around the prompt (nothing when it's
- * applied already: the editor's chips show which are) and closes; tapping a prompt uses it and closes; holding either
+ * applied already: the editor's chips show which are) and closes; tapping a prompt adds it to the prompt (into its
+ * section, for one tagged with a MiniMax H3 section, which groups the rows) and the page stays open; holding either
  * opens Edit, Duplicate and Delete (confirmed). New prompt, the page's main action, writes one from scratch. Empty, it
  * offers to save the screen's current prompt.
  *
@@ -225,26 +227,34 @@ fun PromptLibraryDialog(
                                             onDelete = { presetToDelete = preset }
                                         )
                                     }
-                                    if (prompts.isNotEmpty()) {
-                                        item(key = "prompts_count") {
-                                            SearchCountLine(stringResource(R.string.prompts_count, prompts.size), modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                                }
+                                // Prompts tagged with a section (MiniMax H3's People, Scene, Actions...) under its heading, in
+                                // the sections' order; the rest after. Tapping one adds it to the prompt and the page stays open
+                                val bySection = prompts.groupBy { PromptSections.sectionOfTags(it.tags) }
+                                val groups = PromptSections.ALL.mapNotNull { section -> bySection[section]?.let { section to it } } +
+                                    listOfNotNull(bySection[null]?.let { null to it })
+                                groups.forEachIndexed { groupIndex, (section, rows) ->
+                                    if (templates.isNotEmpty() || groups.size > 1 || section != null) {
+                                        item(key = "section_${section ?: "other"}") {
+                                            SearchCountLine(
+                                                if (section != null) stringResource(R.string.label_prompt_section_count, section, rows.size)
+                                                    else stringResource(R.string.prompts_count, rows.size),
+                                                modifier = Modifier.padding(top = if (groupIndex > 0 || templates.isNotEmpty()) 16.dp else 0.dp, bottom = 6.dp)
+                                            )
                                         }
                                     }
-                                }
-                                itemsIndexed(prompts, key = { _, preset -> preset.id }) { index, preset ->
-                                    PresetRow(
-                                        preset = preset,
-                                        highlight = searchQuery.trim().ifEmpty { null },
-                                        shapes = groupShapes(index, prompts.size),
-                                        onUse = {
-                                            onPresetSelected(preset.id)
-                                            onDismiss()
-                                        },
-                                        onToggleFavorite = { onToggleFavorite(preset.id) },
-                                        onEdit = { onEditPreset(preset.id) },
-                                        onDuplicate = { onDuplicatePreset(preset.id) },
-                                        onDelete = { presetToDelete = preset }
-                                    )
+                                    itemsIndexed(rows, key = { _, preset -> preset.id }) { index, preset ->
+                                        PresetRow(
+                                            preset = preset,
+                                            highlight = searchQuery.trim().ifEmpty { null },
+                                            shapes = groupShapes(index, rows.size),
+                                            onUse = { onPresetSelected(preset.id) },
+                                            onToggleFavorite = { onToggleFavorite(preset.id) },
+                                            onEdit = { onEditPreset(preset.id) },
+                                            onDuplicate = { onDuplicatePreset(preset.id) },
+                                            onDelete = { presetToDelete = preset }
+                                        )
+                                    }
                                 }
                             }
                         }
