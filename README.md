@@ -7,6 +7,7 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 34:** each release now also has **ComfyChair-mod-N-enhanced.apk**, which installs under Netflix's app id so the phone's video smoothing/sharpening may treat it as Netflix. It can't be installed next to the real Netflix app, and it's a separate install from the normal mod (move settings with Settings > Backup and Restore). Each one updates from its own APK.
 - **Build 33:** new videos are saved at the top of ComfyUI's output folder (ComfyChair_video_…, no longer in output/video), so the Gallery can always find them. The Gallery keeps small copies of its thumbnails on the phone (except in memory-only storage mode), so scrolling back or reopening it doesn't fetch every picture and whole video again.
 - **Build 32:** groundwork for an extra "enhanced" APK that installs under another app's id, so a phone's video enhancer treats the app as one of its supported video apps. The in-app updater keeps each version on its own APK. No enhanced APK is built until an id is chosen.
 - **Build 31:** the **Gallery** also shows the pictures and videos sitting in the server's **output** folder that no job lists, so older work comes back. ComfyUI only lists the top of that folder, not subfolders such as video/. Deleting one of these hides it in the app; the file stays on the server. The kept gallery now also shows while the server is asleep.
