@@ -87,6 +87,9 @@ object ConnectionManager {
     private const val TAG = "Connection"
     const val CLIENT_ID_PREFS = "ConnectionClientIds"
     private const val KEEPALIVE_INTERVAL_MS = 30000L
+    // How long the app may be off screen, or done with its last job there, before it goes quiet
+    private const val QUIET_AFTER_STOP_MS = 30_000L
+    private const val QUIET_AFTER_JOB_MS = 60_000L
     private const val MAX_RECONNECT_ATTEMPTS = 3
 
     // Connection state
@@ -145,6 +148,57 @@ object ConnectionManager {
         private set
     private var keepaliveJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    // Quiet in the background: with the app off screen and none of its jobs running, the WebSocket (and its pings) and
+    // the gallery's refresh stop, so the app doesn't keep waking ComfyUI (e.g. behind llama-swap); back on screen, it
+    // connects again. A job still running keeps the connection until it's done, for its notification.
+    @Volatile
+    private var quiet = false
+    private var quietJob: Job? = null
+    private var quietInstalled = false
+
+    private fun installQuietInBackground() {
+        if (quietInstalled) return
+        quietInstalled = true
+        scope.launch {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+                override fun onStart(owner: androidx.lifecycle.LifecycleOwner) = wakeFromQuiet()
+                override fun onStop(owner: androidx.lifecycle.LifecycleOwner) = scheduleQuiet(QUIET_AFTER_STOP_MS)
+            })
+            // The last of the app's jobs done while in the background: quiet once its results had time to arrive
+            var running = 0
+            sh.hnet.comfychair.queue.JobRegistry.queueState.collect { state ->
+                val now = state.ownActiveJobCount
+                if (now == 0 && running > 0 && !isAppStarted()) scheduleQuiet(QUIET_AFTER_JOB_MS)
+                running = now
+            }
+        }
+    }
+
+    private fun scheduleQuiet(afterMs: Long) {
+        quietJob?.cancel()
+        quietJob = scope.launch {
+            delay(afterMs)
+            if (isAppStarted() || quiet || _client == null) return@launch
+            if (sh.hnet.comfychair.queue.JobRegistry.queueState.value.ownActiveJobCount > 0) return@launch
+            DebugLogger.i(TAG, "App in the background with no jobs: closing the connection until it's back")
+            quiet = true
+            GalleryRepository.getInstance().stopPeriodicRefresh()
+            closeWebSocketInternal()
+        }
+    }
+
+    private fun wakeFromQuiet() {
+        quietJob?.cancel()
+        quietJob = null
+        if (!quiet) return
+        quiet = false
+        if (_client != null) {
+            DebugLogger.i(TAG, "App back on screen: connecting again")
+            // On open, the gallery loads again and its refresh restarts
+            openWebSocket()
+        }
+    }
 
     // Reconnection coordination - prevents race conditions between multiple reconnection paths
     private var reconnectionSessionId = 0L
@@ -652,6 +706,8 @@ object ConnectionManager {
             return true
         }
 
+        installQuietInBackground()
+        quiet = false
         DebugLogger.i(TAG, "Opening WebSocket connection")
         _webSocketState.value = WebSocketState.Connecting
 
