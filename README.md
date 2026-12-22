@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 48:** **File info** button in the viewer (next to Details): the file's name, resolution with its aspect ratio, megapixels, file size and format, and for a clip its length, frame rate, frame count, bitrate and whether it has sound. Each value can be copied.
 - **Build 47:** **H3 Video from a prompt alone**: Video Create's Generate now works with no references, like Still's (H3 makes the video from text). Audio on its own still needs a picture or clip with it.
 - **Build 46:** **Quiet in the background**: 30 seconds after the app leaves the screen (or a minute after its last running job finishes there), it closes its connection to ComfyUI and stops the gallery's 5-minute refresh, so it no longer keeps waking ComfyUI behind llama-swap. It connects again as soon as you open it. A job that's still running keeps the connection, so its notification still arrives.
 - **Build 45:** **Small backups**: Create small backup keeps the pictures and clips (People photos, film clips, H3 references) on your ComfyUI server instead of in the file: each is sent once to the input folder's comfychair_backup subfolder, named by its content, and the backup only lists them. Restoring fetches them back and checks each one; anything the server no longer has is listed afterwards. Create full backup still puts everything in the file.

@@ -1474,4 +1474,19 @@
     <string name="button_backup_create_full">Create full backup</string>
     <string name="desc_backup_create_full">Everything in the file, pictures and clips too</string>
     <string name="error_backup_media_missing">%1$d pictures or clips couldn\'t be fetched from the server</string>
+    <string name="title_file_stats">File info</string>
+    <string name="button_file_stats">File info</string>
+    <string name="msg_file_stats_unavailable">Couldn\'t read this file</string>
+    <string name="label_stats_name">Name</string>
+    <string name="label_stats_resolution">Resolution</string>
+    <string name="label_stats_megapixels">Megapixels</string>
+    <string name="label_stats_size">File size</string>
+    <string name="label_stats_format">Format</string>
+    <string name="label_stats_length">Length</string>
+    <string name="label_stats_fps">Frame rate</string>
+    <string name="label_stats_frames">Frames</string>
+    <string name="label_stats_bitrate">Bitrate</string>
+    <string name="label_stats_audio">Sound</string>
+    <string name="label_stats_yes">Yes</string>
+    <string name="label_stats_no">No</string>
 </resources>

@@ -327,3 +327,78 @@ private fun copyToClipboard(context: Context, text: String) {
     PrivacyUtils.copySensitiveText(context, "metadata", text)
     Toast.makeText(context, R.string.msg_copied_to_clipboard, Toast.LENGTH_SHORT).show()
 }
+
+/**
+ * The file's own stats, for the viewer's File info button: name, resolution with its aspect ratio, megapixels, file size
+ * and format, and for a clip its length, frame rate, frames, bitrate and whether it has sound. Null [stats] while
+ * reading; [failed] when the file couldn't be read.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FileStatsSheet(stats: sh.hnet.comfychair.util.FileStats?, failed: Boolean, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 32.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                text = stringResource(R.string.title_file_stats),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+            when {
+                stats != null -> {
+                    val rows = remember(stats) { fileStatsRows(stats, context) }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        rows.forEachIndexed { index, (label, value) ->
+                            MetadataRow(
+                                label = label,
+                                value = value,
+                                shape = segmentedItemShape(index, rows.size),
+                                onCopy = { copyToClipboard(context, value) }
+                            )
+                        }
+                    }
+                }
+                failed -> Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.msg_file_stats_unavailable),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                else -> Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            }
+        }
+    }
+}
+
+private fun fileStatsRows(stats: sh.hnet.comfychair.util.FileStats, context: Context): List<Pair<String, String>> = buildList {
+    stats.name?.let { add(context.getString(R.string.label_stats_name) to it) }
+    if (stats.width > 0 && stats.height > 0) {
+        add(context.getString(R.string.label_stats_resolution) to ("${stats.width} × ${stats.height}" + (stats.aspect?.let { "  ($it)" } ?: "")))
+        add(context.getString(R.string.label_stats_megapixels) to "%.2f MP".format(stats.megapixels))
+    }
+    stats.sizeBytes?.let { add(context.getString(R.string.label_stats_size) to android.text.format.Formatter.formatFileSize(context, it)) }
+    stats.format?.let { add(context.getString(R.string.label_stats_format) to it) }
+    stats.durationMs?.let { ms ->
+        val total = ms / 1000.0
+        val minutes = (total / 60).toInt()
+        add(context.getString(R.string.label_stats_length) to (if (minutes > 0) "%d:%04.1f".format(minutes, total - minutes * 60) else "%.1f s".format(total)))
+    }
+    stats.fps?.let { add(context.getString(R.string.label_stats_fps) to "%.2f fps".format(it).replace(".00 ", " ")) }
+    stats.frames?.let { add(context.getString(R.string.label_stats_frames) to it.toString()) }
+    stats.bitrate?.let { add(context.getString(R.string.label_stats_bitrate) to "%.1f Mbps".format(it / 1_000_000.0)) }
+    stats.hasAudio?.let { add(context.getString(R.string.label_stats_audio) to context.getString(if (it) R.string.label_stats_yes else R.string.label_stats_no)) }
+}

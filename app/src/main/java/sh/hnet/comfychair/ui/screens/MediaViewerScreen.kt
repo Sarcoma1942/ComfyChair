@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -148,6 +149,10 @@ fun MediaViewerScreen(
 
     // Metadata bottom sheet state
     var showMetadataSheet by remember { mutableStateOf(false) }
+    // File info: the shown file's resolution, size and (a clip) length, frames and sound
+    var showFileStats by remember { mutableStateOf(false) }
+    var fileStats by remember { mutableStateOf<sh.hnet.comfychair.util.FileStats?>(null) }
+    var fileStatsFailed by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     // The app's errors while the viewer is open (the main screens' snackbars are under it)
     ErrorSnackbars(snackbarHostState)
@@ -561,6 +566,7 @@ fun MediaViewerScreen(
                         }
                     },
                     onInfo = { showMetadataSheet = true },
+                    onFileStats = { showFileStats = true },
                     // A video stops on the frame shown, which Edit/Animate this frame take
                     onMenuOpenChange = { open ->
                         toolbarMenuOpen = open
@@ -579,6 +585,21 @@ fun MediaViewerScreen(
                 .padding(bottom = toolbarBottomPadding + with(density) { bottomControlsHeight.toDp() } + 8.dp)
         ) { data ->
             Snackbar(data, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(horizontal = 12.dp))
+        }
+
+        if (showFileStats) {
+            val statsItem = uiState.currentItem
+            val statsBitmap = uiState.currentBitmap
+            val statsVideo = uiState.currentVideoUri
+            LaunchedEffect(statsItem, statsBitmap, statsVideo) {
+                fileStats = null
+                fileStatsFailed = false
+                val stats = if (currentIsVideo) sh.hnet.comfychair.util.FileStats.ofVideo(context, statsItem, statsVideo)
+                    else sh.hnet.comfychair.util.FileStats.ofImage(statsItem, statsBitmap)
+                fileStats = stats
+                fileStatsFailed = stats == null
+            }
+            sh.hnet.comfychair.ui.components.FileStatsSheet(fileStats, fileStatsFailed, onDismiss = { showFileStats = false })
         }
 
         // Metadata bottom sheet
@@ -622,6 +643,7 @@ private fun MediaViewerFloatingToolbar(
     onShare: () -> Unit,
     onUseAsSource: (target: SourceTarget, currentFrame: Boolean) -> Unit,
     onInfo: () -> Unit,
+    onFileStats: () -> Unit = {},
     onMenuOpenChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -678,6 +700,7 @@ private fun MediaViewerFloatingToolbar(
             }
         }
         TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_info), stringResource(R.string.button_show_metadata), onInfo)
+        TooltipIconButton(androidx.compose.material.icons.Icons.Rounded.AspectRatio, stringResource(R.string.button_file_stats), onFileStats)
         onDelete?.let {
             TooltipIconButton(
                 ImageVector.vectorResource(R.drawable.ic_delete),

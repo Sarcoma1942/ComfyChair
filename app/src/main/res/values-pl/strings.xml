@@ -1513,4 +1513,19 @@
     <string name="button_backup_create_full">Utwórz pełną kopię</string>
     <string name="desc_backup_create_full">Wszystko w pliku, także obrazy i klipy</string>
     <string name="error_backup_media_missing">Nie udało się pobrać z serwera %1$d obrazów lub klipów</string>
+    <string name="title_file_stats">Informacje o pliku</string>
+    <string name="button_file_stats">Informacje o pliku</string>
+    <string name="msg_file_stats_unavailable">Nie udało się odczytać tego pliku</string>
+    <string name="label_stats_name">Nazwa</string>
+    <string name="label_stats_resolution">Rozdzielczość</string>
+    <string name="label_stats_megapixels">Megapiksele</string>
+    <string name="label_stats_size">Rozmiar pliku</string>
+    <string name="label_stats_format">Format</string>
+    <string name="label_stats_length">Długość</string>
+    <string name="label_stats_fps">Klatki na sekundę</string>
+    <string name="label_stats_frames">Klatki</string>
+    <string name="label_stats_bitrate">Przepływność</string>
+    <string name="label_stats_audio">Dźwięk</string>
+    <string name="label_stats_yes">Tak</string>
+    <string name="label_stats_no">Nie</string>
 </resources>
