@@ -316,7 +316,7 @@ private fun RestorePage(onBack: () -> Unit, onRestored: () -> Unit) {
             busy = false
         }
     }
-    val pick = { picker.launch("application/json") }
+    val pick = { picker.launch("*/*") }
 
     // Back waits while the file is read or restored (registered after the wizard's handler, so it comes first)
     BackHandler(enabled = busy) {}
@@ -343,7 +343,7 @@ private fun RestorePage(onBack: () -> Unit, onRestored: () -> Unit) {
             } else {
                 busy = true
                 scope.launch {
-                    when (val result = BackupRestore.restore(context, ready.file.json)) {
+                    when (val result = BackupRestore.restore(context, ready.file)) {
                         is RestoreResult.Success -> {
                             // A partial restore was reported with the skipped items
                             if (result.skippedWorkflows.isEmpty() && result.skippedPrompts.isEmpty()) {

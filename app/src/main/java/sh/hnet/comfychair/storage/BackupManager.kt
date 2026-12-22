@@ -26,7 +26,11 @@ sealed class RestoreResult {
     data class Success(
         val serversChanged: Boolean,
         val skippedWorkflows: List<String> = emptyList(),
-        val skippedPrompts: List<String> = emptyList()
+        val skippedPrompts: List<String> = emptyList(),
+        // Backup server id to the id it has here (the same unless a server of that name was already here)
+        val serverIdMapping: Map<String, String> = emptyMap(),
+        // The mod's data (People, films, H3 references...) came back too, from a .zip backup
+        val modDataRestored: Boolean = false
     ) : RestoreResult()
 
     /** The file was refused before anything was written. */
@@ -245,7 +249,8 @@ class BackupManager(private val context: Context) {
         return RestoreResult.Success(
             serversChanged = serversChanged,
             skippedWorkflows = skippedWorkflows,
-            skippedPrompts = skippedPrompts
+            skippedPrompts = skippedPrompts,
+            serverIdMapping = serverIdMapping
         )
     }
 

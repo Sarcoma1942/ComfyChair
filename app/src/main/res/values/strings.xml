@@ -1467,4 +1467,6 @@
     <string name="label_prompt_section_count">%1$s: %2$d</string>
     <string name="msg_prompt_added">Added to the prompt</string>
     <string name="msg_prompt_added_section">Added to its section of the prompt</string>
+    <string name="desc_backup_mod_data">A backup is a .zip that also holds People with their photos, films, H3 references and sets, and the gallery\'s favourites and remembered items. Older .json backups still restore.</string>
+    <string name="msg_backup_restarting">Restored. Starting the app again…</string>
 </resources>

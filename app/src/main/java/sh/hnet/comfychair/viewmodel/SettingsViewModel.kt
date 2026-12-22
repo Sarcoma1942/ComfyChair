@@ -649,10 +649,10 @@ class SettingsViewModel : ViewModel() {
             result.onSuccess { json ->
                 val writeSuccess = withContext(Dispatchers.IO) {
                     try {
+                        // A .zip: the backup JSON and the mod's data (People, films, H3 references...)
                         context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                            outputStream.write(json.toByteArray(Charsets.UTF_8))
-                        }
-                        true
+                            sh.hnet.comfychair.storage.ModBackup.write(context, outputStream, json)
+                        } != null
                     } catch (e: Exception) {
                         false
                     }
@@ -695,7 +695,7 @@ class SettingsViewModel : ViewModel() {
                 return@launch
             }
 
-            when (val result = BackupRestore.restore(context, file.json)) {
+            when (val result = BackupRestore.restore(context, file)) {
                 is RestoreResult.Success -> {
                     // Reload AppSettings into ViewModel state, preserving debug logging if it was enabled
                     reloadAppSettings(context, preserveDebugLogging = wasDebugLoggingEnabled)

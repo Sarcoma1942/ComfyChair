@@ -43,7 +43,7 @@ private fun timestamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
 @Composable
 fun BackupSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit) {
     val context = LocalContext.current
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let { viewModel.createBackup(context, it) }
     }
     // The restore is confirmed by the settings event host once the file is checked
@@ -73,13 +73,14 @@ fun BackupSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit)
 
     SettingsPage(stringResource(R.string.title_backup_restore), onNavigateBack) {
         SettingsDescription(stringResource(R.string.desc_backup_restore))
+        SettingsDescription(stringResource(R.string.desc_backup_mod_data))
         SettingsGroup {
             row { shapes ->
                 SettingsActionRow(
                     shapes = shapes,
                     icon = ImageVector.vectorResource(R.drawable.ic_save_alt),
                     title = stringResource(R.string.button_backup_create),
-                    onClick = { saveLauncher.launch("comfychair_backup_${timestamp()}.json") }
+                    onClick = { saveLauncher.launch("comfychair_backup_${timestamp()}.zip") }
                 )
             }
             row { shapes ->
@@ -87,7 +88,7 @@ fun BackupSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit)
                     shapes = shapes,
                     icon = ImageVector.vectorResource(R.drawable.ic_settings_backup_restore),
                     title = stringResource(R.string.button_backup_restore),
-                    onClick = { restoreLauncher.launch("application/json") }
+                    onClick = { restoreLauncher.launch("*/*") }
                 )
             }
         }

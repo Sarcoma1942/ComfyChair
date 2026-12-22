@@ -1401,4 +1401,6 @@
     <string name="label_prompt_section_count">%1$s：%2$d</string>
     <string name="msg_prompt_added">已添加到提示词</string>
     <string name="msg_prompt_added_section">已添加到提示词的对应部分</string>
+    <string name="desc_backup_mod_data">备份是一个 .zip 文件，其中还包含人物及其照片、影片、H3 参考素材和组合，以及图库的收藏和保留的项目。旧的 .json 备份仍然可以恢复。</string>
+    <string name="msg_backup_restarting">已恢复。正在重新启动应用…</string>
 </resources>

@@ -22,14 +22,26 @@ import sh.hnet.comfychair.util.Obfuscator
 object BackupRestore {
     private const val TAG = "BackupRestore"
 
-    /** A backup file read from the device: its text and its name as the file picker shows it. */
-    data class BackupFile(val json: String, val displayName: String?)
+    /**
+     * A backup file read from the device: its JSON, its name as the file picker shows it, and for a .zip backup the
+     * copy of it holding the mod's data (People, films, H3 references...).
+     */
+    data class BackupFile(val json: String, val displayName: String?, val zip: java.io.File? = null)
 
-    /** Reads a picked file; null when it can't be opened. */
+    /** Reads a picked file, a .zip backup or a plain .json one; null when it can't be opened. */
     suspend fun read(context: Context, uri: Uri): BackupFile? = withContext(Dispatchers.IO) {
         try {
-            val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            json?.let { BackupFile(it, displayName(context, uri)) }
+            // Copied first: a zip is read by its entries, and may be large (photos, film clips)
+            val copy = java.io.File(context.cacheDir, "restore_backup.bin")
+            context.contentResolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
+                ?: return@withContext null
+            val name = displayName(context, uri)
+            if (ModBackup.isZip(copy)) {
+                // A zip without the backup JSON is no backup: its text (none) is refused as such
+                BackupFile(ModBackup.readJson(copy) ?: "", name, copy)
+            } else {
+                BackupFile(copy.readText(), name).also { copy.delete() }
+            }
         } catch (e: Exception) {
             DebugLogger.e(TAG, "Failed to read backup file: ${Obfuscator.error(e)}")
             null
@@ -52,10 +64,18 @@ object BackupRestore {
      * Restores the backup and brings the running app up to date. A partial restore is reported as an error with the
      * skipped items behind Show; the caller reports success and failures in its own way.
      */
-    suspend fun restore(context: Context, json: String): RestoreResult {
+    suspend fun restore(context: Context, file: BackupFile): RestoreResult {
         val appContext = context.applicationContext
         val result = withContext(Dispatchers.IO) {
-            BackupManager(appContext).restoreBackup(json).also { result ->
+            BackupManager(appContext).restoreBackup(file.json).let { result ->
+                // The mod's data, from a .zip backup
+                val zip = file.zip
+                if (result is RestoreResult.Success && zip != null) {
+                    result.copy(modDataRestored = ModBackup.restore(appContext, zip, result.serverIdMapping)).also { zip.delete() }
+                } else {
+                    result
+                }
+            }.also { result ->
                 if (result is RestoreResult.Success) {
                     // Restored workflows read in the background (many files); the welcome wizard may restore before
                     // anything loaded them
@@ -76,8 +96,20 @@ object BackupRestore {
             // Written straight to the preferences: the prompt libraries on the screens refresh
             PromptPresetStorage.notifyChanged()
             reportSkipped(appContext, result)
+            // The screens hold People, references and the gallery in memory: the app starts again to read them back
+            if (result.modDataRestored) restartSoon(appContext)
         }
         return result
+    }
+
+    /** Starts the app again after a moment (the restore's message shows first). */
+    private fun restartSoon(context: Context) {
+        android.widget.Toast.makeText(context, R.string.msg_backup_restarting, android.widget.Toast.LENGTH_LONG).show()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component ?: return@postDelayed
+            context.startActivity(android.content.Intent.makeRestartActivityTask(launch))
+            Runtime.getRuntime().exit(0)
+        }, 2000)
     }
 
     private fun reportSkipped(context: Context, result: RestoreResult.Success) {
