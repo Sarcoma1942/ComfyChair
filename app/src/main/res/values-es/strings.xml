@@ -1467,6 +1467,11 @@
     <string name="label_prompt_section_count">%1$s: %2$d</string>
     <string name="msg_prompt_added">Añadido al prompt</string>
     <string name="msg_prompt_added_section">Añadido a su sección del prompt</string>
-    <string name="desc_backup_mod_data">Una copia de seguridad es un .zip que también guarda las personas con sus fotos, las películas, las referencias y los conjuntos de H3, y los favoritos y elementos recordados de la galería. Las copias .json antiguas se siguen pudiendo restaurar.</string>
+    <string name="desc_backup_mod_data">Las copias también guardan las personas, las películas, las referencias y conjuntos de H3, y los favoritos y elementos recordados de la galería. Las copias .json antiguas se siguen pudiendo restaurar.</string>
     <string name="msg_backup_restarting">Restaurado. Reiniciando la aplicación…</string>
+    <string name="button_backup_create_small">Crear copia pequeña</string>
+    <string name="desc_backup_create_small">Las imágenes y los clips se quedan en tu servidor ComfyUI; el archivo solo los enumera</string>
+    <string name="button_backup_create_full">Crear copia completa</string>
+    <string name="desc_backup_create_full">Todo en el archivo, también imágenes y clips</string>
+    <string name="error_backup_media_missing">No se pudieron recuperar %1$d imágenes o clips del servidor</string>
 </resources>

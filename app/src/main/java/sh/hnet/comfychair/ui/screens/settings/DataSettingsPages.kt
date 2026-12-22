@@ -46,6 +46,10 @@ fun BackupSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit)
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let { viewModel.createBackup(context, it) }
     }
+    // A small backup: pictures and clips stay on the server
+    val saveSmallLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let { viewModel.createBackup(context, it, small = true) }
+    }
     // The restore is confirmed by the settings event host once the file is checked
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { viewModel.startRestore(it) }
@@ -79,7 +83,17 @@ fun BackupSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit)
                 SettingsActionRow(
                     shapes = shapes,
                     icon = ImageVector.vectorResource(R.drawable.ic_save_alt),
-                    title = stringResource(R.string.button_backup_create),
+                    title = stringResource(R.string.button_backup_create_small),
+                    supporting = stringResource(R.string.desc_backup_create_small),
+                    onClick = { saveSmallLauncher.launch("comfychair_backup_small_${timestamp()}.zip") }
+                )
+            }
+            row { shapes ->
+                SettingsActionRow(
+                    shapes = shapes,
+                    icon = ImageVector.vectorResource(R.drawable.ic_save_alt),
+                    title = stringResource(R.string.button_backup_create_full),
+                    supporting = stringResource(R.string.desc_backup_create_full),
                     onClick = { saveLauncher.launch("comfychair_backup_${timestamp()}.zip") }
                 )
             }

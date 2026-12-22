@@ -639,7 +639,7 @@ class SettingsViewModel : ViewModel() {
     /**
      * Create a backup and write it to the given URI.
      */
-    fun createBackup(context: Context, uri: Uri) {
+    fun createBackup(context: Context, uri: Uri, small: Boolean = false) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 val backupManager = BackupManager(context)
@@ -651,7 +651,9 @@ class SettingsViewModel : ViewModel() {
                     try {
                         // A .zip: the backup JSON and the mod's data (People, films, H3 references...)
                         context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                            sh.hnet.comfychair.storage.ModBackup.write(context, outputStream, json)
+                            // Small: pictures and clips kept on the connected server, only listed
+                            val client = if (small) sh.hnet.comfychair.connection.ConnectionManager.clientOrNull else null
+                            sh.hnet.comfychair.storage.ModBackup.write(context, outputStream, json, client)
                         } != null
                     } catch (e: Exception) {
                         false

@@ -96,14 +96,35 @@ object BackupRestore {
             // Written straight to the preferences: the prompt libraries on the screens refresh
             PromptPresetStorage.notifyChanged()
             reportSkipped(appContext, result)
+            // A small backup's pictures and clips, from the server now if connected (else once it is)
+            if (result.modDataRestored) ConnectionManager.clientOrNull?.let { fetchPending(appContext, it, restart = false) }
             // The screens hold People, references and the gallery in memory: the app starts again to read them back
             if (result.modDataRestored) restartSoon(appContext)
         }
         return result
     }
 
+    /**
+     * Fetches a restored small backup's pictures and clips from the server. With [restart], the app starts again when
+     * any came back (the screens read them at start); those the server no longer had are reported once it has
+     * ([reportMissing]), or now when it doesn't start again.
+     */
+    suspend fun fetchPending(context: Context, client: sh.hnet.comfychair.ComfyUIClient, restart: Boolean) {
+        if (!ModBackup.hasPending(context)) return
+        val (fetched, _) = ModBackup.fetchPending(context, client)
+        if (restart && fetched > 0) restartSoon(context) else if (restart) reportMissing(context)
+    }
+
+    /** Reports the small backup's files the server no longer had, once. */
+    fun reportMissing(context: Context) {
+        val missing = ModBackup.takeMissing(context)
+        if (missing.isNotEmpty()) {
+            AppErrors.report(AppError(context.getString(R.string.error_backup_media_missing, missing.size), details = missing))
+        }
+    }
+
     /** Starts the app again after a moment (the restore's message shows first). */
-    private fun restartSoon(context: Context) {
+    fun restartSoon(context: Context) {
         android.widget.Toast.makeText(context, R.string.msg_backup_restarting, android.widget.Toast.LENGTH_LONG).show()
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component ?: return@postDelayed

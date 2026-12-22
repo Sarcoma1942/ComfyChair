@@ -1401,6 +1401,11 @@
     <string name="label_prompt_section_count">%1$s：%2$d</string>
     <string name="msg_prompt_added">已添加到提示词</string>
     <string name="msg_prompt_added_section">已添加到提示词的对应部分</string>
-    <string name="desc_backup_mod_data">备份是一个 .zip 文件，其中还包含人物及其照片、影片、H3 参考素材和组合，以及图库的收藏和保留的项目。旧的 .json 备份仍然可以恢复。</string>
+    <string name="desc_backup_mod_data">备份还包含人物、影片、H3 参考素材和组合，以及图库的收藏和保留的项目。旧的 .json 备份仍然可以恢复。</string>
     <string name="msg_backup_restarting">已恢复。正在重新启动应用…</string>
+    <string name="button_backup_create_small">创建小型备份</string>
+    <string name="desc_backup_create_small">图片和片段保留在你的 ComfyUI 服务器上，文件中只列出它们</string>
+    <string name="button_backup_create_full">创建完整备份</string>
+    <string name="desc_backup_create_full">所有内容都在文件中，包括图片和片段</string>
+    <string name="error_backup_media_missing">有 %1$d 个图片或片段无法从服务器取回</string>
 </resources>

@@ -1,5 +1,7 @@
 package sh.hnet.comfychair
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -129,6 +131,15 @@ class MainContainerActivity : ComponentActivity() {
             startActivity(intent)
             finish()
             return
+        }
+
+        // A restored small backup's pictures and clips, from the server now that it's connected
+        val restoredContext = applicationContext
+        val restoreClient = ConnectionManager.clientOrNull
+        if (sh.hnet.comfychair.storage.ModBackup.hasPending(this) && restoreClient != null) {
+            lifecycleScope.launch { sh.hnet.comfychair.storage.BackupRestore.fetchPending(restoredContext, restoreClient, restart = true) }
+        } else {
+            sh.hnet.comfychair.storage.BackupRestore.reportMissing(restoredContext)
         }
 
         // Initialize GalleryRepository for offline cache access

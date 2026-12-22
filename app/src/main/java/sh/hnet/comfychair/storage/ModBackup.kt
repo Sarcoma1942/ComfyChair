@@ -1,7 +1,10 @@
 package sh.hnet.comfychair.storage
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import sh.hnet.comfychair.ComfyUIClient
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
 import java.io.File
@@ -9,12 +12,19 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 /**
  * The mod's own data in a backup: People (with their photos), films (with their clips), the H3 references and saved
  * sets of Still and Video, the gallery's prompts and favourites and its remembered items, and the mod's settings. A
  * backup is a .zip holding the usual backup JSON as [JSON_ENTRY] and these files beside it; a plain .json backup (from
  * before, or from the original app) still restores, without them.
+ *
+ * A small backup keeps the pictures and clips on the ComfyUI server instead: each is uploaded once to the input
+ * folder's [SUBFOLDER], named by its content (cb_<hash>), and the backup only lists them. Restoring fetches them back
+ * from the server and checks each against its name; what the server no longer has is reported. A file that couldn't
+ * be uploaded goes into the backup itself.
  */
 object ModBackup {
     private const val TAG = "ModBackup"
@@ -23,6 +33,13 @@ object ModBackup {
     const val JSON_ENTRY = "backup.json"
     private const val PREFS_ENTRY = "mod/prefs.json"
     private const val FILES_PREFIX = "mod/files/"
+    private const val REMOTE_ENTRY = "mod/remote.json"
+    private const val SUBFOLDER = "comfychair_backup"
+    private const val PREFIX = "cb"
+    // Files of a restored small backup still to fetch from the server (path, name)
+    private const val PENDING = "backup_pending.json"
+    // Paths the server no longer had, to report once the app has started again
+    private const val MISSING = "backup_missing.json"
 
     /** Folders of the app's files kept whole. */
     private val DIRS = listOf(
@@ -33,8 +50,12 @@ object ModBackup {
     /** Preferences kept whole: the H3 screens' (references in use, modes) and llama-swap's addresses. */
     private val PREFS = listOf("ReferenceToVideoFragmentPrefs", "H3StillPrefs", "ServerStatusPrefs")
 
-    /** Writes a backup to [out]: [json] and the mod's files and settings. */
-    fun write(context: Context, out: OutputStream, json: String) {
+    /**
+     * Writes a backup to [out]: [json] and the mod's files and settings. With [client] (a small backup), pictures and
+     * clips are kept on its server and only listed.
+     */
+    suspend fun write(context: Context, out: OutputStream, json: String, client: ComfyUIClient? = null) {
+        val remote = JSONArray()
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
             zip.write(json.toByteArray(Charsets.UTF_8))
@@ -48,14 +69,84 @@ object ModBackup {
             for (dir in DIRS) {
                 val folder = File(root, dir)
                 if (!folder.isDirectory) continue
-                folder.walkTopDown().filter { it.isFile }.forEach { file ->
+                for (file in folder.walkTopDown().filter { it.isFile }.toList()) {
                     val path = file.relativeTo(root).invariantSeparatorsPath
+                    // The lists (JSON) always go in the file: they're small, and say what the media are
+                    val name = if (client != null && file.extension.lowercase() != "json") keepOnServer(client, file) else null
+                    if (name != null) {
+                        remote.put(JSONObject().put("path", path).put("name", name))
+                        continue
+                    }
                     zip.putNextEntry(ZipEntry(FILES_PREFIX + path).apply { time = file.lastModified() })
                     file.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
                 }
             }
+            if (remote.length() > 0) {
+                zip.putNextEntry(ZipEntry(REMOTE_ENTRY))
+                zip.write(remote.toString().toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
         }
+    }
+
+    /** [file] in the server's input folder, named by its content (not sent again if it's there); null when it failed. */
+    private suspend fun keepOnServer(client: ComfyUIClient, file: File): String? {
+        val bytes = try { file.readBytes() } catch (_: Exception) { return null } catch (_: OutOfMemoryError) { return null }
+        val name = sh.hnet.comfychair.util.UuidUtils.contentUploadFilename(PREFIX, bytes, file.extension.lowercase().ifEmpty { "bin" })
+        return withContext(Dispatchers.IO) {
+            suspendCoroutine { continuation ->
+                client.uploadImage(bytes, name, subfolder = SUBFOLDER, mimeType = "application/octet-stream", reuseExisting = true) { ok, _, _, _ ->
+                    continuation.resume(if (ok) name else null)
+                }
+            }
+        }
+    }
+
+    /** Whether a restored small backup still has files to fetch from the server. */
+    fun hasPending(context: Context): Boolean = File(context.filesDir, PENDING).exists()
+
+    /**
+     * Fetches the files of a restored small backup from [client]'s server, each checked against its content name.
+     * Returns how many came back and the paths of those that didn't; nothing is tried again after this.
+     */
+    suspend fun fetchPending(context: Context, client: ComfyUIClient): Pair<Int, List<String>> = withContext(Dispatchers.IO) {
+        val pending = File(context.filesDir, PENDING)
+        val list = try { JSONArray(pending.readText()) } catch (_: Exception) { JSONArray() }
+        pending.delete()
+        val root = context.filesDir
+        val rootPath = root.canonicalPath + File.separator
+        var fetched = 0
+        val missing = mutableListOf<String>()
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            val path = o.optString("path")
+            val name = o.optString("name")
+            val target = File(root, path)
+            if (path.isEmpty() || name.isEmpty() || !target.canonicalPath.startsWith(rootPath)) continue
+            val bytes = suspendCoroutine { continuation ->
+                client.fetchRawBytes(name, SUBFOLDER, "input") { data, _ -> continuation.resume(data) }
+            }
+            val extension = name.substringAfterLast('.', "bin")
+            if (bytes != null && sh.hnet.comfychair.util.UuidUtils.contentUploadFilename(PREFIX, bytes, extension) == name) {
+                target.parentFile?.mkdirs()
+                target.writeBytes(bytes)
+                fetched++
+            } else {
+                missing += path
+            }
+        }
+        if (missing.isNotEmpty()) File(root, MISSING).writeText(JSONArray(missing).toString())
+        fetched to missing
+    }
+
+    /** The paths a fetch couldn't bring back, once: the list is gone after this. */
+    fun takeMissing(context: Context): List<String> {
+        val file = File(context.filesDir, MISSING)
+        if (!file.exists()) return emptyList()
+        val list = try { JSONArray(file.readText()).let { a -> (0 until a.length()).map { a.optString(it) } } } catch (_: Exception) { emptyList() }
+        file.delete()
+        return list
     }
 
     /** Whether [file] is a zip (a backup with the mod's data) rather than a plain .json backup. */
@@ -90,7 +181,11 @@ object ModBackup {
                 val root = context.filesDir
                 val rootPath = root.canonicalPath + File.separator
                 // The folders the backup holds are replaced whole
-                val dirs = entries.map { it.name.removePrefix(FILES_PREFIX).substringBefore('/') }.toSet().filter { it in DIRS }
+                val remoteDirs = zip.getEntry(REMOTE_ENTRY)?.let { entry ->
+                    val list = JSONArray(zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) })
+                    (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("path")?.substringBefore('/') }
+                }.orEmpty()
+                val dirs = (entries.map { it.name.removePrefix(FILES_PREFIX).substringBefore('/') } + remoteDirs).toSet().filter { it in DIRS }
                 for (dir in dirs) File(root, dir).deleteRecursively()
                 for (entry in entries) {
                     val path = remap(entry.name.removePrefix(FILES_PREFIX))
@@ -102,6 +197,21 @@ object ModBackup {
                     zip.getInputStream(entry).use { input -> target.outputStream().use { input.copyTo(it) } }
                     if (entry.time > 0) target.setLastModified(entry.time)
                     restored = true
+                }
+                // A small backup's pictures and clips: fetched from the server once connected
+                zip.getEntry(REMOTE_ENTRY)?.let { entry ->
+                    val list = JSONArray(zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) })
+                    val pending = JSONArray()
+                    for (i in 0 until list.length()) {
+                        val o = list.optJSONObject(i) ?: continue
+                        val path = remap(o.optString("path"))
+                        if (path.substringBefore('/') !in DIRS) continue
+                        pending.put(JSONObject().put("path", path).put("name", o.optString("name")))
+                    }
+                    if (pending.length() > 0) {
+                        File(root, PENDING).writeText(pending.toString())
+                        restored = true
+                    }
                 }
                 zip.getEntry(PREFS_ENTRY)?.let { entry ->
                     val json = JSONObject(zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) })

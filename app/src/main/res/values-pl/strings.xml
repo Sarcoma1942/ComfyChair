@@ -1506,6 +1506,11 @@
     <string name="label_prompt_section_count">%1$s: %2$d</string>
     <string name="msg_prompt_added">Dodano do promptu</string>
     <string name="msg_prompt_added_section">Dodano do odpowiedniej sekcji promptu</string>
-    <string name="desc_backup_mod_data">Kopia zapasowa to plik .zip, który zawiera też osoby z ich zdjęciami, filmy, referencje i zestawy H3 oraz ulubione i zapamiętane elementy galerii. Starsze kopie .json nadal można przywrócić.</string>
+    <string name="desc_backup_mod_data">Kopie zawierają też osoby, filmy, referencje i zestawy H3 oraz ulubione i zapamiętane elementy galerii. Starsze kopie .json nadal można przywrócić.</string>
     <string name="msg_backup_restarting">Przywrócono. Ponowne uruchamianie aplikacji…</string>
+    <string name="button_backup_create_small">Utwórz małą kopię</string>
+    <string name="desc_backup_create_small">Obrazy i klipy zostają na serwerze ComfyUI, plik tylko je wymienia</string>
+    <string name="button_backup_create_full">Utwórz pełną kopię</string>
+    <string name="desc_backup_create_full">Wszystko w pliku, także obrazy i klipy</string>
+    <string name="error_backup_media_missing">Nie udało się pobrać z serwera %1$d obrazów lub klipów</string>
 </resources>
