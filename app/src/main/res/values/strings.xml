@@ -1230,7 +1230,7 @@
     <string name="button_add_image_reference">Image</string>
     <string name="button_add_video_reference">Video</string>
     <string name="button_add_audio_reference">Audio</string>
-    <string name="label_r2v_hint">Add images, videos or audio. Tap one to preview it, or hold it to put its tag in the prompt</string>
+    <string name="label_r2v_hint">Type a prompt and Generate, or add images, videos or audio to work from. Tap one to preview it, or hold it to put its tag in the prompt</string>
     <string name="msg_no_references">Add at least one image or video reference</string>
     <string name="msg_audio_needs_visual">Audio needs an image or video reference too</string>
     <string name="msg_reference_limit_images">Up to 9 image references</string>

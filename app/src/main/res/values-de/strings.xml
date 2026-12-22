@@ -1195,7 +1195,7 @@
     <string name="button_add_image_reference">Bild</string>
     <string name="button_add_video_reference">Video</string>
     <string name="button_add_audio_reference">Audio</string>
-    <string name="label_r2v_hint">Bilder, Videos oder Audio hinzufügen. Tippe auf eines für die Vorschau oder halte es gedrückt, um sein Tag in den Prompt zu setzen</string>
+    <string name="label_r2v_hint">Gib einen Prompt ein und tippe auf Generieren, oder füge Bilder, Videos oder Audio als Vorlage hinzu. Tippe auf eines für die Vorschau oder halte es gedrückt, um sein Tag in den Prompt zu setzen</string>
     <string name="msg_no_references">Mindestens ein Bild oder Video als Referenz hinzufügen</string>
     <string name="msg_audio_needs_visual">Audio braucht auch ein Bild oder Video</string>
     <string name="msg_reference_limit_images">Höchstens 9 Bildreferenzen</string>
