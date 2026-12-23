@@ -388,6 +388,19 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     /** A Still mode job's clip (its SaveVideo prefix says so, whatever else was queued meanwhile): its middle frame is saved. */
+    // Still jobs make a picture only
+    override val acceptsPictureResult: Boolean get() = _uiState.value.stillMode
+
+    /** A Still job's picture: saved to the device's Pictures as before. */
+    override fun onPictureFetched(bitmap: android.graphics.Bitmap, outputs: List<GenerationOutput>) {
+        if (outputs.none { it.filename.contains(STILL_PREFIX) }) return
+        val context = applicationContext ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val saved = MediaExport.saveImage(context, bitmap, "ComfyChair-still")
+            _events.emit(GenerationScreenEvent.ShowToast(if (saved) R.string.msg_still_saved else R.string.error_still_not_saved))
+        }
+    }
+
     override fun onVideoFetched(uri: Uri, outputs: List<GenerationOutput>) {
         if (outputs.none { it.filename.contains(STILL_PREFIX) }) return
         val context = applicationContext ?: return
@@ -649,8 +662,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                 }
             }
         }
-        // One frame of the clip (its middle, as before): saved as a picture, and as a one-frame clip without sound
-        // (what the screen shows and saves; the gallery leaves these clips out)
+        // One frame of the clip (its middle, as before), saved as a picture: the only file the job leaves (no video)
         val createVideo = prompt.keys().asSequence().firstOrNull { prompt.optJSONObject(it)?.optString("class_type") == "CreateVideo" }
         val frames = createVideo?.let { prompt.optJSONObject(it)?.optJSONObject("inputs")?.optJSONArray("images") }
         if (createVideo != null && frames != null) {
@@ -660,15 +672,15 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             prompt.put(STILL_IMAGE_NODE, org.json.JSONObject()
                 .put("class_type", "SaveImage")
                 .put("inputs", org.json.JSONObject().put("images", org.json.JSONArray().put(STILL_FRAME_NODE).put(0)).put("filename_prefix", STILL_PREFIX)))
-            prompt.optJSONObject(createVideo)?.optJSONObject("inputs")?.apply {
-                put("images", org.json.JSONArray().put(STILL_FRAME_NODE).put(0))
-                remove("audio")
-            }
-        }
-        prompt.keys().forEach { key ->
-            val node = prompt.optJSONObject(key) ?: return@forEach
-            if (node.optString("class_type") == "SaveVideo") {
-                node.optJSONObject("inputs")?.put("filename_prefix", if (createVideo != null && frames != null) STILL_CLIP_PREFIX else STILL_PREFIX)
+            // The video's own steps go: ComfyUI runs only what an output needs
+            val videoNodes = prompt.keys().asSequence().filter {
+                prompt.optJSONObject(it)?.optString("class_type") in setOf("CreateVideo", "SaveVideo")
+            }.toList()
+            videoNodes.forEach { prompt.remove(it) }
+        } else {
+            prompt.keys().forEach { key ->
+                val node = prompt.optJSONObject(key) ?: return@forEach
+                if (node.optString("class_type") == "SaveVideo") node.optJSONObject("inputs")?.put("filename_prefix", STILL_PREFIX)
             }
         }
         root.toString()

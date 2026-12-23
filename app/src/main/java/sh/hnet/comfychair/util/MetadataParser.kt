@@ -195,7 +195,7 @@ object MetadataParser {
         val h3Node = nodeTypes.entries.firstOrNull { it.value.startsWith("MiniMaxH3") }
         val h3Kind = h3Node?.let {
             val still = nodeTypes.entries.any { (id, type) ->
-                type == "SaveVideo" && nodeInputs[id]?.optString("filename_prefix").orEmpty().contains("ComfyChair-still")
+                (type == "SaveVideo" || type == "SaveImage") && nodeInputs[id]?.optString("filename_prefix").orEmpty().contains("ComfyChair-still")
             }
             if (still) "still" else "video"
         }

@@ -360,12 +360,35 @@ abstract class BaseVideoGenerationViewModel<UiState> : BaseGenerationViewModel<U
                 viewModelScope.launch { MediaStateHolder.evictAndDeleteFromDisk(context, previewKey) }
                 generationViewModelRef?.completeGeneration(promptId)
                 onVideoFetched(uri, outputs)
+            } else if (acceptsPictureResult && outputs.any { !it.isVideo }) {
+                // A job that makes a picture instead (H3 Still): shown as the result
+                val picture = outputs.first { !it.isVideo }
+                viewModelScope.launch {
+                    val bytes = sh.hnet.comfychair.cache.MediaCache.fetchImageBytes(
+                        sh.hnet.comfychair.cache.MediaCacheKey(promptId, picture.filename), picture.subfolder, picture.type
+                    )
+                    val bitmap = bytes?.let { kotlinx.coroutines.withContext(Dispatchers.Default) { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }
+                    if (bitmap == null) {
+                        DebugLogger.w(tag, "Picture fetch failed")
+                        return@launch
+                    }
+                    updateVideo { VideoResult(previewBitmap = bitmap, generationOutputs = outputs) }
+                    MediaStateHolder.evictAndDeleteFromDisk(context, previewKey)
+                    generationViewModelRef?.completeGeneration(promptId)
+                    onPictureFetched(bitmap, outputs)
+                }
             } else {
                 // Generation isn't completed, so the fetch is retried on the next return
                 DebugLogger.w(tag, "Video fetch failed")
             }
         }
     }
+
+    /** Whether this screen's jobs may make a picture instead of a video (H3 Still). */
+    protected open val acceptsPictureResult: Boolean = false
+
+    /** Called once a job's picture (no video) has been fetched and shown. */
+    protected open fun onPictureFetched(bitmap: Bitmap, outputs: List<GenerationOutput>) {}
 
     /** Called once a generated video has been fetched and shown. */
     protected open fun onVideoFetched(uri: Uri, outputs: List<GenerationOutput>) {}
