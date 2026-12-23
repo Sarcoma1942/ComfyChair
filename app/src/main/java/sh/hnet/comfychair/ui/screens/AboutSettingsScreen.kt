@@ -77,6 +77,19 @@ fun AboutSettingsScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // The mod's build, and which APK this is: its own app id, or one borrowed for a phone's video enhancer
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val apk = when (context.packageName) {
+                "com.amazon.avod.thirdpartyclient" -> stringResource(R.string.label_about_apk_prime)
+                "com.netflix.mediaclient" -> stringResource(R.string.label_about_apk_netflix)
+                sh.hnet.comfychair.update.AppUpdater.MOD_PACKAGE -> stringResource(R.string.label_about_apk_normal)
+                else -> context.packageName
+            }
+            Text(
+                text = stringResource(R.string.label_about_mod_build, sh.hnet.comfychair.update.AppUpdater.currentBuild(context), apk),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         SettingsGroup {
             notes?.let { notes ->

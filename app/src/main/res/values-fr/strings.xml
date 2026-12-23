@@ -1489,4 +1489,8 @@
     <string name="label_stats_audio">Son</string>
     <string name="label_stats_yes">Oui</string>
     <string name="label_stats_no">Non</string>
+    <string name="label_about_mod_build">Build du mod %1$d · %2$s</string>
+    <string name="label_about_apk_normal">normale</string>
+    <string name="label_about_apk_prime">ID Prime Video (améliorée)</string>
+    <string name="label_about_apk_netflix">ID Netflix (améliorée)</string>
 </resources>

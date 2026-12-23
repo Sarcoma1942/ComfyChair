@@ -76,7 +76,7 @@ object AppUpdater {
         }
     }
 
-    private const val MOD_PACKAGE = "sh.hnet.comfychair.mod"
+    const val MOD_PACKAGE = "sh.hnet.comfychair.mod"
 
     fun skip(context: Context, build: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_SKIPPED, build).apply()

@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 50:** Settings > About shows the mod's build number and which APK is installed: normal, Prime Video id (enhanced) or Netflix id (enhanced).
 - **Build 49:** **H3 Still makes a picture**: the job now keeps one frame of H3's short clip and saves it on the server as a PNG (ComfyChair-still), so the gallery shows a picture instead of a ~2 second video; the screen shows that frame, without the clip's sound. **File info** is also in the reference preview on the H3 screens (tap a reference, then the icon at the top).
 - **Build 48:** **File info** button in the viewer (next to Details): the file's name, resolution with its aspect ratio, megapixels, file size and format, and for a clip its length, frame rate, frame count, bitrate and whether it has sound. Each value can be copied.
 - **Build 47:** **H3 Video from a prompt alone**: Video Create's Generate now works with no references, like Still's (H3 makes the video from text). Audio on its own still needs a picture or clip with it.

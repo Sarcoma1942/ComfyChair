@@ -1423,4 +1423,8 @@
     <string name="label_stats_audio">声音</string>
     <string name="label_stats_yes">有</string>
     <string name="label_stats_no">无</string>
+    <string name="label_about_mod_build">模组构建 %1$d · %2$s</string>
+    <string name="label_about_apk_normal">普通版</string>
+    <string name="label_about_apk_prime">Prime Video ID（增强版）</string>
+    <string name="label_about_apk_netflix">Netflix ID（增强版）</string>
 </resources>

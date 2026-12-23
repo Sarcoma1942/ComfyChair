@@ -1454,4 +1454,8 @@
     <string name="label_stats_audio">Ton</string>
     <string name="label_stats_yes">Ja</string>
     <string name="label_stats_no">Nein</string>
+    <string name="label_about_mod_build">Mod-Build %1$d · %2$s</string>
+    <string name="label_about_apk_normal">normal</string>
+    <string name="label_about_apk_prime">Prime-Video-ID (verbessert)</string>
+    <string name="label_about_apk_netflix">Netflix-ID (verbessert)</string>
 </resources>
