@@ -203,7 +203,7 @@ private fun PersonRow(
             contentAlignment = Alignment.Center
         ) {
             if (cover != null) {
-                Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Image(cover, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
             } else {
                 Icon(Icons.Rounded.Person, contentDescription = null)
             }
@@ -347,7 +347,7 @@ private fun PersonEditor(
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 ) {
                     if (bitmap != null) {
-                        Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                     }
                     IconButton(
                         onClick = {
@@ -499,7 +499,7 @@ private fun PhotoPicker(
                         }
                 ) {
                     if (bitmap != null) {
-                        Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                     }
                     if (selected) {
                         Icon(

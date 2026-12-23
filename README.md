@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 52:** **Whole-picture thumbnails**: H3 reference tiles, saved sets and People photos show the whole picture (fitted) instead of a square cut from its middle, so a cropped picture's thumbnail looks like the crop; People's round covers keep the top of the photo (faces).
 - **Build 51:** **H3 Still leaves only the picture**: Still jobs no longer save a video at all (the clip's save steps are taken out of the job), just the ComfyChair-still PNG, which the screen shows and saves to the phone's Pictures as before.
 - **Build 50:** Settings > About shows the mod's build number and which APK is installed: normal, Prime Video id (enhanced) or Netflix id (enhanced).
 - **Build 49:** **H3 Still makes a picture**: the job now keeps one frame of H3's short clip and saves it on the server as a PNG (ComfyChair-still), so the gallery shows a picture instead of a ~2 second video; the screen shows that frame, without the clip's sound. **File info** is also in the reference preview on the H3 screens (tap a reference, then the icon at the top).

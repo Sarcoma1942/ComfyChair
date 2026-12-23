@@ -640,7 +640,8 @@ private fun ReferenceCard(
                 bitmap = thumbnail,
                 contentDescription = item.name,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                // The whole picture (a crop's result as it is), not a square cut from its middle
+                contentScale = ContentScale.Fit
             )
         } else {
             Column(
@@ -1175,7 +1176,7 @@ private fun ReferenceSetsSheet(viewModel: ReferenceToVideoViewModel, hasContent:
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (thumb != null) {
-                                    Image(thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                    Image(thumb, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                                 } else {
                                     Icon(Icons.Rounded.Bookmarks, contentDescription = null)
                                 }
