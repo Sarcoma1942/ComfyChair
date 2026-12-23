@@ -57,6 +57,18 @@ data class FileStats(
             }
         }
 
+        /** A file on the device (a reference): a picture, or a clip or sound when [video]. */
+        suspend fun ofFile(context: Context, file: File, video: Boolean, name: String?): FileStats? {
+            if (video) return ofVideo(context, null, Uri.fromFile(file))?.copy(name = name)
+            return withContext(Dispatchers.IO) {
+                if (!file.exists()) return@withContext null
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, options)
+                if (options.outWidth <= 0) return@withContext null
+                FileStats(name, options.outWidth, options.outHeight, file.length(), options.outMimeType?.substringAfter('/')?.uppercase())
+            }
+        }
+
         /** A clip, from its file on the device ([uri], else the cached copy of [item]). */
         suspend fun ofVideo(context: Context, item: MediaViewerItem?, uri: Uri?): FileStats? {
             val source = uri ?: item?.let { MediaCache.getVideoUri(MediaCacheKey(it.promptId, it.filename), context) } ?: return null

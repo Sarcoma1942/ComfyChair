@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 49:** **H3 Still makes a picture**: the job now keeps one frame of H3's short clip and saves it on the server as a PNG (ComfyChair-still), so the gallery shows a picture instead of a ~2 second video; the screen shows that frame, without the clip's sound. **File info** is also in the reference preview on the H3 screens (tap a reference, then the icon at the top).
 - **Build 48:** **File info** button in the viewer (next to Details): the file's name, resolution with its aspect ratio, megapixels, file size and format, and for a clip its length, frame rate, frame count, bitrate and whether it has sound. Each value can be copied.
 - **Build 47:** **H3 Video from a prompt alone**: Video Create's Generate now works with no references, like Still's (H3 makes the video from text). Audio on its own still needs a picture or clip with it.
 - **Build 46:** **Quiet in the background**: 30 seconds after the app leaves the screen (or a minute after its last running job finishes there), it closes its connection to ComfyUI and stops the gallery's 5-minute refresh, so it no longer keeps waking ComfyUI behind llama-swap. It connects again as soon as you open it. A job that's still running keeps the connection, so its notification still arrives.

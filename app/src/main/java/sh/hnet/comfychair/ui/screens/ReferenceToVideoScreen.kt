@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.screens
 
+import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -737,6 +738,15 @@ private fun ReferencePreviewDialog(
         }
     }
     var choosingPerson by remember { mutableStateOf(false) }
+    // File info: the reference's own file (resolution, size; a clip's length, frames and sound)
+    var showStats by remember { mutableStateOf(false) }
+    if (showStats) {
+        // Read: the stats (null when the file couldn't be read)
+        val read by androidx.compose.runtime.produceState<Pair<Boolean, sh.hnet.comfychair.util.FileStats?>>(false to null, item.id) {
+            value = true to sh.hnet.comfychair.util.FileStats.ofFile(context, item.file, item.kind != ReferenceKind.IMAGE, item.serverName ?: item.name)
+        }
+        sh.hnet.comfychair.ui.components.FileStatsSheet(read.second, read.first && read.second == null, onDismiss = { showStats = false })
+    }
     fun toast(text: String) = android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
     if (choosingPerson) {
         val storage = remember { sh.hnet.comfychair.storage.PeopleStorage(context) }
@@ -828,6 +838,13 @@ private fun ReferencePreviewDialog(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    IconButton(onClick = { showStats = true }) {
+                        Icon(
+                            androidx.compose.material.icons.Icons.Rounded.AspectRatio,
+                            contentDescription = stringResource(R.string.button_file_stats),
+                            tint = androidx.compose.ui.graphics.Color.White
+                        )
+                    }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when (item.kind) {

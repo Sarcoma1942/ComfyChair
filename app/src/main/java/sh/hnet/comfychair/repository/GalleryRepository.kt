@@ -505,6 +505,8 @@ class GalleryRepository private constructor() {
 
             // The gallery lists every file, temporary previews included
             for (output in GenerationOutputs.parse(outputs, promptId, preferSaved = false)) {
+                // An H3 still's one-frame clip: its picture is shown instead
+                if (output.isVideo && output.filename.contains(sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel.STILL_CLIP_PREFIX)) continue
                 items.add(GalleryItem(
                     promptId = promptId,
                     filename = output.filename,

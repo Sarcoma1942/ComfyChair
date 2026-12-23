@@ -143,6 +143,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         private const val KEY_EDIT_MODE = "editMode"
         private const val KEY_EDIT_ITEM = "editItem"
         private const val STILL_PREFIX = "ComfyChair-still"
+        // A still's one-frame clip, beside its picture: left out of the gallery
+        const val STILL_CLIP_PREFIX = "ComfyChair-still-clip"
+        private const val STILL_FRAME_NODE = "990001"
+        private const val STILL_IMAGE_NODE = "990002"
         private const val LOG_TAG = "ReferenceToVideo"
     }
 
@@ -645,9 +649,27 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                 }
             }
         }
+        // One frame of the clip (its middle, as before): saved as a picture, and as a one-frame clip without sound
+        // (what the screen shows and saves; the gallery leaves these clips out)
+        val createVideo = prompt.keys().asSequence().firstOrNull { prompt.optJSONObject(it)?.optString("class_type") == "CreateVideo" }
+        val frames = createVideo?.let { prompt.optJSONObject(it)?.optJSONObject("inputs")?.optJSONArray("images") }
+        if (createVideo != null && frames != null) {
+            prompt.put(STILL_FRAME_NODE, org.json.JSONObject()
+                .put("class_type", "ImageFromBatch")
+                .put("inputs", org.json.JSONObject().put("image", frames).put("batch_index", STILL_LENGTH / 2).put("length", 1)))
+            prompt.put(STILL_IMAGE_NODE, org.json.JSONObject()
+                .put("class_type", "SaveImage")
+                .put("inputs", org.json.JSONObject().put("images", org.json.JSONArray().put(STILL_FRAME_NODE).put(0)).put("filename_prefix", STILL_PREFIX)))
+            prompt.optJSONObject(createVideo)?.optJSONObject("inputs")?.apply {
+                put("images", org.json.JSONArray().put(STILL_FRAME_NODE).put(0))
+                remove("audio")
+            }
+        }
         prompt.keys().forEach { key ->
             val node = prompt.optJSONObject(key) ?: return@forEach
-            if (node.optString("class_type") == "SaveVideo") node.optJSONObject("inputs")?.put("filename_prefix", STILL_PREFIX)
+            if (node.optString("class_type") == "SaveVideo") {
+                node.optJSONObject("inputs")?.put("filename_prefix", if (createVideo != null && frames != null) STILL_CLIP_PREFIX else STILL_PREFIX)
+            }
         }
         root.toString()
     } catch (_: Exception) {

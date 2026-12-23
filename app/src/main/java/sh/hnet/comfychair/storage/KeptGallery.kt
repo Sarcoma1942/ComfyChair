@@ -113,6 +113,8 @@ object KeptGallery {
                 continue
             }
             if (name in hidden) continue
+            // An H3 still's one-frame clip: its picture is listed instead
+            if (name.contains(sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel.STILL_CLIP_PREFIX)) continue
             extra += GalleryItem(
                 promptId = OUTPUT_PREFIX + name, filename = name, subfolder = "", type = "output",
                 isVideo = isVideo(name), time = anchor
