@@ -123,15 +123,16 @@ fun LoraStrengthControl(
                 text = if (focused) draft else TextFieldValue(LoraStrengthMath.format(value)),
                 isNegative = !focused && value < 0,
                 isError = isError,
-                canDecrease = LoraStrengthMath.canStepDown(windowStart),
-                canIncrease = LoraStrengthMath.canStepUp(windowStart),
+                // − and + move the value by 0.1 (the slider's window follows it)
+                canDecrease = LoraStrengthMath.canNudgeDown(value),
+                canIncrease = LoraStrengthMath.canNudgeUp(value),
                 onDecrease = {
-                    val (newValue, newStart) = LoraStrengthMath.stepDown(value, windowStart)
+                    val (newValue, newStart) = LoraStrengthMath.nudge(value, up = false)
                     windowStart = newStart
                     onStrengthChange(newValue.toFloat())
                 },
                 onIncrease = {
-                    val (newValue, newStart) = LoraStrengthMath.stepUp(value, windowStart)
+                    val (newValue, newStart) = LoraStrengthMath.nudge(value, up = true)
                     windowStart = newStart
                     onStrengthChange(newValue.toFloat())
                 },
@@ -205,8 +206,8 @@ private fun StrengthStepper(
         fontFeatureSettings = "tnum"
     )
     val fieldDescription = stringResource(R.string.label_lora_strength)
-    val decreaseDescription = stringResource(R.string.content_description_lora_strength_decrease, STEP_LABEL_AMOUNT)
-    val increaseDescription = stringResource(R.string.content_description_lora_strength_increase, STEP_LABEL_AMOUNT)
+    val decreaseDescription = stringResource(R.string.content_description_lora_strength_decrease_fine)
+    val increaseDescription = stringResource(R.string.content_description_lora_strength_increase_fine)
 
     OutlinedTextField(
         value = text,
@@ -254,7 +255,7 @@ private fun StrengthStepper(
     )
 }
 
-private val STEP_LABEL_AMOUNT = LoraStrengthMath.COARSE_STEP.toInt()
+private const val STEP_LABEL_AMOUNT = "0.1"
 
 /**
  * Expressive-style slider track whose active part grows from the window end nearest zero:

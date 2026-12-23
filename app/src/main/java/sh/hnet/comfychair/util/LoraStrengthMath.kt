@@ -48,6 +48,19 @@ object LoraStrengthMath {
         return clamp(maxOf(newStart, value - COARSE_STEP)) to newStart
     }
 
+    /** The − and + buttons' step (owner's choice): the value by 0.1, the slider's window following it. */
+    const val BUTTON_STEP = 0.1
+
+    /** Returns (new value, new window start). */
+    fun nudge(value: Double, up: Boolean): Pair<Double, Double> {
+        val next = clamp(value + if (up) BUTTON_STEP else -BUTTON_STEP)
+        return next to windowFor(next)
+    }
+
+    fun canNudgeDown(value: Double): Boolean = value > MIN
+
+    fun canNudgeUp(value: Double): Boolean = value < MAX
+
     /** Slider position relative to the window start, snapped to FINE_STEP. */
     fun fromSlider(windowStart: Double, relative: Double): Double =
         clamp(windowStart + (relative / FINE_STEP).roundToLong() * FINE_STEP)

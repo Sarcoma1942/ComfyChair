@@ -1458,4 +1458,6 @@
     <string name="label_about_apk_normal">normal</string>
     <string name="label_about_apk_prime">Prime-Video-ID (verbessert)</string>
     <string name="label_about_apk_netflix">Netflix-ID (verbessert)</string>
+    <string name="content_description_lora_strength_decrease_fine">Stärke um 0,1 verringern</string>
+    <string name="content_description_lora_strength_increase_fine">Stärke um 0,1 erhöhen</string>
 </resources>

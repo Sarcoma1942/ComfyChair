@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 53:** LoRA strength's − and + buttons now step by 0.1 instead of 10 (the slider and typing work as before).
 - **Build 52:** **Whole-picture thumbnails**: H3 reference tiles, saved sets and People photos show the whole picture (fitted) instead of a square cut from its middle, so a cropped picture's thumbnail looks like the crop; People's round covers keep the top of the photo (faces).
 - **Build 51:** **H3 Still leaves only the picture**: Still jobs no longer save a video at all (the clip's save steps are taken out of the job), just the ComfyChair-still PNG, which the screen shows and saves to the phone's Pictures as before.
 - **Build 50:** Settings > About shows the mod's build number and which APK is installed: normal, Prime Video id (enhanced) or Netflix id (enhanced).

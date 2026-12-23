@@ -1493,4 +1493,6 @@
     <string name="label_about_apk_normal">normale</string>
     <string name="label_about_apk_prime">ID Prime Video (améliorée)</string>
     <string name="label_about_apk_netflix">ID Netflix (améliorée)</string>
+    <string name="content_description_lora_strength_decrease_fine">Diminuer la force de 0,1</string>
+    <string name="content_description_lora_strength_increase_fine">Augmenter la force de 0,1</string>
 </resources>
