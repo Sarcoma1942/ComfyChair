@@ -1460,4 +1460,7 @@
     <string name="label_about_apk_netflix">Netflix-ID (verbessert)</string>
     <string name="content_description_lora_strength_decrease_fine">Stärke um 0,1 verringern</string>
     <string name="content_description_lora_strength_increase_fine">Stärke um 0,1 erhöhen</string>
+    <string name="title_h3_clear_all">Alles leeren?</string>
+    <string name="msg_h3_clear_all">Der Prompt wird auf Personen, Szene und Handlung zurückgesetzt, und alle hier hinzugefügten Bilder, Clips und Töne werden entfernt.</string>
+    <string name="button_h3_clear_all">Alles leeren</string>
 </resources>

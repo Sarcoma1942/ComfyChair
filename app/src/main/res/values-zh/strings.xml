@@ -1429,4 +1429,7 @@
     <string name="label_about_apk_netflix">Netflix ID（增强版）</string>
     <string name="content_description_lora_strength_decrease_fine">强度减少 0.1</string>
     <string name="content_description_lora_strength_increase_fine">强度增加 0.1</string>
+    <string name="title_h3_clear_all">全部清除？</string>
+    <string name="msg_h3_clear_all">提示词将恢复为人物、场景和动作三部分，并移除此处添加的所有图片、片段和声音。</string>
+    <string name="button_h3_clear_all">全部清除</string>
 </resources>

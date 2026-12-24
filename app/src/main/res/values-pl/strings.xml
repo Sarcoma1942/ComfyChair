@@ -1534,4 +1534,7 @@
     <string name="label_about_apk_netflix">ID Netflix (ulepszona)</string>
     <string name="content_description_lora_strength_decrease_fine">Zmniejsz siłę o 0,1</string>
     <string name="content_description_lora_strength_increase_fine">Zwiększ siłę o 0,1</string>
+    <string name="title_h3_clear_all">Wyczyścić wszystko?</string>
+    <string name="msg_h3_clear_all">Prompt wraca do sekcji Osoby, Scena i Akcje, a wszystkie dodane tu obrazy, klipy i dźwięki zostaną usunięte.</string>
+    <string name="button_h3_clear_all">Wyczyść wszystko</string>
 </resources>

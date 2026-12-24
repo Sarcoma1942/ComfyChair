@@ -718,6 +718,13 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         viewModelScope.launch(Dispatchers.IO) { item.file.delete() }
     }
 
+    /** Clear all (owner's ask): the prompt back to its sections, the references and the Edit item gone. */
+    fun clearAll() {
+        clearReferences()
+        clearEditItem()
+        resetPromptToDefault()
+    }
+
     private fun clearReferences() {
         val items = _uiState.value.references
         _uiState.update { it.copy(references = emptyList()) }

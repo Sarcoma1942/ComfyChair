@@ -348,6 +348,7 @@ fun ReferenceToVideoScreen(
                                     onAddAudio = { pickAudio.launch("audio/*") },
                                     onPeople = { showPeople = true },
                                     onSets = { showSets = true },
+                                    onClearAll = referenceToVideoViewModel::clearAll,
                                     onSwap = { item ->
                                         swapping = item
                                         if (item.kind == ReferenceKind.AUDIO) swapAudio.launch("audio/*") else swapPicker.open()
@@ -496,6 +497,7 @@ private fun ReferencePanel(
     onAddAudio: () -> Unit,
     onPeople: () -> Unit,
     onSets: () -> Unit,
+    onClearAll: () -> Unit,
     onSwap: (ReferenceItem) -> Unit,
     still: Boolean,
     stillMode: Boolean,
@@ -523,6 +525,21 @@ private fun ReferencePanel(
         )
     }
     val tags = remember(references) { references.tags() }
+    // Clear all: confirmed, as the references' files go with it
+    var confirmClear by remember { mutableStateOf(false) }
+    if (confirmClear) {
+        sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog(
+            title = stringResource(R.string.title_h3_clear_all),
+            text = stringResource(R.string.msg_h3_clear_all),
+            confirmLabel = stringResource(R.string.button_h3_clear_all),
+            onConfirm = {
+                confirmClear = false
+                onClearAll()
+            },
+            onDismiss = { confirmClear = false },
+            destructive = true
+        )
+    }
     Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
         if (still) {
             // Still: what the picture is made from, images and People
@@ -550,6 +567,12 @@ private fun ReferencePanel(
             Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AddButton(Icons.Rounded.Groups, R.string.button_people, onPeople, Modifier.weight(1f))
                 AddButton(Icons.Rounded.Bookmarks, R.string.button_sets, onSets, Modifier.weight(1f))
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            androidx.compose.material3.TextButton(onClick = { confirmClear = true }) {
+                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.button_h3_clear_all), modifier = Modifier.padding(start = 4.dp))
             }
         }
         if (references.isEmpty()) {

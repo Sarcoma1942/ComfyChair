@@ -1495,4 +1495,7 @@
     <string name="label_about_apk_netflix">ID de Netflix (mejorada)</string>
     <string name="content_description_lora_strength_decrease_fine">Reducir la intensidad en 0,1</string>
     <string name="content_description_lora_strength_increase_fine">Aumentar la intensidad en 0,1</string>
+    <string name="title_h3_clear_all">¿Borrar todo?</string>
+    <string name="msg_h3_clear_all">El prompt vuelve a Personas, Escena y Acciones, y se quitan todas las imágenes, clips y sonidos añadidos aquí.</string>
+    <string name="button_h3_clear_all">Borrar todo</string>
 </resources>

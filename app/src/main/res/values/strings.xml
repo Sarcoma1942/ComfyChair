@@ -1495,4 +1495,7 @@
     <string name="label_about_apk_netflix">Netflix id (enhanced)</string>
     <string name="content_description_lora_strength_decrease_fine">Decrease strength by 0.1</string>
     <string name="content_description_lora_strength_increase_fine">Increase strength by 0.1</string>
+    <string name="title_h3_clear_all">Clear all?</string>
+    <string name="msg_h3_clear_all">The prompt goes back to People, Scene and Actions, and every picture, clip and sound added here is removed.</string>
+    <string name="button_h3_clear_all">Clear all</string>
 </resources>
