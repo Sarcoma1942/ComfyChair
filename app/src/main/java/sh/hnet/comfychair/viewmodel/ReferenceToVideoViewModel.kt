@@ -990,6 +990,15 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             file.delete()
             return null
         }
+        // A GIF picked as a video: made into an MP4 clip here, as the server only takes video files there
+        if (kind == ReferenceKind.VIDEO && sh.hnet.comfychair.util.GifVideo.isGif(mimeType, name)) {
+            val mp4 = File(dir, "$id.mp4")
+            val converted = sh.hnet.comfychair.util.GifVideo.convert(file, mp4)
+            file.delete()
+            if (!converted) return null
+            val thumbnail = VideoFrames.firstFrame(context, Uri.fromFile(mp4), THUMB_MAX_PX)
+            return ReferenceItem(id, kind, mp4, "mp4", "video/mp4", name.substringBeforeLast('.') + ".mp4", thumbnail, hasSound = false, withSound = false)
+        }
 
         return if (kind == ReferenceKind.VIDEO) {
             val thumbnail = VideoFrames.firstFrame(context, Uri.fromFile(file), THUMB_MAX_PX)

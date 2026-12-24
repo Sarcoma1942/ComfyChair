@@ -119,12 +119,14 @@ fun SourceSheet(
     onDevice: (Uri) -> Unit,
     onServer: (String) -> Unit,
     // Set, the device picker lets several files be chosen at once
-    onDeviceMultiple: ((List<Uri>) -> Unit)? = null
+    onDeviceMultiple: ((List<Uri>) -> Unit)? = null,
+    // Set (with video), the device picker offers GIFs too, for a caller that makes them into clips
+    allowGif: Boolean = false
 ) {
-    val deviceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val deviceLauncher = rememberLauncherForActivityResult(VideoOrGif()) { uri ->
         uri?.let(onDevice)
     }
-    val multipleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+    val multipleLauncher = rememberLauncherForActivityResult(MultipleVideoOrGif()) { uris ->
         if (uris.isNotEmpty()) onDeviceMultiple?.invoke(uris)
     }
     if (!state.isOpen) return
@@ -170,7 +172,7 @@ fun SourceSheet(
             item {
                 FromDeviceTile {
                     dismiss {
-                        val type = if (video) "video/*" else "image/*"
+                        val type = if (video && allowGif) VIDEO_OR_GIF else if (video) "video/*" else "image/*"
                         if (onDeviceMultiple != null) multipleLauncher.launch(type) else deviceLauncher.launch(type)
                     }
                 }
@@ -315,3 +317,23 @@ private fun OfflineNote() {
 }
 
 private val TileShape = RoundedCornerShape(12.dp)
+
+/** The device picker's type for videos and GIFs: one type can't name both, so the two go as extra MIME types. */
+private const val VIDEO_OR_GIF = "video/*|image/gif"
+
+private fun android.content.Intent.videoOrGif(input: String): android.content.Intent = apply {
+    if (input == VIDEO_OR_GIF) {
+        type = "*/*"
+        putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("video/*", "image/gif"))
+    }
+}
+
+private class VideoOrGif : ActivityResultContracts.GetContent() {
+    override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
+        super.createIntent(context, input).videoOrGif(input)
+}
+
+private class MultipleVideoOrGif : ActivityResultContracts.GetMultipleContents() {
+    override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
+        super.createIntent(context, input).videoOrGif(input)
+}

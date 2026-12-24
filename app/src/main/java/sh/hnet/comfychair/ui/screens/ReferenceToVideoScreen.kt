@@ -183,6 +183,7 @@ fun ReferenceToVideoScreen(
         state = videoPicker,
         video = true,
         current = null,
+        allowGif = true,
         onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.VIDEO) },
         onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.VIDEO) }
     )
@@ -192,6 +193,7 @@ fun ReferenceToVideoScreen(
         state = editPicker,
         video = !still,
         current = uiState.editItem?.serverName,
+        allowGif = true,
         onDevice = { uri -> referenceToVideoViewModel.setEditFromDevice(context, uri) },
         onServer = { name -> referenceToVideoViewModel.setEditFromServer(context, name) }
     )
@@ -202,6 +204,7 @@ fun ReferenceToVideoScreen(
         state = swapPicker,
         video = swapping?.kind == ReferenceKind.VIDEO,
         current = null,
+        allowGif = true,
         onDevice = { uri -> swapping?.let { referenceToVideoViewModel.swapReferenceFromDevice(context, it.id, uri) } },
         onServer = { name -> swapping?.let { referenceToVideoViewModel.swapReferenceFromServer(context, it.id, name) } }
     )
