@@ -1,0 +1,92 @@
+import glob, io, json, os, re, subprocess, time, traceback
+from PIL import Image, ImageDraw
+PKG = 'sh.hnet.comfychair'
+os.makedirs('/tmp/shots', exist_ok=True)
+def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, **k)
+def sh(c): return adb('shell', c).stdout.decode(errors='replace')
+n = 0
+def shot(name):
+    global n; n += 1
+    open(f'/tmp/shots/{n:02d}-{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p').stdout)
+def nodes():
+    for _ in range(4):
+        sh('uiautomator dump /sdcard/d.xml'); x = sh('cat /sdcard/d.xml')
+        if '<node' in x: break
+        time.sleep(1)
+    out = []
+    for m in re.finditer(r'<node [^>]*>', x):
+        t = m.group(0); g = lambda k: (re.search(rf' {k}="([^"]*)"', t) or [0, ''])[1]
+        b = list(map(int, re.findall(r'\d+', g('bounds'))))
+        if len(b) == 4: out.append((g('text') or g('content-desc'), b))
+    return out
+def find(t, last=False, wait=6):
+    end = time.time() + wait
+    while True:
+        hits = [b for s, b in nodes() if s == t or (t.endswith('*') and s.startswith(t[:-1]))]
+        if hits: return hits[-1 if last else 0]
+        if time.time() > end: print('NOT FOUND', t, sorted({s for s, _ in nodes() if s})[:80]); shot('missing'); raise KeyError(t)
+def mid(b): return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+def tap(t, last=False): x, y = mid(find(t, last)); sh(f'input tap {x} {y}'); time.sleep(1.2)
+def drag(a, b, last=False, hold=True):
+    x, y = mid(find(a, last)); u, v = mid(find(b)) if isinstance(b, str) else b
+    sh(f"input {'draganddrop' if hold else 'swipe'} {x} {y} {u} {v} 1500"); time.sleep(1)
+def holding(t, to=None, last=False, name='held'):
+    x, y = mid(find(t, last)); sh(f'input motionevent DOWN {x} {y}'); time.sleep(.9)
+    if to:
+        for i in range(1, 6): sh(f'input motionevent MOVE {x+(to[0]-x)*i//5} {y+(to[1]-y)*i//5}')
+    shot(name)
+    u, v = to or (x, y); sh(f'input motionevent UP {u} {v}'); time.sleep(1)
+def back(): sh('input keyevent BACK'); time.sleep(1)
+def step(f):
+    try: f(); print('OK', f.__name__)
+    except Exception: print('FAIL', f.__name__); traceback.print_exc()
+    p = sh(f'pidof {PKG}').strip()
+    if not p:
+        print('APP DEAD after', f.__name__); print(sh('logcat -d -b crash | tail -60')); start()
+def put(path, data):
+    open('/tmp/f', 'wb').write(data); adb('push', '/tmp/f', '/data/local/tmp/f')
+    d = f'/data/data/{PKG}/' + path
+    sh(f'mkdir -p {os.path.dirname(d)}; cp /data/local/tmp/f {d}; chown -R $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/files /data/data/{PKG}/shared_prefs; restorecon -R /data/data/{PKG}')
+def start(): sh(f'am start -W -n {PKG}/.MainContainerActivity'); time.sleep(8)
+
+adb('root'); time.sleep(3); adb('wait-for-device')
+print(adb('install', '-r', '-g', glob.glob('app/build/outputs/apk/debug/*.apk')[0]).stdout)
+def face(c):
+    im = Image.new('RGB', (400, 500), c); d = ImageDraw.Draw(im); d.ellipse((100, 80, 300, 330), fill=(240, 200, 170)); d.ellipse((150, 180, 170, 200), fill='black'); d.ellipse((230, 180, 250, 200), fill='black')
+    b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
+put('files/people/a/1.png', face('teal')); put('files/people/a/2.png', face('navy')); put('files/people/b/1.png', face('maroon'))
+put('files/people/people.json', json.dumps([dict(id='a', name='Anna', photos=['1.png', '2.png'], description='with red hair', sex='FEMALE'), dict(id='b', name='Ben', photos=['1.png'], sex='MALE')]).encode())
+put('shared_prefs/AppSettings.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"offline_mode\" value=\"true\" /></map>")
+start(); shot('start'); print(sorted({s for s, _ in nodes() if s}))
+
+def create():
+    tap('Create'); drag('Anna', 'Drag a face up from below', hold=False); shot('anna-slid-up')
+    tap('Ben'); shot('ben-tapped')
+    tap('What', last=True); shot('tray-what')
+    drag('Laughs', 'Ben'); shot('laugh-on-ben')
+    tap('Who', last=True)
+def clothes():
+    b = find('Smart suit'); drag('Smart suit', 'Anna'); shot('suit-on-anna')
+def where():
+    tap('Where', last=True); tap('Cosy kitchen'); shot('kitchen')
+def menu():
+    holding('Ben', name='holding-ben'); shot('menu-ben'); tap('Remove Laughs'); shot('laugh-removed')
+def undo(): tap('Undo'); shot('undone')
+def trash():
+    w = find('Undo'); holding('Laughs', to=(540, w[3] + 200), name='over-trash'); shot('thrown')
+def prompt(): tap('What H3 will be told'); shot('prompt'); print([s for s, _ in nodes() if 'Subject' in s]); back()
+def cardsheet(): tap('Cosy kitchen'); shot('card-sheet'); back()
+def person(): tap('Anna'); shot('person-sheet'); back()
+def edit(): tap('Edit'); shot('edit')
+def makers():
+    tap('Create'); tap('Images'); shot('sdxl'); tap('Other video'); shot('other-video'); tap('H3'); tap('Still'); shot('h3-still'); tap('Video')
+def library(): tap('Library'); shot('library'); tap('Laughs'); shot('library-card'); back(); tap('Anna'); shot('library-person'); back()
+def watch(): tap('Watch'); shot('watch')
+def gallery(): tap('Gallery'); shot('gallery')
+def settings(): tap('Settings'); shot('settings')
+def again():
+    sh(f'am force-stop {PKG}'); start(); shot('restarted')
+def myself():
+    tap('Create'); tap('What H3 will be told'); tap('Write it myself instead'); shot('by-hand'); tap('Use cards'); shot('cards-back')
+for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, edit, makers, library, watch, gallery, settings, again, myself]: step(f)
+print(sh('logcat -d -b crash | tail -80'))
