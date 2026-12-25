@@ -6,8 +6,13 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
+import sh.hnet.comfychair.model.Sex
 
 /**
  * The People library: named people, each with reference photos (different angles, outfits, expressions) to add to
@@ -19,7 +24,7 @@ class PeopleStorage(context: Context) {
     private val index = File(root, INDEX)
 
     /** A person: [photos] are file names in the person's folder, in the order they were added. */
-    data class Person(val id: String, val name: String, val photos: List<String>, val description: String = "")
+    data class Person(val id: String, val name: String, val photos: List<String>, val description: String = "", val sex: Sex = Sex.UNSET)
 
     companion object {
         private const val DIR = "people"
@@ -27,6 +32,11 @@ class PeopleStorage(context: Context) {
 
         /** MiniMax H3 reads reference images at a 2048 px short edge at most: nothing above it is kept */
         private const val MAX_SHORT_EDGE = 2048
+
+        private val _changes = MutableStateFlow(0)
+
+        /** Bumped on every write, so everything showing people reads them again. */
+        val changes: StateFlow<Int> = _changes.asStateFlow()
     }
 
     @Synchronized
@@ -41,6 +51,7 @@ class PeopleStorage(context: Context) {
                     id = o.optString("id").ifEmpty { return@mapNotNull null },
                     name = o.optString("name"),
                     description = o.optString("description"),
+                    sex = Sex.of(o.optString("sex")),
                     photos = if (photos == null) emptyList() else (0 until photos.length()).map { photos.optString(it) }
                         .filter { it.isNotEmpty() && File(folder(o.optString("id")), it).exists() }
                 )
@@ -69,6 +80,11 @@ class PeopleStorage(context: Context) {
     /** A short description of the person, written into the prompt with their tags. */
     fun setDescription(id: String, description: String) {
         save(people().map { if (it.id == id) it.copy(description = description.trim()) else it })
+    }
+
+    /** Man or woman, for the prompt's words and the person's colour and symbol. */
+    fun setSex(id: String, sex: Sex) {
+        save(people().map { if (it.id == id) it.copy(sex = sex) else it })
     }
 
     fun delete(id: String) {
@@ -146,11 +162,13 @@ class PeopleStorage(context: Context) {
                 put("id", person.id)
                 put("name", person.name)
                 put("description", person.description)
+                if (person.sex != Sex.UNSET) put("sex", person.sex.name)
                 put("photos", JSONArray(person.photos))
             })
         }
         val temp = File(root, "$INDEX.tmp")
         temp.writeText(array.toString())
         temp.renameTo(index)
+        _changes.update { it + 1 }
     }
 }

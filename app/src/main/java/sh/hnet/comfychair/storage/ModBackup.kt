@@ -17,7 +17,8 @@ import kotlin.coroutines.suspendCoroutine
 
 /**
  * The mod's own data in a backup: People (with their photos), films (with their clips), the H3 references and saved
- * sets of Still and Video, the gallery's prompts and favourites and its remembered items, and the mod's settings. A
+ * sets of Still and Video (with the cards on their boards), the library's cards, the watched videos and the notes on
+ * them, the gallery's prompts and favourites and its remembered items, and the mod's settings. A
  * backup is a .zip holding the usual backup JSON as [JSON_ENTRY] and these files beside it; a plain .json backup (from
  * before, or from the original app) still restores, without them.
  *
@@ -44,7 +45,9 @@ object ModBackup {
     /** Folders of the app's files kept whole. */
     private val DIRS = listOf(
         "people", "films", "gallery_index", "kept_gallery",
-        "r2v_references", "r2v_references_sets", "h3_still_references", "h3_still_references_sets"
+        "r2v_references", "r2v_references_sets", "h3_still_references", "h3_still_references_sets",
+        // The library's cards, and the watched videos with their notes
+        CardLibrary.DIR, WatchStorage.DIR
     )
 
     /** Preferences kept whole: the H3 screens' (references in use, modes), llama-swap's addresses, LoRA notes and more. */

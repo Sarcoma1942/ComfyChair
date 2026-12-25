@@ -673,6 +673,7 @@ private fun MediaViewerFloatingToolbar(
                             SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate), currentFrame = true),
                             SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
                             SourceChoice(SourceTarget.PROCESS, R.string.button_process, ImageVector.vectorResource(R.drawable.ic_auto_awesome)),
+                            SourceChoice(SourceTarget.WATCH, R.string.watch_add_to, ImageVector.vectorResource(R.drawable.ic_visibility)),
                             SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, ImageVector.vectorResource(R.drawable.ic_movie))
                         )
                     } else {

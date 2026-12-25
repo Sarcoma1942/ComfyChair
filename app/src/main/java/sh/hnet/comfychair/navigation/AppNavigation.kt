@@ -3,7 +3,7 @@ package sh.hnet.comfychair.navigation
 import android.net.Uri
 
 /**
- * Navigation routes of the main activity: the generation screens and the Gallery and Settings tabs.
+ * Navigation routes of the main activity: the generation screens and the Watch, Library, Gallery and Settings tabs.
  */
 sealed class MainRoute(val route: String) {
     data object TextToImage : MainRoute("text_to_image")
@@ -13,6 +13,8 @@ sealed class MainRoute(val route: String) {
     data object VideoToVideo : MainRoute("video_to_video")
     data object ReferenceToVideo : MainRoute("reference_to_video")
     data object H3Still : MainRoute("h3_still")
+    data object Watch : MainRoute("watch")
+    data object Library : MainRoute("library")
     data object Gallery : MainRoute("gallery")
     data object Settings : MainRoute("settings")
 }

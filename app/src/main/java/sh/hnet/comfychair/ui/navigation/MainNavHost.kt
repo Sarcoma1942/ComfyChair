@@ -1,16 +1,13 @@
 package sh.hnet.comfychair.ui.navigation
 
 import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
@@ -69,7 +66,8 @@ import sh.hnet.comfychair.ui.components.LocalAppSnackbarScope
 import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
 import sh.hnet.comfychair.ui.components.LocalMediaOrigins
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
-import sh.hnet.comfychair.ui.components.MainNavigationBar
+import sh.hnet.comfychair.ui.components.MainTab
+import sh.hnet.comfychair.ui.components.MainTabBar
 import sh.hnet.comfychair.ui.components.MediaOrigins
 import sh.hnet.comfychair.ui.components.MediaViewerOpener
 import sh.hnet.comfychair.ui.components.MediaViewerOverlay
@@ -86,6 +84,7 @@ import sh.hnet.comfychair.ui.screens.AboutSettingsScreen
 import sh.hnet.comfychair.ui.screens.GalleryScreen
 import sh.hnet.comfychair.ui.screens.ImageToImageScreen
 import sh.hnet.comfychair.ui.screens.ImageToVideoScreen
+import sh.hnet.comfychair.ui.screens.LibraryScreen
 import sh.hnet.comfychair.ui.screens.LicenseSettingsScreen
 import sh.hnet.comfychair.ui.screens.LicensesSettingsScreen
 import sh.hnet.comfychair.ui.screens.ServerImportScreen
@@ -99,6 +98,7 @@ import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 import sh.hnet.comfychair.update.UpdatePrompt
 import sh.hnet.comfychair.util.MediaExport
 import sh.hnet.comfychair.ui.components.SharedVideoPlayer
+import sh.hnet.comfychair.ui.screens.WatchScreen
 import sh.hnet.comfychair.ui.screens.WhatsNewSettingsScreen
 import sh.hnet.comfychair.ui.screens.WorkflowDetailPage
 import sh.hnet.comfychair.ui.screens.WorkflowsSettingsScreen
@@ -127,8 +127,8 @@ import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 import sh.hnet.comfychair.viewmodel.WorkflowManagementViewModel
 
 /**
- * Main navigation host: the generation screens (Image and Video tabs), the Gallery tab and the Settings tab with its
- * pages, above the navigation bar.
+ * Main navigation host, under the tabs along the top: Create (H3, or the image and video workflows' screens), Edit (H3
+ * changing one picture or clip), Watch, Library and Gallery, and Settings with its pages.
  *
  * @param onLeftSettings Called with the route shown when the user leaves the Settings tab (a change made there may
  *   need the generation screens reloaded)
@@ -149,7 +149,7 @@ fun MainNavHost(
     workflowManagementViewModel: WorkflowManagementViewModel,
     onLogout: () -> Unit,
     onLeftSettings: (route: String) -> Unit,
-    startDestination: String = MainRoute.TextToImage.route,
+    startDestination: String = MainRoute.ReferenceToVideo.route,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
@@ -222,12 +222,19 @@ fun MainNavHost(
                 pendingFilmClip = video.bytes
                 return@launch
             }
+            if (target == SourceTarget.WATCH) {
+                val video = media as? SourceMedia.Video ?: return@launch
+                sh.hnet.comfychair.util.VideoWatcher.ensureLoaded(context)
+                sh.hnet.comfychair.util.VideoWatcher.addClip(context.getString(R.string.watch_clip_name), video.bytes)
+                AppErrors.notify(context, R.string.watch_added)
+                return@launch
+            }
             if (target == SourceTarget.PROCESS) {
                 pendingProcess = media
                 return@launch
             }
             val route = when (target) {
-                SourceTarget.FILM, SourceTarget.SAVE_FRAME, SourceTarget.PROCESS -> return@launch
+                SourceTarget.FILM, SourceTarget.SAVE_FRAME, SourceTarget.PROCESS, SourceTarget.WATCH -> return@launch
                 SourceTarget.H3_EDIT_VIDEO -> {
                     val video = media as? SourceMedia.Video ?: return@launch
                     referenceToVideoViewModel.setEditVideoBytes(context, video.bytes)
@@ -310,10 +317,30 @@ fun MainNavHost(
         wasInSettings = inSettings
     }
 
-    // The source used last in each tab, so the tab opens where the user left it
+    // The screen used last of each maker, and in Create, so they open where the user left them
     var lastImageRoute by rememberSaveable { mutableStateOf(MainRoute.TextToImage.route) }
     var lastVideoRoute by rememberSaveable { mutableStateOf(MainRoute.TextToVideo.route) }
-    var lastH3Route by rememberSaveable { mutableStateOf(MainRoute.H3Still.route) }
+    var lastH3Route by rememberSaveable { mutableStateOf(MainRoute.ReferenceToVideo.route) }
+    var lastCreateRoute by rememberSaveable { mutableStateOf(MainRoute.ReferenceToVideo.route) }
+    val h3StillState by stillImageViewModel.uiState.collectAsState()
+    val h3VideoState by referenceToVideoViewModel.uiState.collectAsState()
+    // Edit is H3's two screens turned to editing
+    val editing = (currentScreen == MainRoute.H3Still && h3StillState.editMode) || (currentScreen == MainRoute.ReferenceToVideo && h3VideoState.editMode)
+    val currentMainTab = when {
+        currentScreen == MainRoute.Watch -> MainTab.WATCH
+        currentScreen == MainRoute.Library -> MainTab.LIBRARY
+        currentScreen == MainRoute.Gallery -> MainTab.GALLERY
+        currentTab == null -> null
+        editing -> MainTab.EDIT
+        else -> MainTab.CREATE
+    }
+    LaunchedEffect(currentScreen, editing) {
+        if (currentScreen?.outputTab != null && !editing) lastCreateRoute = currentScreen.route
+    }
+    fun setEditing(on: Boolean) {
+        stillImageViewModel.onEditModeChange(on)
+        referenceToVideoViewModel.onEditModeChange(on)
+    }
     LaunchedEffect(currentScreen) {
         when (currentScreen?.outputTab) {
             OutputTab.IMAGE -> lastImageRoute = currentScreen.route
@@ -332,6 +359,8 @@ fun MainNavHost(
             (it.status == JobStatus.PENDING || it.status == JobStatus.EXECUTING) && routeForOwner(it.ownerId)?.outputTab == tab
         }
     }
+    LaunchedEffect(Unit) { sh.hnet.comfychair.util.VideoWatcher.ensureLoaded(context) }
+    val watched by sh.hnet.comfychair.util.VideoWatcher.items.collectAsState()
     val transitions = rememberScreenTransitions()
     val tabReselects = remember { MutableSharedFlow<MainRoute>(extraBufferCapacity = 1) }
     // A screen shown anew has started its transition by the time its entry is current
@@ -342,7 +371,7 @@ fun MainNavHost(
     val density = LocalDensity.current
     var snackbarHeight by remember { mutableStateOf(0.dp) }
     val snackbarLift = if (snackbarHostState.currentSnackbarData != null) snackbarHeight else 0.dp
-    val onGenerationScreen = currentScreen != null && currentScreen != MainRoute.Gallery && currentScreen != MainRoute.Settings
+    val onGenerationScreen = currentTab != null
     val generationLift by animateDpAsState(if (onGenerationScreen) FORM_PAGE_SNACKBAR_LIFT else 0.dp, MaterialTheme.motionScheme.defaultSpatialSpec())
     // Read when a result arrives, not when the collector started
     val shownScreen by rememberUpdatedState(currentScreen)
@@ -382,10 +411,6 @@ fun MainNavHost(
     // The app's errors, here unless the media viewer covers this screen (it shows them itself)
     ErrorSnackbars(snackbarHostState, active = !viewerOpen)
 
-    // The gallery's selection toolbar takes the navigation bar's place
-    val galleryState by galleryViewModel.uiState.collectAsState()
-    val gallerySelecting = currentScreen == MainRoute.Gallery && galleryState.isSelectionMode
-
     CompositionLocalProvider(
         LocalMediaViewer provides mediaViewer,
         LocalMediaOrigins provides mediaOrigins,
@@ -396,30 +421,49 @@ fun MainNavHost(
             // Video players under the viewer step aside while it's open (the player is shared)
             CompositionLocalProvider(LocalCoveredByMediaViewer provides viewerOpen) {
                 Scaffold(
-                    bottomBar = {
-                        AnimatedVisibility(
-                            visible = !gallerySelecting,
-                            enter = expandVertically(expandFrom = Alignment.Top),
-                            exit = shrinkVertically(shrinkTowards = Alignment.Top)
-                        ) {
-                            MainNavigationBar(
-                                navController = navController,
-                                lastImageRoute = mainRouteOf(lastImageRoute) ?: MainRoute.TextToImage,
-                                lastVideoRoute = mainRouteOf(lastVideoRoute) ?: MainRoute.TextToVideo,
-                                lastH3Route = mainRouteOf(lastH3Route) ?: MainRoute.H3Still,
-                                ownJobs = ownJobsPerTab,
-                                unseenResults = unseenResults.toSet(),
-                                onReopen = { route ->
-                                    if (currentEntry?.destination?.route == route.route) {
+                    topBar = {
+                        MainTabBar(
+                            current = currentMainTab,
+                            inSettings = isSettingsRoute(currentRoute),
+                            jobs = mapOf(
+                                MainTab.CREATE to ownJobsPerTab.values.sum(),
+                                MainTab.WATCH to watched.count { it.promptId != null }
+                            ),
+                            unseen = if (unseenResults.isEmpty()) emptySet() else setOf(MainTab.CREATE),
+                            onSelect = { tab ->
+                                fun show(route: MainRoute) {
+                                    if (currentRoute == route.route) {
                                         // On the screen itself: it scrolls back to its top
                                         tabReselects.tryEmit(route)
                                     } else {
-                                        transitions.reopening = true
-                                        navController.reopenScreen(route)
+                                        navController.navigateToScreen(route)
                                     }
                                 }
-                            )
-                        }
+                                when (tab) {
+                                    MainTab.CREATE -> {
+                                        setEditing(false)
+                                        show(mainRouteOf(lastCreateRoute) ?: MainRoute.ReferenceToVideo)
+                                    }
+                                    MainTab.EDIT -> {
+                                        setEditing(true)
+                                        show(mainRouteOf(lastH3Route) ?: MainRoute.ReferenceToVideo)
+                                    }
+                                    MainTab.WATCH -> show(MainRoute.Watch)
+                                    MainTab.LIBRARY -> show(MainRoute.Library)
+                                    MainTab.GALLERY -> show(MainRoute.Gallery)
+                                }
+                            },
+                            onSettings = {
+                                if (!isSettingsRoute(currentRoute)) {
+                                    navController.navigateToScreen(MainRoute.Settings)
+                                } else if (currentRoute == MainRoute.Settings.route) {
+                                    tabReselects.tryEmit(MainRoute.Settings)
+                                } else {
+                                    transitions.reopening = true
+                                    navController.reopenScreen(MainRoute.Settings)
+                                }
+                            }
+                        )
                     },
                     snackbarHost = {
                         // Above the generation screens' Generate row (16 dp under it, its 56 dp, 16 dp above), as over a form
@@ -443,6 +487,15 @@ fun MainNavHost(
                         LocalSnackbarLift provides snackbarLift,
                         LocalTabReselects provides tabReselects,
                         LocalScreenNavigator provides { route: MainRoute -> navController.navigateToScreen(route) },
+                        LocalOutputTabNavigator provides { tab: OutputTab ->
+                            navController.navigateToScreen(
+                                when (tab) {
+                                    OutputTab.H3 -> mainRouteOf(lastH3Route) ?: MainRoute.ReferenceToVideo
+                                    OutputTab.IMAGE -> mainRouteOf(lastImageRoute) ?: MainRoute.TextToImage
+                                    OutputTab.VIDEO -> mainRouteOf(lastVideoRoute) ?: MainRoute.TextToVideo
+                                }
+                            )
+                        },
                         LocalSourceSwitchAnchors provides sourceSwitchAnchors
                     ) {
                         Box(Modifier.fillMaxSize()) {
@@ -481,6 +534,15 @@ fun MainNavHost(
                                         onUseAsSource = useAsSource
                                     )
                                 }
+
+                                composable(MainRoute.Watch.route) {
+                                    WatchScreen(onUse = { item, cards, edit, style ->
+                                        referenceToVideoViewModel.useWatched(context, sh.hnet.comfychair.util.VideoWatcher.file(item), item.name, cards, edit, style)
+                                        setEditing(edit)
+                                        navController.navigateToScreen(MainRoute.ReferenceToVideo)
+                                    })
+                                }
+                                composable(MainRoute.Library.route) { LibraryScreen() }
 
                                 // Server history; the same GenerationViewModel as the generation screens
                                 composable(MainRoute.Gallery.route) {

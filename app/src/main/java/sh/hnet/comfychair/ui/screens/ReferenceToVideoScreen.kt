@@ -83,6 +83,9 @@ import sh.hnet.comfychair.ui.components.ResultHeroVideo
 import sh.hnet.comfychair.ui.components.ResultsPreview
 import sh.hnet.comfychair.ui.components.UseAsSource
 import sh.hnet.comfychair.ui.components.VideoPlayer
+import sh.hnet.comfychair.ui.components.cards.BoardPanel
+import sh.hnet.comfychair.ui.components.cards.EditActions
+import sh.hnet.comfychair.ui.components.cards.MediaActions
 import sh.hnet.comfychair.ui.components.config.singleWorkflowGroup
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
 import sh.hnet.comfychair.ui.components.generation.EmptyResultState
@@ -217,7 +220,7 @@ fun ReferenceToVideoScreen(
     if (showSets) {
         ReferenceSetsSheet(
             viewModel = referenceToVideoViewModel,
-            hasContent = references.isNotEmpty() || uiState.positivePrompt.isNotBlank(),
+            hasContent = references.isNotEmpty() || if (uiState.boardMode) uiState.createBoard.cards.isNotEmpty() else uiState.positivePrompt.isNotBlank(),
             onDismiss = { showSets = false }
         )
     }
@@ -258,10 +261,32 @@ fun ReferenceToVideoScreen(
 
     val mediaViewer = LocalMediaViewer.current
 
+    // The cards' tools for a picture, clip or sound
+    var boardPreview by remember { mutableStateOf<ReferenceItem?>(null) }
+    val swap: (ReferenceItem) -> Unit = { item ->
+        swapping = item
+        if (item.kind == ReferenceKind.AUDIO) swapAudio.launch("audio/*") else swapPicker.open()
+    }
+    fun cropErase(item: ReferenceItem, id: String) {
+        scope.launch {
+            val bitmap = referenceToVideoViewModel.loadForEditing(item)
+            if (bitmap == null) {
+                Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
+            } else {
+                editing = id to bitmap
+            }
+        }
+    }
+    boardPreview?.let { item ->
+        ReferencePreviewDialog(item = item, tags = "", onInsertTag = null, onDismiss = { boardPreview = null })
+    }
+
     val submitJob = rememberJobSubmitter(
         generationViewModel = generationViewModel,
         ownerId = ownerId,
-        describeJob = { JobDescription(uiState.positivePrompt, uiState.selectedWorkflow) },
+        describeJob = {
+            JobDescription(if (uiState.boardMode) referenceToVideoViewModel.boardJob().prompt else uiState.positivePrompt, uiState.selectedWorkflow)
+        },
         prepareWorkflow = { referenceToVideoViewModel.prepareWorkflow() },
         contentType = ContentType.VIDEO
     )
@@ -270,7 +295,8 @@ fun ReferenceToVideoScreen(
         GenerationTopBar(
             screen = if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo,
             ownerId = ownerId,
-            generationViewModel = generationViewModel
+            generationViewModel = generationViewModel,
+            editing = uiState.editMode
         )
 
         // The switcher's Source thumbnail: the item being edited in Edit, else the first reference
@@ -305,13 +331,41 @@ fun ReferenceToVideoScreen(
                     // A job running or waiting: the thumbnail back to its progress shows even before a first frame
                     resultPending = isThisScreenExecuting || isThisScreenQueued,
                     source = { _ ->
-                        Column(Modifier.fillMaxSize()) {
-                            // Make something new, or change one image or video
-                            CreateEditSwitch(
-                                editMode = uiState.editMode,
-                                onEditModeChange = referenceToVideoViewModel::onEditModeChange,
-                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)
+                        if (uiState.boardMode) {
+                            BoardPanel(
+                                state = uiState,
+                                viewModel = referenceToVideoViewModel,
+                                still = still,
+                                cornerTaken = resultThumb != null || isThisScreenExecuting || isThisScreenQueued,
+                                media = MediaActions(
+                                    onAdd = { kind ->
+                                        when (kind) {
+                                            ReferenceKind.IMAGE -> imagePicker.open()
+                                            ReferenceKind.VIDEO -> videoPicker.open()
+                                            ReferenceKind.AUDIO -> pickAudio.launch("audio/*")
+                                        }
+                                    },
+                                    onOpen = { boardPreview = it },
+                                    onCrop = { cropErase(it, it.id) },
+                                    onSwap = swap,
+                                    onSound = { item, on -> referenceToVideoViewModel.onReferenceSoundChange(item.id, on) },
+                                    onRole = { item, role -> referenceToVideoViewModel.changeBoard { it.copy(pictureRoles = it.pictureRoles + (item.id to role)) } },
+                                    onRemove = { referenceToVideoViewModel.removeReference(it.id) }
+                                ),
+                                edit = EditActions(
+                                    onChoose = { editPicker.open() },
+                                    onOpen = { boardPreview = it },
+                                    onCrop = { cropErase(it, EDIT_ITEM_ID) },
+                                    onFilms = { showFilms = true }
+                                ),
+                                onSets = { showSets = true }
                             )
+                        } else Column(Modifier.fillMaxSize()) {
+                            // Back to the cards
+                            FilledTonalButton(
+                                onClick = { referenceToVideoViewModel.onBoardModeChange(true) },
+                                modifier = Modifier.align(Alignment.End).padding(end = 12.dp, top = 12.dp)
+                            ) { Text(stringResource(R.string.board_use_cards)) }
                             Box(Modifier.weight(1f)) {
                                 if (uiState.editMode) {
                                     EditPanel(
@@ -446,7 +500,8 @@ fun ReferenceToVideoScreen(
             }
         }
 
-        PromptDock(
+        // With cards there's nothing to type
+        if (!uiState.boardMode) PromptDock(
             state = uiState,
             onPositiveChange = referenceToVideoViewModel::onPositivePromptChange,
             onNegativeChange = referenceToVideoViewModel::onNegativePromptChange,
@@ -468,7 +523,7 @@ fun ReferenceToVideoScreen(
         GenerationControls(
             missingSource = when {
                 uiState.editMode -> uiState.editItem == null
-                still -> false
+                still || uiState.boardMode -> false
                 else -> !hasVisualReference
             },
             isEnabled = referenceToVideoViewModel.hasValidConfiguration(),
@@ -748,7 +803,8 @@ private const val EDIT_ITEM_ID = "edit"
 private fun ReferencePreviewDialog(
     item: ReferenceItem,
     tags: String,
-    onInsertTag: () -> Unit,
+    /** Null with cards, which name the references themselves */
+    onInsertTag: (() -> Unit)?,
     onDismiss: () -> Unit,
     onSwap: (() -> Unit)? = null
 ) {
@@ -953,7 +1009,7 @@ private fun ReferencePreviewDialog(
                         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)
                     ) { Text(stringResource(R.string.button_swap_reference, tags)) }
                 }
-                Button(
+                if (onInsertTag != null) Button(
                     onClick = onInsertTag,
                     modifier = Modifier.fillMaxWidth().padding(16.dp)
                 ) {
@@ -964,29 +1020,6 @@ private fun ReferencePreviewDialog(
     }
 }
 
-
-/** Create or Edit: the H3 tab's two ways of working, in each of Still and Video. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CreateEditSwitch(editMode: Boolean, onEditModeChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        androidx.compose.material3.ToggleButton(
-            checked = !editMode,
-            onCheckedChange = { if (it) onEditModeChange(false) },
-            shapes = androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes(),
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.h3_create)) }
-        androidx.compose.material3.ToggleButton(
-            checked = editMode,
-            onCheckedChange = { if (it) onEditModeChange(true) },
-            shapes = androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes(),
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.h3_edit)) }
-    }
-}
 
 /**
  * Edit: the one image (Still) or video (Video) to change, big, with its tools. The change itself is described in the
