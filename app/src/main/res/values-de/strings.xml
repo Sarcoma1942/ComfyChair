@@ -1576,6 +1576,11 @@
     <string name="watch_focus_movement">Bewegung</string>
     <string name="watch_focus_camera">Kamera</string>
     <string name="watch_focus_background">Hintergrund</string>
+    <string name="watch_look_hint">Tippe an, was in diesem Video am wichtigsten ist. Zum Ändern gedrückt halten.</string>
+    <string name="watch_look_new">Eigenes hinzufügen</string>
+    <string name="watch_look_change">Dies ändern</string>
+    <string name="watch_look_name">Kurzer Name</string>
+    <string name="watch_look_words_hint">Zum Beispiel: die Hände und was sie nehmen oder ablegen</string>
     <string name="watch_now">Jetzt ansehen</string>
     <string name="watch_again">Nochmal ansehen</string>
     <string name="watch_stop">Stoppen</string>

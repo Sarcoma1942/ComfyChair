@@ -40,6 +40,15 @@ class WatchPlanTest {
     }
 
     @Test
+    fun theModelIsToldWhatToLookAtHardest() {
+        val own = WatchLook("1", "Hands", "their hands,\n and what they pick up. ")
+        val question = WatchPlan.question(2, listOf(own, WatchLook("2", "Tattoos", " ")))
+        assertTrue(question, question.contains("Look hardest at: their hands, and what they pick up; Tattoos. Write what you see"))
+        assertTrue("Look hardest" !in WatchPlan.question(2, emptyList()))
+        assertEquals(own, WatchLook.fromJson(own.toJson()))
+    }
+
+    @Test
     fun anAnswerBecomesCards() {
         val cards = WatchPlan.read(
             """

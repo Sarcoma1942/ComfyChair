@@ -27,7 +27,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Closeness
-import sh.hnet.comfychair.model.WatchFocus
+import sh.hnet.comfychair.model.WatchLook
 import sh.hnet.comfychair.model.WatchPlan
 import sh.hnet.comfychair.storage.WatchItem
 import sh.hnet.comfychair.storage.WatchNotes
@@ -51,6 +51,9 @@ object VideoWatcher {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _items = MutableStateFlow<List<WatchItem>>(emptyList())
     val items: StateFlow<List<WatchItem>> = _items.asStateFlow()
+    /** What can be ticked under "Look hardest at": the ready-made ones and the user's own */
+    private val _looks = MutableStateFlow<List<WatchLook>>(emptyList())
+    val looks: StateFlow<List<WatchLook>> = _looks.asStateFlow()
     private val _setup = MutableStateFlow(Setup.UNKNOWN)
     val setup: StateFlow<Setup> = _setup.asStateFlow()
     /** How many videos are being added (copied, or a GIF made into a clip) */
@@ -70,6 +73,15 @@ object VideoWatcher {
         app = context.applicationContext
         storage = WatchStorage(app)
         _items.value = storage.load()
+        _looks.value = storage.loadLooks() ?: WatchLook.READY_MADE.map { (id, words) -> WatchLook(id, app.getString(readyMadeName(id)), words) }
+    }
+
+    private fun readyMadeName(id: String): Int = when (id) {
+        WatchLook.PEOPLE -> R.string.watch_focus_people
+        WatchLook.CLOTHES -> R.string.watch_focus_clothes
+        WatchLook.MOVEMENT -> R.string.watch_focus_movement
+        WatchLook.CAMERA -> R.string.watch_focus_camera
+        else -> R.string.watch_focus_background
     }
 
     fun file(item: WatchItem): File = storage.file(item)
@@ -147,9 +159,24 @@ object VideoWatcher {
     fun rename(id: String, name: String) = changeItem(id) { it.copy(name = name.trim().ifEmpty { it.name }) }
 
     /** How it's to be watched next: it waits for Start again. */
-    fun setUp(id: String, closeness: Closeness, focus: Set<WatchFocus>) = changeItem(id) {
+    fun setUp(id: String, closeness: Closeness, focus: Set<String>) = changeItem(id) {
         val busy = it.status == WatchStatus.SENDING || it.status == WatchStatus.QUEUED || it.status == WatchStatus.WATCHING
         it.copy(closeness = closeness, focus = focus, status = if (busy) it.status else WatchStatus.WAITING, error = null)
+    }
+
+    /** [look] in the place of the one with its id, or last. */
+    fun saveLook(look: WatchLook) = synchronized(writing) {
+        val list = _looks.value
+        _looks.value = if (list.any { it.id == look.id }) list.map { if (it.id == look.id) look else it } else list + look
+        storage.saveLooks(_looks.value)
+    }
+
+    fun removeLook(id: String) {
+        synchronized(writing) {
+            _looks.value = _looks.value.filterNot { it.id == id }
+            storage.saveLooks(_looks.value)
+        }
+        change { list -> list.map { if (id in it.focus) it.copy(focus = it.focus - id) else it } }
     }
 
     /** The notes at [index] as the user has edited them. */
@@ -236,7 +263,7 @@ object VideoWatcher {
         val (frames, fps) = framesOf(file)
         val pieces = WatchPlan.pieces(frames, fps, item.closeness)
         val prefix = UUID.randomUUID().toString()
-        val job = WatchPlan.workflow(uploaded, model, pieces, WatchPlan.question(pieces.size, item.focus), prefix, Random.nextLong(0, Int.MAX_VALUE.toLong()))
+        val job = WatchPlan.workflow(uploaded, model, pieces, WatchPlan.question(pieces.size, _looks.value.filter { it.id in item.focus }), prefix, Random.nextLong(0, Int.MAX_VALUE.toLong()))
         val (promptId, error) = suspendCancellableCoroutine { c ->
             client.submitPrompt(job) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
         }

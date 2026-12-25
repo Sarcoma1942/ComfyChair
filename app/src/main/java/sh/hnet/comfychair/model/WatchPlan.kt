@@ -17,13 +17,38 @@ enum class Closeness(val pieceSeconds: Double, val looksPerSecond: Int) {
     }
 }
 
-/** What the watcher is asked to look at hardest. */
-enum class WatchFocus(val words: String) {
-    PEOPLE("who the people are, their faces, hair and build"),
-    CLOTHES("what each person wears, with colours and materials"),
-    MOVEMENT("every movement and gesture, in the order they happen"),
-    CAMERA("the camera's angle, framing and movement, and any cuts"),
-    BACKGROUND("the place, the background and the objects in it")
+/**
+ * Something the watcher can be asked to look at hardest, the user's own or a ready-made one.
+ *
+ * @param words What the model is told to look for; the [name] says it when they're left empty
+ */
+data class WatchLook(val id: String, val name: String, val words: String) {
+    /** What the model is told, fit for a list on one line. */
+    val asked: String get() = words.ifBlank { name }.trim().replace(Regex("\\s+"), " ").trimEnd('.', ';', ' ')
+
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("words", words)
+
+    companion object {
+        /** The ready-made ones and the words they start with. Their ids are what the Watch list of build 67 saved. */
+        const val PEOPLE = "PEOPLE"
+        const val CLOTHES = "CLOTHES"
+        const val MOVEMENT = "MOVEMENT"
+        const val CAMERA = "CAMERA"
+        const val BACKGROUND = "BACKGROUND"
+        val READY_MADE = linkedMapOf(
+            PEOPLE to "who the people are, their faces, hair and build",
+            CLOTHES to "what each person wears, with colours and materials",
+            MOVEMENT to "every movement and gesture, in the order they happen",
+            CAMERA to "the camera's angle, framing and movement, and any cuts",
+            BACKGROUND to "the place, the background and the objects in it"
+        )
+
+        fun fromJson(o: JSONObject): WatchLook? =
+            WatchLook(o.optString("id").ifEmpty { return null }, o.optString("name"), o.optString("words"))
+
+        fun listFromJson(array: JSONArray): List<WatchLook> =
+            (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.let(::fromJson) }
+    }
 }
 
 /**
@@ -66,7 +91,7 @@ object WatchPlan {
             ?: able.firstOrNull { "9b" in it.lowercase() } ?: able.firstOrNull()
     }
 
-    fun question(pieces: Int, focus: Set<WatchFocus>): String = buildString {
+    fun question(pieces: Int, looks: List<WatchLook>): String = buildString {
         if (pieces > 1) {
             append("These $pieces videos are consecutive pieces of ONE short clip, in order. ")
             append("Watch them as one clip: the end of each piece is the start of the next. Never mention the pieces.\n")
@@ -74,7 +99,11 @@ object WatchPlan {
             append("Watch this short clip.\n")
         }
         append("Describe it so that it could be filmed again. Write only what can be seen, in plain English.\n")
-        if (focus.isNotEmpty()) append("Look hardest at: ${focus.sortedBy { it.ordinal }.joinToString("; ") { it.words }}.\n")
+        val asked = looks.map { it.asked }.filter { it.isNotEmpty() }
+        if (asked.isNotEmpty()) {
+            append("Look hardest at: ${asked.joinToString("; ")}. ")
+            append("Write what you see of it in whichever of the lines below it belongs to.\n")
+        }
         append(
             """
             |Answer only with lines in these forms, the parts separated by |, nothing else:

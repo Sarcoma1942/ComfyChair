@@ -1650,6 +1650,11 @@
     <string name="watch_focus_movement">Ruch</string>
     <string name="watch_focus_camera">Kamera</string>
     <string name="watch_focus_background">Tło</string>
+    <string name="watch_look_hint">Dotknij tego, co w tym filmie najważniejsze. Przytrzymaj, aby zmienić.</string>
+    <string name="watch_look_new">Dodaj własne</string>
+    <string name="watch_look_change">Zmień to</string>
+    <string name="watch_look_name">Krótka nazwa</string>
+    <string name="watch_look_words_hint">Na przykład: dłonie oraz to, co biorą lub odkładają</string>
     <string name="watch_now">Obejrzyj teraz</string>
     <string name="watch_again">Obejrzyj ponownie</string>
     <string name="watch_stop">Zatrzymaj</string>

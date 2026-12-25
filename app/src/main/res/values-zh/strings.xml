@@ -1545,6 +1545,11 @@
     <string name="watch_focus_movement">动作</string>
     <string name="watch_focus_camera">镜头</string>
     <string name="watch_focus_background">背景</string>
+    <string name="watch_look_hint">点按这个视频里最重要的内容。长按可修改。</string>
+    <string name="watch_look_new">添加自己的</string>
+    <string name="watch_look_change">修改此项</string>
+    <string name="watch_look_name">简短名称</string>
+    <string name="watch_look_words_hint">例如：双手，以及拿起或放下的东西</string>
     <string name="watch_now">现在观看</string>
     <string name="watch_again">再看一次</string>
     <string name="watch_stop">停止</string>
