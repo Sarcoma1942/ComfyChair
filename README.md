@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 72:** Watch takes many videos at once. **Add videos** now has From gallery and From files, and the PC's videos can be ticked and added together. **Set how to watch them all** gives the whole list the same closeness and "Look hardest at" choices; finished videos are only watched again if you tick that. The list shows each video's choices.
 - **Build 69:** Watch: "Look hardest at" takes your own choices. Tap **Add your own**, give it a short name and say what to look for; hold any of them, the ready-made ones too, to change or remove it. They're in backups.
 - **Build 67:** **Prompts from cards, no typing.** Tabs along the top: **Create, Edit, Watch, Library, Gallery**, and settings behind the cog.
   - **Create** has places for images (n/9), videos (n/3) and sounds (n/3), and rows for Who, Where, What, How and Sounds. Drag faces and cards up from below, or tap them; drop an action, clothes or speech on a person and it's written as theirs. Hold something added and drag it to the bin, or hold and let go for a menu to remove it or what was dropped on it. The eye shows what H3 will be told; "Write it myself instead" brings back the typed prompt. The Images (SDXL, Flux and so on) and Other video screens are in Create too.

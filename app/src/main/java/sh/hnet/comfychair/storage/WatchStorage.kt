@@ -45,7 +45,10 @@ data class WatchItem(
     val sentCloseness: Closeness? = null,
     val error: String? = null,
     val notes: List<WatchNotes> = emptyList()
-)
+) {
+    /** On its way to being watched */
+    val busy: Boolean get() = status == WatchStatus.SENDING || status == WatchStatus.QUEUED || status == WatchStatus.WATCHING
+}
 
 /** The Watch list: its videos as files, and a JSON file with the rest, in the app's own storage. */
 class WatchStorage(context: Context) {

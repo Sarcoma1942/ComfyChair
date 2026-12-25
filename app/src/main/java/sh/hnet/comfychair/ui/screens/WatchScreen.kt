@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -40,6 +42,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -124,8 +127,6 @@ private fun statusText(item: WatchItem): String = when (item.status) {
     WatchStatus.FAILED -> item.error ?: stringResource(R.string.watch_error_send)
 }
 
-private val WatchItem.busy: Boolean get() = status == WatchStatus.SENDING || status == WatchStatus.QUEUED || status == WatchStatus.WATCHING
-
 /**
  * Videos and GIFs for the server's vision model to watch: a list that can be left to run (overnight, too), each with
  * how closely it's watched and the notes made of it, as cards to change and use.
@@ -140,6 +141,9 @@ fun WatchScreen(onUse: (item: WatchItem, cards: List<Card>, edit: Boolean, style
     val adding by VideoWatcher.adding.collectAsState()
     val setup by VideoWatcher.setup.collectAsState()
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var settingAll by rememberSaveable { mutableStateOf(false) }
+    val looks by VideoWatcher.looks.collectAsState()
 
     // While the tab is shown, the server is asked how the jobs are getting on
     val lifecycle = LocalLifecycleOwner.current
@@ -161,7 +165,8 @@ fun WatchScreen(onUse: (item: WatchItem, cards: List<Card>, edit: Boolean, style
         allowGif = true,
         onDevice = { VideoWatcher.addFromDevice(listOf(it)) },
         onDeviceMultiple = { VideoWatcher.addFromDevice(it) },
-        onServer = { VideoWatcher.addFromServer(it) }
+        onServer = { VideoWatcher.addFromServer(it) },
+        onServerMultiple = { names -> names.forEach(VideoWatcher::addFromServer) }
     )
     val list = rememberLazyListState()
     val reselects = LocalTabReselects.current
@@ -184,6 +189,11 @@ fun WatchScreen(onUse: (item: WatchItem, cards: List<Card>, edit: Boolean, style
                         modifier = Modifier.weight(1f)
                     ) { Text(stringResource(R.string.watch_start_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
+                if (items.size > 1) {
+                    OutlinedButton(onClick = { settingAll = true }, enabled = items.any { !it.busy }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.watch_all_open), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 if (adding > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -192,12 +202,13 @@ fun WatchScreen(onUse: (item: WatchItem, cards: List<Card>, edit: Boolean, style
                 }
             }
         }
-        items(items.asReversed(), key = { it.id }) { item -> WatchRow(item) { openId = item.id } }
+        items(items.asReversed(), key = { it.id }) { item -> WatchRow(item, looks) { openId = item.id } }
         if (items.any { it.busy }) {
             item { Text(stringResource(R.string.watch_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 
+    if (settingAll) WatchAllSheet(items) { settingAll = false }
     openId?.let { id ->
         val item = items.firstOrNull { it.id == id }
         if (item == null) {
@@ -243,7 +254,7 @@ private fun rememberClipFrame(item: WatchItem): ImageBitmap? {
 }
 
 @Composable
-private fun WatchRow(item: WatchItem, onOpen: () -> Unit) {
+private fun WatchRow(item: WatchItem, looks: List<WatchLook>, onOpen: () -> Unit) {
     val frame = rememberClipFrame(item)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -274,7 +285,10 @@ private fun WatchRow(item: WatchItem, onOpen: () -> Unit) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(stringResource(closenessLabel(item.closeness)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                (listOf(stringResource(closenessLabel(item.closeness))) + looks.filter { it.id in item.focus }.map { it.name }).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
         }
         if (item.busy) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(24.dp), strokeWidth = 2.dp)
     }
@@ -288,8 +302,6 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
     var version by remember(item.notes.size) { mutableIntStateOf(item.notes.lastIndex) }
     var editing by remember { mutableStateOf<Pair<Card, Boolean>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val looks by VideoWatcher.looks.collectAsState()
-    var changingLook by remember { mutableStateOf<Pair<WatchLook, Boolean>?>(null) }
     val notes = item.notes.getOrNull(version)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -348,38 +360,7 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
             }
 
             Text(stringResource(R.string.watch_how), style = MaterialTheme.typography.titleMedium)
-            Closeness.entries.forEach { choice ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = item.closeness == choice, enabled = !item.busy, role = Role.RadioButton) { VideoWatcher.setUp(item.id, choice, item.focus) }
-                        .padding(4.dp)
-                ) {
-                    RadioButton(selected = item.closeness == choice, onClick = null, enabled = !item.busy)
-                    Column(Modifier.padding(start = 8.dp)) {
-                        Text(stringResource(closenessLabel(choice)) + " · " + stringResource(R.string.watch_looks, choice.looksPerSecond), style = MaterialTheme.typography.bodyLarge)
-                        Text(stringResource(closenessHint(choice)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            Text(stringResource(R.string.watch_look_hardest), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.watch_look_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                looks.forEach { look ->
-                    val on = look.id in item.focus
-                    LookChip(
-                        look.name, on, enabled = !item.busy,
-                        onClick = { VideoWatcher.setUp(item.id, item.closeness, if (on) item.focus - look.id else item.focus + look.id) },
-                        onHold = { changingLook = look to false }
-                    )
-                }
-                LookChip(
-                    stringResource(R.string.watch_look_new), on = false, enabled = !item.busy, icon = Icons.Rounded.Add,
-                    onClick = { changingLook = WatchLook(UUID.randomUUID().toString(), "", "") to true }
-                )
-            }
+            HowToWatch(item.closeness, item.focus, enabled = !item.busy) { closeness, focus -> VideoWatcher.setUp(item.id, closeness, focus) }
             if (item.busy) {
                 FilledTonalButton(onClick = { VideoWatcher.stop(item.id) }, enabled = item.status != WatchStatus.SENDING, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.watch_stop))
@@ -411,22 +392,6 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
             }),
             doers = cards.filter { it.isPerson },
             chosenDoers = cards.filter { it.isPerson && it.id in card.by }
-        )
-    }
-    changingLook?.let { (look, new) ->
-        LookSheet(
-            look, new,
-            onDismiss = { changingLook = null },
-            onSave = {
-                changingLook = null
-                VideoWatcher.saveLook(it)
-                // Made here, so it's wanted here
-                if (new) VideoWatcher.setUp(item.id, item.closeness, item.focus + it.id)
-            },
-            onDelete = {
-                changingLook = null
-                VideoWatcher.removeLook(look.id)
-            }
         )
     }
     if (confirmDelete) {
@@ -495,6 +460,103 @@ private fun LookSheet(look: WatchLook, new: Boolean, onDismiss: () -> Unit, onSa
         ) { Text(stringResource(R.string.card_save)) }
         if (!new) TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.card_remove), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+/** How closely to watch, and what to look at hardest: for one video or for the whole list. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HowToWatch(closeness: Closeness, focus: Set<String>, enabled: Boolean, onChange: (Closeness, Set<String>) -> Unit) {
+    val looks by VideoWatcher.looks.collectAsState()
+    var changingLook by remember { mutableStateOf<Pair<WatchLook, Boolean>?>(null) }
+    Closeness.entries.forEach { choice ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .selectable(selected = closeness == choice, enabled = enabled, role = Role.RadioButton) { onChange(choice, focus) }
+                .padding(4.dp)
+        ) {
+            RadioButton(selected = closeness == choice, onClick = null, enabled = enabled)
+            Column(Modifier.padding(start = 8.dp)) {
+                Text(stringResource(closenessLabel(choice)) + " · " + stringResource(R.string.watch_looks, choice.looksPerSecond), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(closenessHint(choice)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    Text(stringResource(R.string.watch_look_hardest), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.watch_look_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        looks.forEach { look ->
+            val on = look.id in focus
+            LookChip(
+                look.name, on, enabled = enabled,
+                onClick = { onChange(closeness, if (on) focus - look.id else focus + look.id) },
+                onHold = { changingLook = look to false }
+            )
+        }
+        LookChip(
+            stringResource(R.string.watch_look_new), on = false, enabled = enabled, icon = Icons.Rounded.Add,
+            onClick = { changingLook = WatchLook(UUID.randomUUID().toString(), "", "") to true }
+        )
+    }
+    changingLook?.let { (look, new) ->
+        LookSheet(
+            look, new,
+            onDismiss = { changingLook = null },
+            onSave = {
+                changingLook = null
+                VideoWatcher.saveLook(it)
+                // Made here, so it's wanted here
+                if (new) onChange(closeness, focus + it.id)
+            },
+            onDelete = {
+                changingLook = null
+                VideoWatcher.removeLook(look.id)
+            }
+        )
+    }
+}
+
+/** How the whole list is to be watched, starting from what most of it is set to now. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WatchAllSheet(items: List<WatchItem>, onDismiss: () -> Unit) {
+    val free = items.filterNot { it.busy }
+    val usual = remember { free.groupingBy { it.closeness to it.focus }.eachCount().maxByOrNull { it.value }?.key }
+    var closeness by remember { mutableStateOf(usual?.first ?: Closeness.CLOSE) }
+    var focus by remember { mutableStateOf(usual?.second.orEmpty()) }
+    var again by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)
+        ) {
+            Text(stringResource(R.string.watch_all_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.watch_all_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HowToWatch(closeness, focus, enabled = true) { c, f ->
+                closeness = c
+                focus = f
+            }
+            if (free.any { it.status == WatchStatus.READY }) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(again, role = Role.Checkbox) { again = it }.padding(vertical = 10.dp, horizontal = 4.dp)
+                ) {
+                    Checkbox(checked = again, onCheckedChange = null)
+                    Text(stringResource(R.string.watch_all_again), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            Button(
+                onClick = {
+                    VideoWatcher.setUpAll(closeness, focus, again)
+                    onDismiss()
+                },
+                enabled = free.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.watch_all_use, free.size)) }
         }
     }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -64,6 +65,7 @@ object VideoWatcher {
     private lateinit var storage: WatchStorage
     private var model: String? = null
     private val sending = Mutex()
+    private val storing = Mutex()
     private val refreshing = Mutex()
     private val writing = Any()
 
@@ -104,9 +106,18 @@ object VideoWatcher {
                     if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
                 } ?: uri.lastPathSegment ?: "video"
                 val bytes = resolver.openInputStream(uri)?.use { VideoFrames.readAtMost(it, MAX_BYTES) }
-                store(name, bytes, GifVideo.isGif(resolver.getType(uri), name))
+                val gif = GifVideo.isGif(resolver.getType(uri), name)
+                // The phone's gallery picker tells a number instead of the name
+                val hidden = name.substringBeforeLast('.').let { n -> n.length > 5 && n.all { it.isDigit() } }
+                store(if (hidden) numberedName(gif) else name, bytes, gif)
             }
         }
+    }
+
+    /** "Video 1", "GIF 2": the first number not on the list yet. */
+    private fun numberedName(gif: Boolean): String {
+        val taken = _items.value.map { it.name }.toSet()
+        return generateSequence(1) { it + 1 }.map { if (gif) "GIF $it" else app.getString(R.string.watch_video_name, it) }.first { it !in taken }
     }
 
     /** A video of the server's input folder. */
@@ -116,15 +127,16 @@ object VideoWatcher {
     fun addClip(name: String, bytes: ByteArray) = adding { store(name, bytes, false) }
 
     private fun adding(add: suspend () -> Boolean) {
+        _adding.update { it + 1 }
         scope.launch {
-            _adding.value++
             val ok = try {
-                add()
+                // One after another: each is held in memory while it's copied
+                storing.withLock { add() }
             } catch (e: Exception) {
                 DebugLogger.w(TAG, "Video not added: ${e.javaClass.simpleName}")
                 false
             } finally {
-                _adding.value--
+                _adding.update { it - 1 }
             }
             if (!ok) AppErrors.report(app, R.string.error_reference_unreadable)
         }
@@ -160,8 +172,21 @@ object VideoWatcher {
 
     /** How it's to be watched next: it waits for Start again. */
     fun setUp(id: String, closeness: Closeness, focus: Set<String>) = changeItem(id) {
-        val busy = it.status == WatchStatus.SENDING || it.status == WatchStatus.QUEUED || it.status == WatchStatus.WATCHING
-        it.copy(closeness = closeness, focus = focus, status = if (busy) it.status else WatchStatus.WAITING, error = null)
+        it.copy(closeness = closeness, focus = focus, status = if (it.busy) it.status else WatchStatus.WAITING, error = null)
+    }
+
+    /**
+     * How every video that isn't being watched is to be watched next. Those with notes already stay as they are for
+     * Start them all, unless they're to be watched [again].
+     */
+    fun setUpAll(closeness: Closeness, focus: Set<String>, again: Boolean) = change { list ->
+        list.map {
+            when {
+                it.busy -> it
+                it.status == WatchStatus.READY && !again -> it.copy(closeness = closeness, focus = focus)
+                else -> it.copy(closeness = closeness, focus = focus, status = WatchStatus.WAITING, error = null)
+            }
+        }
     }
 
     /** [look] in the place of the one with its id, or last. */

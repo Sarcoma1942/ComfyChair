@@ -2,6 +2,7 @@ package sh.hnet.comfychair.ui.components.generation
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -27,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -121,12 +123,18 @@ fun SourceSheet(
     // Set, the device picker lets several files be chosen at once
     onDeviceMultiple: ((List<Uri>) -> Unit)? = null,
     // Set (with video), the device picker offers GIFs too, for a caller that makes them into clips
-    allowGif: Boolean = false
+    allowGif: Boolean = false,
+    // Set (with onDeviceMultiple), several server files can be ticked and added together, and the phone's gallery is
+    // offered too, where a tap ticks one more
+    onServerMultiple: ((List<String>) -> Unit)? = null
 ) {
     val deviceLauncher = rememberLauncherForActivityResult(VideoOrGif()) { uri ->
         uri?.let(onDevice)
     }
     val multipleLauncher = rememberLauncherForActivityResult(MultipleVideoOrGif()) { uris ->
+        if (uris.isNotEmpty()) onDeviceMultiple?.invoke(uris)
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(GalleryVideosAndGifs()) { uris ->
         if (uris.isNotEmpty()) onDeviceMultiple?.invoke(uris)
     }
     if (!state.isOpen) return
@@ -142,6 +150,7 @@ fun SourceSheet(
     }
     val serverName = remember { ConnectionManager.currentServerId?.let { ServerStorage(context).getServer(it)?.name } }
     var listing by remember { mutableStateOf<Listing>(Listing.Loading) }
+    var ticked by remember { mutableStateOf<List<String>>(emptyList()) }
     val failedMessage = stringResource(R.string.source_load_failed)
     LaunchedEffect(Unit) {
         val client = ConnectionManager.clientOrNull
@@ -164,13 +173,28 @@ fun SourceSheet(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.navigationBarsPadding()
+            modifier = if (ticked.isEmpty()) Modifier.navigationBarsPadding() else Modifier.weight(1f, fill = false)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SourceSheetHeader(video, serverName, listing)
+                Column {
+                    SourceSheetHeader(video, serverName, listing)
+                    if (onServerMultiple != null) {
+                        Text(
+                            stringResource(R.string.source_several_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp)
+                        )
+                    }
+                }
+            }
+            if (onServerMultiple != null) item {
+                DeviceTile(R.string.source_from_gallery, ImageVector.vectorResource(R.drawable.ic_photo_library)) {
+                    dismiss { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
+                }
             }
             item {
-                FromDeviceTile {
+                DeviceTile(if (onServerMultiple != null) R.string.source_from_files else R.string.source_from_device, ImageVector.vectorResource(R.drawable.ic_upload)) {
                     dismiss {
                         val type = if (video && allowGif) VIDEO_OR_GIF else if (video) "video/*" else "image/*"
                         if (onDeviceMultiple != null) multipleLauncher.launch(type) else deviceLauncher.launch(type)
@@ -195,12 +219,19 @@ fun SourceSheet(
                     }
                 } else {
                     items(shown.files, key = { it.name }) { file ->
-                        ServerFileTile(file, video, selected = file.name == current) {
-                            if (file.name == current) dismiss() else dismiss { onServer(file.name) }
+                        ServerFileTile(file, video, selected = file.name == current || file.name in ticked) {
+                            if (onServerMultiple != null) ticked = if (file.name in ticked) ticked - file.name else ticked + file.name
+                            else if (file.name == current) dismiss() else dismiss { onServer(file.name) }
                         }
                     }
                 }
             }
+        }
+        if (onServerMultiple != null && ticked.isNotEmpty()) {
+            Button(
+                onClick = { dismiss { onServerMultiple(ticked) } },
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
+            ) { Text(stringResource(R.string.source_add_ticked, ticked.size)) }
         }
     }
 }
@@ -239,7 +270,7 @@ private fun SourceSheetHeader(video: Boolean, serverName: String?, listing: List
 }
 
 @Composable
-private fun FromDeviceTile(onClick: () -> Unit) {
+private fun DeviceTile(label: Int, icon: ImageVector, onClick: () -> Unit) {
     Column(
         Modifier
             .aspectRatio(1f)
@@ -250,10 +281,10 @@ private fun FromDeviceTile(onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(ImageVector.vectorResource(R.drawable.ic_upload), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(28.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.source_from_device),
+            stringResource(label),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -336,4 +367,13 @@ private class VideoOrGif : ActivityResultContracts.GetContent() {
 private class MultipleVideoOrGif : ActivityResultContracts.GetMultipleContents() {
     override fun createIntent(context: android.content.Context, input: String): android.content.Intent =
         super.createIntent(context, input).videoOrGif(input)
+}
+
+/** The phone's gallery picker, where each tap ticks one more, showing videos and GIFs only. */
+private class GalleryVideosAndGifs : ActivityResultContracts.PickMultipleVisualMedia() {
+    override fun createIntent(context: android.content.Context, input: PickVisualMediaRequest): android.content.Intent =
+        super.createIntent(context, input).apply {
+            type = "*/*"
+            putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("video/*", "image/gif"))
+        }
 }
