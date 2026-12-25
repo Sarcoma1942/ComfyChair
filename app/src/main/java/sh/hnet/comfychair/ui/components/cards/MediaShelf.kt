@@ -90,18 +90,18 @@ fun MediaShelf(
             val items = references.filter { it.kind == kind }
             val faces = if (kind == ReferenceKind.IMAGE) peoplePhotos else emptyList()
             // What holds more gets more of the row
-            val weight = 1f + 0.5f * (items.size + faces.size).coerceAtMost(3)
+            val weight = 1f + 0.33f * (items.size + faces.size).coerceAtMost(3)
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .weight(weight)
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .padding(6.dp)
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
             ) {
                 Text(
                     stringResource(label, items.size + faces.size, max),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )

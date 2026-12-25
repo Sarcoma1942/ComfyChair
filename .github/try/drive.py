@@ -42,7 +42,7 @@ def holding(t, to=None, last=False, name='held'):
     u, v = to or (x, y); sh(f'input motionevent UP {u} {v}'); time.sleep(1)
 def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
-    if time.time() - BEGAN > 420: print('SKIPPED', f.__name__); return
+    if time.time() - BEGAN > 480: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
     except Exception: print('FAIL', f.__name__); traceback.print_exc()
     p = sh(f'pidof {PKG}').strip()
@@ -114,6 +114,10 @@ def photos():
 def generate(): tap('Create'); tap('Generate'); time.sleep(8); shot('generated')
 def watch():
     tap('Watch'); shot('watch'); tap('Start them all'); time.sleep(14); shot('watched'); tap('My clip'); shot('notes'); back()
+def smooth():
+    tap('My clip'); x, y = 540, 1900
+    for _ in range(3): sh(f'input swipe {x} {y} {x} 700 300')
+    time.sleep(1); shot('notes-end'); tap('Smooth it into one video'); time.sleep(2); shot('smooth'); tap('What H3 will be told'); shot('smooth-prompt'); back(); tap('Generate'); time.sleep(7); shot('smoothed')
 def gallery(): tap('Gallery'); shot('gallery')
 def settings(): tap('Settings'); shot('settings')
 def again():
@@ -123,7 +127,7 @@ def myself():
 def offline():
     put('shared_prefs/AppSettings.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"offline_mode\" value=\"true\" /></map>")
     sh(f'am force-stop {PKG}; am start -W -n {PKG}/.MainContainerActivity'); time.sleep(6); shot('offline')
-for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, photos, generate, edit, makers, library, watch, gallery, settings, again, myself, offline]: step(f)
+for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, photos, generate, edit, makers, library, watch, smooth, gallery, settings, again, myself, offline]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
