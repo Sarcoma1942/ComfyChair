@@ -302,6 +302,8 @@ fun ReferenceToVideoScreen(
                     },
                     sourceThumb = sourceThumb,
                     resultThumb = resultThumb,
+                    // A job running or waiting: the thumbnail back to its progress shows even before a first frame
+                    resultPending = isThisScreenExecuting || isThisScreenQueued,
                     source = { _ ->
                         Column(Modifier.fillMaxSize()) {
                             // Make something new, or change one image or video
