@@ -188,7 +188,8 @@ class MainContainerActivity : ComponentActivity() {
             VideoToVideoViewModel.OWNER_ID -> MainRoute.VideoToVideo.route
             ReferenceToVideoViewModel.OWNER_ID -> MainRoute.ReferenceToVideo.route
             sh.hnet.comfychair.viewmodel.StillImageViewModel.OWNER_ID -> MainRoute.H3Still.route
-            else -> MainRoute.TextToImage.route
+            // Create opens on H3 Video
+            else -> MainRoute.ReferenceToVideo.route
         }
 
         val activity = this

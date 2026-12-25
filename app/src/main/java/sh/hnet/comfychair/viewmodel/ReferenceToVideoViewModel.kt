@@ -23,6 +23,10 @@ import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.WorkflowType
 import sh.hnet.comfychair.cache.MediaStateHolder
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.Board
+import sh.hnet.comfychair.model.BoardPrompt
+import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.EditStyle
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 import sh.hnet.comfychair.util.DebugLogger
@@ -109,8 +113,31 @@ data class ReferenceToVideoUiState(
     /** Edit (H3 tab): one image or video is changed as the prompt says, instead of making something from references */
     val editMode: Boolean = false,
     /** The image (Still) or video (Video) being edited */
-    val editItem: ReferenceItem? = null
-) : CommonGenerationState by params, VideoResultState by video
+    val editItem: ReferenceItem? = null,
+    /** The prompt is put together from cards; off: written by hand */
+    val boardMode: Boolean = true,
+    /** Create's cards */
+    val createBoard: Board = Board(),
+    /** Edit's cards */
+    val editBoard: Board = Board(),
+    val canUndoCreate: Boolean = false,
+    val canUndoEdit: Boolean = false,
+    /** The People library, for the faces to drag and their photos */
+    val people: List<PeopleStorage.Person> = emptyList()
+) : CommonGenerationState by params, VideoResultState by video {
+    /** The cards of the section shown, with the people on them as the library has them now */
+    val board: Board
+        get() {
+            val shown = if (editMode) editBoard else createBoard
+            if (shown.cards.none { it.personId != null }) return shown
+            return shown.copy(cards = shown.cards.map { card ->
+                people.firstOrNull { it.id == card.personId }?.let { card.copy(name = it.name, sex = it.sex) } ?: card
+            })
+        }
+}
+
+/** What the cards come to: the prompt in sections, and everything sent with it in the order of its tags. */
+class BoardJob(val prompt: String, val references: List<ReferenceItem>)
 
 /**
  * ViewModel for the Reference to Video screen: MiniMax H3 ref2va with up to 9 images, 3 videos and 3 audio clips as
@@ -142,6 +169,13 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         private const val KEY_REFERENCES = "references"
         private const val KEY_EDIT_MODE = "editMode"
         private const val KEY_EDIT_ITEM = "editItem"
+        private const val KEY_BOARD_MODE = "boardMode"
+        private const val KEY_CREATE_BOARD = "createBoard"
+        private const val KEY_EDIT_BOARD = "editBoard"
+
+        /** Photos of a person used unless they're chosen: enough angles for H3, with room left for others */
+        const val PHOTOS_PER_PERSON = 4
+        private const val MAX_UNDO = 30
         private const val STILL_PREFIX = "ComfyChair-still"
         // A still's one-frame clip, beside its picture: left out of the gallery
         const val STILL_CLIP_PREFIX = "ComfyChair-still-clip"
@@ -187,9 +221,15 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         // Stills have their own screen now (H3 → Still): Video always makes clips
         _uiState.update { it.copy(stillMode = alwaysStill) }
         // The references are kept in the app's files with their list, so they come back after a restart
-        val context = applicationContext ?: return
+        applicationContext?.let(::restoreSaved)
+    }
+
+    /** Brings back the cards, references and people, once; it needs no server, so it's there offline too. */
+    fun restoreSaved(appContext: Context) {
+        val context = appContext.applicationContext
         if (restored) return
         restored = true
+        savedContext = context
         viewModelScope.launch(Dispatchers.IO) {
             val items = loadSavedReferences(context)
             if (items.isNotEmpty() && _uiState.value.references.isEmpty()) {
@@ -200,12 +240,31 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             val edit = prefs.getString(KEY_EDIT_ITEM, null)?.let { json ->
                 runCatching { itemsFromJson(context, "[$json]").firstOrNull() }.getOrNull()
             }
-            _uiState.update { it.copy(editMode = prefs.getBoolean(KEY_EDIT_MODE, false), editItem = it.editItem ?: edit) }
+            _uiState.update {
+                it.copy(
+                    editMode = prefs.getBoolean(KEY_EDIT_MODE, false), editItem = it.editItem ?: edit,
+                    boardMode = prefs.getBoolean(KEY_BOARD_MODE, true),
+                    createBoard = if (it.createBoard == Board()) Board.fromJson(prefs.getString(KEY_CREATE_BOARD, null)) else it.createBoard,
+                    editBoard = if (it.editBoard == Board()) Board.fromJson(prefs.getString(KEY_EDIT_BOARD, null)) else it.editBoard
+                )
+            }
             // Files nothing names any more (removed references, the old cache folder)
             val kept = (_uiState.value.references + listOfNotNull(_uiState.value.editItem)).map { it.file.name }.toSet()
             File(context.filesDir, referencesDir).listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
             File(context.cacheDir, referencesDir).deleteRecursively()
-            // From now on every change of the list is saved
+            // From now on every change of the cards and the list is saved
+            launch {
+                _uiState.map { Triple(it.boardMode, it.createBoard, it.editBoard) }.distinctUntilChanged().collect { (on, create, edited) ->
+                    prefs.edit().putBoolean(KEY_BOARD_MODE, on).putString(KEY_CREATE_BOARD, create.toJson().toString())
+                        .putString(KEY_EDIT_BOARD, edited.toJson().toString()).apply()
+                }
+            }
+            launch {
+                PeopleStorage.changes.collect {
+                    val people = PeopleStorage(context).people()
+                    _uiState.update { it.copy(people = people) }
+                }
+            }
             launch {
                 _uiState.map { it.editItem }.distinctUntilChanged().collect { item ->
                     prefs.edit().putString(KEY_EDIT_ITEM, item?.let { itemToJson(it).toString() }).apply()
@@ -216,6 +275,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     private var restored = false
+    private var savedContext: Context? = null
 
     private fun itemToJson(item: ReferenceItem) = org.json.JSONObject().apply {
         put("id", item.id)
@@ -291,6 +351,15 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /** Ready from the prompt alone, or with at least one image or video (audio alone isn't a reference MiniMax H3 can follow). */
     override fun hasValidConfiguration(): Boolean {
         val state = _uiState.value
+        if (state.boardMode) {
+            val job = boardJob(state)
+            val enough = when {
+                state.editMode -> state.editItem != null &&
+                    (state.editBoard.cards.isNotEmpty() || (!alwaysStill && state.editBoard.editStyle != EditStyle.CHANGE))
+                else -> job.references.isEmpty() || job.references.any { it.kind != ReferenceKind.AUDIO }
+            }
+            return enough && isReadyToGenerate(state.params.copy(positivePrompt = job.prompt))
+        }
         // Create can run from the prompt alone (H3's references are all optional: it makes it from text)
         val ready = when {
             state.editMode -> state.editItem != null
@@ -310,6 +379,140 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     fun onEditModeChange(on: Boolean) {
         _uiState.update { it.copy(editMode = on) }
         applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, on)?.apply()
+    }
+
+    // Cards: the prompt put together by dragging
+
+    /** Each section's boards before their changes, for Undo */
+    private val createUndo = ArrayDeque<Board>()
+    private val editUndo = ArrayDeque<Board>()
+
+    /** Cards, or the prompt written by hand (each keeps its own content). */
+    fun onBoardModeChange(on: Boolean) = _uiState.update { it.copy(boardMode = on) }
+
+    /** Changes the cards of the section shown; [undoable] steps can be taken back. */
+    fun changeBoard(undoable: Boolean = true, change: (Board) -> Board) {
+        val state = _uiState.value
+        val old = if (state.editMode) state.editBoard else state.createBoard
+        val new = change(old)
+        if (new == old) return
+        val undo = if (state.editMode) editUndo else createUndo
+        if (undoable) {
+            undo.addLast(old)
+            if (undo.size > MAX_UNDO) undo.removeFirst()
+        }
+        showBoard(state.editMode, new)
+    }
+
+    private fun showBoard(edit: Boolean, board: Board) = _uiState.update {
+        (if (edit) it.copy(editBoard = board) else it.copy(createBoard = board))
+            .copy(canUndoCreate = createUndo.isNotEmpty(), canUndoEdit = editUndo.isNotEmpty())
+    }
+
+    fun undoBoard() {
+        val edit = _uiState.value.editMode
+        val board = (if (edit) editUndo else createUndo).removeLastOrNull() ?: return
+        showBoard(edit, board)
+    }
+
+    /** The photos of each person on [state]'s board, by their card's id: a fair share of the image places left. */
+    private fun boardPhotos(state: ReferenceToVideoUiState): Map<String, List<String>> {
+        val taken = if (state.editMode) (if (alwaysStill) 1 else 0) else state.references.count { it.kind == ReferenceKind.IMAGE }
+        val wanted = state.board.people.mapNotNull { card ->
+            val person = state.people.firstOrNull { it.id == card.personId } ?: return@mapNotNull null
+            val chosen = card.photos.filter { it in person.photos }
+            card.id to chosen.ifEmpty { person.photos.take(PHOTOS_PER_PERSON) }
+        }
+        val share = wanted.associate { it.first to 0 }.toMutableMap()
+        var free = (MAX_IMAGES - taken).coerceAtLeast(0)
+        // One each in turn, so nobody is left out while another has several
+        while (free > 0) {
+            var given = false
+            for ((id, photos) in wanted) {
+                if (free > 0 && share.getValue(id) < photos.size) {
+                    share[id] = share.getValue(id) + 1
+                    free--
+                    given = true
+                }
+            }
+            if (!given) break
+        }
+        return wanted.associate { (id, photos) -> id to photos.take(share.getValue(id)) }
+    }
+
+    /** The files of the photos that go along with the people on the board, by their card's id. */
+    fun boardPhotoFiles(state: ReferenceToVideoUiState): List<Pair<Card, File>> {
+        val context = savedContext ?: return emptyList()
+        val storage = PeopleStorage(context)
+        val photos = boardPhotos(state)
+        return state.board.people.flatMap { card ->
+            val person = state.people.firstOrNull { it.id == card.personId } ?: return@flatMap emptyList()
+            photos[card.id].orEmpty().map { card to storage.photoFile(person, it) }
+        }
+    }
+
+    /** The prompt the cards of [state] come to, and what goes with it. */
+    fun boardJob(state: ReferenceToVideoUiState = _uiState.value): BoardJob {
+        val board = state.board
+        val photos = boardPhotoFiles(state).map { (card, file) ->
+            val extension = file.extension.lowercase().ifEmpty { "png" }
+            card.id to ReferenceItem("${card.id}/${file.name}", ReferenceKind.IMAGE, file, extension,
+                if (extension == "png") "image/png" else "image/jpeg", file.name)
+        }
+        val references = if (state.editMode) listOfNotNull(state.editItem) + photos.map { it.second }
+        else photos.map { it.second } + state.references
+        val tags = references.tags()
+        fun number(item: ReferenceItem) = tags[item.id]?.lastOrNull()?.filter(Char::isDigit)?.toIntOrNull() ?: 1
+        val prompt = BoardPrompt.write(board, BoardPrompt.Media(
+            edit = state.editMode,
+            editTag = editTag,
+            personPictures = photos.groupBy({ it.first }, { number(it.second) }),
+            descriptions = board.people.mapNotNull { card ->
+                state.people.firstOrNull { it.id == card.personId }?.let { card.id to it.description }
+            }.toMap(),
+            pictures = if (state.editMode) emptyList() else state.references.filter { it.kind == ReferenceKind.IMAGE }.map { number(it) to board.roleOf(it.id) },
+            videos = references.count { it.kind == ReferenceKind.VIDEO },
+            audios = tags.values.flatten().count { it.startsWith("<Audio") }
+        ))
+        return BoardJob(prompt, references)
+    }
+
+    /**
+     * A watched video's notes put to use: the clip as the first video of Create (so <Video 1> is the one its notes
+     * speak of), or as Edit's video, with [cards] as the board.
+     */
+    fun useWatched(context: Context, clip: File, name: String, cards: List<Card>, edit: Boolean, style: EditStyle = EditStyle.CHANGE) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val item = try {
+                val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
+                val id = UUID.randomUUID().toString()
+                val file = File(dir, "$id.mp4")
+                clip.copyTo(file, overwrite = true)
+                val hasSound = hasAudioTrack(file)
+                ReferenceItem(id, ReferenceKind.VIDEO, file, "mp4", "video/mp4", "$name.mp4",
+                    VideoFrames.firstFrame(context, Uri.fromFile(file), THUMB_MAX_PX), hasSound = hasSound, withSound = hasSound)
+            } catch (e: Exception) {
+                DebugLogger.w(LOG_TAG, "Watched video not used: ${e.javaClass.simpleName}")
+                _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable))
+                return@launch
+            }
+            withContext(Dispatchers.Main) {
+                if (edit) {
+                    replaceEditItem(item)
+                } else {
+                    val before = _uiState.value.references
+                    // The same clip used before moves out for this one; else the last video does when all places are taken
+                    val videos = before.filter { it.kind == ReferenceKind.VIDEO }
+                    val out = videos.firstOrNull { it.name == item.name } ?: videos.lastOrNull().takeIf { videos.size >= MAX_VIDEOS }
+                    _uiState.update { it.copy(references = listOf(item) + (before - listOfNotNull(out).toSet())) }
+                    retagPrompt(before, _uiState.value.references)
+                    out?.let { withContext(Dispatchers.IO) { it.file.delete() } }
+                    onEditModeChange(false)
+                }
+                _uiState.update { it.copy(boardMode = true, viewMode = ReferenceToVideoViewMode.SOURCE) }
+                changeBoard { it.copy(cards = cards, editStyle = if (edit) style else it.editStyle) }
+            }
+        }
     }
 
     private fun replaceEditItem(item: ReferenceItem?) {
@@ -516,7 +719,8 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             val missing = metadata.references.size - items.size
             withContext(Dispatchers.Main) {
                 val old = _uiState.value.references
-                _uiState.update { it.copy(references = items, editMode = false, viewMode = ReferenceToVideoViewMode.SOURCE) }
+                // A recipe is a written prompt
+                _uiState.update { it.copy(references = items, editMode = false, boardMode = false, viewMode = ReferenceToVideoViewMode.SOURCE) }
                 applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, false)?.apply()
                 metadata.positivePrompt?.let { onPositivePromptChange(sh.hnet.comfychair.model.PromptSections.fromModel(it) ?: it) }
                 metadata.seed?.let { seed ->
@@ -554,8 +758,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /** Save the current references and prompt as a set called [name] (a set of that name is replaced). */
     suspend fun saveSet(context: Context, name: String) {
-        val references = _uiState.value.references
-        val prompt = _uiState.value.params.positivePrompt
+        val state = _uiState.value
+        val references = state.references
+        // With cards, the prompt they come to is kept too, for the list
+        val prompt = if (state.boardMode) boardJob(state.copy(editMode = false)).prompt else state.params.positivePrompt
         withContext(Dispatchers.IO) {
             val ok = try {
                 val root = setsDir(context).apply { mkdirs() }
@@ -573,6 +779,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                 File(dir, SET_FILE).writeText(org.json.JSONObject().apply {
                     put("name", name)
                     put("prompt", prompt)
+                    if (state.boardMode) put("board", state.createBoard.toJson().toString())
                     put("saved", System.currentTimeMillis())
                     put("items", items)
                 }.toString())
@@ -599,7 +806,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                     item.file.copyTo(copy, overwrite = true)
                     item.copy(file = copy)
                 }
-                items to o.optString("prompt")
+                Triple(items, o.optString("prompt"), o.optString("board").takeIf { it.isNotEmpty() }?.let(Board::fromJson))
             } catch (e: Exception) {
                 DebugLogger.w(LOG_TAG, "Set not loaded: ${e.javaClass.simpleName}")
                 null
@@ -610,9 +817,12 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             }
             withContext(Dispatchers.Main) {
                 val old = _uiState.value.references
-                _uiState.update { it.copy(references = loaded.first, editMode = false, viewMode = ReferenceToVideoViewMode.SOURCE) }
+                _uiState.update {
+                    it.copy(references = loaded.first, editMode = false, boardMode = loaded.third != null, viewMode = ReferenceToVideoViewMode.SOURCE)
+                }
                 applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, false)?.apply()
-                onPositivePromptChange(loaded.second)
+                val board = loaded.third
+                if (board != null) changeBoard { board } else onPositivePromptChange(loaded.second)
                 withContext(Dispatchers.IO) { old.forEach { it.file.delete() } }
                 _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_set_loaded))
             }
@@ -720,6 +930,12 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /** Clear all (owner's ask): the prompt back to its sections, the references and the Edit item gone. */
     fun clearAll() {
+        if (_uiState.value.boardMode) {
+            // Only what the section shows; the prompt written by hand is another thing
+            if (_uiState.value.editMode) clearEditItem() else clearReferences()
+            changeBoard { Board() }
+            return
+        }
         clearReferences()
         clearEditItem()
         resetPromptToDefault()
@@ -1049,7 +1265,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         val state = _uiState.value
         // Still mode: a short clip, whatever length is set
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
-        val stillParams = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
+        val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
+        // Cards: the prompt they come to, with the photos of the people on them
+        val cards = if (state.boardMode) boardJob(state) else null
+        val stillParams = if (cards != null) written.copy(positivePrompt = cards.prompt) else written
         // Edit: the one image or video, named in the prompt so the model works from it
         // A prompt written in sections goes as H3's reference layout (Edit's tag among the subjects)
         val p = if (sh.hnet.comfychair.model.PromptSections.isSectioned(stillParams.positivePrompt)) {
@@ -1061,15 +1280,15 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         } else {
             stillParams
         }
-        val references = if (state.editMode) listOfNotNull(state.editItem) else state.references
-        if (state.editMode && references.isEmpty()) {
+        val references = cards?.references ?: if (state.editMode) listOfNotNull(state.editItem) else state.references
+        if (state.editMode && state.editItem == null) {
             _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_no_edit_item))
             return null
         }
         val promptOnly = !state.editMode && references.isEmpty()
         if (!promptOnly && references.none { it.kind != ReferenceKind.AUDIO }) {
             _events.emit(GenerationScreenEvent.ShowToast(
-                if (state.references.isEmpty()) R.string.msg_no_references else R.string.msg_audio_needs_visual
+                if (references.isEmpty()) R.string.msg_no_references else R.string.msg_audio_needs_visual
             ))
             return null
         }

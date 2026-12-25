@@ -1,0 +1,418 @@
+package sh.hnet.comfychair.ui.screens
+
+import android.net.Uri
+import android.text.format.DateUtils
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.Closeness
+import sh.hnet.comfychair.model.EditStyle
+import sh.hnet.comfychair.model.WatchFocus
+import sh.hnet.comfychair.model.WatchPlan
+import sh.hnet.comfychair.navigation.MainRoute
+import sh.hnet.comfychair.storage.WatchItem
+import sh.hnet.comfychair.storage.WatchStatus
+import sh.hnet.comfychair.ui.components.cards.CardChip
+import sh.hnet.comfychair.ui.components.cards.CardSheet
+import sh.hnet.comfychair.ui.components.cards.RowLook
+import sh.hnet.comfychair.ui.components.cards.newCard
+import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.generation.SourceSheet
+import sh.hnet.comfychair.ui.components.generation.rememberSourcePickerState
+import sh.hnet.comfychair.ui.navigation.LocalTabReselects
+import sh.hnet.comfychair.util.VideoFrames
+import sh.hnet.comfychair.util.VideoWatcher
+
+private const val REFRESH_MS = 5000L
+
+private fun closenessLabel(closeness: Closeness): Int = when (closeness) {
+    Closeness.QUICK -> R.string.watch_quick
+    Closeness.CLOSE -> R.string.watch_close
+    Closeness.EVERY -> R.string.watch_every
+}
+
+private fun closenessHint(closeness: Closeness): Int = when (closeness) {
+    Closeness.QUICK -> R.string.watch_quick_hint
+    Closeness.CLOSE -> R.string.watch_close_hint
+    Closeness.EVERY -> R.string.watch_every_hint
+}
+
+private fun focusLabel(focus: WatchFocus): Int = when (focus) {
+    WatchFocus.PEOPLE -> R.string.watch_focus_people
+    WatchFocus.CLOTHES -> R.string.watch_focus_clothes
+    WatchFocus.MOVEMENT -> R.string.watch_focus_movement
+    WatchFocus.CAMERA -> R.string.watch_focus_camera
+    WatchFocus.BACKGROUND -> R.string.watch_focus_background
+}
+
+@Composable
+private fun statusText(item: WatchItem): String = when (item.status) {
+    WatchStatus.WAITING -> stringResource(R.string.watch_status_waiting)
+    WatchStatus.SENDING -> stringResource(R.string.watch_status_sending)
+    WatchStatus.QUEUED -> stringResource(R.string.watch_status_queued)
+    WatchStatus.WATCHING -> stringResource(R.string.watch_status_watching)
+    WatchStatus.READY -> stringResource(R.string.watch_status_ready)
+    WatchStatus.FAILED -> item.error ?: stringResource(R.string.watch_error_send)
+}
+
+private val WatchItem.busy: Boolean get() = status == WatchStatus.SENDING || status == WatchStatus.QUEUED || status == WatchStatus.WATCHING
+
+/**
+ * Videos and GIFs for the server's vision model to watch: a list that can be left to run (overnight, too), each with
+ * how closely it's watched and the notes made of it, as cards to change and use.
+ *
+ * @param onUse Puts a video and its cards in Create, or in Edit in the given style
+ */
+@Composable
+fun WatchScreen(onUse: (item: WatchItem, cards: List<Card>, edit: Boolean, style: EditStyle) -> Unit) {
+    val context = LocalContext.current
+    remember { VideoWatcher.ensureLoaded(context) }
+    val items by VideoWatcher.items.collectAsState()
+    val adding by VideoWatcher.adding.collectAsState()
+    val setup by VideoWatcher.setup.collectAsState()
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // While the tab is shown, the server is asked how the jobs are getting on
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            VideoWatcher.checkSetup()
+            while (true) {
+                if (VideoWatcher.hasJobs()) VideoWatcher.refresh()
+                delay(REFRESH_MS)
+            }
+        }
+    }
+
+    val picker = rememberSourcePickerState()
+    SourceSheet(
+        state = picker,
+        video = true,
+        current = null,
+        allowGif = true,
+        onDevice = { VideoWatcher.addFromDevice(listOf(it)) },
+        onDeviceMultiple = { VideoWatcher.addFromDevice(it) },
+        onServer = { VideoWatcher.addFromServer(it) }
+    )
+    val list = rememberLazyListState()
+    val reselects = LocalTabReselects.current
+    LaunchedEffect(reselects) { reselects.collect { if (it == MainRoute.Watch) list.animateScrollToItem(0) } }
+
+    LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.watch_title), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.watch_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SetupNote(setup)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = { picker.open() }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.watch_add), modifier = Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Button(
+                        onClick = { VideoWatcher.start() },
+                        enabled = items.any { it.status == WatchStatus.WAITING || it.status == WatchStatus.FAILED },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.watch_start_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                if (adding > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(stringResource(R.string.watch_adding), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        items(items.asReversed(), key = { it.id }) { item -> WatchRow(item) { openId = item.id } }
+        if (items.any { it.busy }) {
+            item { Text(stringResource(R.string.watch_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+
+    openId?.let { id ->
+        val item = items.firstOrNull { it.id == id }
+        if (item == null) {
+            LaunchedEffect(id) { openId = null }
+        } else {
+            WatchSheet(item, onDismiss = { openId = null }, onUse = { cards, edit, style ->
+                openId = null
+                onUse(item, cards, edit, style)
+            })
+        }
+    }
+}
+
+/** What the server still needs before it can watch. */
+@Composable
+private fun SetupNote(setup: VideoWatcher.Setup) {
+    if (setup != VideoWatcher.Setup.OLD_COMFYUI && setup != VideoWatcher.Setup.NO_MODEL) return
+    val links = LocalUriHandler.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiaryContainer).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        val ink = MaterialTheme.colorScheme.onTertiaryContainer
+        if (setup == VideoWatcher.Setup.OLD_COMFYUI) {
+            Text(stringResource(R.string.watch_needs_update), color = ink, style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Text(stringResource(R.string.watch_needs_model), color = ink, style = MaterialTheme.typography.bodyMedium)
+            Text(WatchPlan.MODEL_FILE, color = ink, style = MaterialTheme.typography.labelMedium)
+            TextButton(onClick = { runCatching { links.openUri(WatchPlan.MODEL_URL) } }) { Text(stringResource(R.string.watch_model_link)) }
+        }
+    }
+}
+
+@Composable
+private fun rememberClipFrame(item: WatchItem): ImageBitmap? {
+    val context = LocalContext.current
+    val frame by produceState<ImageBitmap?>(null, item.id) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { VideoFrames.firstFrame(context, Uri.fromFile(VideoWatcher.file(item)), 256)?.asImageBitmap() }.getOrNull()
+        }
+    }
+    return frame
+}
+
+@Composable
+private fun WatchRow(item: WatchItem, onOpen: () -> Unit) {
+    val frame = rememberClipFrame(item)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onOpen)
+            .padding(8.dp)
+    ) {
+        Box(
+            Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center
+        ) {
+            if (frame != null) Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else Icon(Icons.Rounded.Movie, contentDescription = null)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(item.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                statusText(item),
+                style = MaterialTheme.typography.bodyMedium,
+                color = when (item.status) {
+                    WatchStatus.FAILED -> MaterialTheme.colorScheme.error
+                    WatchStatus.READY -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(stringResource(closenessLabel(item.closeness)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (item.busy) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(24.dp), strokeWidth = 2.dp)
+    }
+}
+
+/** A video of the list: its notes, to change and use, and how to watch it (again). */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: List<Card>, edit: Boolean, style: EditStyle) -> Unit) {
+    // The newest notes first; back to them when another watch is done
+    var version by remember(item.notes.size) { mutableIntStateOf(item.notes.lastIndex) }
+    var editing by remember { mutableStateOf<Pair<Card, Boolean>?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val notes = item.notes.getOrNull(version)
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)
+        ) {
+            Text(item.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(statusText(item), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            if (notes != null) {
+                if (item.notes.size > 1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        item.notes.forEachIndexed { i, n ->
+                            FilterChip(selected = i == version, onClick = { version = i }, label = {
+                                Text(stringResource(R.string.watch_version, i + 1, stringResource(closenessLabel(n.closeness))))
+                            })
+                        }
+                    }
+                }
+                Text(
+                    stringResource(R.string.watch_notes_hint, DateUtils.getRelativeTimeSpanString(notes.time).toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val people = notes.cards.filter { it.isPerson }
+                RowLook.entries.forEach { look ->
+                    val cards = notes.cards.filter { it.row == look.row }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(18.dp))
+                            Text(stringResource(look.label), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 6.dp))
+                            TextButton(onClick = { editing = newCard(look.row).copy(seen = true) to true }) { Text(stringResource(R.string.card_new)) }
+                        }
+                        cards.forEach { card ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { editing = card to false }.padding(vertical = 2.dp)
+                            ) {
+                                CardChip(card, emptyList(), doers = if (people.size > 1) people.filter { it.id in card.by } else emptyList())
+                                Text(
+                                    card.plainText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(start = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Button(onClick = { onUse(notes.cards, false, EditStyle.CHANGE) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.watch_use_create)) }
+                FilledTonalButton(onClick = { onUse(notes.cards, true, EditStyle.SMOOTH) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.watch_use_smooth)) }
+                HorizontalDivider()
+            }
+
+            Text(stringResource(R.string.watch_how), style = MaterialTheme.typography.titleMedium)
+            Closeness.entries.forEach { choice ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .selectable(selected = item.closeness == choice, enabled = !item.busy, role = Role.RadioButton) { VideoWatcher.setUp(item.id, choice, item.focus) }
+                        .padding(4.dp)
+                ) {
+                    RadioButton(selected = item.closeness == choice, onClick = null, enabled = !item.busy)
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text(stringResource(closenessLabel(choice)) + " · " + stringResource(R.string.watch_looks, choice.looksPerSecond), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(closenessHint(choice)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Text(stringResource(R.string.watch_look_hardest), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WatchFocus.entries.forEach { focus ->
+                    val on = focus in item.focus
+                    FilterChip(
+                        selected = on, enabled = !item.busy,
+                        onClick = { VideoWatcher.setUp(item.id, item.closeness, if (on) item.focus - focus else item.focus + focus) },
+                        label = { Text(stringResource(focusLabel(focus))) }
+                    )
+                }
+            }
+            if (item.busy) {
+                FilledTonalButton(onClick = { VideoWatcher.stop(item.id) }, enabled = item.status != WatchStatus.SENDING, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.watch_stop))
+                }
+            } else {
+                Button(onClick = { VideoWatcher.start(listOf(item.id)) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (item.notes.isEmpty()) R.string.watch_now else R.string.watch_again))
+                }
+                Text(stringResource(R.string.watch_later_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.watch_delete), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+
+    editing?.let { (card, new) ->
+        val cards = notes?.cards.orEmpty()
+        CardSheet(
+            card, stringResource(if (new) R.string.card_new else R.string.card_change),
+            onDismiss = { editing = null },
+            onSave = { edited ->
+                editing = null
+                VideoWatcher.saveNotes(item.id, version, if (new) cards + edited else cards.map { if (it.id == edited.id) edited else it })
+            },
+            onDelete = if (new) null else ({
+                editing = null
+                VideoWatcher.saveNotes(item.id, version, cards.filterNot { it.id == card.id })
+            }),
+            doers = cards.filter { it.isPerson },
+            chosenDoers = cards.filter { it.isPerson && it.id in card.by }
+        )
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.watch_delete_title, item.name),
+            text = stringResource(R.string.watch_delete_text),
+            confirmLabel = stringResource(R.string.watch_delete),
+            onConfirm = {
+                confirmDelete = false
+                VideoWatcher.remove(item.id)
+            },
+            onDismiss = { confirmDelete = false },
+            destructive = true
+        )
+    }
+}

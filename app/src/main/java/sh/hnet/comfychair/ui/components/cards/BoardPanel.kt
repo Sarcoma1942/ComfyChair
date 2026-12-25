@@ -1,0 +1,562 @@
+package sh.hnet.comfychair.ui.components.cards
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Undo
+import androidx.compose.material.icons.rounded.VideoCall
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Board
+import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.CardRow
+import sh.hnet.comfychair.model.EditStyle
+import sh.hnet.comfychair.storage.CardLibrary
+import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.generation.PersonSheet
+import sh.hnet.comfychair.viewmodel.ReferenceItem
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
+
+/** Edit's one picture or clip: what can be done with it. */
+class EditActions(
+    val onChoose: () -> Unit,
+    val onOpen: (ReferenceItem) -> Unit,
+    val onCrop: (ReferenceItem) -> Unit,
+    val onFilms: () -> Unit
+)
+
+/**
+ * The prompt put together from cards: what goes with it at the top (Create: pictures, clips and sounds; Edit: the one
+ * being changed), the rows Who, Where, What, How and Sounds, and the tray the cards are dragged from. Something people
+ * do, wear or say can be dropped on a person, and a person on it. Anything already added can be held and dragged to the
+ * bin that comes up, or held and let go for a menu of what to remove.
+ *
+ * @param cornerTaken The result's thumbnail lies over the top start corner
+ */
+@Composable
+fun BoardPanel(
+    state: ReferenceToVideoUiState,
+    viewModel: ReferenceToVideoViewModel,
+    still: Boolean,
+    cornerTaken: Boolean,
+    media: MediaActions,
+    edit: EditActions,
+    onSets: () -> Unit
+) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
+    // Cards being made of pictures turn up in the tray while it's shown
+    KeepPhotosRead()
+    val library by CardLibrary.cards.collectAsState()
+    val drag = remember { BoardDrag() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var tab by rememberSaveable { mutableStateOf(CardRow.WHO) }
+    val board = state.board
+    val photos = remember(state.people, state.references, board, state.editMode) { viewModel.boardPhotoFiles(state) }
+
+    // What's open over the board
+    var opened by remember { mutableStateOf<Card?>(null) }
+    var creating by remember { mutableStateOf<Card?>(null) }
+    // A person of the library being changed, or a new one (null inside)
+    var personOpen by remember { mutableStateOf<List<String?>>(emptyList()) }
+    var promptOpen by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+
+    fun place(card: Card, onto: String? = null) {
+        // Shown where it went
+        tab = card.row
+        viewModel.changeBoard { it.drop(card, onto) }
+    }
+    fun drop() {
+        val held = drag.held ?: return
+        val card = held.card
+        when {
+            drag.overTrash -> if (card != null) viewModel.changeBoard { it.remove(card.id) } else held.reference?.let(media.onRemove)
+            card != null && drag.overBoard -> {
+                val onto = drag.over
+                viewModel.changeBoard { it.drop(if (held.added) card else card.forBoard(), onto) }
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
+        Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.fillMaxWidth().padding(start = if (cornerTaken) 72.dp else 0.dp).heightIn(min = if (cornerTaken) 68.dp else 0.dp)) {
+                if (state.editMode) {
+                    EditSource(still, state.editItem, board.editStyle, edit, onRemove = viewModel::clearEditItem) { style ->
+                        viewModel.changeBoard { it.copy(editStyle = style) }
+                    }
+                } else {
+                    MediaShelf(still, state.references, photos, { board.roleOf(it.id) }, drag, media, ::drop)
+                }
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .onGloballyPositioned { drag.board = it.boundsInWindow() }
+                    .verticalScroll(rememberScrollState())
+            ) {
+                RowLook.entries.forEach { look ->
+                    BoardRow(look, board, state, drag, selected = tab == look.row, onSelect = { tab = look.row }, onOpen = { opened = it }, onDrop = ::drop,
+                        onRemove = { card -> viewModel.changeBoard { it.remove(card.id) } },
+                        onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } })
+                }
+            }
+            // The tray; the bin takes its place while something added is held
+            Box(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(RowLook.of(tab).trayHint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp)
+                        )
+                        Tool(Icons.Rounded.Undo, R.string.board_undo, enabled = if (state.editMode) state.canUndoEdit else state.canUndoCreate, onClick = viewModel::undoBoard)
+                        Tool(Icons.Rounded.DeleteSweep, R.string.button_h3_clear_all) { confirmClear = true }
+                        if (state.editMode) {
+                            if (!still) Tool(Icons.Rounded.Movie, R.string.button_films, onClick = edit.onFilms)
+                        } else {
+                            Tool(Icons.Rounded.Bookmarks, R.string.sets_title, onClick = onSets)
+                        }
+                        Tool(Icons.Rounded.Visibility, R.string.board_prompt_title) { promptOpen = true }
+                    }
+                    TrayTabs(tab) { tab = it }
+                    Tray(
+                        tab, state, library, drag, ::drop,
+                        onPlace = { place(it.forBoard()) },
+                        onNew = { if (tab == CardRow.WHO) personOpen = listOf(null) else creating = newCard(tab) },
+                        onNewClothes = { creating = newCard(CardRow.WHO) }
+                    )
+                }
+                if (drag.held?.added == true) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .onGloballyPositioned { drag.trash = it.boundsInWindow() }
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (drag.overTrash) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        val ink = if (drag.overTrash) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer
+                        Icon(Icons.Rounded.Delete, contentDescription = null, tint = ink, modifier = Modifier.size(if (drag.overTrash) 48.dp else 36.dp))
+                        Text(stringResource(R.string.board_trash), color = ink, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+        // What's held, under the finger and a little above it so it can be seen
+        drag.held?.let { held ->
+            val lift = with(LocalDensity.current) { 44.dp.toPx() }
+            Box(Modifier.offset { (drag.position - origin).let { IntOffset((it.x - lift).roundToInt(), (it.y - lift).roundToInt()) } }) {
+                held.card?.let { CardChip(it, state.people) }
+                held.reference?.let { ReferenceThumb(it, Icons.Rounded.Image, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp))) }
+            }
+        }
+    }
+
+    opened?.let { old ->
+        val card = board.cards.firstOrNull { it.id == old.id }
+        val person = card?.personId?.let { id -> state.people.firstOrNull { it.id == id } }
+        fun remove() {
+            opened = null
+            viewModel.changeBoard { it.remove(old.id) }
+        }
+        when {
+            card == null -> LaunchedEffect(old.id) { opened = null }
+            person != null -> BoardPersonSheet(
+                card, person,
+                used = photos.filter { it.first.id == card.id }.map { it.second.name },
+                onDismiss = { opened = null },
+                onPhotos = { chosen ->
+                    opened = null
+                    viewModel.changeBoard { it.replace(card.copy(photos = chosen)) }
+                },
+                onEditPerson = {
+                    opened = null
+                    personOpen = listOf(person.id)
+                },
+                onRemove = ::remove
+            )
+            else -> CardSheet(
+                card, stringResource(R.string.card_change_here),
+                onDismiss = { opened = null },
+                onSave = { edited ->
+                    opened = null
+                    viewModel.changeBoard { it.replace(edited) }
+                },
+                onDelete = ::remove,
+                onKeep = { edited ->
+                    opened = null
+                    viewModel.changeBoard { it.replace(edited) }
+                    CardLibrary.save(edited.copy(id = CardLibrary.newId(), by = emptyList(), seen = false))
+                },
+                doers = board.people, chosenDoers = board.doersOf(card), people = state.people
+            )
+        }
+    }
+    creating?.let { card ->
+        CardSheet(
+            card, stringResource(R.string.card_new),
+            onDismiss = { creating = null },
+            onSave = { made ->
+                creating = null
+                CardLibrary.save(made)
+            }
+        )
+    }
+    if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
+    if (promptOpen) {
+        PromptSheet(remember(state) { viewModel.boardJob(state).prompt }, onDismiss = { promptOpen = false }) {
+            promptOpen = false
+            viewModel.onBoardModeChange(false)
+        }
+    }
+    if (confirmClear) {
+        ConfirmDialog(
+            title = stringResource(R.string.title_h3_clear_all),
+            text = stringResource(R.string.board_clear_text),
+            confirmLabel = stringResource(R.string.button_h3_clear_all),
+            onConfirm = {
+                confirmClear = false
+                viewModel.clearAll()
+            },
+            onDismiss = { confirmClear = false },
+            destructive = true
+        )
+    }
+}
+
+@Composable
+private fun Tool(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
+        Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(22.dp))
+    }
+}
+
+/** One row of the board: its name, and its cards or what to put there. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BoardRow(
+    look: RowLook,
+    board: Board,
+    state: ReferenceToVideoUiState,
+    drag: BoardDrag,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onOpen: (Card) -> Unit,
+    onDrop: () -> Unit,
+    onRemove: (Card) -> Unit,
+    onTakeOff: (card: Card, person: Card) -> Unit
+) {
+    val cards = board.row(look.row)
+    val held = drag.held?.card
+    val lit = drag.overBoard && drag.over == null && held?.row == look.row
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (lit) look.tone else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(if (selected) 1.dp else 0.dp, if (selected) look.color else Color.Transparent, shape)
+            .clickable(onClick = onSelect)
+            .heightIn(min = 48.dp)
+            .padding(4.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.width(56.dp).clip(RoundedCornerShape(8.dp)).background(look.tone).padding(vertical = 3.dp)
+        ) {
+            Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(18.dp))
+            Text(stringResource(look.label), style = MaterialTheme.typography.labelSmall, color = look.ink, maxLines = 1)
+        }
+        if (cards.isEmpty()) {
+            Text(
+                stringResource(if (state.editMode && board.editStyle != EditStyle.SMOOTH) look.editHint else look.hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (lit) look.ink else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f).padding(start = 6.dp)
+            ) {
+                cards.forEach { card ->
+                    key(card.id) {
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            CardChip(
+                                card, state.people,
+                                doers = if (board.people.size > 1 || card.by.isNotEmpty()) board.doersOf(card) else emptyList(),
+                                highlighted = drag.over == card.id,
+                                onRemove = { onRemove(card) },
+                                modifier = Modifier
+                                    .alpha(if (drag.held?.id == card.id) 0.3f else 1f)
+                                    .dropTarget(drag, card.id)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { onOpen(card) }
+                                    .dragSource(drag, Held(card, added = true), onHold = { menu = true }, onDrop = onDrop)
+                            )
+                            CardMenu(
+                                menu, card, board,
+                                onDismiss = { menu = false },
+                                onOpen = { onOpen(card) },
+                                onRemove = { onRemove(card) },
+                                onTakeOff = onTakeOff
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What holding a card offers: to change it, to take what was dropped on it off again, and to remove it. */
+@Composable
+private fun CardMenu(
+    open: Boolean,
+    card: Card,
+    board: Board,
+    onDismiss: () -> Unit,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    onTakeOff: (card: Card, person: Card) -> Unit
+) {
+    DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        @Composable
+        fun choice(text: String, onClick: () -> Unit) = DropdownMenuItem(text = { Text(text) }, onClick = {
+            onDismiss()
+            onClick()
+        })
+        choice(stringResource(R.string.card_change), onOpen)
+        if (card.isPerson) {
+            // What they do, wear and say
+            board.of(card).forEach { thing -> choice(stringResource(R.string.board_remove, thing.name)) { onTakeOff(thing, card) } }
+        } else {
+            board.doersOf(card).takeIf { it.size > 1 }?.forEach { person ->
+                choice(stringResource(R.string.board_take_off, person.name)) { onTakeOff(card, person) }
+            }
+        }
+        choice(stringResource(R.string.board_remove, card.name), onRemove)
+    }
+}
+
+/** The tray's tabs, one for each row, in its colours. */
+@Composable
+fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+        RowLook.entries.forEach { look ->
+            val selected = look.row == tab
+            Text(
+                stringResource(look.label),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) look.ink else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (selected) look.tone else MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .clickable { onChange(look.row) }
+                    .padding(vertical = 8.dp)
+            )
+        }
+    }
+}
+
+/** The cards of the row [tab] to drag up or tap: for Who the library's faces, then clothes. */
+@Composable
+private fun Tray(
+    tab: CardRow,
+    state: ReferenceToVideoUiState,
+    library: List<Card>,
+    drag: BoardDrag,
+    onDrop: () -> Unit,
+    onPlace: (Card) -> Unit,
+    onNew: () -> Unit,
+    onNewClothes: () -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().height(72.dp).horizontalScroll(key(tab) { rememberScrollState() })
+    ) {
+        if (tab == CardRow.WHO) {
+            state.people.forEach { person ->
+                key(person.id) {
+                    val card = person.card(person.id)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onPlace(card) }
+                            .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
+                    ) {
+                        Box {
+                            Face(person.id, person.sex, state.people, 48.dp)
+                            SexSymbol(
+                                person.sex,
+                                Modifier.align(Alignment.BottomEnd).size(18.dp).clip(RoundedCornerShape(9.dp)).background(PersonColors.of(person.sex).tone)
+                            )
+                        }
+                        Text(person.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            NewButton(R.string.people_new, onNew)
+        }
+        library.filter { it.row == tab }.forEach { card ->
+            key(card.id) {
+                CardChip(
+                    card, state.people,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onPlace(card) }
+                        .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
+                )
+            }
+        }
+        if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew)
+    }
+}
+
+@Composable
+private fun NewButton(label: Int, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .clickable(onClick = onClick)
+            .heightIn(min = 40.dp)
+            .padding(horizontal = 10.dp)
+    ) {
+        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+/** Edit's picture or clip, and for a clip what to do with it: change it, smooth it into one video, or carry it on. */
+@Composable
+private fun EditSource(
+    still: Boolean,
+    item: ReferenceItem?,
+    style: EditStyle,
+    actions: EditActions,
+    onRemove: () -> Unit,
+    onStyle: (EditStyle) -> Unit
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val icon = if (still) Icons.Rounded.AddPhotoAlternate else Icons.Rounded.VideoCall
+    if (item == null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().height(68.dp).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer).clickable(onClick = actions.onChoose)
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(
+                stringResource(if (still) R.string.h3_edit_choose_image else R.string.edit_choose_video_or_gif),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReferenceThumb(item, icon, Modifier.size(68.dp).clip(shape).clickable { actions.onOpen(item) })
+        Column(Modifier.weight(1f)) {
+            if (!still) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    listOf(
+                        EditStyle.CHANGE to R.string.edit_style_change,
+                        EditStyle.SMOOTH to R.string.edit_style_smooth,
+                        EditStyle.CARRY_ON to R.string.edit_style_carry_on
+                    ).forEach { (choice, label) ->
+                        FilterChip(selected = style == choice, onClick = { onStyle(choice) }, label = { Text(stringResource(label)) }, modifier = Modifier.height(36.dp))
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(item.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (still) Tool(Icons.Rounded.Crop, R.string.h3_edit_crop_erase) { actions.onCrop(item) }
+                Tool(Icons.Rounded.SwapHoriz, R.string.h3_edit_change, onClick = actions.onChoose)
+                Tool(Icons.Rounded.Delete, R.string.card_remove, onClick = onRemove)
+            }
+        }
+    }
+}

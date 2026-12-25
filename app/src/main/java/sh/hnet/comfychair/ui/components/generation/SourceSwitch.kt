@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.navigation.MainRoute
+import sh.hnet.comfychair.ui.navigation.LocalOutputTabNavigator
 import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.ui.navigation.OutputTab
 import sh.hnet.comfychair.ui.navigation.outputTab
@@ -83,6 +86,24 @@ private fun SourceSwitch(screen: MainRoute, modifier: Modifier = Modifier, enabl
             ) {
                 Text(stringResource(source.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+/** What makes it, at the top of Create: MiniMax H3, or the image (SDXL and others) and video workflows. */
+@Composable
+fun MakerSwitch(screen: MainRoute) {
+    val open = LocalOutputTabNavigator.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp).selectableGroup()
+    ) {
+        listOf(OutputTab.H3 to R.string.nav_tab_h3, OutputTab.IMAGE to R.string.create_images, OutputTab.VIDEO to R.string.create_videos).forEach { (tab, label) ->
+            FilterChip(
+                selected = screen.outputTab == tab,
+                onClick = { if (screen.outputTab != tab) open(tab) },
+                label = { Text(stringResource(label), maxLines = 1) }
+            )
         }
     }
 }

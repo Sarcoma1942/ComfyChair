@@ -229,6 +229,8 @@ fun GenerationTopBar(
     screen: MainRoute,
     ownerId: String,
     generationViewModel: GenerationViewModel,
+    /** Under Edit, which H3 alone has: no choice of what makes it */
+    editing: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -241,8 +243,10 @@ fun GenerationTopBar(
         else -> QueueChipState.Counts(own = queueState.ownActiveJobCount, others = queueState.otherJobCount)
     }
 
+    if (!editing) MakerSwitch(screen)
     TopAppBar(
-        // What the screen generates from; the tab (Image or Video) is selected in the navigation bar. The switch
+        expandedHeight = 48.dp,
+        // What the screen generates from; what makes it (H3, Images, Videos) is chosen above. The switch
         // itself is drawn over the screens; the bar keeps its place
         title = { SourceSwitchPlaceholder(screen) },
         windowInsets = WindowInsets(0, 0, 0, 0),

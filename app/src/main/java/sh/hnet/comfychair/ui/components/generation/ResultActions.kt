@@ -161,6 +161,8 @@ fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> Source
         ResultSendAction(R.string.button_last_frame_to_refs, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) },
         // Upscale or smooth it afterwards (optionally on to a film when done)
         ResultSendAction(R.string.button_process, R.drawable.ic_auto_awesome) { onUseAsSource(SourceTarget.PROCESS, loadVideo) },
+        // What happens in it written down, as cards
+        ResultSendAction(R.string.watch_add_to, R.drawable.ic_visibility) { onUseAsSource(SourceTarget.WATCH, loadVideo) },
         // The clip at the end of a film project (Films)
         ResultSendAction(R.string.button_add_to_film, R.drawable.ic_movie) { onUseAsSource(SourceTarget.FILM, loadVideo) },
         // The frame the preview is showing, saved to the gallery as an image

@@ -18,8 +18,9 @@ import sh.hnet.comfychair.viewmodel.TextToVideoViewModel
 import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
 
 /**
- * Navigation by what is made: an Image tab and a Video tab, each holding the screens for its sources. The screens stay
- * separate routes with their own state; a tab only groups them, and the source switch picks one.
+ * What makes the output, inside Create: the image workflows, the video workflows or MiniMax H3, each holding the screens
+ * for its sources. The screens stay separate routes with their own state; this only groups them, and the source switch
+ * picks one.
  */
 enum class OutputTab { IMAGE, VIDEO, H3 }
 
@@ -56,6 +57,8 @@ fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.VideoToVideo.route -> MainRoute.VideoToVideo
     MainRoute.ReferenceToVideo.route -> MainRoute.ReferenceToVideo
     MainRoute.H3Still.route -> MainRoute.H3Still
+    MainRoute.Watch.route -> MainRoute.Watch
+    MainRoute.Library.route -> MainRoute.Library
     MainRoute.Gallery.route -> MainRoute.Gallery
     MainRoute.Settings.route -> MainRoute.Settings
     else -> null
@@ -114,6 +117,9 @@ suspend fun TopAppBarScrollBehavior.expandAnimated() {
     animate(state.heightOffset, 0f) { value, _ -> state.heightOffset = value }
     state.contentOffset = 0f
 }
+
+/** Shows the screen used last of images, videos or H3; provided by the main navigation host. */
+val LocalOutputTabNavigator = staticCompositionLocalOf<(OutputTab) -> Unit> { {} }
 
 /** Shows another generation screen; provided by the main navigation host for the source switch. */
 val LocalScreenNavigator = staticCompositionLocalOf<(MainRoute) -> Unit> { {} }

@@ -44,6 +44,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,7 +80,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.storage.PeopleStorage
+import sh.hnet.comfychair.ui.components.cards.PersonColors
+import sh.hnet.comfychair.ui.components.cards.SexSymbol
 
 /**
  * The People library sheet of Reference to Video: the saved people, each with their reference photos. Tapping a
@@ -182,6 +188,49 @@ fun PeopleSheet(freeImageSlots: Int, onDismiss: () -> Unit, onUse: (personId: St
     }
 }
 
+/** One person of the library to change, or a new one ([personId] null: their name is asked first). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PersonSheet(personId: String?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val storage = remember { PeopleStorage(context) }
+    val scope = rememberCoroutineScope()
+    var id by remember { mutableStateOf(personId) }
+    val version by PeopleStorage.changes.collectAsState()
+    val person by produceState<PeopleStorage.Person?>(null, id, version) {
+        value = id?.let { withContext(Dispatchers.IO) { storage.person(it) } }
+    }
+    if (id == null) {
+        NameDialog(
+            initial = "",
+            onDismiss = onDismiss,
+            onConfirm = { name -> scope.launch { id = withContext(Dispatchers.IO) { storage.create(name) }.id } }
+        )
+        return
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        person?.let { PersonEditor(it, storage, onChanged = {}, onBack = onDismiss, onDeleted = onDismiss) }
+    }
+}
+
+/** Man or woman: the colour and symbol of a person, and the words the prompt uses for them. */
+@Composable
+fun SexChoice(sex: Sex, onChange: (Sex) -> Unit, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        listOf(Sex.FEMALE to R.string.sex_female, Sex.MALE to R.string.sex_male).forEach { (choice, label) ->
+            val colors = PersonColors.of(choice)
+            FilterChip(
+                selected = sex == choice,
+                // Tapped again: not said
+                onClick = { onChange(if (sex == choice) Sex.UNSET else choice) },
+                label = { Text(stringResource(label)) },
+                leadingIcon = { SexSymbol(choice, Modifier.size(18.dp), tint = if (sex == choice) colors.symbol else MaterialTheme.colorScheme.onSurfaceVariant) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = colors.tone, selectedLabelColor = colors.ink)
+            )
+        }
+    }
+}
+
 @Composable
 private fun PersonRow(
     person: PeopleStorage.Person,
@@ -209,7 +258,10 @@ private fun PersonRow(
             }
         }
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(person.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(person.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                SexSymbol(person.sex, Modifier.padding(start = 4.dp).size(18.dp))
+            }
             Text(
                 pluralStringResource(R.plurals.people_photo_count, person.photos.size, person.photos.size),
                 style = MaterialTheme.typography.bodySmall,
@@ -302,6 +354,10 @@ private fun PersonEditor(
                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.people_delete))
             }
         }
+        SexChoice(person.sex, onChange = { sex ->
+            storage.setSex(person.id, sex)
+            onChanged()
+        })
         // The description written into the prompt with the person's tags
         Text(
             person.description.ifEmpty { stringResource(R.string.people_description_add) },
@@ -561,7 +617,7 @@ private fun NameDialog(
 
 /** A photo file decoded small, off the main thread; null while loading or when unreadable. */
 @Composable
-private fun rememberPhoto(file: File?, maxPx: Int): ImageBitmap? {
+fun rememberPhoto(file: File?, maxPx: Int): ImageBitmap? {
     val bitmap by produceState<ImageBitmap?>(null, file) {
         value = if (file == null) null else withContext(Dispatchers.IO) {
             try {

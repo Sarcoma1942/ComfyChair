@@ -124,7 +124,7 @@
       "class_type": "SaveVideo",
       "inputs": {
         "codec": "auto",
-        "filename_prefix": "video/ComfyChair",
+        "filename_prefix": "ComfyChair_video",
         "format": "auto",
         "video": ["14", 0]
       }

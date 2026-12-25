@@ -112,6 +112,8 @@ class WorkflowPreparationGoldenTest {
         val p = params(if (isVideo) "480" else "1216")
         val source = WorkflowManager.WorkflowImages(source = "source_upload.png")
         return when (workflow.type) {
+            // The mod's H3 workflow has no recorded golden file; its prompt is covered by BoardPromptTest
+            WorkflowType.R2V -> emptyList()
             WorkflowType.TTI, WorkflowType.TTV -> listOf(null to WorkflowManager.prepareWorkflow(id, p)!!)
             WorkflowType.ITI_INPAINTING, WorkflowType.ITV -> listOf(null to WorkflowManager.prepareWorkflow(id, p, source)!!)
             WorkflowType.V2V -> listOf(
