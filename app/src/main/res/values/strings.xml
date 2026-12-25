@@ -1611,6 +1611,7 @@
     <string name="watch_focus_movement">Movement</string>
     <string name="watch_focus_camera">Camera</string>
     <string name="watch_focus_background">Background</string>
+    <string name="watch_video_name">Video %1$d</string>
     <string name="watch_look_hint">Tap what matters most. Hold one to change it.</string>
     <string name="watch_look_new">Add your own</string>
     <string name="watch_look_change">Change this one</string>

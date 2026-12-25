@@ -1650,6 +1650,7 @@
     <string name="watch_focus_movement">Ruch</string>
     <string name="watch_focus_camera">Kamera</string>
     <string name="watch_focus_background">Tło</string>
+    <string name="watch_video_name">Film %1$d</string>
     <string name="watch_look_hint">Dotknij tego, co najważniejsze. Przytrzymaj, aby zmienić.</string>
     <string name="watch_look_new">Dodaj własne</string>
     <string name="watch_look_change">Zmień to</string>

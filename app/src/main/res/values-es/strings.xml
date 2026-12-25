@@ -1611,6 +1611,7 @@
     <string name="watch_focus_movement">Movimiento</string>
     <string name="watch_focus_camera">Cámara</string>
     <string name="watch_focus_background">Fondo</string>
+    <string name="watch_video_name">Vídeo %1$d</string>
     <string name="watch_look_hint">Toca lo que más importa. Mantén pulsado uno para cambiarlo.</string>
     <string name="watch_look_new">Añadir el tuyo</string>
     <string name="watch_look_change">Cambiar este</string>

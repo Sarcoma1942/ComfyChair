@@ -106,9 +106,18 @@ object VideoWatcher {
                     if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
                 } ?: uri.lastPathSegment ?: "video"
                 val bytes = resolver.openInputStream(uri)?.use { VideoFrames.readAtMost(it, MAX_BYTES) }
-                store(name, bytes, GifVideo.isGif(resolver.getType(uri), name))
+                val gif = GifVideo.isGif(resolver.getType(uri), name)
+                // The phone's gallery picker tells a number instead of the name
+                val hidden = name.substringBeforeLast('.').let { n -> n.length > 5 && n.all { it.isDigit() } }
+                store(if (hidden) numberedName(gif) else name, bytes, gif)
             }
         }
+    }
+
+    /** "Video 1", "GIF 2": the first number not on the list yet. */
+    private fun numberedName(gif: Boolean): String {
+        val taken = _items.value.map { it.name }.toSet()
+        return generateSequence(1) { it + 1 }.map { if (gif) "GIF $it" else app.getString(R.string.watch_video_name, it) }.first { it !in taken }
     }
 
     /** A video of the server's input folder. */
