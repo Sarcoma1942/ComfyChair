@@ -148,7 +148,34 @@ def looks():
     tap('Watch it now'); time.sleep(12); shot('look-watched'); print(re.findall(r'Look hardest.*?belongs to', open('/tmp/server.log').read())); back()
 def kept():
     sh(f'am force-stop {PKG}'); start(); tap('Watch'); tap('My clip'); scroll(); shot('looks-kept'); find('Hands')
-for f in [looks, kept]: step(f)
+def state(): return json.loads(sh(f'cat /data/data/{PKG}/files/watch/watch.json'))
+def brief(): r = [(i['name'], i['status'], i['closeness'], i['focus']) for i in state()]; print('LIST', r, flush=True); return r
+def ticked():
+    tap('Watch'); tap('Add videos'); time.sleep(4); shot('sources'); tap('one.mp4'); tap('three.mp4'); shot('sources-ticked'); tap('Add 2'); time.sleep(4); shot('list')
+    assert len(brief()) == 3
+def gallery():
+    sh('mkdir -p /sdcard/Pictures')
+    subprocess.run('ffmpeg -y -loglevel error -i /tmp/clip.mp4 -vf fps=8,scale=160:-1 /tmp/moving.gif', shell=True)
+    open('/tmp/still.png', 'wb').write(face('green'))
+    for a, b in (('clip.mp4', 'phone1.mp4'), ('clip.mp4', 'phone2.mp4'), ('moving.gif', 'moving.gif'), ('still.png', 'still.png')):
+        adb('push', '/tmp/' + a, '/sdcard/Pictures/' + b); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/{b}')
+    time.sleep(3); print(sh('content query --uri content://media/external/file --projection _display_name:mime_type | grep -i pic; content query --uri content://media/external/file --projection _display_name:mime_type | tail -5'))
+    tap('Watch'); tap('Add videos'); time.sleep(2); tap('From gallery'); time.sleep(5); shot('picker'); ns = nodes(); print('PICKER', ns)
+    hits = [b for t, b in ns if re.match(r'(Photo|Video|GIF|Media|Motion)\b.*\d', t)]
+    print('ITEMS', len(hits))
+    for b in hits: x, y = mid(b); sh(f'input tap {x} {y}'); time.sleep(.8)
+    shot('picker-ticked'); ns = nodes(); done = [b for t, b in ns if re.match(r'(Add|Done)', t)]; print([t for t, _ in ns if t]); x, y = mid(done[-1]); sh(f'input tap {x} {y}'); time.sleep(9); shot('list-more')
+    assert len(brief()) == 6
+def every():
+    tap('Watch'); tap('Set how to watch them all'); shot('all'); tap('Every moment*'); tap('Clothes'); shot('all-set'); tap('Use for all 6'); time.sleep(1); shot('all-done')
+    assert all(c == 'EVERY' and 'CLOTHES' in f for _, _, c, f in brief())
+def run():
+    tap('Start them all'); time.sleep(25); shot('all-watched'); assert all(s == 'READY' for _, s, _, _ in brief())
+    tap('Set how to watch them all'); tap('Quick look*'); scroll(); shot('all-again'); tap('Use for all 6'); assert all(s == 'READY' and c == 'QUICK' for _, s, c, _ in brief())
+    tap('Set how to watch them all'); scroll(); tap('Watch the finished ones again too'); shot('again-ticked'); tap('Use for all 6'); shot('waiting-again'); assert all(s == 'WAITING' for _, s, _, _ in brief())
+def one():
+    tap('one'); scroll(); tap('Close look*'); shot('one-changed'); back(); assert sorted(c for _, _, c, _ in brief()) == ['CLOSE'] + ['QUICK'] * 5
+for f in [ticked, gallery, every, run, one]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

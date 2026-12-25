@@ -18,6 +18,14 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 69:** Watch: "Look hardest at" takes your own choices. Tap **Add your own**, give it a short name and say what to look for; hold any of them, the ready-made ones too, to change or remove it. They're in backups.
+- **Build 67:** **Prompts from cards, no typing.** Tabs along the top: **Create, Edit, Watch, Library, Gallery**, and settings behind the cog.
+  - **Create** has places for images (n/9), videos (n/3) and sounds (n/3), and rows for Who, Where, What, How and Sounds. Drag faces and cards up from below, or tap them; drop an action, clothes or speech on a person and it's written as theirs. Hold something added and drag it to the bin, or hold and let go for a menu to remove it or what was dropped on it. The eye shows what H3 will be told; "Write it myself instead" brings back the typed prompt. The Images (SDXL, Flux and so on) and Other video screens are in Create too.
+  - **Edit** changes a video, picture or GIF: Change it, Smooth it into one video (for GIFs made of cut-up pieces of a scene), or Carry it on.
+  - **Library** holds people (now marked male or female) and cards to add, change and delete, the ready-made ones too. **Photo buttons** make cards out of pictures: drop a picture on Clothes, Hair, Place, Pose or Light and style and the PC describes just that; hold a button to change it, or make new ones.
+  - **Watch** has videos and GIFs watched by the PC and written down as cards to change and use, one after another (overnight if you like), with three levels of closeness and watch again.
+  - Watch and the photo buttons need ComfyUI from November 6, 2026 or later and qwen3.5_9b_w4a8_gptq.safetensors (7.3 GB) in models/text_encoders.
+  - Backups include all of it.
 - **Build 57:** **LoRA notes**: a note button on each LoRA in a chain to write what it really does; the note shows under the LoRA and under its name in the LoRA list. Backups now also keep LoRA notes, the prompt history and compositions, and every app setting.
 - **Build 56:** On the H3 screens, the small result thumbnail stays in the corner of the Source view while a job is running or waiting, so one tap goes back to its progress.
 - **Build 55:** GIFs can be added as **video references** on the H3 Video tab (and as the Edit video or a swapped video): the phone turns the GIF into a short MP4 clip (24 fps, no sound, up to 15 s) before it's used.
