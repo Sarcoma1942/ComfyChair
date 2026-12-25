@@ -71,7 +71,9 @@ data class Card(
     /** From the notes on a watched video */
     val seen: Boolean = false,
     /** A person's photos chosen for this use, by file name; empty: their first ones */
-    val photos: List<String> = emptyList()
+    val photos: List<String> = emptyList(),
+    /** The small picture the words were taken from, by its file name beside the library's cards */
+    val picture: String? = null
 ) {
     val row: CardRow get() = CardRow.of(section)
     val isPerson: Boolean get() = kind == CardKind.PERSON
@@ -105,6 +107,7 @@ data class Card(
         if (by.isNotEmpty()) put("by", JSONArray(by))
         if (seen) put("seen", true)
         if (photos.isNotEmpty()) put("photos", JSONArray(photos))
+        picture?.let { put("picture", it) }
     }
 
     companion object {
@@ -126,7 +129,8 @@ data class Card(
                 sex = Sex.of(o.optString("sex")),
                 by = o.optJSONArray("by")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
                 seen = o.optBoolean("seen"),
-                photos = o.optJSONArray("photos")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+                photos = o.optJSONArray("photos")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
+                picture = o.optString("picture").ifEmpty { null }
             )
         }
 
@@ -361,7 +365,7 @@ object BoardPrompt {
         }
     }
 
-    private fun person(card: Card, number: Int, media: Media): String {
+    private fun person(card: Card, number: Int, media: Media, board: Board): String {
         val pictures = media.personPictures[card.id].orEmpty()
         val description = (media.descriptions[card.id] ?: card.text).trim().trimEnd('.')
         val noun = card.sex.noun
@@ -375,7 +379,10 @@ object BoardPrompt {
             else -> {
                 val shown = list(pictures.map { "<Picture $it>" })
                 val same = if (pictures.size > 1) ", the same person in each" else ""
-                sentence("<Subject $number> is the $noun shown in $shown$same, with the same face, hair and build" +
+                // A card that gives them other hair isn't argued with
+                val newHair = board.cards.any { it.section == "People" && it.hasDoers && card in board.doersOf(it) && Regex("\\bhair", RegexOption.IGNORE_CASE).containsMatchIn(it.text) }
+                val kept = if (newHair) "face and build" else "face, hair and build"
+                sentence("<Subject $number> is the $noun shown in $shown$same, with the same $kept" +
                     (if (description.isEmpty()) "" else ", $description"))
             }
         }
@@ -393,7 +400,7 @@ object BoardPrompt {
         val carryOn = editsVideo && board.editStyle == EditStyle.CARRY_ON
         val people = board.people
 
-        people.forEachIndexed { i, card -> add("People", person(card, i + 1, media)) }
+        people.forEachIndexed { i, card -> add("People", person(card, i + 1, media, board)) }
 
         when {
             smooth -> add("Actions", "$clip is broken-up pieces of one scene. Recreate it as one smooth, unbroken moment, in the same order, with natural movement filling the gaps.")

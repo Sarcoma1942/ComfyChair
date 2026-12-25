@@ -71,6 +71,8 @@ put('files/people/a/1.png', face('teal')); put('files/people/a/2.png', face('nav
 put('files/people/people.json', json.dumps([dict(id='a', name='Anna', photos=['1.png', '2.png'], description='with red hair', sex='FEMALE'), dict(id='b', name='Ben', photos=['1.png'], sex='MALE')]).encode())
 subprocess.run('ffmpeg -y -loglevel error -f lavfi -i testsrc=s=320x240:r=24:d=5 -pix_fmt yuv420p /tmp/clip.mp4', shell=True)
 SERVER = subprocess.Popen('exec python3 .github/try/server.py > /tmp/server.log 2>&1', shell=True)
+put('files/photo_buttons/p.png', face('purple'))
+put('files/photo_buttons/photo_buttons.json', json.dumps(dict(pictures=['p.png'], buttons=[dict(id='b1', name='Clothes', look='what they wear', section='People'), dict(id='b2', name='Hair', look='their hair', section='People')])).encode())
 put('files/watch/w.mp4', open('/tmp/clip.mp4', 'rb').read())
 put('files/watch/watch.json', json.dumps([dict(id='w', name='My clip', file='w.mp4', status='WAITING', closeness='CLOSE', focus=['PEOPLE'])]).encode())
 from xml.sax.saxutils import escape
@@ -99,6 +101,16 @@ def edit(): tap('Edit'); shot('edit')
 def makers():
     tap('Create'); tap('Images'); shot('sdxl'); tap('Other video'); shot('other-video'); tap('H3'); tap('Still'); shot('h3-still'); tap('Video')
 def library(): tap('Library'); shot('library'); tap('Laughs'); shot('library-card'); back(); tap('Anna'); shot('library-person'); back()
+def photos():
+    tap('Library'); shot('photo-buttons')
+    x, y = mid(find('Remove picture')); x -= 60; y += 80; u, v = mid(find('Clothes'))
+    sh(f'input motionevent DOWN {x} {y}'); time.sleep(.9)
+    for i in range(1, 6): sh(f'input motionevent MOVE {x+(u-x)*i//5} {y+(v-y)*i//5}')
+    shot('photo-held'); sh(f'input motionevent UP {u} {v}'); time.sleep(1); shot('photo-reading')
+    time.sleep(9); shot('photo-card'); tap('Red wool coat'); shot('photo-card-open'); back()
+    tap('New button'); shot('new-button'); back()
+    x, y = mid(find('Hair')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); shot('change-button'); back()
+    tap('Create'); tap('Who', last=True); shot('photo-in-tray')
 def generate(): tap('Create'); tap('Generate'); time.sleep(8); shot('generated')
 def watch():
     tap('Watch'); shot('watch'); tap('Start them all'); time.sleep(14); shot('watched'); tap('My clip'); shot('notes'); back()
@@ -111,7 +123,7 @@ def myself():
 def offline():
     put('shared_prefs/AppSettings.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"offline_mode\" value=\"true\" /></map>")
     sh(f'am force-stop {PKG}; am start -W -n {PKG}/.MainContainerActivity'); time.sleep(6); shot('offline')
-for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, generate, edit, makers, library, watch, gallery, settings, again, myself, offline]: step(f)
+for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, photos, generate, edit, makers, library, watch, gallery, settings, again, myself, offline]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

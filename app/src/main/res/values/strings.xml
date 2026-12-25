@@ -1628,4 +1628,21 @@
     <string name="watch_error_server">ComfyUI didn\'t answer. Try again in a moment.</string>
     <string name="watch_error_send">It couldn\'t be sent to your PC</string>
     <string name="watch_error_no_notes">No notes came back. Watch it again.</string>
+
+    <!-- Photo buttons -->
+    <string name="photo_title">Make cards from a picture</string>
+    <string name="photo_hint">Hold a picture and drop it on a button, or tap the picture and then the button. Your PC writes down just that part. Hold a button to change it.</string>
+    <string name="photo_add">Add pictures</string>
+    <string name="photo_remove">Remove picture</string>
+    <string name="photo_button_new">New button</string>
+    <string name="photo_button_change">Change this button</string>
+    <string name="photo_button_name">Button name</string>
+    <string name="photo_button_look">What to look for</string>
+    <string name="photo_button_look_hint">For example: every tattoo, where it is and what it shows</string>
+    <string name="photo_button_section">What its cards are</string>
+    <string name="photo_section_person">How someone looks</string>
+    <string name="photo_reading">Looking at it for: %1$s</string>
+    <string name="photo_retry">Try again</string>
+    <string name="photo_stop">Take it away</string>
+    <string name="photo_error_send">That picture couldn\'t be read</string>
 </resources>

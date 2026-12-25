@@ -44,6 +44,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardRow
 import sh.hnet.comfychair.model.Sex
+import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.generation.rememberPhoto
 
@@ -144,6 +145,15 @@ fun Face(personId: String?, sex: Sex, people: List<PeopleStorage.Person>, size: 
     }
 }
 
+/** The small picture a card's words were taken from, if they were. */
+@Composable
+fun CardPicture(card: Card, size: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val file = remember(card.picture) { CardLibrary.pictureFile(context, card) } ?: return
+    val picture = rememberPhoto(file, 256) ?: return
+    Image(picture, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = modifier.size(size))
+}
+
 /**
  * A card as a chip: a person with face, name and symbol; anything else its name in its row's colours, with the faces of
  * [doers], the people who do it.
@@ -174,6 +184,7 @@ fun CardChip(
         if (card.isPerson) {
             Face(card.personId, card.sex, people, 32.dp, Modifier.padding(start = 4.dp))
         }
+        CardPicture(card, 32.dp, Modifier.padding(start = 4.dp).clip(RoundedCornerShape(8.dp)))
         Text(
             card.name,
             style = MaterialTheme.typography.labelLarge,

@@ -59,7 +59,7 @@ fun Card.forBoard(): Card = copy(id = CardLibrary.newId())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CardSheetFrame(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun CardSheetFrame(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -108,6 +108,7 @@ fun CardSheet(
         return card.withPlainText(words).copy(name = given, section = section, by = chosen)
     }
     CardSheetFrame(title, onDismiss) {
+        CardPicture(card, 120.dp, Modifier.clip(RoundedCornerShape(12.dp)))
         if (!card.isPerson && card.row.sections.size > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 card.row.sections.forEach { choice ->

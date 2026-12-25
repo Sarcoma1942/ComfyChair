@@ -1593,4 +1593,21 @@
     <string name="watch_error_server">ComfyUI hat nicht geantwortet. Versuch es gleich noch einmal.</string>
     <string name="watch_error_send">Konnte nicht an den PC gesendet werden</string>
     <string name="watch_error_no_notes">Es kamen keine Notizen zurück. Lass es nochmal ansehen.</string>
+
+    <!-- Photo buttons -->
+    <string name="photo_title">Karten aus einem Bild machen</string>
+    <string name="photo_hint">Halte ein Bild und leg es auf einen Knopf, oder tippe erst das Bild und dann den Knopf an. Dein PC schreibt genau diesen Teil auf. Halte einen Knopf, um ihn zu ändern.</string>
+    <string name="photo_add">Bilder hinzufügen</string>
+    <string name="photo_remove">Bild entfernen</string>
+    <string name="photo_button_new">Neuer Knopf</string>
+    <string name="photo_button_change">Diesen Knopf ändern</string>
+    <string name="photo_button_name">Name des Knopfs</string>
+    <string name="photo_button_look">Worauf geachtet wird</string>
+    <string name="photo_button_look_hint">Zum Beispiel: jedes Tattoo, wo es ist und was es zeigt</string>
+    <string name="photo_button_section">Was seine Karten sind</string>
+    <string name="photo_section_person">Aussehen einer Person</string>
+    <string name="photo_reading">Wird angesehen für: %1$s</string>
+    <string name="photo_retry">Nochmal</string>
+    <string name="photo_stop">Wegnehmen</string>
+    <string name="photo_error_send">Das Bild konnte nicht gelesen werden</string>
 </resources>

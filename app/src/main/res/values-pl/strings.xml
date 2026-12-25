@@ -1667,4 +1667,21 @@
     <string name="watch_error_server">ComfyUI nie odpowiada. Spróbuj za chwilę.</string>
     <string name="watch_error_send">Nie udało się wysłać do komputera</string>
     <string name="watch_error_no_notes">Nie otrzymano notatek. Obejrzyj ponownie.</string>
+
+    <!-- Photo buttons -->
+    <string name="photo_title">Twórz karty ze zdjęcia</string>
+    <string name="photo_hint">Przytrzymaj zdjęcie i upuść je na przycisk albo dotknij zdjęcia, a potem przycisku. Komputer opisze tylko tę część. Przytrzymaj przycisk, aby go zmienić.</string>
+    <string name="photo_add">Dodaj zdjęcia</string>
+    <string name="photo_remove">Usuń zdjęcie</string>
+    <string name="photo_button_new">Nowy przycisk</string>
+    <string name="photo_button_change">Zmień ten przycisk</string>
+    <string name="photo_button_name">Nazwa przycisku</string>
+    <string name="photo_button_look">Na co zwrócić uwagę</string>
+    <string name="photo_button_look_hint">Na przykład: każdy tatuaż, gdzie jest i co przedstawia</string>
+    <string name="photo_button_section">Czym są jego karty</string>
+    <string name="photo_section_person">Wygląd osoby</string>
+    <string name="photo_reading">Sprawdzanie: %1$s</string>
+    <string name="photo_retry">Ponów</string>
+    <string name="photo_stop">Usuń</string>
+    <string name="photo_error_send">Nie udało się odczytać zdjęcia</string>
 </resources>

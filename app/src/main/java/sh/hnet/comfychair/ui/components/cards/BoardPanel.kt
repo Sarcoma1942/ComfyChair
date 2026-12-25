@@ -107,6 +107,8 @@ fun BoardPanel(
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
+    // Cards being made of pictures turn up in the tray while it's shown
+    KeepPhotosRead()
     val library by CardLibrary.cards.collectAsState()
     val drag = remember { BoardDrag() }
     var origin by remember { mutableStateOf(Offset.Zero) }

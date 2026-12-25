@@ -48,6 +48,7 @@ import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.cards.CardChip
 import sh.hnet.comfychair.ui.components.cards.CardSheet
+import sh.hnet.comfychair.ui.components.cards.PhotoButtons
 import sh.hnet.comfychair.ui.components.cards.Face
 import sh.hnet.comfychair.ui.components.cards.RowLook
 import sh.hnet.comfychair.ui.components.cards.SexSymbol
@@ -79,6 +80,7 @@ fun LibraryScreen() {
     ) {
         Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.library_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PhotoButtons()
         RowLook.entries.forEach { look ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(22.dp))

@@ -180,6 +180,22 @@ object VideoWatcher {
         return result
     }
 
+    /** Connects if need be and returns the model that can see, or null after saying what's missing. */
+    suspend fun readyModel(): String? {
+        val connected = withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { c -> ConnectionManager.ensureConnection(app) { ok -> if (c.isActive) c.resume(ok) } }
+        }
+        // Not reached: the connection dialog has said why
+        if (!connected) return null
+        when (checkSetup()) {
+            Setup.READY -> return model
+            Setup.OLD_COMFYUI -> AppErrors.report(app, R.string.watch_needs_update)
+            Setup.NO_MODEL -> AppErrors.report(app, R.string.watch_needs_model)
+            Setup.UNKNOWN -> AppErrors.report(app, R.string.watch_error_server)
+        }
+        return null
+    }
+
     /** Sends the videos of [ids] (all that wait, without) to the server's queue, one after another. */
     fun start(ids: List<String>? = null) {
         // Marked at once, so another tap doesn't send them twice
@@ -190,18 +206,9 @@ object VideoWatcher {
         change { list -> list.map { if (it.id in chosen) it.copy(status = WatchStatus.SENDING, error = null) else it } }
         scope.launch {
             sending.withLock {
-                val connected = withContext(Dispatchers.Main) {
-                    suspendCancellableCoroutine { c -> ConnectionManager.ensureConnection(app) { ok -> if (c.isActive) c.resume(ok) } }
-                }
-                // Not reached: they wait again (the connection dialog has said why)
-                val setup = if (connected) checkSetup() else Setup.UNKNOWN
-                if (setup != Setup.READY) {
+                // Not ready: they wait again
+                if (readyModel() == null) {
                     change { list -> list.map { if (it.id in chosen) it.copy(status = WatchStatus.WAITING) else it } }
-                    when (setup) {
-                        Setup.OLD_COMFYUI -> AppErrors.report(app, R.string.watch_needs_update)
-                        Setup.NO_MODEL -> AppErrors.report(app, R.string.watch_needs_model)
-                        else -> if (connected) AppErrors.report(app, R.string.watch_error_server)
-                    }
                     return@withLock
                 }
                 chosen.forEach { id ->
@@ -308,7 +315,7 @@ object VideoWatcher {
         }
     }
 
-    private fun errorOf(messages: JSONArray?): String? {
+    internal fun errorOf(messages: JSONArray?): String? {
         if (messages == null) return null
         for (i in 0 until messages.length()) {
             val message = messages.optJSONArray(i) ?: continue
@@ -325,7 +332,10 @@ object VideoWatcher {
     }
 
     private suspend fun cancelOnServer(item: WatchItem) {
-        val promptId = item.promptId ?: return
+        cancelOnServer(item.promptId ?: return)
+    }
+
+    internal suspend fun cancelOnServer(promptId: String) {
         val client = ConnectionManager.clientOrNull ?: return
         suspendCancellableCoroutine { c -> client.deleteFromQueue(listOf(promptId)) { if (c.isActive) c.resume(Unit) } }
         // Interrupts this job only, if it's the one running

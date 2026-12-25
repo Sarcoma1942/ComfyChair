@@ -1628,4 +1628,21 @@
     <string name="watch_error_server">ComfyUI n\'a pas répondu. Réessaie dans un instant.</string>
     <string name="watch_error_send">Envoi au PC impossible</string>
     <string name="watch_error_no_notes">Aucune note reçue. Relance le visionnage.</string>
+
+    <!-- Photo buttons -->
+    <string name="photo_title">Créer des cartes depuis une image</string>
+    <string name="photo_hint">Maintiens une image et dépose-la sur un bouton, ou touche l\'image puis le bouton. Ton PC décrit seulement cette partie. Maintiens un bouton pour le modifier.</string>
+    <string name="photo_add">Ajouter des images</string>
+    <string name="photo_remove">Retirer l\'image</string>
+    <string name="photo_button_new">Nouveau bouton</string>
+    <string name="photo_button_change">Modifier ce bouton</string>
+    <string name="photo_button_name">Nom du bouton</string>
+    <string name="photo_button_look">Ce qu\'il faut regarder</string>
+    <string name="photo_button_look_hint">Par exemple : chaque tatouage, où il est et ce qu\'il montre</string>
+    <string name="photo_button_section">Ce que sont ses cartes</string>
+    <string name="photo_section_person">Apparence d\'une personne</string>
+    <string name="photo_reading">Analyse pour : %1$s</string>
+    <string name="photo_retry">Réessayer</string>
+    <string name="photo_stop">Enlever</string>
+    <string name="photo_error_send">Impossible de lire l\'image</string>
 </resources>

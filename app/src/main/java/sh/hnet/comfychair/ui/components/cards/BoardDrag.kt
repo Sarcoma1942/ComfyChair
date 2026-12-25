@@ -24,14 +24,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.viewmodel.ReferenceItem
 
-/** Something held: a card, or a picture, clip or sound added beside them. */
+/** Something held: a card, a picture, clip or sound added beside them, or a picture for the library's photo buttons. */
 class Held(
     val card: Card? = null,
     val reference: ReferenceItem? = null,
     /** Already added, so it can be thrown away */
-    val added: Boolean = false
+    val added: Boolean = false,
+    /** The file name of a picture beside the photo buttons */
+    val picture: String? = null
 ) {
-    val id: String get() = card?.id ?: reference?.id.orEmpty()
+    val id: String get() = card?.id ?: reference?.id ?: picture.orEmpty()
 }
 
 /** What's being dragged on a board, where it is, and what it's over. All places are in window coordinates. */
@@ -62,7 +64,7 @@ class BoardDrag {
         position = to
         val item = held ?: return
         overTrash = item.added && trash.contains(to)
-        overBoard = !overTrash && item.card != null && board.contains(to)
+        overBoard = !overTrash && (item.card != null || item.picture != null) && board.contains(to)
         over = if (!overBoard) null else cards.entries.firstOrNull { it.key != item.id && it.value.contains(to) }?.key
     }
 

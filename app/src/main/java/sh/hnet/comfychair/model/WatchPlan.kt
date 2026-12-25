@@ -92,36 +92,48 @@ object WatchPlan {
         )
     }
 
+    internal fun node(type: String, inputs: JSONObject): JSONObject = JSONObject().put("class_type", type).put("inputs", inputs)
+
+    internal fun link(id: String, out: Int): JSONArray = JSONArray().put(id).put(out)
+
+    internal fun loader(model: String): JSONObject =
+        node("CLIPLoader", JSONObject().put("clip_name", model).put("type", "stable_diffusion").put("device", "default"))
+
+    /** The inputs of the node that answers [question]; what it's shown is still to be added. */
+    internal fun ask(question: String, seed: Long, maxLength: Int): JSONObject = JSONObject()
+        .put("clip", link("3", 0))
+        .put("prompt", question)
+        .put("max_length", maxLength)
+        // Little chance, as it's asked for facts; the seed makes another watch look anew
+        .put("sampling_mode", "on")
+        .put("sampling_mode.temperature", 0.4)
+        .put("sampling_mode.top_k", 40)
+        .put("sampling_mode.top_p", 0.9)
+        .put("sampling_mode.min_p", 0.05)
+        .put("sampling_mode.repetition_penalty", 1.05)
+        .put("sampling_mode.presence_penalty", 0.0)
+        .put("sampling_mode.seed", seed)
+        .put("thinking", false)
+        .put("use_default_template", true)
+
+    /** Saves what node 4 wrote as a file in [folder] of ComfyUI's output. */
+    internal fun saveText(folder: String, prefix: String): JSONObject =
+        node("SaveText", JSONObject().put("text", link("4", 0)).put("filename_prefix", "$folder/$prefix").put("format", "txt"))
+
     /** The job: the uploaded [video] cut into [pieces], watched by [model], its notes saved as [prefix]. */
     fun workflow(video: String, model: String, pieces: List<Pair<Int, Int>>, question: String, prefix: String, seed: Long): String {
-        fun node(type: String, inputs: JSONObject) = JSONObject().put("class_type", type).put("inputs", inputs)
-        fun link(id: String, out: Int) = JSONArray().put(id).put(out)
         val nodes = JSONObject()
         nodes.put("1", node("LoadVideo", JSONObject().put("file", video)))
         nodes.put("2", node("GetVideoComponents", JSONObject().put("video", link("1", 0))))
-        nodes.put("3", node("CLIPLoader", JSONObject().put("clip_name", model).put("type", "stable_diffusion").put("device", "default")))
-        val ask = JSONObject()
-            .put("clip", link("3", 0))
-            .put("prompt", question)
-            .put("max_length", 2048)
-            // Little chance, as it's asked for facts; the seed makes another watch look anew
-            .put("sampling_mode", "on")
-            .put("sampling_mode.temperature", 0.4)
-            .put("sampling_mode.top_k", 40)
-            .put("sampling_mode.top_p", 0.9)
-            .put("sampling_mode.min_p", 0.05)
-            .put("sampling_mode.repetition_penalty", 1.05)
-            .put("sampling_mode.presence_penalty", 0.0)
-            .put("sampling_mode.seed", seed)
-            .put("thinking", false)
-            .put("use_default_template", true)
+        nodes.put("3", loader(model))
+        val ask = ask(question, seed, 2048)
         pieces.forEachIndexed { i, (start, length) ->
             val id = (100 + i).toString()
             nodes.put(id, node("ImageFromBatch", JSONObject().put("image", link("2", 0)).put("batch_index", start).put("length", length)))
             ask.put("videos.video${i + 1}", link(id, 0))
         }
         nodes.put("4", node(NODE, ask))
-        nodes.put("5", node("SaveText", JSONObject().put("text", link("4", 0)).put("filename_prefix", "$FOLDER/$prefix").put("format", "txt")))
+        nodes.put("5", saveText(FOLDER, prefix))
         return JSONObject().put("nodes", nodes).toString()
     }
 

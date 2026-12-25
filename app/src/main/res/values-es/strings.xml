@@ -1628,4 +1628,21 @@
     <string name="watch_error_server">ComfyUI no respondió. Inténtalo de nuevo en un momento.</string>
     <string name="watch_error_send">No se pudo enviar al PC</string>
     <string name="watch_error_no_notes">No llegaron notas. Vuelve a verlo.</string>
+
+    <!-- Photo buttons -->
+    <string name="photo_title">Crear tarjetas desde una imagen</string>
+    <string name="photo_hint">Mantén pulsada una imagen y suéltala en un botón, o toca la imagen y luego el botón. Tu PC describe solo esa parte. Mantén pulsado un botón para cambiarlo.</string>
+    <string name="photo_add">Añadir imágenes</string>
+    <string name="photo_remove">Quitar imagen</string>
+    <string name="photo_button_new">Nuevo botón</string>
+    <string name="photo_button_change">Cambiar este botón</string>
+    <string name="photo_button_name">Nombre del botón</string>
+    <string name="photo_button_look">En qué fijarse</string>
+    <string name="photo_button_look_hint">Por ejemplo: cada tatuaje, dónde está y qué muestra</string>
+    <string name="photo_button_section">Qué son sus tarjetas</string>
+    <string name="photo_section_person">Aspecto de una persona</string>
+    <string name="photo_reading">Mirando para: %1$s</string>
+    <string name="photo_retry">Reintentar</string>
+    <string name="photo_stop">Quitarlo</string>
+    <string name="photo_error_send">No se pudo leer la imagen</string>
 </resources>

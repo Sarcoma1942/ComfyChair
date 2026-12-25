@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import sh.hnet.comfychair.ComfyUIClient
+import sh.hnet.comfychair.util.PhotoReader
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
 import java.io.File
@@ -47,7 +48,9 @@ object ModBackup {
         "people", "films", "gallery_index", "kept_gallery",
         "r2v_references", "r2v_references_sets", "h3_still_references", "h3_still_references_sets",
         // The library's cards, and the watched videos with their notes
-        CardLibrary.DIR, WatchStorage.DIR
+        CardLibrary.DIR, WatchStorage.DIR,
+        // The photo buttons and the pictures beside them
+        PhotoReader.DIR
     )
 
     /** Preferences kept whole: the H3 screens' (references in use, modes), llama-swap's addresses, LoRA notes and more. */

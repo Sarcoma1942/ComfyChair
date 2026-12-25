@@ -51,6 +51,7 @@ async def upload(r):
     return web.json_response(dict(name=f.filename, subfolder='', type='input'))
 async def view(r):
     q = r.query; print('VIEW', dict(q), flush=True)
+    if q.get('subfolder') == 'comfychair_photo': return web.Response(text='Red wool coat | wears a long red wool coat with black buttons.')
     if q['filename'].endswith('.txt'): return web.Response(text=NOTES)
     return web.FileResponse('/tmp/clip.mp4')
 J = web.json_response

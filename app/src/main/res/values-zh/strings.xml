@@ -1562,4 +1562,21 @@
     <string name="watch_error_server">ComfyUI 没有响应，请稍后再试。</string>
     <string name="watch_error_send">无法发送到电脑</string>
     <string name="watch_error_no_notes">没有收到笔记，请再看一次。</string>
+
+    <!-- Photo buttons -->
+    <string name="photo_title">从图片制作卡片</string>
+    <string name="photo_hint">按住图片拖到按钮上，或先点图片再点按钮，电脑只描述那一部分。按住按钮可修改。</string>
+    <string name="photo_add">添加图片</string>
+    <string name="photo_remove">移除图片</string>
+    <string name="photo_button_new">新按钮</string>
+    <string name="photo_button_change">修改此按钮</string>
+    <string name="photo_button_name">按钮名称</string>
+    <string name="photo_button_look">要看什么</string>
+    <string name="photo_button_look_hint">例如：每个纹身的位置和图案</string>
+    <string name="photo_button_section">卡片类型</string>
+    <string name="photo_section_person">人物外观</string>
+    <string name="photo_reading">正在查看：%1$s</string>
+    <string name="photo_retry">重试</string>
+    <string name="photo_stop">移除</string>
+    <string name="photo_error_send">无法读取这张图片</string>
 </resources>

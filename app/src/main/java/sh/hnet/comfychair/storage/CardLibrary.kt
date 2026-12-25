@@ -68,6 +68,12 @@ object CardLibrary {
 
     fun newId(): String = UUID.randomUUID().toString()
 
+    /** The small picture a card's words were taken from; null for a card written by hand. */
+    fun pictureFile(context: Context, card: Card): File? = card.picture?.let { File(pictures(context), it) }
+
+    /** The folder of the cards' small pictures. Boards and saved sets hold copies of cards, so a picture outlives its card. */
+    fun pictures(context: Context): File = File(File(context.filesDir, DIR), "pictures").apply { mkdirs() }
+
     /** [card] saved: in the place of the one with its id, or first. */
     fun save(card: Card) = change { cards -> if (cards.any { it.id == card.id }) cards.map { if (it.id == card.id) card else it } else listOf(card) + cards }
 
