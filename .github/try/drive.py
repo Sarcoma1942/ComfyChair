@@ -134,7 +134,21 @@ def myself():
 def offline():
     put('shared_prefs/AppSettings.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"offline_mode\" value=\"true\" /></map>")
     sh(f'am force-stop {PKG}; am start -W -n {PKG}/.MainContainerActivity'); time.sleep(6); shot('offline')
-for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, photos, generate, edit, makers, library, watch, smooth, gallery, settings, again, myself, offline]: step(f)
+def scroll():
+    for _ in range(3): sh('input swipe 540 1900 540 700 300')
+    time.sleep(1)
+def looks():
+    tap('Watch'); tap('My clip'); scroll(); shot('looks'); tap('Add your own'); shot('look-new')
+    tap('Short name'); sh('input text Hands'); time.sleep(1)
+    tap('What to look for'); sh('input text "their%shands%sand%swhat%sthey%spick%sup"'); time.sleep(1); shot('look-typed'); sh('input keyevent 111'); time.sleep(1)
+    tap('Save'); shot('look-added')
+    x, y = mid(find('Hands')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); shot('look-held'); find('Change this one'); back()
+    x, y = mid(find('Clothes')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); tap('Remove'); shot('clothes-gone')
+    print(sh(f'cat /data/data/{PKG}/files/watch/looks.json; cat /data/data/{PKG}/files/watch/watch.json'))
+    tap('Watch it now'); time.sleep(12); shot('look-watched'); print(re.findall(r'Look hardest.*?belongs to', open('/tmp/server.log').read())); back()
+def kept():
+    sh(f'am force-stop {PKG}'); start(); tap('Watch'); tap('My clip'); scroll(); shot('looks-kept'); find('Hands')
+for f in [looks, kept]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

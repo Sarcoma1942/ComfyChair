@@ -4,7 +4,9 @@ import android.net.Uri
 import android.text.format.DateUtils
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +40,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,19 +57,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -72,13 +83,14 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Closeness
 import sh.hnet.comfychair.model.EditStyle
-import sh.hnet.comfychair.model.WatchFocus
+import sh.hnet.comfychair.model.WatchLook
 import sh.hnet.comfychair.model.WatchPlan
 import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.WatchItem
 import sh.hnet.comfychair.storage.WatchStatus
 import sh.hnet.comfychair.ui.components.cards.CardChip
 import sh.hnet.comfychair.ui.components.cards.CardSheet
+import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.ui.components.cards.RowLook
 import sh.hnet.comfychair.ui.components.cards.newCard
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
@@ -100,14 +112,6 @@ private fun closenessHint(closeness: Closeness): Int = when (closeness) {
     Closeness.QUICK -> R.string.watch_quick_hint
     Closeness.CLOSE -> R.string.watch_close_hint
     Closeness.EVERY -> R.string.watch_every_hint
-}
-
-private fun focusLabel(focus: WatchFocus): Int = when (focus) {
-    WatchFocus.PEOPLE -> R.string.watch_focus_people
-    WatchFocus.CLOTHES -> R.string.watch_focus_clothes
-    WatchFocus.MOVEMENT -> R.string.watch_focus_movement
-    WatchFocus.CAMERA -> R.string.watch_focus_camera
-    WatchFocus.BACKGROUND -> R.string.watch_focus_background
 }
 
 @Composable
@@ -284,6 +288,8 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
     var version by remember(item.notes.size) { mutableIntStateOf(item.notes.lastIndex) }
     var editing by remember { mutableStateOf<Pair<Card, Boolean>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val looks by VideoWatcher.looks.collectAsState()
+    var changingLook by remember { mutableStateOf<Pair<WatchLook, Boolean>?>(null) }
     val notes = item.notes.getOrNull(version)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -359,15 +365,20 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
                 }
             }
             Text(stringResource(R.string.watch_look_hardest), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WatchFocus.entries.forEach { focus ->
-                    val on = focus in item.focus
-                    FilterChip(
-                        selected = on, enabled = !item.busy,
-                        onClick = { VideoWatcher.setUp(item.id, item.closeness, if (on) item.focus - focus else item.focus + focus) },
-                        label = { Text(stringResource(focusLabel(focus))) }
+            Text(stringResource(R.string.watch_look_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                looks.forEach { look ->
+                    val on = look.id in item.focus
+                    LookChip(
+                        look.name, on, enabled = !item.busy,
+                        onClick = { VideoWatcher.setUp(item.id, item.closeness, if (on) item.focus - look.id else item.focus + look.id) },
+                        onHold = { changingLook = look to false }
                     )
                 }
+                LookChip(
+                    stringResource(R.string.watch_look_new), on = false, enabled = !item.busy, icon = Icons.Rounded.Add,
+                    onClick = { changingLook = WatchLook(UUID.randomUUID().toString(), "", "") to true }
+                )
             }
             if (item.busy) {
                 FilledTonalButton(onClick = { VideoWatcher.stop(item.id) }, enabled = item.status != WatchStatus.SENDING, modifier = Modifier.fillMaxWidth()) {
@@ -402,6 +413,22 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
             chosenDoers = cards.filter { it.isPerson && it.id in card.by }
         )
     }
+    changingLook?.let { (look, new) ->
+        LookSheet(
+            look, new,
+            onDismiss = { changingLook = null },
+            onSave = {
+                changingLook = null
+                VideoWatcher.saveLook(it)
+                // Made here, so it's wanted here
+                if (new) VideoWatcher.setUp(item.id, item.closeness, item.focus + it.id)
+            },
+            onDelete = {
+                changingLook = null
+                VideoWatcher.removeLook(look.id)
+            }
+        )
+    }
     if (confirmDelete) {
         ConfirmDialog(
             title = stringResource(R.string.watch_delete_title, item.name),
@@ -414,5 +441,60 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
             onDismiss = { confirmDelete = false },
             destructive = true
         )
+    }
+}
+
+/** One thing to look at hardest: tapped to tick it, held to change it (a [FilterChip] can't be held). */
+@Composable
+private fun LookChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit, icon: ImageVector? = if (on) Icons.Rounded.Check else null, onHold: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.5f)
+            .clip(shape)
+            .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .border(1.dp, if (on) Color.Transparent else MaterialTheme.colorScheme.outline, shape)
+            .combinedClickable(
+                enabled = enabled,
+                role = if (onHold == null) Role.Button else Role.Checkbox,
+                onLongClickLabel = stringResource(R.string.watch_look_change),
+                onLongClick = onHold,
+                onClick = onClick
+            )
+            .semantics { if (onHold != null) selected = on }
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp)
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+        Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The name of something to look at hardest, and what the model is told to look for. */
+@Composable
+private fun LookSheet(look: WatchLook, new: Boolean, onDismiss: () -> Unit, onSave: (WatchLook) -> Unit, onDelete: () -> Unit) {
+    var name by remember(look.id) { mutableStateOf(look.name) }
+    var words by remember(look.id) { mutableStateOf(look.words) }
+    CardSheetFrame(stringResource(if (new) R.string.watch_look_new else R.string.watch_look_change), onDismiss) {
+        OutlinedTextField(
+            value = name, onValueChange = { name = it }, singleLine = true,
+            label = { Text(stringResource(R.string.watch_look_name)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = words, onValueChange = { words = it }, minLines = 2,
+            label = { Text(stringResource(R.string.photo_button_look)) },
+            supportingText = { Text(stringResource(R.string.watch_look_words_hint)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = { onSave(look.copy(name = name.trim(), words = words.trim())) },
+            enabled = name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.card_save)) }
+        if (!new) TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.card_remove), color = MaterialTheme.colorScheme.error)
+        }
     }
 }

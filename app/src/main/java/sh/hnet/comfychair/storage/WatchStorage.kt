@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Closeness
-import sh.hnet.comfychair.model.WatchFocus
+import sh.hnet.comfychair.model.WatchLook
 import sh.hnet.comfychair.util.DebugLogger
 
 enum class WatchStatus {
@@ -29,6 +29,7 @@ data class WatchNotes(val time: Long, val closeness: Closeness, val cards: List<
  * A video on the Watch list.
  *
  * @param file The clip's name in the list's own folder
+ * @param focus The ids of what to look at hardest
  * @param promptId Its job on the server while there is one; [prefix] names the notes the job saves there
  * @param error Why it failed
  */
@@ -38,7 +39,7 @@ data class WatchItem(
     val file: String,
     val status: WatchStatus = WatchStatus.WAITING,
     val closeness: Closeness = Closeness.CLOSE,
-    val focus: Set<WatchFocus> = setOf(WatchFocus.PEOPLE, WatchFocus.MOVEMENT),
+    val focus: Set<String> = setOf(WatchLook.PEOPLE, WatchLook.MOVEMENT),
     val promptId: String? = null,
     val prefix: String? = null,
     val sentCloseness: Closeness? = null,
@@ -51,6 +52,7 @@ class WatchStorage(context: Context) {
     companion object {
         const val DIR = "watch"
         private const val FILE = "watch.json"
+        private const val LOOKS_FILE = "looks.json"
     }
 
     val folder: File = File(context.applicationContext.filesDir, DIR).apply { mkdirs() }
@@ -81,7 +83,7 @@ class WatchStorage(context: Context) {
             status = if (status == WatchStatus.SENDING) WatchStatus.WAITING else status,
             closeness = Closeness.of(o.optString("closeness")),
             focus = o.optJSONArray("focus")?.let { a ->
-                (0 until a.length()).mapNotNull { i -> WatchFocus.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
+                (0 until a.length()).map { i -> a.optString(i) }.filter { it.isNotEmpty() }.toSet()
             }.orEmpty(),
             promptId = o.optString("promptId").ifEmpty { null },
             prefix = o.optString("prefix").ifEmpty { null },
@@ -103,7 +105,7 @@ class WatchStorage(context: Context) {
                 put("file", item.file)
                 put("status", item.status.name)
                 put("closeness", item.closeness.name)
-                put("focus", JSONArray(item.focus.map { it.name }))
+                put("focus", JSONArray(item.focus.toList()))
                 item.promptId?.let { put("promptId", it) }
                 item.prefix?.let { put("prefix", it) }
                 item.sentCloseness?.let { put("sentCloseness", it.name) }
@@ -115,12 +117,31 @@ class WatchStorage(context: Context) {
                 })
             })
         }
-        try {
-            val temp = File(folder, "$FILE.tmp")
-            temp.writeText(array.toString())
-            temp.renameTo(File(folder, FILE))
+        write(FILE, array)
+    }
+
+    /** What the videos can be looked at hardest for, or null while the user has changed nothing. */
+    fun loadLooks(): List<WatchLook>? {
+        val file = File(folder, LOOKS_FILE)
+        if (!file.exists()) return null
+        return try {
+            WatchLook.listFromJson(JSONArray(file.readText()))
         } catch (e: Exception) {
-            DebugLogger.w("WatchStorage", "List not saved: ${e.javaClass.simpleName}")
+            DebugLogger.w("WatchStorage", "Looks not read: ${e.javaClass.simpleName}")
+            file.renameTo(File(folder, "$LOOKS_FILE.unreadable"))
+            null
+        }
+    }
+
+    fun saveLooks(looks: List<WatchLook>) = write(LOOKS_FILE, JSONArray().apply { looks.forEach { put(it.toJson()) } })
+
+    private fun write(name: String, array: JSONArray) {
+        try {
+            val temp = File(folder, "$name.tmp")
+            temp.writeText(array.toString())
+            temp.renameTo(File(folder, name))
+        } catch (e: Exception) {
+            DebugLogger.w("WatchStorage", "$name not saved: ${e.javaClass.simpleName}")
         }
     }
 }
