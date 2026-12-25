@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -111,8 +113,18 @@ fun Modifier.dragSource(drag: BoardDrag, item: Held, upwards: Boolean = false, o
             }
         }
     }
+    // Where the finger is lifted counts, also when it got there faster than the last move told
+    val lifted = Modifier.pointerInput(drag) {
+        awaitPointerEventScope {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull() ?: continue
+                if (change.changedToUpIgnoreConsumed() && drag.held?.id == current.id) drag.move(window(change.position))
+            }
+        }
+    }
     return this
         .onGloballyPositioned { place[0] = it }
+        .then(lifted)
         .then(slideUp)
         // Inside the other: it sees each move first, so once holding has begun a slide up doesn't begin too
         .pointerInput(drag) {

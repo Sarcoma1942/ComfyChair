@@ -33,7 +33,12 @@ def mid(b): return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
 def tap(t, last=False): x, y = mid(find(t, last)); sh(f'input tap {x} {y}'); time.sleep(1.2)
 def drag(a, b, last=False, hold=True):
     x, y = mid(find(a, last)); u, v = mid(find(b)) if isinstance(b, str) else b
-    sh(f"input {'draganddrop' if hold else 'swipe'} {x} {y} {u} {v} 1500"); time.sleep(1)
+    if not hold: sh(f'input swipe {x} {y} {u} {v} 1500')
+    else:
+        sh(f'input motionevent DOWN {x} {y}'); time.sleep(.9)
+        for i in range(1, 6): sh(f'input motionevent MOVE {x+(u-x)*i//6} {y+(v-y)*i//6}')
+        sh(f'input motionevent UP {u} {v}')
+    time.sleep(1)
 def holding(t, to=None, last=False, name='held'):
     x, y = mid(find(t, last)); sh(f'input motionevent DOWN {x} {y}'); time.sleep(.9)
     if to:
@@ -44,7 +49,7 @@ def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
     if time.time() - BEGAN > 480: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
-    except Exception: print('FAIL', f.__name__); traceback.print_exc()
+    except Exception: print('FAIL', f.__name__); traceback.print_exc(); back()
     p = sh(f'pidof {PKG}').strip()
     if not p:
         print('APP DEAD after', f.__name__); print(sh('logcat -d -b crash | tail -60')); start()
@@ -63,6 +68,8 @@ def start():
     time.sleep(3)
 
 adb('root'); time.sleep(3); adb('wait-for-device')
+# The emulator's own hiccups aren't the app's
+sh('settings put global hide_error_dialogs 1')
 print(adb('install', '-r', '-g', glob.glob('app/build/outputs/apk/debug/*.apk')[0]).stdout)
 def face(c):
     im = Image.new('RGB', (400, 500), c); d = ImageDraw.Draw(im); d.ellipse((100, 80, 300, 330), fill=(240, 200, 170)); d.ellipse((150, 180, 170, 200), fill='black'); d.ellipse((230, 180, 250, 200), fill='black')
