@@ -2,7 +2,10 @@ import glob, io, json, os, re, subprocess, time, traceback
 from PIL import Image, ImageDraw
 PKG = 'sh.hnet.comfychair'
 os.makedirs('/tmp/shots', exist_ok=True)
-def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, **k)
+BEGAN = time.time()
+def adb(*a, **k):
+    try: return subprocess.run(['adb', *a], capture_output=True, timeout=60, **k)
+    except subprocess.TimeoutExpired as e: print('SLOW', a[:3], flush=True); return subprocess.CompletedProcess(a, 1, b'', b'')
 def sh(c): return adb('shell', c).stdout.decode(errors='replace')
 n = 0
 def shot(name):
@@ -19,10 +22,11 @@ def nodes():
         b = list(map(int, re.findall(r'\d+', g('bounds'))))
         if len(b) == 4: out.append((g('text') or g('content-desc'), b))
     return out
+SHELF = True
 def find(t, last=False, wait=6):
     end = time.time() + wait
     while True:
-        hits = [b for s, b in nodes() if s == t or (t.endswith('*') and s.startswith(t[:-1]))]
+        hits = [b for s, b in nodes() if not (s in ('Anna', 'Ben') and b[1] < 740 and SHELF) and (s == t or (t.endswith('*') and s.startswith(t[:-1])))]
         if hits: return hits[-1 if last else 0]
         if time.time() > end: print('NOT FOUND', t, sorted({s for s, _ in nodes() if s})[:80]); shot('missing'); raise KeyError(t)
 def mid(b): return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
@@ -38,7 +42,8 @@ def holding(t, to=None, last=False, name='held'):
     u, v = to or (x, y); sh(f'input motionevent UP {u} {v}'); time.sleep(1)
 def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
-    try: f(); print('OK', f.__name__)
+    if time.time() - BEGAN > 420: print('SKIPPED', f.__name__); return
+    try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
     except Exception: print('FAIL', f.__name__); traceback.print_exc()
     p = sh(f'pidof {PKG}').strip()
     if not p:
@@ -65,7 +70,7 @@ def face(c):
 put('files/people/a/1.png', face('teal')); put('files/people/a/2.png', face('navy')); put('files/people/b/1.png', face('maroon'))
 put('files/people/people.json', json.dumps([dict(id='a', name='Anna', photos=['1.png', '2.png'], description='with red hair', sex='FEMALE'), dict(id='b', name='Ben', photos=['1.png'], sex='MALE')]).encode())
 subprocess.run('ffmpeg -y -loglevel error -f lavfi -i testsrc=s=320x240:r=24:d=5 -pix_fmt yuv420p /tmp/clip.mp4', shell=True)
-subprocess.Popen('python3 .github/try/server.py > /tmp/server.log 2>&1', shell=True)
+SERVER = subprocess.Popen('exec python3 .github/try/server.py > /tmp/server.log 2>&1', shell=True)
 put('files/watch/w.mp4', open('/tmp/clip.mp4', 'rb').read())
 put('files/watch/watch.json', json.dumps([dict(id='w', name='My clip', file='w.mp4', status='WAITING', closeness='CLOSE', focus=['PEOPLE'])]).encode())
 from xml.sax.saxutils import escape
@@ -79,7 +84,7 @@ def create():
     drag('Laughs', 'Ben'); shot('laugh-on-ben')
     tap('Who', last=True)
 def clothes():
-    b = find('Smart suit'); drag('Smart suit', 'Anna'); shot('suit-on-anna')
+    drag('Smart suit', 'Anna'); shot('suit-on-anna')
 def where():
     tap('Where', last=True); tap('Cosy kitchen'); shot('kitchen')
 def menu():
@@ -109,3 +114,4 @@ def offline():
 for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, generate, edit, makers, library, watch, gallery, settings, again, myself, offline]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
+SERVER.kill()

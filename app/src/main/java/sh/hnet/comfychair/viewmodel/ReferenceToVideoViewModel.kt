@@ -229,6 +229,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         val context = appContext.applicationContext
         if (restored) return
         restored = true
+        savedContext = context
         viewModelScope.launch(Dispatchers.IO) {
             val items = loadSavedReferences(context)
             if (items.isNotEmpty() && _uiState.value.references.isEmpty()) {
@@ -274,6 +275,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     private var restored = false
+    private var savedContext: Context? = null
 
     private fun itemToJson(item: ReferenceItem) = org.json.JSONObject().apply {
         put("id", item.id)
@@ -440,7 +442,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /** The files of the photos that go along with the people on the board, by their card's id. */
     fun boardPhotoFiles(state: ReferenceToVideoUiState): List<Pair<Card, File>> {
-        val context = applicationContext ?: return emptyList()
+        val context = savedContext ?: return emptyList()
         val storage = PeopleStorage(context)
         val photos = boardPhotos(state)
         return state.board.people.flatMap { card ->

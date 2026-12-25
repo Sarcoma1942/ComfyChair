@@ -86,9 +86,11 @@ fun MediaShelf(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier.fillMaxWidth()) {
         @Composable
-        fun place(kind: ReferenceKind, label: Int, icon: ImageVector, max: Int, weight: Float) {
+        fun place(kind: ReferenceKind, label: Int, icon: ImageVector, max: Int) {
             val items = references.filter { it.kind == kind }
             val faces = if (kind == ReferenceKind.IMAGE) peoplePhotos else emptyList()
+            // What holds more gets more of the row
+            val weight = 1f + 0.5f * (items.size + faces.size).coerceAtMost(3)
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -138,10 +140,10 @@ fun MediaShelf(
                 }
             }
         }
-        place(ReferenceKind.IMAGE, R.string.media_images, Icons.Rounded.Image, ReferenceToVideoViewModel.MAX_IMAGES, 1.3f)
+        place(ReferenceKind.IMAGE, R.string.media_images, Icons.Rounded.Image, ReferenceToVideoViewModel.MAX_IMAGES)
         if (!still) {
-            place(ReferenceKind.VIDEO, R.string.media_videos, Icons.Rounded.Movie, ReferenceToVideoViewModel.MAX_VIDEOS, 1f)
-            place(ReferenceKind.AUDIO, R.string.media_sounds, Icons.Rounded.MusicNote, ReferenceToVideoViewModel.MAX_AUDIOS, 1f)
+            place(ReferenceKind.VIDEO, R.string.media_videos, Icons.Rounded.Movie, ReferenceToVideoViewModel.MAX_VIDEOS)
+            place(ReferenceKind.AUDIO, R.string.media_sounds, Icons.Rounded.MusicNote, ReferenceToVideoViewModel.MAX_AUDIOS)
         }
     }
 }

@@ -18,12 +18,14 @@ jobs:
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
       - run: pip install pillow aiohttp --break-system-packages
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 12
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          script: python3 .github/try/drive.py
+          disable-animations: true
+          script: python3 -u .github/try/drive.py
       - if: always()
         run: python3 .github/try/show.py
   unit:
