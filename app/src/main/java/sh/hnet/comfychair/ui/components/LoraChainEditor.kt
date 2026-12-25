@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -135,6 +136,21 @@ private fun LoraEntryItem(
     onRemove: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val notes = sh.hnet.comfychair.storage.LoraNotes.remember()
+    val note = notes[sh.hnet.comfychair.storage.LoraNotes.key(lora.name)]
+    var editingNote by remember { mutableStateOf(false) }
+    if (editingNote) {
+        LoraNoteDialog(
+            loraName = lora.name,
+            note = note.orEmpty(),
+            onSave = {
+                sh.hnet.comfychair.storage.LoraNotes.set(context, lora.name, it)
+                editingNote = false
+            },
+            onDismiss = { editingNote = false }
+        )
+    }
 
     // The menu is as wide as the field: LoRA names are long
     val density = LocalDensity.current
@@ -194,7 +210,16 @@ private fun LoraEntryItem(
                             onNameChange(it)
                             expanded = false
                         },
-                        width = fieldWidth
+                        width = fieldWidth,
+                        noteOf = { notes[sh.hnet.comfychair.storage.LoraNotes.key(it)] }
+                    )
+                }
+
+                // The owner's note on this LoRA
+                IconButton(onClick = { editingNote = true }) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_edit_note),
+                        contentDescription = stringResource(R.string.button_lora_note)
                     )
                 }
 
@@ -207,13 +232,51 @@ private fun LoraEntryItem(
                 }
             }
 
-            // Strength rows end where the dropdown ends (4dp spacing + 48dp remove button)
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(end = 104.dp)
+                        .then(Modifier.clickable { editingNote = true })
+                )
+            }
+
+            // Strength rows end where the dropdown ends (4dp spacing + two 48dp buttons)
             LoraStrengthControl(
                 entryKey = "$index:${lora.name}",
                 strength = lora.strength,
                 onStrengthChange = onStrengthChange,
-                modifier = Modifier.padding(end = 52.dp)
+                modifier = Modifier.padding(end = 104.dp)
             )
         }
     }
+}
+
+/** A LoRA's note, written or changed; saved empty, it's removed. */
+@Composable
+private fun LoraNoteDialog(loraName: String, note: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(note) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(R.string.title_lora_note, loraName.replace('\\', '/').substringAfterLast('/').removeSuffix(".safetensors")),
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+        },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                placeholder = { Text(stringResource(R.string.hint_lora_note)) },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }) { Text(stringResource(R.string.button_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.button_cancel)) } }
+    )
 }

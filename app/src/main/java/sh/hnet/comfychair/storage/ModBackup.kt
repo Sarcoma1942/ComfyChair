@@ -47,8 +47,12 @@ object ModBackup {
         "r2v_references", "r2v_references_sets", "h3_still_references", "h3_still_references_sets"
     )
 
-    /** Preferences kept whole: the H3 screens' (references in use, modes) and llama-swap's addresses. */
-    private val PREFS = listOf("ReferenceToVideoFragmentPrefs", "H3StillPrefs", "ServerStatusPrefs")
+    /** Preferences kept whole: the H3 screens' (references in use, modes), llama-swap's addresses, LoRA notes and more. */
+    private val PREFS = listOf(
+        "ReferenceToVideoFragmentPrefs", "H3StillPrefs", "ServerStatusPrefs",
+        // LoRA notes, the prompt history and compositions, and every app setting (some only the mod has)
+        LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections"
+    )
 
     /**
      * Writes a backup to [out]: [json] and the mod's files and settings. With [client] (a small backup), pictures and

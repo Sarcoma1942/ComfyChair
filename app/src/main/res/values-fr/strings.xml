@@ -1498,4 +1498,7 @@
     <string name="title_h3_clear_all">Tout effacer ?</string>
     <string name="msg_h3_clear_all">Le prompt revient à Personnes, Scène et Actions, et toutes les images, clips et sons ajoutés ici sont retirés.</string>
     <string name="button_h3_clear_all">Tout effacer</string>
+    <string name="button_lora_note">Note</string>
+    <string name="title_lora_note">Note pour %1$s</string>
+    <string name="hint_lora_note">Ce qu\'elle fait vraiment, mots déclencheurs, meilleure intensité…</string>
 </resources>

@@ -1498,4 +1498,7 @@
     <string name="title_h3_clear_all">¿Borrar todo?</string>
     <string name="msg_h3_clear_all">El prompt vuelve a Personas, Escena y Acciones, y se quitan todas las imágenes, clips y sonidos añadidos aquí.</string>
     <string name="button_h3_clear_all">Borrar todo</string>
+    <string name="button_lora_note">Nota</string>
+    <string name="title_lora_note">Nota para %1$s</string>
+    <string name="hint_lora_note">Lo que hace de verdad, palabras clave, mejor intensidad…</string>
 </resources>

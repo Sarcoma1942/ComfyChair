@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 57:** **LoRA notes**: a note button on each LoRA in a chain to write what it really does; the note shows under the LoRA and under its name in the LoRA list. Backups now also keep LoRA notes, the prompt history and compositions, and every app setting.
 - **Build 56:** On the H3 screens, the small result thumbnail stays in the corner of the Source view while a job is running or waiting, so one tap goes back to its progress.
 - **Build 55:** GIFs can be added as **video references** on the H3 Video tab (and as the Edit video or a swapped video): the phone turns the GIF into a short MP4 clip (24 fps, no sound, up to 15 s) before it's used.
 - **Build 54:** **Clear all** on the H3 Create screens (Still and Video): after a confirm, the prompt goes back to People / Scene / Actions and every reference (and the Edit item) is removed.

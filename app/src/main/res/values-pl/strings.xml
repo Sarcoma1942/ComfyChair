@@ -1537,4 +1537,7 @@
     <string name="title_h3_clear_all">Wyczyścić wszystko?</string>
     <string name="msg_h3_clear_all">Prompt wraca do sekcji Osoby, Scena i Akcje, a wszystkie dodane tu obrazy, klipy i dźwięki zostaną usunięte.</string>
     <string name="button_h3_clear_all">Wyczyść wszystko</string>
+    <string name="button_lora_note">Notatka</string>
+    <string name="title_lora_note">Notatka do %1$s</string>
+    <string name="hint_lora_note">Co naprawdę robi, słowa wyzwalające, najlepsza siła…</string>
 </resources>

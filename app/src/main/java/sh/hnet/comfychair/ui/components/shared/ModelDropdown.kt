@@ -131,7 +131,9 @@ fun ChoiceMenu(
     options: List<String>,
     selectedValue: String,
     onSelect: (String) -> Unit,
-    width: Dp? = null
+    width: Dp? = null,
+    // The owner's note on an option, shown under its name (LoRA notes)
+    noteOf: (String) -> String? = { null }
 ) {
     // The items carry the width (the group has no side padding of its own); the menu fits around them
     val sized = if (width != null) Modifier.width(width) else Modifier
@@ -169,8 +171,24 @@ fun ChoiceMenu(
                     }
                     is ModelTreeNode.Leaf -> {
                         val selected = node.fullPath == selectedValue
+                        val note = noteOf(node.fullPath)
                         DropdownMenuItem(
-                            text = { Text(node.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            text = {
+                                if (note == null) {
+                                    Text(node.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                } else {
+                                    androidx.compose.foundation.layout.Column {
+                                        Text(node.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            note,
+                                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            },
                             shape = MenuDefaults.itemShape(index, rows.size).shape,
                             leadingIcon = {
                                 if (selected) Icon(ImageVector.vectorResource(R.drawable.ic_check), contentDescription = null, modifier = indent)

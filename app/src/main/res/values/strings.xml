@@ -1498,4 +1498,7 @@
     <string name="title_h3_clear_all">Clear all?</string>
     <string name="msg_h3_clear_all">The prompt goes back to People, Scene and Actions, and every picture, clip and sound added here is removed.</string>
     <string name="button_h3_clear_all">Clear all</string>
+    <string name="button_lora_note">Note</string>
+    <string name="title_lora_note">Note for %1$s</string>
+    <string name="hint_lora_note">What it really does, trigger words, best strength…</string>
 </resources>

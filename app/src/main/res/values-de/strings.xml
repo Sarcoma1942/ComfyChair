@@ -1463,4 +1463,7 @@
     <string name="title_h3_clear_all">Alles leeren?</string>
     <string name="msg_h3_clear_all">Der Prompt wird auf Personen, Szene und Handlung zurückgesetzt, und alle hier hinzugefügten Bilder, Clips und Töne werden entfernt.</string>
     <string name="button_h3_clear_all">Alles leeren</string>
+    <string name="button_lora_note">Notiz</string>
+    <string name="title_lora_note">Notiz zu %1$s</string>
+    <string name="hint_lora_note">Was sie wirklich macht, Trigger-Wörter, beste Stärke…</string>
 </resources>
