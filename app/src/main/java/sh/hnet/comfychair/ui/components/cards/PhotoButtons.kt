@@ -176,9 +176,11 @@ fun PhotoButtons() {
                                     .clickable { chosen = name }
                                     .dragSource(drag, Held(picture = name), onDrop = ::drop)
                             )
-                            IconButton(
-                                onClick = { PhotoReader.removePicture(name) },
-                                modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(24.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.55f))
+                            // Small, so most of the picture is left to hold
+                            Box(
+                                Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(RoundedCornerShape(12.dp))
+                                    .background(Color.Black.copy(alpha = 0.55f)).clickable { PhotoReader.removePicture(name) },
+                                contentAlignment = Alignment.Center
                             ) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.photo_remove), tint = Color.White, modifier = Modifier.size(16.dp)) }
                         }
                     }
