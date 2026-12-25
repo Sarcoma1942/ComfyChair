@@ -147,6 +147,7 @@ fun ReferenceToVideoScreen(
     val presetUiState by presetViewModel.uiState.collectAsState()
     val queueState by JobRegistry.queueState.collectAsState()
 
+    LaunchedEffect(Unit) { referenceToVideoViewModel.restoreSaved(context) }
     GenerationScreenEffects(
         referenceToVideoViewModel, generationViewModel, presetViewModel, ScreenType.REFERENCE_TO_VIDEO, ownerId,
         onJobStarted = { referenceToVideoViewModel.onViewModeChange(ReferenceToVideoViewMode.PREVIEW) }

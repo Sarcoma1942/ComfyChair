@@ -221,7 +221,12 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         // Stills have their own screen now (H3 → Still): Video always makes clips
         _uiState.update { it.copy(stillMode = alwaysStill) }
         // The references are kept in the app's files with their list, so they come back after a restart
-        val context = applicationContext ?: return
+        applicationContext?.let(::restoreSaved)
+    }
+
+    /** Brings back the cards, references and people, once; it needs no server, so it's there offline too. */
+    fun restoreSaved(appContext: Context) {
+        val context = appContext.applicationContext
         if (restored) return
         restored = true
         viewModelScope.launch(Dispatchers.IO) {

@@ -47,7 +47,15 @@ def put(path, data):
     open('/tmp/f', 'wb').write(data); adb('push', '/tmp/f', '/data/local/tmp/f')
     d = f'/data/data/{PKG}/' + path
     sh(f'mkdir -p {os.path.dirname(d)}; cp /data/local/tmp/f {d}; chown -R $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/files /data/data/{PKG}/shared_prefs; restorecon -R /data/data/{PKG}')
-def start(): sh(f'am start -W -n {PKG}/.MainContainerActivity'); time.sleep(8)
+def start():
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    for i in range(12):
+        time.sleep(3); texts = [t for t, _ in nodes()]
+        if 'Watch' in texts: break
+        for t in ('Connect over HTTP', 'Connect'):
+            if t in texts: tap(t); break
+    else: print('NOT CONNECTED', texts)
+    time.sleep(3)
 
 adb('root'); time.sleep(3); adb('wait-for-device')
 print(adb('install', '-r', '-g', glob.glob('app/build/outputs/apk/debug/*.apk')[0]).stdout)
@@ -56,7 +64,12 @@ def face(c):
     b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
 put('files/people/a/1.png', face('teal')); put('files/people/a/2.png', face('navy')); put('files/people/b/1.png', face('maroon'))
 put('files/people/people.json', json.dumps([dict(id='a', name='Anna', photos=['1.png', '2.png'], description='with red hair', sex='FEMALE'), dict(id='b', name='Ben', photos=['1.png'], sex='MALE')]).encode())
-put('shared_prefs/AppSettings.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"offline_mode\" value=\"true\" /></map>")
+subprocess.run('ffmpeg -y -loglevel error -f lavfi -i testsrc=s=320x240:r=24:d=5 -pix_fmt yuv420p /tmp/clip.mp4', shell=True)
+subprocess.Popen('python3 .github/try/server.py > /tmp/server.log 2>&1', shell=True)
+put('files/watch/w.mp4', open('/tmp/clip.mp4', 'rb').read())
+put('files/watch/watch.json', json.dumps([dict(id='w', name='My clip', file='w.mp4', status='WAITING', closeness='CLOSE', focus=['PEOPLE'])]).encode())
+from xml.sax.saxutils import escape
+put('shared_prefs/ServerPrefs.xml', ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"servers_json\">" + escape(json.dumps([dict(id='11111111-1111-1111-1111-111111111111', name='Test', hostname='10.0.2.2', port=8188, authType='NONE')])) + "</string><string name=\"selected_server_id\">11111111-1111-1111-1111-111111111111</string></map>").encode())
 start(); shot('start'); print(sorted({s for s, _ in nodes() if s}))
 
 def create():
@@ -81,12 +94,18 @@ def edit(): tap('Edit'); shot('edit')
 def makers():
     tap('Create'); tap('Images'); shot('sdxl'); tap('Other video'); shot('other-video'); tap('H3'); tap('Still'); shot('h3-still'); tap('Video')
 def library(): tap('Library'); shot('library'); tap('Laughs'); shot('library-card'); back(); tap('Anna'); shot('library-person'); back()
-def watch(): tap('Watch'); shot('watch')
+def generate(): tap('Create'); tap('Generate'); time.sleep(8); shot('generated')
+def watch():
+    tap('Watch'); shot('watch'); tap('Start them all'); time.sleep(14); shot('watched'); tap('My clip'); shot('notes'); back()
 def gallery(): tap('Gallery'); shot('gallery')
 def settings(): tap('Settings'); shot('settings')
 def again():
     sh(f'am force-stop {PKG}'); start(); shot('restarted')
 def myself():
     tap('Create'); tap('What H3 will be told'); tap('Write it myself instead'); shot('by-hand'); tap('Use cards'); shot('cards-back')
-for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, edit, makers, library, watch, gallery, settings, again, myself]: step(f)
+def offline():
+    put('shared_prefs/AppSettings.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"offline_mode\" value=\"true\" /></map>")
+    sh(f'am force-stop {PKG}; am start -W -n {PKG}/.MainContainerActivity'); time.sleep(6); shot('offline')
+for f in [create, clothes, where, menu, undo, trash, prompt, cardsheet, person, generate, edit, makers, library, watch, gallery, settings, again, myself, offline]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
+print(open('/tmp/server.log').read()[-24000:])
