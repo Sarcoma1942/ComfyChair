@@ -80,11 +80,11 @@ object FilmMaker {
         list.map { board -> if (board.scenes.any { it.id == sceneId }) board.with(sceneId, edit) else board }
     }
 
-    /** A new storyboard with one empty scene, shown. */
-    fun add() {
+    /** A new storyboard with one empty scene, or [scenes], shown. */
+    fun add(title: String = "", scenes: List<Scene> = listOf(Scene(newId()))) {
         val names = _boards.value.map { it.name }.toSet()
-        val name = generateSequence(1) { it + 1 }.map { app.getString(R.string.story_name, it) }.first { it !in names }
-        val board = Storyboard(newId(), name, listOf(Scene(newId())))
+        val name = title.ifBlank { generateSequence(1) { it + 1 }.map { app.getString(R.string.story_name, it) }.first { it !in names } }
+        val board = Storyboard(newId(), name, scenes)
         change { it + board }
         show(board.id)
     }
@@ -97,7 +97,7 @@ object FilmMaker {
     /** Takes the storyboard [id] away; another one is shown, a new one if it was the last. */
     fun remove(id: String) {
         stop(id)
-        _boards.value.firstOrNull { it.id != id }?.let { show(it.id) } ?: add()
+        if (_openId.value == id) _boards.value.firstOrNull { it.id != id }?.let { show(it.id) } ?: add()
         change { list -> list.filterNot { it.id == id } }
     }
 

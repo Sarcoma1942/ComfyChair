@@ -1698,6 +1698,15 @@
         <item quantity="one">%1$d Take</item>
         <item quantity="other">%1$d Takes</item>
     </plurals>
+    <string name="story_tell">Eine Geschichte erzählen</string>
+    <string name="story_tell_text">Sag in ein paar Worten, was passiert. Dein PC teilt es in Szenen auf und legt die Karten aus. Du kannst alles ändern, bevor etwas erstellt wird.</string>
+    <string name="story_tell_label">Die Geschichte</string>
+    <string name="story_tell_example">%1$s und %2$s geraten in den Regen und laufen in ein Café…</string>
+    <string name="story_tell_scenes">Wie viele Szenen?</string>
+    <string name="story_tell_auto">Automatisch</string>
+    <string name="story_tell_go">Szenen auslegen</string>
+    <string name="story_tell_writing">Deine Geschichte wird ausgelegt… Du kannst die App schließen.</string>
+    <string name="story_tell_failed">Die Geschichte konnte nicht ausgelegt werden. Versuch es noch einmal, vielleicht mit anderen Worten.</string>
     <plurals name="story_make_rest">
         <item quantity="one">%1$d Szene erstellen</item>
         <item quantity="other">%1$d Szenen erstellen</item>

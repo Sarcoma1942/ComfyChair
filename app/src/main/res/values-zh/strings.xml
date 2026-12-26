@@ -1665,6 +1665,15 @@
     <plurals name="story_takes_count">
         <item quantity="other">%1$d 个版本</item>
     </plurals>
+    <string name="story_tell">讲个故事</string>
+    <string name="story_tell_text">用几句话说说发生了什么。电脑会把它分成场景并摆好卡片，生成之前你都可以修改。</string>
+    <string name="story_tell_label">故事</string>
+    <string name="story_tell_example">%1$s和%2$s遇上大雨，跑进一家咖啡馆…</string>
+    <string name="story_tell_scenes">几个场景？</string>
+    <string name="story_tell_auto">自动</string>
+    <string name="story_tell_go">布置场景</string>
+    <string name="story_tell_writing">正在布置你的故事… 你可以关闭应用。</string>
+    <string name="story_tell_failed">无法布置这个故事。请再试一次，或换个说法。</string>
     <plurals name="story_make_rest">
         <item quantity="other">生成 %1$d 个场景</item>
     </plurals>

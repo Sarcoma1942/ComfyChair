@@ -23,11 +23,15 @@ import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTake
+import sh.hnet.comfychair.model.StoryPlan
 import sh.hnet.comfychair.model.Storyboard
+import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.storage.StoryboardStorage
+import sh.hnet.comfychair.ui.components.cards.card
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.TextWriter
 
 /**
  * The storyboard: scenes in a row, each a board of cards like Video's, made into one film. The scene chosen is the one
@@ -38,6 +42,9 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     companion object {
         const val OWNER_ID = "STORYBOARD"
         private const val VIDEO_PREFS = "ReferenceToVideoFragmentPrefs"
+        /** What a story is written under in [TextWriter] */
+        const val STORY_KEY = "$OWNER_ID/story"
+        private const val KEY_STORY = "story"
         private const val MODELS_WAIT_MS = 30_000L
     }
 
@@ -152,6 +159,41 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     fun removeStoryboard() {
         FilmMaker.remove(FilmMaker.open().id)
         openScene(FilmMaker.open().scenes.first().id)
+    }
+
+    // A story laid out as scenes
+
+    /** The story last told, to change and tell again */
+    var story: String
+        get() = savedContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.getString(KEY_STORY, null).orEmpty()
+        set(value) {
+            savedContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putString(KEY_STORY, value)?.apply()
+        }
+
+    /** Has [text] laid out in [scenes] scenes, or as many as it takes, with the library's people; [useStory] takes it from there. */
+    fun tellStory(text: String, scenes: Int?) {
+        val context = savedContext ?: return
+        story = text
+        viewModelScope.launch(Dispatchers.IO) {
+            val people = PeopleStorage(context).people().filter { it.name.isNotBlank() }.map { it.card(it.id).copy(text = it.description) }
+            TextWriter.start(context, STORY_KEY, StoryPlan.question(text, people, scenes), emptyList(), "{}", StoryPlan.MAX_LENGTH, StoryPlan.FOLDER)
+        }
+    }
+
+    /** The story that has come back becomes a storyboard: the one shown if there's nothing in it yet, else a new one. */
+    fun useStory() {
+        val context = savedContext ?: return
+        val answer = TextWriter.take(STORY_KEY)?.answer ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            // What the people look like is in the library; the card only says who it is
+            val people = PeopleStorage(context).people().filter { it.name.isNotBlank() }.map { it.card(FilmMaker.newId()) }
+            val plan = StoryPlan.read(answer, people, FilmMaker::newId) ?: return@launch TextWriter.failed(context, STORY_KEY)
+            keep()
+            val old = FilmMaker.open().takeIf { b -> b.scenes.size == 1 && b.scenes[0].let { it.isEmpty && it.references.length() == 0 && it.takes.isEmpty() && it.making == null } }
+            FilmMaker.add(plan.title, plan.scenes)
+            old?.let { FilmMaker.remove(it.id) }
+            show(plan.scenes.first().id)
+        }
     }
 
     // The film

@@ -1733,6 +1733,15 @@
         <item quantity="one">%1$d take</item>
         <item quantity="other">%1$d takes</item>
     </plurals>
+    <string name="story_tell">Tell a story</string>
+    <string name="story_tell_text">Say what happens in a few words. Your PC splits it into scenes and lays out the cards, for you to change before anything is made.</string>
+    <string name="story_tell_label">The story</string>
+    <string name="story_tell_example">%1$s and %2$s get caught in the rain and run to a café…</string>
+    <string name="story_tell_scenes">How many scenes?</string>
+    <string name="story_tell_auto">Automatic</string>
+    <string name="story_tell_go">Lay out the scenes</string>
+    <string name="story_tell_writing">Laying out your story… You can close the app.</string>
+    <string name="story_tell_failed">The story couldn\'t be laid out. Try again, maybe in other words.</string>
     <plurals name="story_make_rest">
         <item quantity="one">Make %1$d scene</item>
         <item quantity="other">Make %1$d scenes</item>

@@ -1735,6 +1735,15 @@
         <item quantity="many">%1$d tomas</item>
         <item quantity="other">%1$d tomas</item>
     </plurals>
+    <string name="story_tell">Contar una historia</string>
+    <string name="story_tell_text">Di en pocas palabras qué pasa. Tu PC la divide en escenas y coloca las tarjetas, para que las cambies antes de crear nada.</string>
+    <string name="story_tell_label">La historia</string>
+    <string name="story_tell_example">A %1$s y %2$s les pilla la lluvia y corren a un café…</string>
+    <string name="story_tell_scenes">¿Cuántas escenas?</string>
+    <string name="story_tell_auto">Automático</string>
+    <string name="story_tell_go">Preparar las escenas</string>
+    <string name="story_tell_writing">Preparando tu historia… Puedes cerrar la app.</string>
+    <string name="story_tell_failed">No se pudo preparar la historia. Inténtalo de nuevo, quizá con otras palabras.</string>
     <plurals name="story_make_rest">
         <item quantity="one">Crear %1$d escena</item>
         <item quantity="many">Crear %1$d escenas</item>

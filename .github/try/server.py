@@ -21,6 +21,28 @@ info['CLIPLoader']['input']['required']['clip_name'][0].append('qwen3.5_9b_w4a8_
 info['LoadVideo'] = dict(input=dict(required=dict(file=[['one.mp4', 'two.mp4', 'three.mp4'], {}]), optional={}), output=['VIDEO'], name='LoadVideo')
 info['TextGenerateV2'] = dict(input=dict(required=dict(clip=['CLIP'], prompt=['STRING', {}]), optional={"videos": ['COMFY_AUTOGROW_V3', {}]}), output=['STRING'], name='TextGenerateV2')
 info['MiniMaxH3AddGuide'] = dict(input=dict(required=dict(positive=['CONDITIONING'], latent=['LATENT'], frame_idx=['INT', {}]), optional={}), output=['CONDITIONING'], name='MiniMaxH3AddGuide')
+STORY = """TITLE | Caught in the Rain
+STYLE | Warm film | Soft romantic film look with fine grain.
+PERSON | man | Old waiter | with a white moustache and a black apron
+WEARS | Anna | Yellow raincoat | a yellow raincoat and blue jeans
+SCENE | 6
+WHO | Anna, Ben
+PLACE | Rainy street | A narrow city street in heavy rain at dusk.
+ACTION | Anna, Ben | Run for cover | run along the wet pavement, holding a coat over their heads
+CAMERA | Tracking shot | The camera follows them from the front at eye level.
+LIGHT | Street lamps | Orange street lamps reflect in the puddles.
+SOUND | Heavy rain | Rain drumming on the pavement and splashing footsteps.
+SCENE | 5
+WHO | Anna, Ben
+PLACE | Rainy street | A narrow city street in heavy rain at dusk.
+ACTION | Anna | Points | points at a lit cafe window
+SAYS | Anna | "Quick, in here!"
+SCENE | 8
+WHO | Anna, Ben, Old waiter
+PLACE | Small cafe | A small cafe with steamed-up windows and wooden tables.
+ACTION | Old waiter | Brings cocoa | sets two steaming mugs on the table
+ACTION | Anna, Ben | Laugh | laugh and clink their mugs together
+SOUND | Cafe sounds | Cups clinking and rain on the window."""
 NOTES = """PERSON | woman | Woman in red | with a red coat and long dark hair
 PERSON | man | Man in hat | with a grey hat
 PLACE | Train platform | A foggy train platform at night
@@ -89,6 +111,7 @@ async def upload(r):
 async def view(r):
     q = r.query; print('VIEW', dict(q), flush=True)
     if q.get('subfolder') == 'comfychair_photo': return web.Response(text='Red wool coat | wears a long red wool coat with black buttons.')
+    if q.get('subfolder') == 'comfychair_stories': return web.Response(text=STORY)
     if q.get('subfolder') == 'comfychair_details': return web.Response(text=DETAILS)
     if q['filename'].endswith('.txt'): return web.Response(text=NOTES)
     f = '/tmp/out/' + (q.get('subfolder', '') + '/' if q.get('subfolder') else '') + q['filename']

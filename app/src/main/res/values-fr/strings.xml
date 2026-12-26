@@ -1735,6 +1735,15 @@
         <item quantity="many">%1$d prises</item>
         <item quantity="other">%1$d prises</item>
     </plurals>
+    <string name="story_tell">Raconter une histoire</string>
+    <string name="story_tell_text">Dis en quelques mots ce qui se passe. Ton PC la découpe en scènes et dispose les cartes, à modifier avant de créer quoi que ce soit.</string>
+    <string name="story_tell_label">L\'histoire</string>
+    <string name="story_tell_example">%1$s et %2$s sont surpris par la pluie et courent vers un café…</string>
+    <string name="story_tell_scenes">Combien de scènes ?</string>
+    <string name="story_tell_auto">Automatique</string>
+    <string name="story_tell_go">Disposer les scènes</string>
+    <string name="story_tell_writing">Mise en scène de ton histoire… Tu peux fermer l\'appli.</string>
+    <string name="story_tell_failed">L\'histoire n\'a pas pu être mise en scènes. Réessaie, peut-être avec d\'autres mots.</string>
     <plurals name="story_make_rest">
         <item quantity="one">Créer %1$d scène</item>
         <item quantity="many">Créer %1$d scènes</item>

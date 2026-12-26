@@ -1776,6 +1776,15 @@
         <item quantity="many">%1$d ujęć</item>
         <item quantity="other">%1$d ujęcia</item>
     </plurals>
+    <string name="story_tell">Opowiedz historię</string>
+    <string name="story_tell_text">Powiedz w kilku słowach, co się dzieje. Komputer podzieli to na sceny i rozłoży karty, a ty możesz je zmienić, zanim cokolwiek powstanie.</string>
+    <string name="story_tell_label">Historia</string>
+    <string name="story_tell_example">%1$s i %2$s: łapie ich deszcz i biegną do kawiarni…</string>
+    <string name="story_tell_scenes">Ile scen?</string>
+    <string name="story_tell_auto">Automatycznie</string>
+    <string name="story_tell_go">Rozłóż sceny</string>
+    <string name="story_tell_writing">Układanie historii… Możesz zamknąć aplikację.</string>
+    <string name="story_tell_failed">Nie udało się rozłożyć historii. Spróbuj ponownie, może innymi słowami.</string>
     <plurals name="story_make_rest">
         <item quantity="one">Utwórz %1$d scenę</item>
         <item quantity="few">Utwórz %1$d sceny</item>

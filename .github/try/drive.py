@@ -49,7 +49,7 @@ def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
     if time.time() - BEGAN > 480: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
-    except Exception: print('FAIL', f.__name__); traceback.print_exc(); back(); sh(f'am start -n {PKG}/.MainContainerActivity'); time.sleep(2)
+    except Exception: print('FAIL', f.__name__); traceback.print_exc(); back()
     p = sh(f'pidof {PKG}').strip()
     if not p:
         print('APP DEAD after', f.__name__); print(sh('logcat -d -b crash | tail -60')); start()
@@ -86,170 +86,26 @@ from xml.sax.saxutils import escape
 put('shared_prefs/ServerPrefs.xml', ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"servers_json\">" + escape(json.dumps([dict(id='11111111-1111-1111-1111-111111111111', name='Test', hostname='10.0.2.2', port=8188, authType='NONE')])) + "</string><string name=\"selected_server_id\">11111111-1111-1111-1111-111111111111</string></map>").encode())
 start(); shot('start'); print(sorted({s for s, _ in nodes() if s}))
 
-def create():
-    tap('Create'); drag('Anna', 'Drag a face up from below', hold=False); shot('anna-slid-up')
-    tap('Ben'); shot('ben-tapped')
-    tap('What', last=True); shot('tray-what')
-    drag('Laughs', 'Ben'); shot('laugh-on-ben')
-    tap('Who', last=True)
-def clothes():
-    drag('Smart suit', 'Anna'); shot('suit-on-anna')
-def where():
-    tap('Where', last=True); tap('Cosy kitchen'); shot('kitchen')
-def menu():
-    holding('Ben', name='holding-ben'); shot('menu-ben'); tap('Remove Laughs'); shot('laugh-removed')
-def undo(): tap('Undo'); shot('undone')
-def trash():
-    w = find('Undo'); holding('Laughs', to=(540, w[3] + 200), name='over-trash'); shot('thrown')
-def prompt(): tap('What H3 will be told'); shot('prompt'); print([s for s, _ in nodes() if 'Subject' in s]); back()
-def cardsheet(): tap('Cosy kitchen'); shot('card-sheet'); back()
-def person(): tap('Anna'); shot('person-sheet'); back()
-def edit(): tap('Edit'); shot('edit')
-def makers():
-    tap('Create'); tap('Images'); shot('sdxl'); tap('Other video'); shot('other-video'); tap('H3'); tap('Still'); shot('h3-still'); tap('Video')
-def library(): tap('Library'); shot('library'); tap('Laughs'); shot('library-card'); back(); tap('Anna'); shot('library-person'); back()
-def photos():
-    tap('Library'); shot('photo-buttons')
-    x, y = mid(find('Remove picture')); x -= 60; y += 80; u, v = mid(find('Clothes'))
-    sh(f'input motionevent DOWN {x} {y}'); time.sleep(.9)
-    for i in range(1, 6): sh(f'input motionevent MOVE {x+(u-x)*i//5} {y+(v-y)*i//5}')
-    shot('photo-held'); sh(f'input motionevent UP {u} {v}'); time.sleep(1); shot('photo-reading')
-    time.sleep(9); shot('photo-card'); tap('Red wool coat'); shot('photo-card-open'); back()
-    tap('New button'); shot('new-button'); back()
-    x, y = mid(find('Hair')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); shot('change-button'); back()
-    tap('Create'); tap('Who', last=True); shot('photo-in-tray')
-def generate(): tap('Create'); tap('Generate'); time.sleep(8); shot('generated')
-def watch():
-    tap('Watch'); shot('watch'); tap('Start them all'); time.sleep(14); shot('watched'); tap('My clip'); shot('notes'); back()
-def smooth():
-    tap('My clip'); x, y = 540, 1900
-    for _ in range(3): sh(f'input swipe {x} {y} {x} 700 300')
-    time.sleep(1); shot('notes-end'); tap('Smooth it into one video'); time.sleep(2); shot('smooth'); tap('What H3 will be told'); shot('smooth-prompt'); back(); tap('Generate'); time.sleep(7); shot('smoothed')
-def gallery(): tap('Gallery'); shot('gallery')
-def settings(): tap('Settings'); shot('settings')
-def again():
-    sh(f'am force-stop {PKG}'); start(); shot('restarted')
-def myself():
-    tap('Create'); tap('What H3 will be told'); tap('Write it myself instead'); shot('by-hand'); tap('Use cards'); shot('cards-back')
-def offline():
-    put('shared_prefs/AppSettings.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"offline_mode\" value=\"true\" /></map>")
-    sh(f'am force-stop {PKG}; am start -W -n {PKG}/.MainContainerActivity'); time.sleep(6); shot('offline')
-def scroll():
-    for _ in range(3): sh('input swipe 540 1900 540 700 300')
-    time.sleep(1)
-def looks():
-    tap('Watch'); tap('My clip'); scroll(); shot('looks'); tap('Add your own'); shot('look-new')
-    tap('Short name'); sh('input text Hands'); time.sleep(1)
-    tap('What to look for'); sh('input text "their%shands%sand%swhat%sthey%spick%sup"'); time.sleep(1); shot('look-typed'); sh('input keyevent 111'); time.sleep(1)
-    tap('Save'); shot('look-added')
-    x, y = mid(find('Hands')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); shot('look-held'); find('Change this one'); back()
-    x, y = mid(find('Clothes')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); tap('Remove'); shot('clothes-gone')
-    print(sh(f'cat /data/data/{PKG}/files/watch/looks.json; cat /data/data/{PKG}/files/watch/watch.json'))
-    tap('Watch it now'); time.sleep(12); shot('look-watched'); print(re.findall(r'Look hardest.*?belongs to', open('/tmp/server.log').read())); back()
-def kept():
-    sh(f'am force-stop {PKG}'); start(); tap('Watch'); tap('My clip'); scroll(); shot('looks-kept'); find('Hands')
-def state(): return json.loads(sh(f'cat /data/data/{PKG}/files/watch/watch.json'))
-def brief(): r = [(i['name'], i['status'], i['closeness'], i['focus']) for i in state()]; print('LIST', r, flush=True); return r
-def ticked():
-    tap('Watch'); tap('Add videos'); time.sleep(4); shot('sources'); tap('one.mp4'); tap('three.mp4'); shot('sources-ticked'); tap('Add 2'); time.sleep(4); shot('list')
-    assert len(brief()) == 3
-def gallery():
-    sh('mkdir -p /sdcard/Pictures')
-    subprocess.run('ffmpeg -y -loglevel error -i /tmp/clip.mp4 -vf fps=8,scale=160:-1 /tmp/moving.gif', shell=True)
-    open('/tmp/still.png', 'wb').write(face('green'))
-    for a, b in (('clip.mp4', 'phone1.mp4'), ('clip.mp4', 'phone2.mp4'), ('moving.gif', 'moving.gif'), ('still.png', 'still.png')):
-        adb('push', '/tmp/' + a, '/sdcard/Pictures/' + b); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/{b}')
-    time.sleep(3); print(sh('content query --uri content://media/external/file --projection _display_name:mime_type | grep -i pic; content query --uri content://media/external/file --projection _display_name:mime_type | tail -5'))
-    tap('Watch'); tap('Add videos'); time.sleep(2); tap('From gallery'); time.sleep(5); shot('picker'); ns = nodes(); print('PICKER', ns)
-    hits = [b for t, b in ns if re.match(r'(Photo|Video|GIF|Media|Motion)\b.*\d', t)]
-    print('ITEMS', len(hits))
-    for b in hits: x, y = mid(b); sh(f'input tap {x} {y}'); time.sleep(.8)
-    shot('picker-ticked'); ns = nodes(); done = [b for t, b in ns if re.match(r'(Add|Done)', t)]; print([t for t, _ in ns if t]); x, y = mid(done[-1]); sh(f'input tap {x} {y}'); time.sleep(9); shot('list-more')
-    assert {'Video 1', 'Video 2', 'GIF 1'} <= {i[0] for i in brief()}
-def every():
-    tap('Watch'); tap('Set how to watch them all'); shot('all'); tap('Every moment*'); tap('Clothes'); shot('all-set'); tap('Use for all 6'); time.sleep(1); shot('all-done')
-    assert all(c == 'EVERY' and 'CLOTHES' in f for _, _, c, f in brief())
-def run():
-    tap('Start them all'); time.sleep(25); shot('all-watched'); assert all(s == 'READY' for _, s, _, _ in brief())
-    tap('Set how to watch them all'); tap('Quick look*'); scroll(); shot('all-again'); tap('Use for all 6'); assert all(s == 'READY' and c == 'QUICK' for _, s, c, _ in brief())
-    tap('Set how to watch them all'); scroll(); tap('Watch the finished ones again too'); shot('again-ticked'); tap('Use for all 6'); shot('waiting-again'); assert all(s == 'WAITING' for _, s, _, _ in brief())
-def one():
-    tap('one'); scroll(); tap('Close look*'); shot('one-changed'); back(); assert sorted(c for _, _, c, _ in brief()) == ['CLOSE'] + ['QUICK'] * 5
-def told():
-    tap('What H3 will be told'); t = [x for x, _ in nodes() if 'Subject' in x]; print('TOLD', t, flush=True); return ' '.join(t)
-def together():
-    tap('Create'); tap('Anna'); tap('Ben'); tap('What', last=True)
-    drag('Laughs', 'Ben'); shot('one-laughs')
-    drag('Laughs', 'Anna', last=True); shot('both-laugh')
-    t = told(); shot('told-both'); back(); assert 'At the same moment, &lt;Subject 1&gt; and &lt;Subject 2&gt; laugh' in t, t
-def moment():
-    drag('Turns and smiles', 'Ben'); shot('then'); tap('then'); shot('same-time')
-    t = told(); shot('told-moment'); back(); assert 'while at the same moment &lt;Subject 2&gt; turns his head' in t, t
-def turns():
-    holding('Laughs', name='hold-laughs'); shot('menu-laughs'); tap('Do it one after another'); t = told(); back(); assert t.count('laughs naturally') == 2, t
-    holding('Laughs', name='hold-laughs2'); tap('Do it at the same time')
-def edit_it():
-    told(); tap('Edit this prompt'); time.sleep(1); shot('editor')
-    x, y = mid(find('Your version of the prompt')); sh(f'input tap 540 {y + 300}'); time.sleep(1); sh('input keyevent KEYCODE_MOVE_END'); sh('input text "%sBANANA"'); time.sleep(1); shot('editor-typing'); sh('input keyevent 111'); time.sleep(1); shot('editor-typed')
-def back_and_on():
-    tap('Back to cards'); shot('cards-again'); t = told(); shot('told-again'); assert 'BANANA' not in t; tap('Go on with my edited version'); shot('editor-again')
-    assert any('BANANA' in x for x, _ in nodes())
-    chips = [x for x, _ in nodes() if 'Picture' in x and len(x) < 40]; print('CHIPS', chips)
-def restart_send():
-    sh(f'am force-stop {PKG}'); start(); tap('Create'); time.sleep(2); shot('editor-restarted'); assert any('BANANA' in x for x, _ in nodes())
-    tap('Generate'); time.sleep(8); shot('sent'); jobs = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')]; print('SENT', jobs[-1][:200]); assert 'BANANA' in jobs[-1]; print('IMAGES', len(re.findall('LoadImage', jobs[-1])))
-    m = re.search(r'subject_definitions.*?non_diegetic', jobs[-1]); print('FULL', m and m.group(0))
-def typing_after():
-    x, y = mid(find('Your version of the prompt')); sh(f'input tap 540 {y + 500}'); time.sleep(2); sh('input text "%sAGAIN"'); time.sleep(1); shot('typing-after'); assert any('AGAIN' in x for x, _ in nodes()); sh('input keyevent 111'); time.sleep(1); shot('typed-after')
-def scratch():
-    sh(f'am force-stop {PKG}'); start(); tap('Create'); tap('Back to cards'); told(); tap('Write a new one from scratch'); shot('scratch'); tap('Use cards'); shot('cards-back')
-def pill():
-    tap('Create'); tap('Anna'); tap('Ben'); tap('Generate'); time.sleep(3); shot('running'); tap('Cards'); shot('cards-while-running')
-    time.sleep(7); shot('cards-with-result'); tap('Result'); time.sleep(1); shot('result-again'); tap('Cards')
-def pill_own():
-    told(); tap('Edit this prompt'); time.sleep(1); shot('own-with-result'); tap('Result'); time.sleep(1); shot('result-from-own'); tap('Prompt'); tap('Back to cards'); told(); tap('Write a new one from scratch'); time.sleep(1); shot('scratch-with-result'); tap('Use cards')
-def pill_edit():
-    tap('Edit'); time.sleep(1); shot('edit-with-result'); tap('Still'); time.sleep(1); shot('edit-still'); tap('Video'); tap('Create')
-def others():
-    tap('Images'); time.sleep(1); shot('sdxl'); print('SDXL', [t for t, _ in nodes() if t][:40])
-    for name in ('Image', 'From image', 'Image to Image'):
-        if any(t == name for t, _ in nodes()): tap(name); time.sleep(1); shot('i2i'); break
-    tap('Other video'); time.sleep(1); shot('other'); print('OTHER', [t for t, _ in nodes() if t][:40])
-    for name in ('Image', 'From image', 'Image to Video'):
-        if any(t == name for t, _ in nodes()): tap(name); time.sleep(1); shot('i2v'); break
-def jobs(): return [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')]
-def told_h3():
-    for t in re.findall(r'subject_definitions:(?:[^"\\]|\\.)*', jobs()[-1]): print('SENT', t, flush=True)
-def nudged():
-    tap('Create'); tap('Anna'); tap('Ben'); shot('thin'); find('H3 likes more detail. Try: Place, Action')
-    tap('H3 likes more detail. Try: Place, Action'); shot('thin-tapped'); tap('Cosy kitchen'); tap('What', last=True); tap('Big hug'); shot('thin-later'); print('LEFT', [t for t, _ in nodes() if 'H3 likes' in t])
-def words(): tap('What H3 will be told'); time.sleep(1); shot('words'); print('WORDS', [t for t, _ in nodes() if 'About' in t]); back()
-def sends(): tap('Generate'); time.sleep(8); shot('made'); told_h3(); tap('Cards')
-def names(): return [t for t, _ in nodes() if t]
+SHELF = False
+def words(): return [s for s, _ in nodes() if s]
 def wait(t, secs):
     end = time.time() + secs
     while time.time() < end:
-        if any(x.startswith(t) for x in names()): return
+        if any(s.startswith(t) for s in words()): return
         time.sleep(1)
-    print('WAITED FOR', t, names()[:60]); raise KeyError(t)
-def story():
-    tap('Create'); tap('Storyboard'); tap('Anna', last=True); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Laughs'); shot('scene-1')
-    tap('Next scene'); time.sleep(1); tap('What', last=True); tap('Turns and smiles'); shot('scene-2'); tap('Make the film'); wait('Watch the film', 60); shot('film'); told_h3()
-def text(): return ' '.join(names())
-def fills():
-    tap('Create'); tap('Anna'); tap('Ben'); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Big hug'); shot('before')
-    tap('Fill in the details'); time.sleep(.5); shot('writing'); wait('Your version', 40); time.sleep(1); shot('filled'); assert 'Copper pans' in text(), text()
-def sheet(): tap('Back to cards'); shot('cards-again'); tap('What H3 will be told'); time.sleep(1); shot('sheet'); tap('Go on*'); time.sleep(1); shot('gone-on')
-def undone():
-    tap('Fill in the details'); time.sleep(1); shot('writing-own'); wait('Undo the details', 40); shot('filled-twice'); tap('Undo the details'); time.sleep(1); shot('undone-details'); assert 'Copper pans' in text()
-def sent(): tap('Generate'); time.sleep(8); told_h3(); shot('sent')
-def stops():
-    tap('Images'); tap('H3'); time.sleep(1); tap('Result') if 'Cards' not in names() and 'Prompt' in names() else None
+    print('WAITED FOR', t, words()[:60]); raise KeyError(t)
+def opened(): tap('Create'); tap('Storyboard'); shot('storyboard')
+def tell():
+    tap('Tell a story'); time.sleep(1); shot('story-sheet'); tap('Anna'); sh('input text "and%sBen%sget%scaught%sin%sthe%srain"'); time.sleep(1); shot('typed'); back(); time.sleep(1); shot('keyboard-gone'); tap('4'); tap('Lay out the scenes'); time.sleep(1); shot('writing')
+def laid(): wait('Rainy', 30) if False else wait('Caught in the Rain', 30); time.sleep(1); shot('laid-out'); print(words()); tap('What H3 will be told'); shot('scene-1-prompt'); back()
 def scenes():
-    tap('Storyboard'); tap('Anna', last=True); tap('What', last=True); tap('Laughs'); shot('story-before'); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); time.sleep(1); tap('Next scene'); time.sleep(12); shot('story-next')
-    tap('Scene 1*'); time.sleep(2); shot('story-filled'); assert 'Copper pans' in text(), text()
-def cancels(): tap('Scene 2*'); time.sleep(1); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); shot('to-cancel'); tap('Stop writing'); time.sleep(1); shot('cancelled')
-for f in [fills, scenes, cancels]: step(f)
+    tap('Scene 2'); time.sleep(1); shot('scene-2'); tap('What H3 will be told'); shot('scene-2-prompt'); print(words()); back(); tap('Scene 3'); time.sleep(1); shot('scene-3'); tap('What H3 will be told'); print(words()); back()
+def film(): tap('Make the film'); wait('Watch the film', 90); shot('film-ready')
+def restart(): sh(f'am force-stop {PKG}'); start(); tap('Storyboard'); time.sleep(1); shot('restarted')
+def again():
+    tap('Caught in the Rain'); shot('menu'); tap('Tell a story'); time.sleep(1); shot('story-kept'); tap('Lay out the scenes'); time.sleep(2); shot('writing-2'); time.sleep(16); shot('second'); tap('Caught in the Rain'); shot('menu-2'); back()
+def stopping(): tap('Caught in the Rain'); tap('Tell a story'); time.sleep(1); tap('Lay out the scenes'); time.sleep(1); tap('Stop'); time.sleep(1); shot('story-stopped')
+for f in [opened, tell, laid, scenes, film, restart, again, stopping]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
-print(open('/tmp/server.log').read()[-24000:])
+print(open('/tmp/server.log').read()[-30000:])
 SERVER.kill()
