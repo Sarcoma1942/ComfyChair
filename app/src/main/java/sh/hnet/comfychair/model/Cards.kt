@@ -76,6 +76,8 @@ data class Card(
     val picture: String? = null,
     /** An action that happens at the same moment as the one before it, instead of after it */
     val alongside: Boolean = false,
+    /** [alongside] is the app's to choose ([Moments]), until the user does */
+    val auto: Boolean = false,
     /** Several people do it one after another, instead of all at once */
     val inTurn: Boolean = false,
     /** For a person who plays somebody of a story: what they're called there, as the other cards may name them */
@@ -125,6 +127,7 @@ data class Card(
         if (photos.isNotEmpty()) put("photos", JSONArray(photos))
         picture?.let { put("picture", it) }
         if (alongside) put("alongside", true)
+        if (auto) put("auto", true)
         if (inTurn) put("inTurn", true)
         if (roles.isNotEmpty()) put("roles", JSONArray(roles))
         outfit?.let { put("outfit", it) }
@@ -153,6 +156,7 @@ data class Card(
                 photos = o.optJSONArray("photos")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
                 picture = o.optString("picture").ifEmpty { null },
                 alongside = o.optBoolean("alongside"),
+                auto = o.optBoolean("auto"),
                 inTurn = o.optBoolean("inTurn"),
                 roles = o.optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
                 outfit = o.optString("outfit").ifEmpty { null },
@@ -311,13 +315,15 @@ data class Board(
     }
 
     /**
-     * [card] dropped on the board: a face on something people do gives it to them, as does something people do, wear or
+     * [dropped] on the board: a face on something people do gives it to them, as does something people do, wear or
      * say dropped on a face (the same thing someone else does already is then done together); a face from the library on another face takes their place,
      * anything else goes to its own row, before the card it was dropped on ([onto]) if that's of the same row.
      */
-    fun drop(card: Card, onto: String? = null): Board {
+    fun drop(dropped: Card, onto: String? = null): Board {
         val target = onto?.let { id -> cards.firstOrNull { it.id == id } }
-        val here = cards.any { it.id == card.id }
+        val here = cards.any { it.id == dropped.id }
+        // What was seen in a video keeps the order it happened in
+        val card = if (!here && dropped.section == "Actions" && !dropped.seen) dropped.copy(auto = true) else dropped
         return when {
             card.isPerson && target != null && target.hasDoers -> give(card, target.id)
             card.hasDoers && target != null && target.isPerson -> {

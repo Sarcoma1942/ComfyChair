@@ -307,7 +307,7 @@ fun BoardPanel(
                 onKeep = { edited ->
                     opened = null
                     viewModel.changeBoard { it.replace(edited) }
-                    CardLibrary.save(edited.copy(id = CardLibrary.newId(), by = emptyList(), seen = false, alongside = false, inTurn = false))
+                    CardLibrary.save(edited.copy(id = CardLibrary.newId(), by = emptyList(), seen = false, alongside = false, auto = false, inTurn = false))
                 },
                 doers = board.people, chosenDoers = board.doersOf(card), people = state.people
             )
@@ -378,18 +378,21 @@ fun BoardPanel(
 @Composable
 private fun MomentSwitch(alongside: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(16.dp)
-    Text(
-        stringResource(if (alongside) R.string.board_same_time else R.string.board_then),
-        style = MaterialTheme.typography.labelMedium,
-        color = if (alongside) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+    val ink = if (alongside) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = modifier
             .clip(shape)
             .background(if (alongside) MaterialTheme.colorScheme.primary else Color.Transparent)
             .border(1.dp, if (alongside) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape)
             .toggleable(alongside, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 10.dp, vertical = 8.dp)
-    )
+    ) {
+        Text(stringResource(if (alongside) R.string.board_same_time else R.string.board_then), style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 1)
+        // It can be tapped
+        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+    }
 }
 
 @Composable
@@ -454,7 +457,7 @@ private fun BoardRow(
             ) {
                 cards.forEachIndexed { i, card ->
                     key(card.id) {
-                        if (look.row == CardRow.WHAT && i > 0) MomentSwitch(card.alongside, Modifier.align(Alignment.CenterVertically)) { onChange(card.copy(alongside = it)) }
+                        if (look.row == CardRow.WHAT && i > 0) MomentSwitch(card.alongside, Modifier.align(Alignment.CenterVertically)) { onChange(card.copy(alongside = it, auto = false)) }
                         var menu by remember { mutableStateOf(false) }
                         Box {
                             CardChip(
