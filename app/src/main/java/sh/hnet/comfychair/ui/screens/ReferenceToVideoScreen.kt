@@ -87,6 +87,7 @@ import sh.hnet.comfychair.ui.components.VideoPlayer
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
 import sh.hnet.comfychair.ui.components.cards.EditActions
 import sh.hnet.comfychair.ui.components.cards.MediaActions
+import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.singleWorkflowGroup
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
 import sh.hnet.comfychair.ui.components.generation.EmptyResultState
@@ -515,14 +516,15 @@ fun ReferenceToVideoScreen(
             onGenerate = { submitJob(false) }
         )
 
-        RecipeChips(
+        val typing = typingOwnPrompt(uiState)
+        if (!typing) RecipeChips(
             state = uiState,
             viewModel = referenceToVideoViewModel,
             icon = WorkflowIcons.default,
             groups = singleWorkflowGroup(uiState.availableWorkflows, referenceToVideoViewModel::onWorkflowChange)
         )
 
-        GenerationControls(
+        if (!typing) GenerationControls(
             missingSource = when {
                 uiState.editMode -> uiState.editItem == null
                 still || uiState.boardMode -> false

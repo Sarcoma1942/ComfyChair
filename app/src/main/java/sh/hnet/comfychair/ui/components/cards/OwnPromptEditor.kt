@@ -3,8 +3,11 @@ package sh.hnet.comfychair.ui.components.cards
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
@@ -29,6 +32,11 @@ import sh.hnet.comfychair.viewmodel.BoardJob
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 
+/** Whether the board's own prompt is being typed: everything else then makes room for it above the keyboard. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun typingOwnPrompt(state: ReferenceToVideoUiState): Boolean = state.boardMode && state.board.own?.on == true && WindowInsets.isImeVisible
+
 /**
  * The board's prompt as the user's own text, in place of the cards: what they came to, to change freely. The names of
  * the pictures, clips and people that go along are below it, to put in with a tap.
@@ -52,7 +60,7 @@ fun OwnPromptEditor(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoV
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!typingOwnPrompt(state)) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.board_own_hint),
                 style = MaterialTheme.typography.bodySmall,

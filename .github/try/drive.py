@@ -201,7 +201,7 @@ def restart_send():
     m = re.search(r'subject_definitions.*?non_diegetic', jobs[-1]); print('FULL', m and m.group(0))
 def scratch():
     sh(f'am force-stop {PKG}'); start(); tap('Create'); tap('Back to cards'); told(); tap('Write a new one from scratch'); shot('scratch'); tap('Use cards'); shot('cards-back')
-for f in [together, moment, turns, edit_it, back_and_on, restart_send, scratch]: step(f)
+for f in [together, edit_it, back_and_on, restart_send]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

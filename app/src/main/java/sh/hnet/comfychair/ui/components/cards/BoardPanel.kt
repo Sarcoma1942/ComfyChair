@@ -146,7 +146,7 @@ fun BoardPanel(
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
         Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.fillMaxWidth().padding(start = if (cornerTaken) 72.dp else 0.dp).heightIn(min = if (cornerTaken) 68.dp else 0.dp)) {
+            if (!typingOwnPrompt(state)) Box(Modifier.fillMaxWidth().padding(start = if (cornerTaken) 72.dp else 0.dp).heightIn(min = if (cornerTaken) 68.dp else 0.dp)) {
                 if (state.editMode) {
                     EditSource(still, state.editItem, board.editStyle.takeUnless { writing }, edit, onRemove = viewModel::clearEditItem) { style ->
                         viewModel.changeBoard { it.copy(editStyle = style) }
