@@ -1724,6 +1724,8 @@
     <string name="telling_long_hint">Two or three paragraphs. Several of these on one board can be more than H3 takes in.</string>
     <string name="telling_close">Close-up</string>
     <string name="telling_close_hint">Three paragraphs about one thing: shape and position, then surface and fine detail, then light and what\'s around it.</string>
+    <string name="tray_all">Show them all</string>
+    <string name="tray_name">Find by name</string>
     <string name="photo_title">Make cards from a picture</string>
     <string name="photo_hint">Hold a picture and drop it on a button, or tap the picture and then the button. Your PC writes down just that part. Hold a button to change it.</string>
     <string name="photo_add">Add pictures</string>
