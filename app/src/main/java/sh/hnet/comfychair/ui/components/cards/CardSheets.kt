@@ -178,13 +178,16 @@ fun BoardPersonSheet(
     /** The photos going along now */
     used: List<String>,
     onDismiss: () -> Unit,
-    onPhotos: (List<String>) -> Unit,
+    /** The photos chosen, and the card with what they have on */
+    onSave: (List<String>, Card) -> Unit,
     onEditPerson: () -> Unit,
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
     val storage = remember { PeopleStorage(context) }
     var chosen by remember(card.id) { mutableStateOf(used) }
+    var outfit by remember(card.id) { mutableStateOf(card.outfit) }
+    var hair by remember(card.id) { mutableStateOf(card.hair) }
     CardSheetFrame(card.name, onDismiss) {
         if (person.photos.isEmpty()) {
             Text(stringResource(R.string.msg_person_no_photos))
@@ -208,8 +211,12 @@ fun BoardPersonSheet(
                     }
                 }
             }
+        }
+        if (person.wardrobe.outfits.isNotEmpty()) WornChoice(stringResource(R.string.wardrobe_outfits), person.wardrobe.outfits, outfit) { outfit = it }
+        if (person.wardrobe.hair.isNotEmpty()) WornChoice(stringResource(R.string.wardrobe_hair), person.wardrobe.hair, hair) { hair = it }
+        if (person.photos.isNotEmpty() || person.wardrobe.outfits.isNotEmpty() || person.wardrobe.hair.isNotEmpty()) {
             Button(
-                onClick = { if (chosen != used) onPhotos(person.photos.filter { it in chosen }) else onDismiss() },
+                onClick = { onSave(if (chosen != used) person.photos.filter { it in chosen } else card.photos, card.copy(outfit = outfit, hair = hair)) },
                 modifier = Modifier.fillMaxWidth()
             ) { Text(stringResource(R.string.card_save)) }
         }

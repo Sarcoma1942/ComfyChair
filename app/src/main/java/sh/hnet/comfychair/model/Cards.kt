@@ -79,7 +79,11 @@ data class Card(
     /** Several people do it one after another, instead of all at once */
     val inTurn: Boolean = false,
     /** For a person who plays somebody of a story: what they're called there, as the other cards may name them */
-    val roles: List<String> = emptyList()
+    val roles: List<String> = emptyList(),
+    /** What a person has on from their wardrobe ([Wardrobe.outfits]), by its id; null: as in their photos */
+    val outfit: String? = null,
+    /** The same for their hair ([Wardrobe.hair]) */
+    val hair: String? = null
 ) {
     val row: CardRow get() = CardRow.of(section)
     val isPerson: Boolean get() = kind == CardKind.PERSON
@@ -89,6 +93,9 @@ data class Card(
 
     /** A card people do (or wear, or say), so a face can be dropped on it. */
     val hasDoers: Boolean get() = kind == CardKind.WORDS && (SUBJECT in text || isSpeech)
+
+    /** Something that changes how somebody's hair looks. */
+    val isHair: Boolean get() = section == "People" && hasDoers && Regex("\\bhair", RegexOption.IGNORE_CASE).containsMatchIn(text)
 
     /** The words as shown for editing: without the marks. */
     val plainText: String get() = text.removePrefix("$SUBJECT ").replace(SUBJECT, "they").replace(HIS, "their")
@@ -117,6 +124,8 @@ data class Card(
         if (alongside) put("alongside", true)
         if (inTurn) put("inTurn", true)
         if (roles.isNotEmpty()) put("roles", JSONArray(roles))
+        outfit?.let { put("outfit", it) }
+        hair?.let { put("hair", it) }
     }
 
     companion object {
@@ -142,7 +151,9 @@ data class Card(
                 picture = o.optString("picture").ifEmpty { null },
                 alongside = o.optBoolean("alongside"),
                 inTurn = o.optBoolean("inTurn"),
-                roles = o.optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+                roles = o.optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
+                outfit = o.optString("outfit").ifEmpty { null },
+                hair = o.optString("hair").ifEmpty { null }
             )
         }
 
@@ -387,8 +398,26 @@ object BoardPrompt {
         val descriptions: Map<String, String> = emptyMap(),
         val pictures: List<Pair<Int, PictureRole>> = emptyList(),
         val videos: Int = 0,
-        val audios: Int = 0
+        /** The sounds that aren't somebody's voice; those come after them */
+        val audios: Int = 0,
+        /** What each person has from their wardrobe, by their card's id */
+        val wardrobes: Map<String, Wardrobe> = emptyMap(),
+        /** The <Audio N> numbers of the recordings of voices, by their person's card's id */
+        val recordings: Map<String, Int> = emptyMap()
     )
+
+    /** Those who say something, in the order they first do: S1, S2. */
+    private fun speakers(board: Board): List<Card> = board.cards.filter { it.isSpeech }.flatMap(board::doersOf).distinct()
+
+    /** What [person] has on from their wardrobe, as far as no card on the board says otherwise. */
+    private fun worn(person: Card, board: Board, media: Media): List<Card> {
+        val wardrobe = media.wardrobes[person.id] ?: return emptyList()
+        val given = board.of(person).filter { it.section == "People" }
+        return listOfNotNull(
+            wardrobe.outfit(person.outfit)?.takeIf { given.all { card -> card.isHair } },
+            wardrobe.hairstyle(person.hair)?.takeIf { given.none { card -> card.isHair } }
+        )
+    }
 
     private fun list(items: List<String>): String =
         if (items.size < 2) items.joinToString() else items.dropLast(1).joinToString(", ") + " and " + items.last()
@@ -399,8 +428,8 @@ object BoardPrompt {
     }
 
     /** The words of [card], with the people who do it named, and those of a story by who they are here. */
-    fun words(card: Card, board: Board): String {
-        val text = said(card, board)
+    fun words(card: Card, board: Board, media: Media = Media()): String {
+        val text = said(card, board, media)
         // Names people say stay as they are
         if (card.isSpeech || board.people.all { it.roles.isEmpty() }) return text
         val tags = board.people.flatMapIndexed { i, p -> p.roles.filter { it.length > 1 && it[0].isUpperCase() }.map { it to "<Subject ${i + 1}>" } }.toMap()
@@ -409,20 +438,23 @@ object BoardPrompt {
         return Regex("(?<![\\p{L}\\d<])(?:the )?($names)(?![\\p{L}\\d])").replace(text) { tags.getValue(it.groupValues[1]) }
     }
 
-    private fun said(card: Card, board: Board): String {
+    private fun said(card: Card, board: Board, media: Media): String {
         if (!card.hasDoers) return sentence(card.text)
         val people = board.people
         val doers = board.doersOf(card)
         fun name(p: Card) = "<Subject ${people.indexOf(p) + 1}>"
         if (card.isSpeech) {
-            // Numbered in the order they first speak
-            val speakers = board.cards.filter { it.isSpeech }.flatMap(board::doersOf).distinct()
+            val speakers = speakers(board)
+            fun voice(p: Card) = media.wardrobes[p.id]?.voice.orEmpty().let(Wardrobe::spoken)
             fun number(p: Card) = "S${speakers.indexOf(p) + 1}"
             val line = "<d>[English] ${card.text.trim()}</d>"
             return when (doers.size) {
                 0 -> "The person (S${speakers.size + 1}) says in a warm, natural voice: $line"
-                1 -> "${name(doers[0])} (${number(doers[0])}) says in a warm, natural voice: $line"
-                else -> "${list(doers.map(::name))} (${doers.joinToString(",") { number(it) }}) say together in warm, natural voices: $line"
+                1 -> "${name(doers[0])} (${number(doers[0])}) says in ${voice(doers[0]).ifEmpty { if (doers[0].id in media.recordings) "their own voice" else "a warm, natural voice" }}: $line"
+                else -> if (doers.any { voice(it).isNotEmpty() || it.id in media.recordings }) {
+                    "${list(doers.map(::name))} (${doers.joinToString(",") { number(it) }}) say together, " +
+                        list(doers.map { "${name(it)} in " + voice(it).ifEmpty { if (it.id in media.recordings) "their own voice" else "a warm, natural voice" } }) + ": $line"
+                } else "${list(doers.map(::name))} (${doers.joinToString(",") { number(it) }}) say together in warm, natural voices: $line"
             }
         }
         fun fill(text: String, who: String, his: String) = sentence(text.replace(Card.SUBJECT, who).replace(Card.HIS, his))
@@ -476,8 +508,8 @@ object BoardPrompt {
             else -> {
                 val shown = list(pictures.map { "<Picture $it>" })
                 val same = if (pictures.size > 1) ", the same person in each" else ""
-                // A card that gives them other hair isn't argued with
-                val newHair = board.cards.any { it.section == "People" && it.hasDoers && card in board.doersOf(it) && Regex("\\bhair", RegexOption.IGNORE_CASE).containsMatchIn(it.text) }
+                // Other hair, from a card or their wardrobe, isn't argued with
+                val newHair = (board.of(card) + worn(card, board, media)).any { it.isHair || it.id == card.hair }
                 val kept = if (newHair) "face and build" else "face, hair and build"
                 sentence("<Subject $number> is the $noun shown in $shown$same, with the same $kept" +
                     (if (description.isEmpty()) "" else ", $description"))
@@ -498,6 +530,14 @@ object BoardPrompt {
         val people = board.people
 
         people.forEachIndexed { i, card -> add("People", person(card, i + 1, media, board)) }
+        val speakers = speakers(board)
+        people.forEachIndexed { i, card ->
+            val number = media.recordings[card.id] ?: return@forEachIndexed
+            add("People", "<Audio $number> is the voice-timbre reference for <Subject ${i + 1}>" + (speakers.indexOf(card).takeIf { it >= 0 }?.let { " (S${it + 1})" } ?: "") + ".")
+        }
+        people.forEachIndexed { i, card ->
+            worn(card, board, media).forEach { add("People", sentence(it.text.replace(Card.SUBJECT, "<Subject ${i + 1}>").replace(Card.HIS, card.sex.his))) }
+        }
 
         when {
             smooth -> add("Actions", "$clip is broken-up pieces of one scene. Recreate it as one smooth, unbroken moment, in the same order, with natural movement filling the gaps.")
@@ -523,7 +563,7 @@ object BoardPrompt {
         }
 
         actions(board).forEach { add("Actions", it) }
-        board.cards.forEach { card -> if (card.kind == CardKind.WORDS && card.section != "Actions") add(card.section, words(card, board)) }
+        board.cards.forEach { card -> if (card.kind == CardKind.WORDS && card.section != "Actions") add(card.section, words(card, board, media)) }
 
         media.pictures.forEach { (number, role) ->
             val tag = "<Picture $number>"

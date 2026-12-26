@@ -1500,6 +1500,53 @@
     <string name="details_stop">Schreiben abbrechen</string>
     <string name="details_undo">Details rückgängig</string>
     <string name="details_error">Die Details konnten nicht geschrieben werden</string>
+    <string name="wardrobe_outfits">Outfits</string>
+    <string name="wardrobe_hair">Haare</string>
+    <string name="wardrobe_as_photos">Wie auf den Fotos</string>
+    <string name="wardrobe_add_outfit">Outfit hinzufügen</string>
+    <string name="wardrobe_add_hair">Frisur hinzufügen</string>
+    <string name="wardrobe_hint">Tippe an, was die Person trägt, wenn du sie auf deine Karten legst. Halte eins gedrückt, um es zu ändern oder zu löschen.</string>
+    <string name="wardrobe_voice">Stimme</string>
+    <string name="wardrobe_voice_describe">Beschreibe die Stimme</string>
+    <string name="wardrobe_voice_words">z. B. a deep, gravelly voice with a Scottish accent</string>
+    <string name="wardrobe_recording_add">Aufnahme hinzufügen</string>
+    <string name="wardrobe_recording">Eigene Aufnahme</string>
+    <string name="wardrobe_recording_remove">Aufnahme entfernen</string>
+    <string name="wardrobe_recording_play">Abspielen</string>
+    <string name="wardrobe_recording_stop">Stopp</string>
+    <string name="wardrobe_voice_hint">Wird verwendet, sobald die Person etwas sagt. Mit einer Aufnahme soll H3 den Klang der Stimme übernehmen; sie belegt einen der 3 Tonplätze.</string>
+    <string name="wardrobe_from_cards">Tippe auf eine deiner Karten oder schreibe eine neue.</string>
+    <string name="wardrobe_no_cards">Schreibe hier eine, oder ziehe zuerst in der Bibliothek ein Foto auf eine deiner Fototasten.</string>
+    <string name="wardrobe_write_new">Neu schreiben</string>
+    <string name="wardrobe_keep">In der Garderobe von %1$s behalten</string>
+    <string name="surprise_dress">Eigene Garderobe verwenden</string>
+    <string name="surprise_title">Überrasch mich</string>
+    <string name="surprise_intro">Hake an, was dir gefällt, und bekomme ein Ergebnis für jede Mischung. Was du nicht anhakst, bleibt wie auf deinen Karten.</string>
+    <string name="surprise_people">Personen</string>
+    <string name="surprise_together">Wie viele davon jeweils</string>
+    <string name="surprise_all">Alle anhaken</string>
+    <string name="surprise_none">Alle abhaken</string>
+    <string name="surprise_count">Wie viele Mischungen</string>
+    <string name="surprise_list">Tippe auf eine, um sie stattdessen auf deine Karten zu legen.</string>
+    <string name="surprise_again">Neu mischen</string>
+    <string name="surprise_nothing">Hake oben etwas an, um die Mischungen zu sehen.</string>
+    <string name="surprise_failed">%1$d konnten nicht hinzugefügt werden.</string>
+    <plurals name="surprise_only">
+        <item quantity="one">Davon gibt es nur %1$d Mischung.</item>
+        <item quantity="other">Davon gibt es nur %1$d verschiedene Mischungen.</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="one">%1$d Video erstellen</item>
+        <item quantity="other">%1$d Videos erstellen</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="one">%1$d Bild erstellen</item>
+        <item quantity="other">%1$d Bilder erstellen</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="one">%1$d Mischung ist in der Warteschlange.</item>
+        <item quantity="other">%1$d Mischungen sind in der Warteschlange.</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="one">Etwa %1$d Wort, aus dem sich H3 die Szene vorstellt. Der Leitfaden empfiehlt 350 bis 500: Mehr Karten oder ausführlichere Texte darauf können helfen.</item>
         <item quantity="other">Etwa %1$d Wörter, aus denen sich H3 die Szene vorstellt. Der Leitfaden empfiehlt 350 bis 500: Mehr Karten oder ausführlichere Texte darauf können helfen.</item>

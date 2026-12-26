@@ -59,8 +59,9 @@ internal object H3Layout {
     private const val KEPT_FRAME = "its composition, people and place are retained."
     private const val KEPT_MOVEMENT = "its movement and scene are followed."
     private const val KEPT_SOUND = "the new sound follows it without copying the original signal."
+    private const val KEPT_VOICE = "its vocal timbre guides the dialogue without copying the original signal."
     private val KEPT = listOf(
-        KEPT_PERSON, KEPT_FACE, KEPT_OTHER, KEPT_CHANGED, KEPT_EDIT, KEPT_SMOOTH, KEPT_CONTINUED, KEPT_FRAME, KEPT_MOVEMENT, KEPT_SOUND
+        KEPT_PERSON, KEPT_FACE, KEPT_OTHER, KEPT_CHANGED, KEPT_EDIT, KEPT_SMOOTH, KEPT_CONTINUED, KEPT_FRAME, KEPT_MOVEMENT, KEPT_SOUND, KEPT_VOICE
     ) + PARTS.map { it.kept }
 
     private const val EDITED = "is the source video for the target video edit."
@@ -199,7 +200,8 @@ internal object H3Layout {
         }
         Regex("<Audio \\d+>").findAll(everything).map { it.value }.distinct().forEach { audio ->
             if (definitions.none { it.startsWith("$audio is ") }) definitions += "$audio $SOUND"
-            retention += audio to ": reference - $KEPT_SOUND"
+            val isVoice = definitions.any { it.startsWith("$audio is the voice-timbre reference") }
+            retention += audio to ": reference - " + if (isVoice) KEPT_VOICE else KEPT_SOUND
             kinds += "audio reference"
         }
 

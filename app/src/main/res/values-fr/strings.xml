@@ -1535,6 +1535,53 @@
     <string name="details_stop">Arrêter la rédaction</string>
     <string name="details_undo">Annuler les détails</string>
     <string name="details_error">Impossible de rédiger les détails</string>
+    <string name="wardrobe_outfits">Tenues</string>
+    <string name="wardrobe_hair">Cheveux</string>
+    <string name="wardrobe_as_photos">Comme sur ses photos</string>
+    <string name="wardrobe_add_outfit">Ajouter une tenue</string>
+    <string name="wardrobe_add_hair">Ajouter une coiffure</string>
+    <string name="wardrobe_hint">Touche ce que la personne porte quand tu la mets sur tes cartes. Maintiens un élément pour le modifier ou le supprimer.</string>
+    <string name="wardrobe_voice">Voix</string>
+    <string name="wardrobe_voice_describe">Décris sa voix</string>
+    <string name="wardrobe_voice_words">p. ex. a deep, gravelly voice with a Scottish accent</string>
+    <string name="wardrobe_recording_add">Ajouter un enregistrement</string>
+    <string name="wardrobe_recording">Son enregistrement</string>
+    <string name="wardrobe_recording_remove">Retirer l\'enregistrement</string>
+    <string name="wardrobe_recording_play">Lire</string>
+    <string name="wardrobe_recording_stop">Arrêter</string>
+    <string name="wardrobe_voice_hint">Utilisée dès que la personne parle. Avec un enregistrement, H3 doit imiter sa voix ; il prend une des 3 places de son.</string>
+    <string name="wardrobe_from_cards">Touche une de tes cartes, ou écris-en une nouvelle.</string>
+    <string name="wardrobe_no_cards">Écris-en une ici, ou dépose d\'abord une photo sur un de tes boutons photo dans la Bibliothèque.</string>
+    <string name="wardrobe_write_new">En écrire une nouvelle</string>
+    <string name="wardrobe_keep">Garder dans la garde-robe de %1$s</string>
+    <string name="surprise_dress">Utiliser leur propre garde-robe</string>
+    <string name="surprise_title">Surprends-moi</string>
+    <string name="surprise_intro">Coche ce qui te plaît et obtiens un résultat pour chaque mélange. Ce que tu ne coches pas reste comme sur tes cartes.</string>
+    <string name="surprise_people">Personnes</string>
+    <string name="surprise_together">Combien dans chacun</string>
+    <string name="surprise_all">Tout cocher</string>
+    <string name="surprise_none">Tout décocher</string>
+    <string name="surprise_count">Combien de mélanges</string>
+    <string name="surprise_list">Touche-en un pour le mettre sur tes cartes.</string>
+    <string name="surprise_again">Mélanger encore</string>
+    <string name="surprise_nothing">Coche quelque chose ci-dessus pour voir les mélanges.</string>
+    <string name="surprise_failed">%1$d n\'ont pas pu être ajoutés.</string>
+    <plurals name="surprise_only">
+        <item quantity="one">Il n\'y a que %1$d mélange différent.</item>
+        <item quantity="other">Il n\'y a que %1$d mélanges différents.</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="one">Créer %1$d vidéo</item>
+        <item quantity="other">Créer %1$d vidéos</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="one">Créer %1$d image</item>
+        <item quantity="other">Créer %1$d images</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="one">%1$d mélange est dans la file.</item>
+        <item quantity="other">%1$d mélanges sont dans la file.</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="one">Environ %1$d mot pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
         <item quantity="many">Environ %1$d mots pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>

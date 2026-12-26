@@ -42,6 +42,7 @@ import sh.hnet.comfychair.viewmodel.base.VideoResult
 import sh.hnet.comfychair.viewmodel.base.VideoResultState
 import sh.hnet.comfychair.viewmodel.base.videoScreenDefaults
 import sh.hnet.comfychair.model.Details
+import sh.hnet.comfychair.model.Surprise
 import sh.hnet.comfychair.util.TextWriter
 
 /** What the Reference to Video preview shows full size: the references or the result. */
@@ -531,6 +532,24 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         }
     }
 
+    /**
+     * The recordings of the voices of those who say something on [state]'s board, by their card's id: as many as there
+     * are sound places left beside [shown]. H3 takes sounds only along with something to see.
+     */
+    private fun boardVoices(state: ReferenceToVideoUiState, shown: List<ReferenceItem>): List<Pair<String, ReferenceItem>> {
+        val context = savedContext ?: return emptyList()
+        if (state.stillMode || shown.none { it.kind != ReferenceKind.AUDIO }) return emptyList()
+        val free = MAX_AUDIOS - shown.tags().values.flatten().count { it.startsWith("<Audio") }
+        val board = state.board
+        val storage = PeopleStorage(context)
+        return board.cards.filter { it.isSpeech }.flatMap(board::doersOf).distinct().mapNotNull { card ->
+            val person = state.people.firstOrNull { it.id == card.personId } ?: return@mapNotNull null
+            val file = storage.recordingFile(person) ?: return@mapNotNull null
+            card.id to ReferenceItem("${card.id}/voice", ReferenceKind.AUDIO, file, file.extension.lowercase().ifEmpty { "mp3" },
+                android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "audio/mpeg", file.name)
+        }.take(free.coerceAtLeast(0))
+    }
+
     /** The prompt the cards of [state] come to, and what goes with it. */
     fun boardJob(state: ReferenceToVideoUiState = _uiState.value): BoardJob {
         val board = state.board
@@ -539,8 +558,11 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             card.id to ReferenceItem("${card.id}/${file.name}", ReferenceKind.IMAGE, file, extension,
                 if (extension == "png") "image/png" else "image/jpeg", file.name)
         }
-        val references = if (state.editMode) listOfNotNull(state.editItem) + photos.map { it.second }
+        val shown = if (state.editMode) listOfNotNull(state.editItem) + photos.map { it.second }
         else photos.map { it.second } + state.references
+        val voices = boardVoices(state, shown)
+        // Voices last, so the numbers of the other sounds stay theirs
+        val references = shown + voices.map { it.second }
         val tags = references.tags()
         fun number(item: ReferenceItem) = tags[item.id]?.lastOrNull()?.filter(Char::isDigit)?.toIntOrNull() ?: 1
         val named = tags.mapKeys { (id, _) -> if (state.editMode && id == state.editItem?.id) BoardJob.EDITED else id }
@@ -555,7 +577,11 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             }.toMap(),
             pictures = if (state.editMode) emptyList() else state.references.filter { it.kind == ReferenceKind.IMAGE }.map { number(it) to board.roleOf(it.id) },
             videos = references.count { it.kind == ReferenceKind.VIDEO },
-            audios = tags.values.flatten().count { it.startsWith("<Audio") }
+            audios = tags.values.flatten().count { it.startsWith("<Audio") } - voices.size,
+            wardrobes = board.people.mapNotNull { card ->
+                state.people.firstOrNull { it.id == card.personId }?.let { card.id to it.wardrobe }
+            }.toMap(),
+            recordings = voices.associate { (id, item) -> id to number(item) }
         ))
         return BoardJob(prompt, references, named)
     }
@@ -1317,7 +1343,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /**
      * Upload the references to ComfyUI and prepare the workflow with them.
      */
-    suspend fun prepareWorkflow(): String? {
+    suspend fun prepareWorkflow(state: ReferenceToVideoUiState = _uiState.value): String? {
         val client = comfyUIClient ?: return null
         val context = applicationContext ?: return null
 
@@ -1329,7 +1355,6 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         }
         if (!connected) return null  // Dialog already shown by ensureConnection
 
-        val state = _uiState.value
         // Still mode: a short clip, whatever length is set
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
         val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
@@ -1375,6 +1400,29 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             )?.let { json -> if (state.stillMode) stillWorkflow(json) else json }
         } finally {
             _uiState.update { it.copy(isUploading = false) }
+        }
+    }
+
+    /**
+     * Surprise me: a job for each of [mixes], one after another, whichever screen is shown meanwhile. All of them are in
+     * the server's queue in the end, so the phone needn't stay on.
+     *
+     * @param submit Queues a workflow under a title; false when that failed
+     */
+    fun makeMixes(mixes: List<Surprise.Mix>, submit: suspend (json: String, title: String) -> Boolean) {
+        val context = applicationContext ?: return
+        val state = _uiState.value
+        viewModelScope.launch {
+            var queued = 0
+            for (mix in mixes) {
+                val json = prepareWorkflow(state.copy(createBoard = mix.board, editMode = false)) ?: break
+                if (!submit(json, mix.names.joinToString(" · "))) break
+                queued++
+            }
+            val left = mixes.size - queued
+            val said = context.resources.getQuantityString(R.plurals.surprise_queued, queued, queued)
+            if (left == 0) android.widget.Toast.makeText(context, said, android.widget.Toast.LENGTH_LONG).show()
+            else _events.emit(GenerationScreenEvent.ShowToastMessage(said + " " + context.getString(R.string.surprise_failed, left)))
         }
     }
 
