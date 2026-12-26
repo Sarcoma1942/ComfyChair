@@ -393,7 +393,7 @@ abstract class BaseVideoGenerationViewModel<UiState> : BaseGenerationViewModel<U
     /** Called once a generated video has been fetched and shown. */
     protected open fun onVideoFetched(uri: Uri, outputs: List<GenerationOutput>) {}
 
-    private companion object {
+    protected companion object {
         // Global preferences (camelCase keys for BackupManager compatibility)
         const val KEY_SELECTED_WORKFLOW_ID = "selectedWorkflowId"
         const val KEY_POSITIVE_PROMPT = "positivePrompt"
