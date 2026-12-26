@@ -283,9 +283,11 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     /** Keeps the People library's faces as they are now. */
-    protected suspend fun followPeople(context: Context) = PeopleStorage.changes.collect {
-        val people = PeopleStorage(context).people()
-        _uiState.update { it.copy(people = people) }
+    protected suspend fun followPeople(context: Context) {
+        PeopleStorage.changes.collect {
+            val people = PeopleStorage(context).people()
+            _uiState.update { it.copy(people = people) }
+        }
     }
 
     protected var restored = false
