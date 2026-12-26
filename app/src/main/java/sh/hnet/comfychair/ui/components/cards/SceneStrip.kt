@@ -78,7 +78,7 @@ class SceneActions(
     val onPlay: (Scene) -> Unit,
     val onAdd: () -> Unit,
     val onMove: (Scene, Int) -> Unit,
-    val onAgain: (Scene) -> Unit,
+    val onTakes: (Scene) -> Unit,
     val onRemove: (Scene) -> Unit
 )
 
@@ -210,6 +210,7 @@ private fun SceneTile(index: Int, scene: Scene, count: Int, open: Boolean, fresh
             when {
                 scene.making != null -> if (scene.running) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
                 else CircularProgressIndicator(progress = { 0.25f }, strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
+                scene.tries.isNotEmpty() -> CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
                 scene.error != null -> Icon(Icons.Rounded.ErrorOutline, contentDescription = stringResource(R.string.story_failed), tint = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxSize())
                 take != null && fresh -> Icon(
                     Icons.Rounded.Check, contentDescription = stringResource(R.string.story_made), tint = MaterialTheme.colorScheme.onPrimary,
@@ -223,10 +224,8 @@ private fun SceneTile(index: Int, scene: Scene, count: Int, open: Boolean, fresh
                 menu = false
                 onClick()
             })
-            if (take != null) {
-                choice(R.string.story_play) { actions.onPlay(scene) }
-                if (scene.making == null) choice(R.string.story_again) { actions.onAgain(scene) }
-            }
+            if (take != null) choice(R.string.story_play) { actions.onPlay(scene) }
+            if (!scene.isEmpty) choice(R.string.story_takes) { actions.onTakes(scene) }
             if (index > 0) choice(R.string.films_move_up) { actions.onMove(scene, index - 1) }
             if (index < count - 1) choice(R.string.films_move_down) { actions.onMove(scene, index + 1) }
             choice(R.string.story_remove_scene) { actions.onRemove(scene) }

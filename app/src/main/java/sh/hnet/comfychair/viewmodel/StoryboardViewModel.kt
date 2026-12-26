@@ -129,9 +129,9 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         if (_uiState.value.sceneId == sceneId) openScene(rest[at.coerceAtMost(rest.lastIndex)].id)
     }
 
-    /** The scenes' clips are forgotten, so they're made anew. */
+    /** The scenes' clips are left out, so they're made anew; they can still be chosen again. */
     fun makeAgain(sceneIds: List<String>) = FilmMaker.changeBoard(FilmMaker.open().id) { board ->
-        board.copy(scenes = board.scenes.map { if (it.id in sceneIds) it.copy(take = null, error = null) else it })
+        board.copy(scenes = board.scenes.map { if (it.id in sceneIds) it.copy(take = null, spares = it.takes, error = null) else it })
     }
 
     fun openStoryboard(id: String) {
@@ -158,7 +158,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         keep()
         val context = savedContext ?: return
         val board = FilmMaker.open()
-        if (board.making) return
+        if (board.making || board.trying) return
         // To carry on from a clip its last moment is needed: without it, the clip is made again
         val indices = board.toMake().toMutableList()
         for (i in board.scenes.indices.reversed()) {
@@ -175,7 +175,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         val takes = LinkedHashMap<Int, SceneTake>()
         for (i in indices) {
             val from = if (board.carriesOn(i)) (takes[i - 1] ?: board.scenes[i - 1].take)?.id else null
-            takes[i] = SceneTake(FilmMaker.newId(), board.scenes[i].look, from)
+            takes[i] = SceneTake(FilmMaker.newId(), board.scenes[i].look, from, System.currentTimeMillis())
         }
         FilmMaker.prepare(board.id, takes.mapKeys { board.scenes[it.key].id })
         viewModelScope.launch {
@@ -194,6 +194,35 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                     null
                 }
                 if (job == null) FilmMaker.fail(made, context.getString(R.string.story_error_send)) else FilmMaker.send(client, made, job)
+            }
+        }
+    }
+
+    /** Makes [count] more takes of the scene [sceneId], each in a job of its own, to choose the best of. */
+    fun makeTakes(sceneId: String, count: Int) {
+        keep()
+        val context = savedContext ?: return
+        val board = FilmMaker.open()
+        val i = board.scenes.indexOfFirst { it.id == sceneId }
+        if (i < 0 || !board.canTry(i)) return
+        val carriesOn = board.carriesOn(i)
+        val before = if (carriesOn) board.scenes[i - 1].take else null
+        // Its last moment is gone: the film's button makes both again
+        if (before != null && !FilmMaker.end(before).exists()) return AppErrors.report(context, R.string.story_takes_first)
+        val scene = board.scenes[i]
+        val now = System.currentTimeMillis()
+        val takes = List(count) { SceneTake(FilmMaker.newId(), scene.look, before?.id, now + it) }
+        FilmMaker.prepareTries(sceneId, takes)
+        viewModelScope.launch {
+            val client = ready(context, carriesOn) ?: return@launch FilmMaker.fail(takes, null)
+            for (take in takes) {
+                val job = try {
+                    job(context, client, board, listOf(i), mapOf(i to take), anySeed = true)
+                } catch (e: Exception) {
+                    DebugLogger.w(tag, "Take not prepared: ${e.javaClass.simpleName}")
+                    null
+                }
+                if (job == null) FilmMaker.fail(listOf(take), context.getString(R.string.story_error_send)) else FilmMaker.send(client, listOf(take), job)
             }
         }
     }
@@ -219,8 +248,11 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         return client
     }
 
-    /** The job that makes the scenes [group] of [board], each going on from the one before. */
-    private suspend fun job(context: Context, client: ComfyUIClient, board: Storyboard, group: List<Int>, takes: Map<Int, SceneTake>): String? {
+    /**
+     * The job that makes the scenes [group] of [board], each going on from the one before. [anySeed] takes a new seed
+     * even if one is set, as takes of the same seed would all be the same.
+     */
+    private suspend fun job(context: Context, client: ComfyUIClient, board: Storyboard, group: List<Int>, takes: Map<Int, SceneTake>, anySeed: Boolean = false): String? {
         val parts = group.map { i ->
             val scene = board.scenes[i]
             val carriesOn = board.carriesOn(i)
@@ -241,7 +273,8 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
             val frames = FilmGraph.frames(scene.seconds, carriesOn)
             val params = state.params.copy(
                 positivePrompt = if (carriesOn) FilmGraph.carryOnPrompt(prompt, if (showStart) images + 1 else null) else prompt,
-                length = frames.toString(), lengthError = null
+                length = frames.toString(), lengthError = null,
+                randomSeed = anySeed || state.params.randomSeed
             )
             val workflow = WorkflowManager.prepareWorkflow(
                 params.selectedWorkflowId, withSubmittedSeed(params), WorkflowManager.WorkflowImages(mediaReferences = uploaded)

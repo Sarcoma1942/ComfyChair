@@ -1658,7 +1658,6 @@
     <string name="story_failed">Konnte nicht erstellt werden</string>
     <string name="story_made">Erstellt</string>
     <string name="story_play">Abspielen</string>
-    <string name="story_again">Noch einmal erstellen</string>
     <string name="story_remove_scene">Szene entfernen</string>
     <string name="story_remove_scene_text">Die Szene verschwindet mit ihren Karten, Bildern und ihrem Clip.</string>
     <string name="story_boards">Storyboard</string>
@@ -1676,6 +1675,24 @@
     <string name="story_stop">Stopp</string>
     <string name="story_make">Film erstellen</string>
     <string name="story_join">Film zusammensetzen</string>
+    <string name="story_takes">Takes</string>
+    <string name="story_takes_title">Takes von Szene %1$d</string>
+    <string name="story_takes_intro">Lass die Szene noch ein paar Mal erstellen und nimm die beste für den Film.</string>
+    <string name="story_takes_hint">Alle laufen nebeneinander. Tippe auf einen, um ihn zu hören, und behalte deinen Favoriten für den Film.</string>
+    <string name="story_takes_more">Mehr erstellen</string>
+    <string name="story_takes_first">Erstelle zuerst die Szene davor: Diese geht von ihr weiter.</string>
+    <string name="story_takes_wait">Die Szene wird gerade erstellt. Danach kannst du Takes hinzufügen.</string>
+    <string name="story_takes_next">Szene %1$d geht von dieser weiter und wird bei einem Wechsel neu erstellt.</string>
+    <string name="story_take">Take %1$d</string>
+    <string name="story_take_use">Diesen nehmen</string>
+    <string name="story_take_chosen">Im Film</string>
+    <string name="story_take_making">Wird erstellt</string>
+    <string name="story_take_waiting">Wartet</string>
+    <string name="story_status_takes">Weitere Takes von Szene %1$d, noch %2$d</string>
+    <plurals name="story_takes_count">
+        <item quantity="one">%1$d Take</item>
+        <item quantity="other">%1$d Takes</item>
+    </plurals>
     <plurals name="story_make_rest">
         <item quantity="one">%1$d Szene erstellen</item>
         <item quantity="other">%1$d Szenen erstellen</item>

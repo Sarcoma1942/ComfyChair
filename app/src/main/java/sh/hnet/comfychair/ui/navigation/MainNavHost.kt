@@ -446,7 +446,7 @@ fun MainNavHost(
                             current = currentMainTab,
                             inSettings = isSettingsRoute(currentRoute),
                             jobs = mapOf(
-                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.mapNotNull { it.promptId }.distinct().size },
+                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
                                 MainTab.WATCH to watched.count { it.promptId != null }
                             ),
                             unseen = if (unseenResults.isEmpty()) emptySet() else setOf(MainTab.CREATE),
