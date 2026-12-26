@@ -31,6 +31,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.viewmodel.BoardJob
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
+import androidx.compose.material3.TextButton
 
 /** Whether the board's own prompt is being typed: everything else then makes room for it above the keyboard. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -45,7 +46,7 @@ fun typingOwnPrompt(state: ReferenceToVideoUiState): Boolean = state.boardMode &
 fun OwnPromptEditor(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoViewModel, modifier: Modifier = Modifier) {
     val job = remember(state) { viewModel.boardJob(state) }
     // Typing is the field's own business; only renumbered tags bring in the text anew
-    var field by remember(state.editMode, job.tags) { mutableStateOf(TextFieldValue(job.prompt, TextRange(job.prompt.length))) }
+    var field by remember(state.editMode, state.sceneId, job.tags, state.board.own?.version) { mutableStateOf(TextFieldValue(job.prompt, TextRange(job.prompt.length))) }
     fun change(value: TextFieldValue) {
         val typed = value.text != field.text
         field = value
@@ -68,6 +69,10 @@ fun OwnPromptEditor(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoV
                 modifier = Modifier.weight(1f).padding(start = 4.dp)
             )
             FilledTonalButton(onClick = { viewModel.useOwn(false) }) { Text(stringResource(R.string.board_own_back)) }
+        }
+        if (!typingOwnPrompt(state) && !state.editMode) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DetailsButton(state, viewModel, Modifier.weight(1f, fill = false))
+            if (state.board.own?.before != null) TextButton(onClick = viewModel::undoDetails) { Text(stringResource(R.string.details_undo)) }
         }
         OutlinedTextField(
             value = field,

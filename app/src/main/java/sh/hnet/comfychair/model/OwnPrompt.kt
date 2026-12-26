@@ -9,14 +9,29 @@ import org.json.JSONObject
  * @param tags The tags each of them had when the [text] was last changed, by its id: the text follows them when they're
  * renumbered
  * @param on It's used instead of what the cards come to; off, it's only kept, to go on with later
+ * @param before What it was before the details were filled in, to go back to; null when it was the cards' own
+ * @param version Goes up when the text is changed by something other than typing
  */
-data class OwnPrompt(val text: String, val tags: Map<String, List<String>> = emptyMap(), val on: Boolean = true) {
+data class OwnPrompt(
+    val text: String,
+    val tags: Map<String, List<String>> = emptyMap(),
+    val on: Boolean = true,
+    val before: String? = null,
+    val version: Int = 0
+) {
     /** The text with its tags as they are [now]. */
     fun with(now: Map<String, List<String>>): String = retag(text, tags, now)
 
+    /** [typed] in its place, with its tags as they are [now]. */
+    fun typed(typed: String, now: Map<String, List<String>>): OwnPrompt =
+        OwnPrompt(typed, now, before = before?.let { retag(it, tags, now) }, version = version)
+
     fun toJson(): JSONObject = JSONObject().put("text", text).put("on", on).put("tags", JSONObject().apply {
         tags.forEach { (id, list) -> put(id, JSONArray(list)) }
-    })
+    }).apply {
+        before?.let { put("before", it) }
+        if (version != 0) put("version", version)
+    }
 
     companion object {
         fun fromJson(o: JSONObject?): OwnPrompt? {
@@ -27,7 +42,9 @@ data class OwnPrompt(val text: String, val tags: Map<String, List<String>> = emp
                 tags = tags?.keys()?.asSequence()?.associateWith { id ->
                     tags.optJSONArray(id)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
                 }.orEmpty(),
-                on = o.optBoolean("on", true)
+                on = o.optBoolean("on", true),
+                before = o.optString("before").ifEmpty { null },
+                version = o.optInt("version")
             )
         }
 

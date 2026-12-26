@@ -30,6 +30,12 @@ CAMERA | Slow push | The camera slowly pushes in
 LIGHT | Lamps | Warm lamps through fog
 STYLE | Old film | Grainy 1940s film
 SOUND | Steam | Hissing steam and footsteps"""
+DETAILS = '''SCENE | A tiled kitchen with a worn wooden table in the foreground. Copper pans hang on the wall behind it.
+ACTION | <Subject 1> stands left of the table in a blue jumper and <Subject 2> stands right of it in a grey shirt. They step towards each other and hug, her chin resting on his shoulder.
+CAMERA | A medium shot at eye level. The camera pushes in slowly.
+LIGHT | Soft morning light falls from a window on the left. The shadows are pale.
+STYLE | A realistic picture with muted warm colours.
+SOUND | A kettle ticks as it cools. Clothes rustle softly.'''
 history, pending, socks = {}, [], []
 import subprocess
 made = 0
@@ -66,7 +72,7 @@ async def finish(pid, g):
             try: await s.send_json(dict(type=t, data=d))
             except Exception: pass
 async def prompt(r):
-    b = await r.json(); pid = str(uuid.uuid4()); g = b['prompt']; pending.append(pid)
+    b = await r.json(); [print('ASKED', json.dumps(d['inputs'])[:6000], flush=True) for d in b['prompt'].values() if d['class_type'] == 'TextGenerateV2']; pid = str(uuid.uuid4()); g = b['prompt']; pending.append(pid)
     print('JOB', json.dumps([v for d in g.values() for v in d['inputs'].values() if isinstance(v, str) and 'subject_definitions' in v]), flush=True)
     asyncio.create_task(finish(pid, g))
     return web.json_response(dict(prompt_id=pid, number=1, node_errors={}))
@@ -81,6 +87,7 @@ async def upload(r):
 async def view(r):
     q = r.query; print('VIEW', dict(q), flush=True)
     if q.get('subfolder') == 'comfychair_photo': return web.Response(text='Red wool coat | wears a long red wool coat with black buttons.')
+    if q.get('subfolder') == 'comfychair_details': return web.Response(text=DETAILS)
     if q['filename'].endswith('.txt'): return web.Response(text=NOTES)
     f = '/tmp/out/' + (q.get('subfolder', '') + '/' if q.get('subfolder') else '') + q['filename']
     if 'scene' in f: return web.FileResponse(f) if os.path.exists(f) else web.Response(status=404)

@@ -1530,6 +1530,11 @@
     <string name="tray_hint_what">Drag an action onto a person, or tap it</string>
     <string name="tray_hint">Drag one up, or tap it</string>
     <string name="board_thin">H3 likes more detail. Try: %1$s</string>
+    <string name="details_fill">Fill in the details</string>
+    <string name="details_writing">Writing the details…</string>
+    <string name="details_stop">Stop writing</string>
+    <string name="details_undo">Undo the details</string>
+    <string name="details_error">The details couldn\'t be written</string>
     <plurals name="board_words">
         <item quantity="one">About %1$d word for H3 to picture this from. Its guide suggests 350 to 500, so more cards, or fuller words on them, can help.</item>
         <item quantity="other">About %1$d words for H3 to picture this from. Its guide suggests 350 to 500, so more cards, or fuller words on them, can help.</item>

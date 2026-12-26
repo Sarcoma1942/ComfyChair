@@ -67,6 +67,9 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         }
     }
 
+    override fun shotSeconds(state: ReferenceToVideoUiState): Int =
+        FilmMaker.boards.value.firstNotNullOfOrNull { b -> b.scenes.firstOrNull { it.id == state.sceneId } }?.seconds ?: super.shotSeconds(state)
+
     /** Video's settings may have changed since this was last open; its workflow too, until one is chosen here. */
     fun refreshSettings() {
         val context = applicationContext ?: return

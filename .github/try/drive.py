@@ -235,7 +235,21 @@ def wait(t, secs):
 def story():
     tap('Create'); tap('Storyboard'); tap('Anna', last=True); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Laughs'); shot('scene-1')
     tap('Next scene'); time.sleep(1); tap('What', last=True); tap('Turns and smiles'); shot('scene-2'); tap('Make the film'); wait('Watch the film', 60); shot('film'); told_h3()
-for f in [nudged, words, sends, story]: step(f)
+def text(): return ' '.join(names())
+def fills():
+    tap('Create'); tap('Anna'); tap('Ben'); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Big hug'); shot('before')
+    tap('Fill in the details'); time.sleep(.5); shot('writing'); wait('Your version', 40); time.sleep(1); shot('filled'); assert 'Copper pans' in text(), text()
+def sheet(): tap('Back to cards'); shot('cards-again'); tap('What H3 will be told'); time.sleep(1); shot('sheet'); tap('Go on*'); time.sleep(1); shot('gone-on')
+def undone():
+    tap('Fill in the details'); time.sleep(1); shot('writing-own'); wait('Undo the details', 40); shot('filled-twice'); tap('Undo the details'); time.sleep(1); shot('undone-details'); assert 'Copper pans' in text()
+def sent(): tap('Generate'); time.sleep(8); told_h3(); shot('sent')
+def stops():
+    tap('Images'); tap('H3'); time.sleep(1); tap('Result') if 'Cards' not in names() and 'Prompt' in names() else None
+def scenes():
+    tap('Storyboard'); tap('Anna', last=True); tap('What', last=True); tap('Laughs'); shot('story-before'); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); time.sleep(1); tap('Next scene'); time.sleep(12); shot('story-next')
+    tap('Scene 1*'); time.sleep(2); shot('story-filled'); assert 'Copper pans' in text(), text()
+def cancels(): tap('Scene 2*'); time.sleep(1); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); time.sleep(1); shot('to-cancel'); tap('Stop writing'); time.sleep(1); shot('cancelled')
+for f in [fills, sheet, undone, sent, scenes, cancels]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

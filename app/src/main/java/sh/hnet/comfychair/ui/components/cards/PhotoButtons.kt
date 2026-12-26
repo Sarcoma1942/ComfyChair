@@ -73,19 +73,22 @@ import sh.hnet.comfychair.ui.components.generation.SourceSheet
 import sh.hnet.comfychair.ui.components.generation.rememberPhoto
 import sh.hnet.comfychair.ui.components.generation.rememberSourcePickerState
 import sh.hnet.comfychair.util.PhotoReader
+import sh.hnet.comfychair.util.TextWriter
 
 private const val REFRESH_MS = 3000L
 
-/** Brings back the cards being made of pictures, for as long as it's shown. */
+/** Brings back the cards being made of pictures and the words being written, for as long as it's shown. */
 @Composable
 fun KeepPhotosRead() {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(lifecycle) {
         PhotoReader.ensureLoaded(context)
+        TextWriter.ensureLoaded(context)
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 if (PhotoReader.hasJobs()) PhotoReader.refresh()
+                if (TextWriter.hasJobs()) TextWriter.refresh()
                 delay(REFRESH_MS)
             }
         }

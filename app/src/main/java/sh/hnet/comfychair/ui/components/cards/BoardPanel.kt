@@ -82,6 +82,7 @@ import sh.hnet.comfychair.viewmodel.ReferenceItem
 import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
+import sh.hnet.comfychair.util.TextWriter
 
 /** Edit's one picture or clip: what can be done with it. */
 class EditActions(
@@ -121,6 +122,11 @@ fun BoardPanel(
 
     // What's open over the board
     var opened by remember { mutableStateOf<Card?>(null) }
+    // Details written for these cards, also while another screen or scene was shown
+    val written by TextWriter.jobs.collectAsState()
+    LaunchedEffect(written, state.sceneId, state.editMode) {
+        if (written.any { it.key == viewModel.detailsKey(state) && it.answer != null }) viewModel.useDetails()
+    }
     var creating by remember { mutableStateOf<Card?>(null) }
     // A person of the library being changed, or a new one (null inside)
     var personOpen by remember { mutableStateOf<List<String?>>(emptyList()) }
@@ -172,6 +178,7 @@ fun BoardPanel(
                         onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } },
                         onChange = { card -> viewModel.changeBoard { it.replace(card) } })
                 }
+                if (!state.editMode && board.cards.isNotEmpty()) DetailsButton(state, viewModel, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
             }
             // The tray; the bin takes its place while something added is held
             Box(Modifier.fillMaxWidth()) {
@@ -297,6 +304,7 @@ fun BoardPanel(
             prompt,
             words = if (state.editMode || still) null else remember(prompt) { PromptSections.detailWords(prompt) },
             onDismiss = { promptOpen = false },
+            details = if (state.editMode || prompt.isBlank()) null else ({ DetailsButton(state, viewModel, onStart = { promptOpen = false }) }),
             onEdit = {
                 promptOpen = false
                 viewModel.writeOwn(prompt)

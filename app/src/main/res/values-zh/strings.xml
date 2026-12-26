@@ -1464,6 +1464,11 @@
     <string name="tray_hint_what">把动作拖到人物上，或点一下</string>
     <string name="tray_hint">拖上去，或点一下</string>
     <string name="board_thin">H3 喜欢更多细节。试试：%1$s</string>
+    <string name="details_fill">补充细节</string>
+    <string name="details_writing">正在撰写细节…</string>
+    <string name="details_stop">停止撰写</string>
+    <string name="details_undo">撤销细节</string>
+    <string name="details_error">无法撰写细节</string>
     <plurals name="board_words">
         <item quantity="other">H3 目前大约有 %1$d 个词来想象这个场景。官方指南建议 350 到 500 个词，多加几张卡片或写得更详细会有帮助。</item>
     </plurals>

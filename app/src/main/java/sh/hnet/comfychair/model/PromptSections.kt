@@ -52,6 +52,10 @@ object PromptSections {
         return result.map { it.first to it.second.toString() }.filter { it.second.isNotEmpty() }
     }
 
+    /** What [prompt] says in each section, by its name. */
+    fun sections(prompt: String): Map<String, String> =
+        parts(prompt).groupBy({ it.first }, { it.second }).mapValues { (_, texts) -> texts.fold("", ::joined) }
+
     /** [text] after [existing], as one more sentence or phrase. */
     private fun joined(existing: String, text: String): String {
         val before = existing.trimEnd()
@@ -121,7 +125,7 @@ object PromptSections {
      */
     fun forModel(prompt: String, extraSubject: String? = null): String {
         if (!isSectioned(prompt)) return prompt
-        return H3Layout.write(parts(prompt).groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.fold("", ::joined) }, extraSubject)
+        return H3Layout.write(sections(prompt), extraSubject)
     }
 
     /**

@@ -71,7 +71,7 @@ data class Scene(
     val look: String
         get() {
             // A version of the prompt that's only kept changes nothing
-            val shown = board.copy(own = ownPrompt).toJson().toString() + references + seconds
+            val shown = board.copy(own = ownPrompt?.copy(before = null, version = 0)).toJson().toString() + references + seconds
             return MessageDigest.getInstance("SHA-256").digest(shown.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
         }
 

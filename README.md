@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 90:** Prompts made of cards or sections now follow MiniMax's own H3 guide: what to keep from each person, place, object and sound is spelled out, the style comes before the shot, the place and the people are described in the shot, and the kind of job and who is speaking are written the way H3 expects. The storyboard uses it too. The cards say what a thin scene could still use (tap it to go there), and "What H3 will be told" counts its words.
 - **Build 85:** **Storyboard,** for longer films, under Create next to H3. Line up scenes, each with its own cards and pictures, and tap **Make the film**.
   - **Next scene** starts with the same people, place and look, so you only add what happens next. It carries on from the last moment of the scene before, movement and sound included. Change the place and it becomes a new shot; tap the link between two scenes to choose yourself.
   - The PC makes the scenes in one go, so the app can be closed. Back in the app the clips are fetched and joined, and the film is saved to Movies/ComfyChair.
