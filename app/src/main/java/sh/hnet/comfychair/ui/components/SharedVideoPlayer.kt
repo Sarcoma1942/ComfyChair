@@ -193,7 +193,6 @@ object SharedVideoPlayer {
 
     /** Turn the sound of the video shown off or on: in the preview for this video only, in the viewer for its session. */
     fun setMuted(muted: Boolean) {
-        DebugLogger.i("SharedVideoPlayer", "setMuted($muted): player=${exoPlayer != null} surface=$surface")
         val player = exoPlayer ?: return
         when (surface) {
             Surface.PREVIEW -> previewSoundUri = if (muted) null else currentUri
@@ -227,7 +226,6 @@ object SharedVideoPlayer {
      * idle (stopped, or after a playback error) is prepared again first.
      */
     fun togglePlayback() {
-        DebugLogger.i("SharedVideoPlayer", "togglePlayback: player=${exoPlayer != null} state=${exoPlayer?.playbackState} playing=${exoPlayer?.isPlaying} wants=${exoPlayer?.playWhenReady} error=${exoPlayer?.playerError?.errorCodeName} surface=$surface")
         val player = exoPlayer ?: return
         when {
             player.playbackState == Player.STATE_ENDED -> {
@@ -257,10 +255,14 @@ object SharedVideoPlayer {
     /** One frame back ([direction] -1) or forward (+1), pausing first; it doesn't wrap past either end. */
     fun stepFrame(direction: Int) {
         val player = exoPlayer ?: return
-        if (player.isPlaying) player.pause()
+        // Always, not only while it plays: one that ended still means to play, and would run on from the frame stepped to
+        player.pause()
         val fps = _state.value.frameRate?.toDouble() ?: DEFAULT_FRAME_RATE
         val duration = _state.value.durationMs ?: return
-        val target = frameStartMs(frameIndexAt(player.currentPosition, fps) + direction, fps).coerceIn(0L, duration)
+        // At the very end the position is past the last frame, which is the one shown
+        val lastFrame = (kotlin.math.ceil(duration * fps / 1000.0).toInt() - 1).coerceAtLeast(0)
+        val shown = frameIndexAt(player.currentPosition, fps).coerceAtMost(lastFrame)
+        val target = frameStartMs(shown + direction, fps).coerceIn(0L, duration)
         seekTo(target, exact = true)
     }
 
@@ -311,9 +313,6 @@ object SharedVideoPlayer {
         _state.update { it.copy(muted = muted) }
     }
 
-    private var lastLoggedState = -1
-    private var lastLoggedNoDuration = false
-
     private val stateListener = object : Player.Listener {
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             DebugLogger.w("SharedVideoPlayer", "Playback error: ${error.errorCodeName}")
@@ -324,12 +323,6 @@ object SharedVideoPlayer {
             val tracks = player.currentTracks
             val known = !tracks.isEmpty
             val videoFormat = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }?.takeIf { it.length > 0 }?.getTrackFormat(0)
-            val playbackState = player.playbackState
-            if (playbackState != lastLoggedState || (duration == null) != lastLoggedNoDuration) {
-                lastLoggedState = playbackState
-                lastLoggedNoDuration = duration == null
-                DebugLogger.i("SharedVideoPlayer", "state=$playbackState playing=${player.isPlaying} duration=$duration tracks=${tracks.groups.size}")
-            }
             _state.value = State(
                 // Not tied to a known length: some videos (e.g. MiniMax H3 with sound) report none, and the controls
                 // would otherwise stay disabled while the video plays
