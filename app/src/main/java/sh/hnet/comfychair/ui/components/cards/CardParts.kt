@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -117,7 +118,8 @@ fun SexSymbol(sex: Sex, modifier: Modifier = Modifier, tint: Color = PersonColor
 
 /** A library person's card, to put on a board. */
 fun PeopleStorage.Person.card(id: String): Card =
-    Card(id, "People", name, kind = sh.hnet.comfychair.model.CardKind.PERSON, personId = this.id, sex = sex)
+    Card(id, "People", name, kind = sh.hnet.comfychair.model.CardKind.PERSON, personId = this.id, sex = sex,
+        outfit = wardrobe.wearing, hair = wardrobe.hairNow)
 
 /** The cover photo of a person; null for someone only seen in a video, or without photos. */
 @Composable
@@ -185,14 +187,14 @@ fun CardChip(
             Face(card.personId, card.sex, people, 32.dp, Modifier.padding(start = 4.dp))
         }
         CardPicture(card, 32.dp, Modifier.padding(start = 4.dp).clip(RoundedCornerShape(8.dp)))
-        Text(
-            card.name,
-            style = MaterialTheme.typography.labelLarge,
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = if (card.isPerson) 8.dp else 12.dp, end = 4.dp).widthIn(max = 150.dp)
-        )
+        // A person with what they have on from their wardrobe
+        val worn = people.firstOrNull { it.id == card.personId }?.wardrobe?.let { listOfNotNull(it.outfit(card.outfit), it.hairstyle(card.hair)) }.orEmpty()
+        Column(Modifier.padding(start = if (card.isPerson) 8.dp else 12.dp, end = 4.dp).widthIn(max = 150.dp)) {
+            Text(card.name, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (worn.isNotEmpty()) {
+                Text(worn.joinToString(", ") { it.name }, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         if (card.isPerson) SexSymbol(card.sex, Modifier.size(18.dp))
         doers.forEach { Face(it.personId, it.sex, people, 26.dp, Modifier.padding(start = 2.dp)) }
         if (onRemove != null) {

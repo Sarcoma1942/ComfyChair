@@ -75,7 +75,8 @@ def face(c):
     im = Image.new('RGB', (400, 500), c); d = ImageDraw.Draw(im); d.ellipse((100, 80, 300, 330), fill=(240, 200, 170)); d.ellipse((150, 180, 170, 200), fill='black'); d.ellipse((230, 180, 250, 200), fill='black')
     b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
 put('files/people/a/1.png', face('teal')); put('files/people/a/2.png', face('navy')); put('files/people/b/1.png', face('maroon'))
-put('files/people/people.json', json.dumps([dict(id='a', name='Anna', photos=['1.png', '2.png'], description='with red hair', sex='FEMALE'), dict(id='b', name='Ben', photos=['1.png'], sex='MALE')]).encode())
+subprocess.run('ffmpeg -y -loglevel error -f lavfi -i sine=440:d=3 /tmp/voice.wav', shell=True); put('files/people/b/voice.wav', open('/tmp/voice.wav', 'rb').read())
+put('files/people/people.json', json.dumps([dict(id='a', name='Anna', photos=['1.png', '2.png'], description='with red hair', sex='FEMALE'), dict(id='b', name='Ben', photos=['1.png'], sex='MALE', wardrobe=dict(voice='a deep, gravelly voice', recording='voice.wav'))]).encode())
 subprocess.run('ffmpeg -y -loglevel error -f lavfi -i testsrc=s=320x240:r=24:d=5 -pix_fmt yuv420p /tmp/clip.mp4', shell=True)
 SERVER = subprocess.Popen('exec python3 .github/try/server.py > /tmp/server.log 2>&1', shell=True)
 put('files/photo_buttons/p.png', face('purple'))
@@ -262,7 +263,28 @@ def tries():
     one = [t for t in names() if ' · ' in t][0]; tap(one); time.sleep(1); shot('on-board'); print('BOARD', one, names()[:40])
 def queue_on_story(): tap('Storyboard'); time.sleep(1); shot('story'); assert 'Surprise me' not in names()
 def still_too(): tap('H3'); tap('Still'); time.sleep(1); shot('still'); tap('Surprise me'); time.sleep(1); shot('still-surprise'); back()
-for f in [mixes, tries, still_too, queue_on_story]: step(f)
+def opens():
+    tap('Library'); tap('Anna'); time.sleep(1); shot('anna'); print('EDITOR', names())
+def outfits():
+    tap('Add an outfit'); time.sleep(1); shot('outfit-from'); tap('Rain jacket'); time.sleep(1)
+    tap('Add an outfit'); time.sleep(1); tap('Write a new one'); time.sleep(1); shot('outfit-new'); print('NEW', names())
+    tap('Name'); sh('input text "Red%scoat"'); e = [b for t, b in nodes() if t.startswith('What they wear') or t.startswith('Clothes')]; print(e)
+    sh('input keyevent 61'); sh('input keyevent 61'); shot('outfit-typed'); back()
+def writes():
+    if 'Save' in names(): shot('sheet-still'); back()
+def voice():
+    tap('Say how they sound'); time.sleep(1); shot('voice'); tap('a bright, cheerful voice'); tap('Save'); time.sleep(1); shot('voice-set'); assert 'a bright, cheerful voice' in names()
+def wears():
+    back(); tap('Create'); tap('Anna', last=True); shot('anna-on-board'); tap('Ben', last=True); tap('Sounds', last=True); drag('Says hello', 'Ben*'); shot('ben-speaks'); t = told(); print('TELLS', text()[:3000]); back()
+def picks():
+    tap('Anna*'); time.sleep(1); shot('board-person'); tap('As in their photos'); tap('Save'); shot('as-photos')
+def keeps():
+    tap('Who', last=True); drag('Smart suit', 'Anna*'); shot('suit-on'); holding('Smart suit', name='hold-suit'); shot('menu-suit'); tap('Keep in Anna*'); time.sleep(1); shot('kept'); print('PEOPLE', sh(f'cat /data/data/{PKG}/files/people/people.json'))
+def says(): tap('Generate'); time.sleep(8); told_h3(); print('UPLOADS', [l for l in open('/tmp/server.log').read().splitlines() if 'upload' in l.lower() or 'voice' in l.lower()][-6:]); shot('sent')
+def dresses():
+    tap('Cards') if 'Cards' in names() else None
+    tap('Surprise me'); time.sleep(1); tap('Anna', last=True); time.sleep(1); shot('dress'); tap('Use their own wardrobes'); time.sleep(1); shot('dressed'); print('DRESS', [t for t in names() if ' · ' in t]); back()
+for f in [opens, outfits, writes, voice, wears, picks, keeps, says, dresses]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

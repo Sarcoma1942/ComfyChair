@@ -65,7 +65,7 @@ fun SurpriseSheet(
     var tab by rememberSaveable { mutableStateOf(CardRow.WHO) }
     var seed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
     val mixes = remember(choice, seed, board, people, library) {
-        choice.mixes(board, people.map { it.card(it.id) }, library, Random(seed), CardLibrary::newId)
+        choice.mixes(board, people.map { it.card(it.id) }, library, Random(seed), people.associate { it.id to it.wardrobe }, CardLibrary::newId)
     }
     CardSheetFrame(stringResource(R.string.surprise_title), onDismiss) {
         Text(stringResource(R.string.surprise_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -92,6 +92,9 @@ fun SurpriseSheet(
                         FilterChip(selected = choice.together.coerceAtMost(here) == n, onClick = { choice = choice.copy(together = n) }, label = { Text("$n") })
                     }
                 }
+            }
+            if (section == "People" && people.any { it.id in choice.people && (it.wardrobe.outfits.isNotEmpty() || it.wardrobe.hair.isNotEmpty()) }) {
+                FilterChip(selected = choice.dress, onClick = { choice = choice.copy(dress = !choice.dress) }, label = { Text(stringResource(R.string.surprise_dress)) })
             }
             if (cards.isNotEmpty()) {
                 val ids = cards.mapTo(HashSet()) { it.id }

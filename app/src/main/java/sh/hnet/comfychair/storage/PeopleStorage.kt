@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
 import sh.hnet.comfychair.model.Sex
+import sh.hnet.comfychair.model.Wardrobe
 
 /**
  * The People library: named people, each with reference photos (different angles, outfits, expressions) to add to
@@ -24,7 +25,8 @@ class PeopleStorage(context: Context) {
     private val index = File(root, INDEX)
 
     /** A person: [photos] are file names in the person's folder, in the order they were added. */
-    data class Person(val id: String, val name: String, val photos: List<String>, val description: String = "", val sex: Sex = Sex.UNSET)
+    data class Person(val id: String, val name: String, val photos: List<String>, val description: String = "", val sex: Sex = Sex.UNSET,
+        val wardrobe: Wardrobe = Wardrobe())
 
     companion object {
         private const val DIR = "people"
@@ -52,6 +54,7 @@ class PeopleStorage(context: Context) {
                     name = o.optString("name"),
                     description = o.optString("description"),
                     sex = Sex.of(o.optString("sex")),
+                    wardrobe = Wardrobe.fromJson(o.optJSONObject("wardrobe")),
                     photos = if (photos == null) emptyList() else (0 until photos.length()).map { photos.optString(it) }
                         .filter { it.isNotEmpty() && File(folder(o.optString("id")), it).exists() }
                 )
@@ -85,6 +88,32 @@ class PeopleStorage(context: Context) {
     /** Man or woman, for the prompt's words and the person's colour and symbol. */
     fun setSex(id: String, sex: Sex) {
         save(people().map { if (it.id == id) it.copy(sex = sex) else it })
+    }
+
+    /** Their outfits, hair and voice. */
+    @Synchronized
+    fun changeWardrobe(id: String, change: (Wardrobe) -> Wardrobe) {
+        save(people().map { if (it.id == id) it.copy(wardrobe = change(it.wardrobe)) else it })
+    }
+
+    /** The recording of a person's voice; null without one. */
+    fun recordingFile(person: Person): File? = person.wardrobe.recording?.let { File(folder(person.id), it) }?.takeIf { it.exists() }
+
+    /** A recording of the person's voice picked on the device, in the place of the one before; [uri] null takes it away. */
+    fun setRecording(context: Context, id: String, uri: Uri?): Boolean {
+        val old = person(id)?.wardrobe?.recording
+        val name = if (uri == null) null else try {
+            val type = context.contentResolver.getType(uri).orEmpty()
+            val extension = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "mp3"
+            val file = File(folder(id).apply { mkdirs() }, "voice_${UUID.randomUUID()}.$extension")
+            context.contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+            file.name
+        } catch (_: Exception) {
+            return false
+        }
+        changeWardrobe(id) { it.copy(recording = name) }
+        old?.let { File(folder(id), it).delete() }
+        return true
     }
 
     fun delete(id: String) {
@@ -163,6 +192,7 @@ class PeopleStorage(context: Context) {
                 put("name", person.name)
                 put("description", person.description)
                 if (person.sex != Sex.UNSET) put("sex", person.sex.name)
+                if (person.wardrobe != Wardrobe()) put("wardrobe", person.wardrobe.toJson())
                 put("photos", JSONArray(person.photos))
             })
         }

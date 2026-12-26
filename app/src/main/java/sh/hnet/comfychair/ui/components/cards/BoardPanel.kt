@@ -79,6 +79,7 @@ import sh.hnet.comfychair.model.EditStyle
 import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.Surprise
 import sh.hnet.comfychair.storage.CardLibrary
+import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.viewmodel.ReferenceItem
@@ -184,7 +185,13 @@ fun BoardPanel(
                     BoardRow(look, board, state, drag, selected = tab == look.row, onSelect = { tab = look.row }, onOpen = { opened = it }, onDrop = ::drop,
                         onRemove = { card -> viewModel.changeBoard { it.remove(card.id) } },
                         onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } },
-                        onChange = { card -> viewModel.changeBoard { it.replace(card) } })
+                        onChange = { card -> viewModel.changeBoard { it.replace(card) } },
+                        onKeep = { card, person ->
+                            // In their wardrobe and on them, in the place of the card
+                            val kept = card.copy(id = CardLibrary.newId())
+                            PeopleStorage(context).changeWardrobe(person.personId.orEmpty()) { it.with(kept, card.isHair) }
+                            viewModel.changeBoard { it.remove(card.id).replace(if (card.isHair) person.copy(hair = kept.id) else person.copy(outfit = kept.id)) }
+                        })
                 }
                 if (!state.editMode) FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -279,9 +286,9 @@ fun BoardPanel(
                 card, person,
                 used = photos.filter { it.first.id == card.id }.map { it.second.name },
                 onDismiss = { opened = null },
-                onPhotos = { chosen ->
+                onSave = { chosen, worn ->
                     opened = null
-                    viewModel.changeBoard { it.replace(card.copy(photos = chosen)) }
+                    viewModel.changeBoard { it.replace(worn.copy(photos = chosen)) }
                 },
                 onEditPerson = {
                     opened = null
@@ -406,7 +413,9 @@ private fun BoardRow(
     onDrop: () -> Unit,
     onRemove: (Card) -> Unit,
     onTakeOff: (card: Card, person: Card) -> Unit,
-    onChange: (Card) -> Unit
+    onChange: (Card) -> Unit,
+    /** Something worn is put in the wardrobe of who wears it */
+    onKeep: (card: Card, person: Card) -> Unit
 ) {
     val cards = board.row(look.row)
     val held = drag.held?.card
@@ -466,7 +475,9 @@ private fun BoardRow(
                                 onOpen = { onOpen(card) },
                                 onRemove = { onRemove(card) },
                                 onTakeOff = onTakeOff,
-                                onChange = onChange
+                                onChange = onChange,
+                                onKeep = board.doersOf(card).singleOrNull()?.takeIf { card.section == "People" && !card.isPerson && it.personId != null }?.let { person -> { onKeep(card, person) } },
+                                keepName = board.doersOf(card).firstOrNull()?.name.orEmpty()
                             )
                         }
                     }
@@ -486,7 +497,10 @@ private fun CardMenu(
     onOpen: () -> Unit,
     onRemove: () -> Unit,
     onTakeOff: (card: Card, person: Card) -> Unit,
-    onChange: (Card) -> Unit
+    onChange: (Card) -> Unit,
+    /** Null where it's nobody's to keep */
+    onKeep: (() -> Unit)?,
+    keepName: String
 ) {
     DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
         @Composable
@@ -499,6 +513,7 @@ private fun CardMenu(
             // What they do, wear and say
             board.of(card).forEach { thing -> choice(stringResource(R.string.board_remove, thing.name)) { onTakeOff(thing, card) } }
         } else {
+            if (onKeep != null) choice(stringResource(R.string.wardrobe_keep, keepName), onKeep)
             if (card.section == "Actions" && !card.pair && board.doersOf(card).size > 1) {
                 choice(stringResource(if (card.inTurn) R.string.board_all_at_once else R.string.board_in_turn)) { onChange(card.copy(inTurn = !card.inTurn)) }
             }
