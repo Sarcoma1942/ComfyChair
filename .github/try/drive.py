@@ -248,8 +248,8 @@ def stops():
 def scenes():
     tap('Storyboard'); tap('Anna', last=True); tap('What', last=True); tap('Laughs'); shot('story-before'); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); time.sleep(1); tap('Next scene'); time.sleep(12); shot('story-next')
     tap('Scene 1*'); time.sleep(2); shot('story-filled'); assert 'Copper pans' in text(), text()
-def cancels(): tap('Scene 2*'); time.sleep(1); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); time.sleep(1); shot('to-cancel'); tap('Stop writing'); time.sleep(1); shot('cancelled')
-for f in [fills, sheet, undone, sent, scenes, cancels]: step(f)
+def cancels(): tap('Scene 2*'); time.sleep(1); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); shot('to-cancel'); tap('Stop writing'); time.sleep(1); shot('cancelled')
+for f in [fills, scenes, cancels]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

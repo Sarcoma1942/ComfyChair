@@ -37,7 +37,7 @@ fun DetailsButton(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoVie
     if (job != null && job.running) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier) {
             CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
-            Text(stringResource(R.string.details_writing), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f, fill = false))
+            Text(stringResource(R.string.details_writing), style = MaterialTheme.typography.labelLarge, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
             IconButton(onClick = { TextWriter.cancel(job.id) }) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.details_stop))
             }

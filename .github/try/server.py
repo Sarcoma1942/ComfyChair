@@ -64,7 +64,9 @@ def tell(g):
         if d['class_type'] in ('MiniMaxH3ReferenceToVideo', 'MiniMaxH3AddGuide', 'ImageFromBatch', 'TrimAudioDuration', 'LoadVideo', 'GetVideoComponents', 'SaveVideo', 'UNETLoader', 'CLIPLoader', 'LoadImage', 'BasicGuider', 'CreateVideo', 'RandomNoise'): print('  ', n, d['class_type'], json.dumps(d['inputs']))
 async def finish(pid, g):
     if any('ComfyChair_scene_' in str(v['inputs'].get('filename_prefix')) for v in g.values()): tell(g); return await film(pid, g)
-    await asyncio.sleep(4); pending.remove(pid)
+    await asyncio.sleep(9)
+    if pid not in pending: return
+    pending.remove(pid)
     out = {n: dict(images=[dict(filename='clip.mp4', subfolder='', type='output')], animated=[True]) for n, v in g.items() if v['class_type'] in ('SaveVideo', 'SaveImage')}
     history[pid] = dict(prompt=[1, pid, g, {}, []], outputs=out, status=dict(status_str='success', completed=True, messages=[]))
     for s in socks:

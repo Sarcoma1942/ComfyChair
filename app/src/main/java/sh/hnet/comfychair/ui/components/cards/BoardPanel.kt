@@ -124,6 +124,7 @@ fun BoardPanel(
     var opened by remember { mutableStateOf<Card?>(null) }
     // Details written for these cards, also while another screen or scene was shown
     val written by TextWriter.jobs.collectAsState()
+    val writingDetails = !state.editMode && written.any { it.key == viewModel.detailsKey(state) && it.running }
     LaunchedEffect(written, state.sceneId, state.editMode) {
         if (written.any { it.key == viewModel.detailsKey(state) && it.answer != null }) viewModel.useDetails()
     }
@@ -178,7 +179,7 @@ fun BoardPanel(
                         onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } },
                         onChange = { card -> viewModel.changeBoard { it.replace(card) } })
                 }
-                if (!state.editMode && board.cards.isNotEmpty()) DetailsButton(state, viewModel, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
+                if (!state.editMode && board.cards.isNotEmpty() && !writingDetails) DetailsButton(state, viewModel, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
             }
             // The tray; the bin takes its place while something added is held
             Box(Modifier.fillMaxWidth()) {
@@ -190,7 +191,9 @@ fun BoardPanel(
                             clip = state.references.any { it.kind == ReferenceKind.VIDEO },
                             sound = still || state.references.any { it.kind == ReferenceKind.AUDIO }
                         )
-                        Text(
+                        // Where it's always seen, however little room the rows have
+                        if (writingDetails) DetailsButton(state, viewModel, Modifier.weight(1f))
+                        else Text(
                             if (missing.isEmpty()) stringResource(RowLook.of(tab).trayHint)
                             else stringResource(R.string.board_thin, missing.take(2).map { stringResource(sectionLabel(it)) }.joinToString(", ")),
                             style = MaterialTheme.typography.labelMedium,
