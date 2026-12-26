@@ -314,7 +314,11 @@ def watches():
     for _ in range(2): sh('input swipe 540 1900 540 900 300')
     time.sleep(1); shot('watch-how'); tap('Very detailed'); time.sleep(1); shot('watch-long'); scroll(); tap('Watch it now'); time.sleep(14); shot('watched'); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASK', q[-1][:3500]); back(); shot('watch-list'); assert state()[0]['telling'] == 'LONG' and state()[0]['notes']
 def at_once():
-    tap('Create'); tap('Anna'); tap('What', last=True); tap('Walks closer'); time.sleep(1); tap('Waves hello'); time.sleep(1); shot('two-actions'); find('at the same time')
+    tap('Create'); tap('Anna'); tap('What', last=True); x, y = mid(find('Walks closer', last=True)); tap('Walks closer'); time.sleep(1); print('TRAY', x, y)
+    for _ in range(4):
+        if 'Waves hello' in names(): break
+        y = mid(find('Turns and smiles', last=True) if 'Turns and smiles' in names() else find('Laughs', last=True))[1]; sh(f'input swipe 900 {y} 450 {y} 500'); time.sleep(1)
+    tap('Waves hello'); time.sleep(1); shot('two-actions'); find('at the same time')
     t = told(); shot('told-two'); back(); assert 'while at the same moment' in t, t
 def switched():
     tap('at the same time'); shot('then'); t = told(); back(); assert 'while at the same moment' not in t and 'wave' in t, t
