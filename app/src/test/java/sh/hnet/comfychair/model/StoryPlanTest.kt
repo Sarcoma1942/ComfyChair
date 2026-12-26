@@ -126,6 +126,33 @@ class StoryPlanTest {
     }
 
     @Test
+    fun severalThingsInOneLine() {
+        val answer = """
+            SCENE | Mr Hargreaves asks
+            PLACE | The House / Estate
+            ACTION | Mr Hargreaves | stands on the wet mat | says slowly I think you've got my Biscuit
+            SAYS | Mr Hargreaves | I think you've got my Biscuit
+            SCENE | Biscuit jumps up
+            ACTION | Biscuit | runs down the hall | Mr Hargreaves | gets down on his knees
+            SAYS | (None)
+            SCENE | The last word
+            ACTION | Dave | looks at nobody and says I never wanted a dog
+            SAYS | Dave | I never wanted a dog
+            SCENE | The last word again
+            ACTION | Dave | looks at nobody
+            SAYS | Dave | I never wanted a dog.
+        """.trimIndent()
+        val plan = StoryPlan.readScenes(story(), listOf(answer), emptyList(), { null }, newId)
+        assertEquals(listOf("Mr Hargreaves asks", "Biscuit jumps up", "The last word"), plan.scenes.map { it.title })
+        assertEquals(2, plan.story.places.size)
+        fun done(i: Int) = SceneTime.beats(plan.scenes[i].board.cards).filter { !it.isSpeech }.map { it.text.substringAfter(' ') to it.by.map { id -> plan.story.cast.first { c -> c.id == id }.name } }
+        assertEquals(listOf("stands on the wet mat" to listOf("Mr Hargreaves")), done(0))
+        assertEquals(listOf("runs down the hall" to listOf("Biscuit"), "gets down on his knees" to listOf("Mr Hargreaves")), done(1))
+        assertEquals(listOf("looks at nobody" to listOf("Dave")), done(2))
+        assertEquals(listOf(1, 0, 1), plan.scenes.map { s -> s.board.cards.count { it.isSpeech } })
+    }
+
+    @Test
     fun whoPlaysThemCanChange() {
         val story = story()
         val kate = Card("x", "People", "Kate", kind = CardKind.PERSON, personId = "pk", sex = Sex.FEMALE)

@@ -257,6 +257,12 @@ object StoryPlan {
         var place: Card? = null
         val beats = mutableListOf<Card>()
         val how = mutableListOf<Card>()
+
+        /** What happens and is said in it, see [telling] */
+        var told = emptySet<String>()
+
+        /** Whether that's only what the scene before told already */
+        var again = false
     }
 
     /** The scenes laid out from a chapter, and the story with whoever and wherever turned out to be in it besides. */
@@ -276,7 +282,13 @@ object StoryPlan {
         val places = story.places.toMutableList()
         val drafts = mutableListOf<Draft>()
 
-        fun place(name: String): Card? = key(name).let { k -> places.firstOrNull { key(it.name) == k } }
+        /** The place of that name, or the first known one of "Doorstep / Kitchen" */
+        fun place(name: String): Card? = (listOf(name) + name.split('/')).firstNotNullOfOrNull { one -> key(one).let { k -> places.firstOrNull { key(it.name) == k } } }
+
+        /** Whether [text] is only the names of [names] */
+        fun onlyNames(text: String, names: List<Character>): Boolean = names.isNotEmpty() && names.flatMap { it.names }.sortedByDescending { it.length }
+            .fold(text) { t, n -> t.replace(Regex("(?<![\\p{L}\\d])${Regex.escape(n)}(?![\\p{L}\\d])", RegexOption.IGNORE_CASE), "") }
+            .replace(Regex("\\b(?:and|the|both|with)\\b"), "").none(Char::isLetter)
 
         /** The characters named in [text], in the order they're named: the longest names first, so Anna Reed isn't Anna too */
         fun named(text: String): List<Character> {
@@ -334,16 +346,14 @@ object StoryPlan {
                     "PLACE" -> scene?.place = place(parts[1]) ?: Card(newId(), "Scene", name(parts), last).also { places += it }
                     "ACTION" -> if (scene != null) {
                         val names = if (parts.size == 3 && parts[1].split(' ').size <= 6) everyone(parts[1]) else named(parts[1])
-                        // Only who does it, or already what they do, and then maybe several things: "Anna runs in | shuts the door"
-                        val alone = parts.size >= 3 && (names.isEmpty() && parts.size == 3 || names.flatMap { it.names }.sortedByDescending { it.length }
-                            .fold(parts[1]) { t, n -> t.replace(Regex("(?<![\\p{L}\\d])${Regex.escape(n)}(?![\\p{L}\\d])", RegexOption.IGNORE_CASE), "") }
-                            .replace(Regex("\\b(?:and|the|both|with)\\b"), "").none(Char::isLetter))
-                        if (alone) act(scene, names, last, parts[1]) else {
+                        if (parts.size == 3 && (names.isEmpty() || onlyNames(parts[1], names))) act(scene, names, last, parts[1]) else {
+                            // Several things in one line, by one after another: "Anna | runs in | shuts the door | Tom | waves"
                             var by = emptyList<Character>()
                             parts.drop(1).filterNot(::none).forEach { what ->
+                                val all = named(what)
                                 val start = cast.filter { c -> c.names.any { Regex("^(?:the )?${Regex.escape(it)}(?![\\p{L}\\d])", RegexOption.IGNORE_CASE).containsMatchIn(what) } }
-                                by = start.take(1).ifEmpty { by }
-                                act(scene, by, what, "")
+                                by = if (onlyNames(what, all)) all else start.take(1).ifEmpty { by }
+                                if (!onlyNames(what, all)) act(scene, by, what, "")
                             }
                         }
                     }
@@ -359,6 +369,15 @@ object StoryPlan {
             }
         }
 
+        // What was already told in the scene before isn't told again
+        drafts.forEachIndexed { i, draft ->
+            val before = if (i == 0) emptySet() else drafts[i - 1].told
+            unsaid(draft.beats)
+            draft.told = draft.beats.map(::telling).toSet()
+            draft.again = draft.beats.isNotEmpty() && draft.told.all { it in before }
+            draft.beats.removeAll { telling(it) in before }
+        }
+
         val people = cast.associate { c -> c.id to c.card(c.personId?.let(actor)) }
         val clothes = cast.filter { it.clothes.isNotBlank() }.associate { c -> c.id to clothes(c, newId) }
         // A scene in which nothing is said of the place goes on where the last one was
@@ -368,7 +387,7 @@ object StoryPlan {
             val moved = draft.place != null && draft.place?.id != place?.id
             place = draft.place ?: place
             val who = draft.who.filter { id -> cast.none { it.id == id && it.out } }
-            if (draft.beats.isEmpty() && draft.how.isEmpty()) return@flatMap emptyList()
+            if (draft.again || draft.beats.isEmpty() && draft.how.isEmpty()) return@flatMap emptyList()
             SceneTime.split(draft.beats, newId).ifEmpty { listOf(emptyList()) }.mapIndexed { i, beats ->
                 val cards = who.mapNotNull(people::get) + who.mapNotNull(clothes::get) + listOfNotNull(place) + beats + draft.how + listOfNotNull(story.style)
                 carriedOn = if (i == 0 && moved) 0 else carriedOn + 1
@@ -384,6 +403,25 @@ object StoryPlan {
 
     /** The words of [text], alone and each with the one after it. */
     private fun pairs(text: String): Set<String> = plain(text).let { words -> words.toSet() + words.zipWithNext { a, b -> "$a $b" } }
+
+    private fun telling(card: Card): String = "${card.by} ${plain(card.text).joinToString(" ")}"
+
+    private val saying = Regex("(?:^|,? and |, )(?:then )?(?:says?|asks?|shouts?|replies|answers|whispers?|yells|tells|calls|mutters)\\b(.*)$", RegexOption.IGNORE_CASE)
+
+    /** Leaves out of what people do that they say something, where that's also there as speech: it would be said twice. */
+    private fun unsaid(beats: MutableList<Card>) {
+        val said = beats.filter { it.section == "Dialogue" }.flatMap { pairs(it.text) }.toSet()
+        if (said.isEmpty()) return
+        beats.replaceAll { card ->
+            if (card.section != "Actions") return@replaceAll card
+            val text = card.text.removePrefix("${Card.SUBJECT} ")
+            val found = saying.find(text)?.takeIf { it.groupValues[1].isBlank() || isSaid(it.groupValues[1], said) } ?: return@replaceAll card
+            val left = text.take(found.range.first).trim()
+            val words = if (card.text == text) left else "${Card.SUBJECT} $left"
+            card.copy(name = Card.nameFor(left), text = if (left.isEmpty()) "" else words, plural = if (card.plural.isEmpty()) "" else words)
+        }
+        beats.removeAll { it.text.isEmpty() }
+    }
 
     /** Whether [line] is said in the story, give or take a word, and not made up. */
     private fun isSaid(line: String, spoken: Set<String>): Boolean {

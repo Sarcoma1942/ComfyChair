@@ -39,7 +39,7 @@ def answer(q):
     place = 'Kitchen' if 'kitchen' in part else 'Hill'
     for i in range(0, min(len(said), 6), 2):
         a, b = said[i].strip(' "'), (said[i + 1:i + 2] or [''])[0].strip(' "')
-        out.append(f"SCENE | {a[:40]}\nWHO | Anna, the boy, Rex\nPLACE | {place}\nACTION | Anna | looks at Tom and points at the sky\nACTION | Rex | runs in circles around Anna" + (f"\nSAYS | Tom | {b}" if b else '') + "\nCAMERA | Wide shot | The camera follows Anna slowly.\nLIGHT | Sun | Bright midday sun.\nSOUND | Wind | Wind in the grass and a barking dog.")
+        out.append(f"SCENE | {a[:40]}\nWHO | Anna, the boy, Rex\nPLACE | {place}\nACTION | Anna | looks at Tom and points at cloud {i}\nACTION | Rex | runs around Anna {i + 2} times" + (f"\nSAYS | Tom | {b}" if b else '') + "\nCAMERA | Wide shot | The camera follows Anna slowly.\nLIGHT | Sun | Bright midday sun.\nSOUND | Wind | Wind in the grass and a barking dog.")
     return '\n\n'.join(out)
 NOTES = """PERSON | woman | Woman in red | with a red coat and long dark hair
 PERSON | man | Man in hat | with a grey hat

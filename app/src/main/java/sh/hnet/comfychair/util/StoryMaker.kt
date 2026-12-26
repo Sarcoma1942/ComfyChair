@@ -99,7 +99,8 @@ object StoryMaker {
     fun write(id: String, text: String) {
         if (story(id)?.text == text) return
         stop(id)
-        change(id) { it.copy(text = text, reading = emptyList()) }
+        // Emptied, it's another story that comes
+        change(id) { if (text.isBlank()) Story(id, highlights = it.highlights) else it.copy(text = text, reading = emptyList()) }
     }
 
     // Asking

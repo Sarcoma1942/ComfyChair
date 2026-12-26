@@ -671,58 +671,56 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
         navigate(MainRoute.Storyboard)
     }
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
-        item(key = "film") {
-            val making = boards.filter { it.making }
-            val left = boards.filter { !it.complete }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-                if (boards.isNotEmpty()) {
-                    val scenes = boards.sumOf { it.scenes.size }
+    fun watch(board: Storyboard) = mediaViewer.openVideo(Uri.fromFile(FilmMaker.film(board)))
+
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (boards.isNotEmpty()) item(key = "film") {
+                val scenes = boards.sumOf { it.scenes.size }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                     Text(pluralStringResource(R.plurals.tale_film_length, scenes, scenes, length(boards)), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.tale_scenes_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                val wide = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                when {
-                    making.isNotEmpty() -> {
-                        val done = boards.sumOf { b -> b.scenes.size - b.toMake().size }
-                        Progress(
-                            stringResource(R.string.tale_filming, done, boards.sumOf { it.scenes.size }), done, boards.sumOf { it.scenes.size }, Asked(true, null),
-                            onStop = { making.forEach { FilmMaker.stop(it.id) } }, onGoOn = {}
-                        )
-                    }
-                    left.isNotEmpty() && story.chapters.size > 1 -> Button(onClick = { storyboards.makeFilms(left.map { it.id }) }, enabled = state.modelsLoaded, modifier = wide) {
-                        Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text(stringResource(R.string.tale_film_all), modifier = Modifier.padding(start = 8.dp))
-                    }
-                    // The film of all chapters, once every one of them is there
-                    boards.size == story.chapters.size && boards.size > 1 && left.isEmpty() -> {
-                        val film = StoryMaker.film(story)
-                        val newest = boards.flatMap { it.takes }.maxOfOrNull { FilmMaker.clipTime(it) } ?: 0L
-                        if (joining?.filmId == story.id) {
-                            Text(stringResource(R.string.story_status_joining), style = MaterialTheme.typography.titleSmall)
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
-                        } else if (film.exists() && film.lastModified() >= newest) Button(onClick = { mediaViewer.openVideo(Uri.fromFile(film)) }, modifier = wide) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text(stringResource(R.string.tale_watch_all), modifier = Modifier.padding(start = 8.dp))
-                        } else Button(onClick = { StoryMaker.join(story) }, enabled = joining == null, modifier = wide) {
-                            Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text(stringResource(R.string.tale_join_all), modifier = Modifier.padding(start = 8.dp))
-                        }
-                    }
+            }
+            story.chapters.forEachIndexed { number, chapter ->
+                val board = boards.firstOrNull { it.id == chapter.boardId }
+                val open = chapter.id !in closed
+                item(key = chapter.id) {
+                    ChapterHeader(story, chapter, number, board, open, state.modelsLoaded, asked(chapter.id), joining?.filmId == board?.id && board != null, onToggle = {
+                        closed = if (open) closed + chapter.id else closed - chapter.id
+                    }, onFilm = { board?.let { storyboards.makeFilms(listOf(it.id)) } }, onWatch = { board?.let(::watch) },
+                        onOpen = { board?.let { open(it, null) } }, onAnew = { if (board == null) StoryMaker.layOut(story.id, listOf(chapter.id)) else anew = chapter })
+                }
+                if (board != null && open) itemsIndexed(board.scenes, key = { _, scene -> scene.id }) { i, scene ->
+                    SceneItem(board, i, scene, people, onOpen = { open(board, scene) }, onPlay = { scene.take?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.clip(it))) } })
                 }
             }
         }
-        story.chapters.forEachIndexed { number, chapter ->
-            val board = boards.firstOrNull { it.id == chapter.boardId }
-            val open = chapter.id !in closed
-            item(key = chapter.id) {
-                ChapterHeader(story, chapter, number, board, open, state.modelsLoaded, asked(chapter.id), joining?.filmId == board?.id && board != null, onToggle = {
-                    closed = if (open) closed + chapter.id else closed - chapter.id
-                }, onFilm = { board?.let { storyboards.makeFilms(listOf(it.id)) } }, onWatch = { board?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.film(it))) } },
-                    onOpen = { board?.let { open(it, null) } }, onAnew = { if (board == null) StoryMaker.layOut(story.id, listOf(chapter.id)) else anew = chapter })
-            }
-            if (board != null && open) itemsIndexed(board.scenes, key = { _, scene -> scene.id }) { i, scene ->
-                SceneItem(board, i, scene, people, onOpen = { open(board, scene) }, onPlay = { scene.take?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.clip(it))) } })
+        // What to do with all of them, down where a thumb reaches
+        val making = boards.filter { it.making }
+        val left = boards.filter { !it.complete }
+        val single = boards.singleOrNull()?.takeIf { story.chapters.size == 1 }
+        val film = StoryMaker.film(story)
+        val newest = boards.flatMap { it.takes }.maxOfOrNull { FilmMaker.clipTime(it) } ?: 0L
+        if (boards.isNotEmpty() && (single != null || making.isNotEmpty() || left.isNotEmpty() || boards.size == story.chapters.size)) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+                when {
+                    making.isNotEmpty() -> {
+                        val scenes = boards.sumOf { it.scenes.size }
+                        val done = boards.sumOf { b -> b.scenes.size - b.toMake().size }
+                        Progress(stringResource(R.string.tale_filming, done, scenes), done, scenes, Asked(true, null), onStop = { making.forEach { FilmMaker.stop(it.id) } }, onGoOn = {})
+                    }
+                    joining != null && joining?.filmId == (single?.id ?: story.id) -> {
+                        Text(stringResource(R.string.story_status_joining), style = MaterialTheme.typography.titleSmall)
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    }
+                    left.isNotEmpty() -> WideButton(Icons.Rounded.Movie, if (single != null) R.string.story_make else R.string.tale_film_all, state.modelsLoaded) { storyboards.makeFilms(left.map { it.id }) }
+                    single != null && single.joined == single.takes -> WideButton(Icons.Rounded.PlayArrow, R.string.films_watch) { watch(single) }
+                    single != null -> WideButton(Icons.Rounded.Movie, R.string.story_join, state.modelsLoaded) { storyboards.makeFilms(listOf(single.id)) }
+                    // The film of all chapters, once every one of them is there
+                    film.exists() && film.lastModified() >= newest -> WideButton(Icons.Rounded.PlayArrow, R.string.tale_watch_all) { mediaViewer.openVideo(Uri.fromFile(film)) }
+                    else -> WideButton(Icons.Rounded.Movie, R.string.tale_join_all, joining == null) { StoryMaker.join(story) }
+                }
             }
         }
     }
@@ -739,6 +737,13 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
             destructive = true
         )
     }
+}
+
+/** The one big button at the bottom. */
+@Composable
+private fun WideButton(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) = Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+    Text(stringResource(label), modifier = Modifier.padding(start = 8.dp))
 }
 
 @Composable
@@ -793,6 +798,8 @@ private fun ChapterHeader(
                     )
                     TextButton(onClick = { FilmMaker.stop(board.id) }) { Text(stringResource(R.string.story_stop)) }
                 }
+                // The big button at the bottom does it
+                story.chapters.size == 1 -> {}
                 joining -> Text(stringResource(R.string.story_status_joining), style = MaterialTheme.typography.bodyMedium, modifier = end)
                 board.complete && board.joined == board.takes -> FilledTonalButton(onClick = onWatch, modifier = end) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -800,7 +807,7 @@ private fun ChapterHeader(
                 }
                 else -> Button(onClick = onFilm, enabled = ready, modifier = end) {
                     Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(if (board.complete) R.string.story_join else if (story.chapters.size == 1) R.string.story_make else R.string.tale_film_chapter), modifier = Modifier.padding(start = 6.dp))
+                    Text(stringResource(if (board.complete) R.string.story_join else R.string.tale_film_chapter), modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }

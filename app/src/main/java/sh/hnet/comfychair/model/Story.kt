@@ -398,7 +398,7 @@ fun Storyboard.joinNext(index: Int): Storyboard {
     val cards = (one.board.cards + more).let { all -> all.filterNot { it in SceneTime.beats(all) } + SceneTime.beats(all) }
     val joined = one.copy(
         board = one.board.copy(cards = cards), seconds = maxOf(SceneTime.seconds(cards), one.seconds), take = null, spares = emptyList(), error = null,
-        title = listOf(one.title, two.title).filter { it.isNotEmpty() }.joinToString("; ")
+        title = listOf(one.title, two.title).filter { it.isNotEmpty() }.distinct().joinToString("; ")
     )
     return copy(scenes = scenes.take(index) + joined + scenes.drop(index + 2))
 }
