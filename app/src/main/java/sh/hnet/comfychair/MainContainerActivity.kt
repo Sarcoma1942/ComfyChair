@@ -73,6 +73,7 @@ class MainContainerActivity : ComponentActivity() {
     private val videoToVideoViewModel: VideoToVideoViewModel by viewModels()
     private val referenceToVideoViewModel: ReferenceToVideoViewModel by viewModels()
     private val stillImageViewModel: sh.hnet.comfychair.viewmodel.StillImageViewModel by viewModels()
+    private val storyboardViewModel: sh.hnet.comfychair.viewmodel.StoryboardViewModel by viewModels()
     private val galleryViewModel: GalleryViewModel by viewModels()
     private val mediaViewerViewModel: MediaViewerViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
@@ -203,7 +204,7 @@ class MainContainerActivity : ComponentActivity() {
                 // Settings changes reach the screens in place (workflows by themselves, through WorkflowManager);
                 // only offline mode, a change of the connection, restarts when leaving the Settings tab
                 LaunchedEffect(Unit) {
-                    val screens = listOf(textToImageViewModel, imageToImageViewModel, textToVideoViewModel, imageToVideoViewModel, videoToVideoViewModel, referenceToVideoViewModel, stillImageViewModel)
+                    val screens = listOf(textToImageViewModel, imageToImageViewModel, textToVideoViewModel, imageToVideoViewModel, videoToVideoViewModel, referenceToVideoViewModel, stillImageViewModel, storyboardViewModel)
                     settingsViewModel.events.collect { event ->
                         when (event) {
                             is SettingsEvent.SavedStateChanged -> screens.forEach { it.reloadSavedState() }
@@ -229,6 +230,7 @@ class MainContainerActivity : ComponentActivity() {
                         videoToVideoViewModel = videoToVideoViewModel,
                         referenceToVideoViewModel = referenceToVideoViewModel,
                         stillImageViewModel = stillImageViewModel,
+                        storyboardViewModel = storyboardViewModel,
                         galleryViewModel = galleryViewModel,
                         mediaViewerViewModel = mediaViewerViewModel,
                         settingsViewModel = settingsViewModel,

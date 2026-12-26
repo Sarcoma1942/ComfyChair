@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 85:** **Storyboard,** for longer films, under Create next to H3. Line up scenes, each with its own cards and pictures, and tap **Make the film**.
+  - **Next scene** starts with the same people, place and look, so you only add what happens next. It carries on from the last moment of the scene before, movement and sound included. Change the place and it becomes a new shot; tap the link between two scenes to choose yourself.
+  - The PC makes the scenes in one go, so the app can be closed. Back in the app the clips are fetched and joined, and the film is saved to Movies/ComfyChair.
+  - Change a scene and only that scene, and any that carry on from it, are made again. Drag scenes to reorder them; hold one to play it, make it again or remove it. Scenes are 5 to 14 seconds. Keep as many storyboards as you like: they're in backups.
+  - It uses Video's model and settings. Carrying on needs ComfyUI's MiniMaxH3AddGuide node; without it, make every scene a new shot.
 - **Build 80:** On the H3 screens the Result box no longer lies over your pictures and cards: it's now a small button in the row with Still and Video, and the grey Source box is a "Cards" (or "Prompt") button in the same place. Tapping Still in Edit no longer jumps to Create.
 - **Build 77:** **Edit the prompt the cards make:** tap the eye, then "Edit this prompt". The people, pictures and clips still go with it, and your version is kept if you go back to the cards. **People doing things together:** give the same action to two or more people and it's written as one thing they do at the same moment (hold the action to have them take turns instead). Between two actions, tap "then" to switch it to "at the same time".
 - **Build 72:** Watch takes many videos at once. **Add videos** now has From gallery and From files, and the PC's videos can be ticked and added together. **Set how to watch them all** gives the whole list the same closeness and "Look hardest at" choices; finished videos are only watched again if you tick that. The list shows each video's choices.

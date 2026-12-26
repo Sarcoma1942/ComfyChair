@@ -1711,4 +1711,44 @@
     <string name="photo_retry">Ponów</string>
     <string name="photo_stop">Usuń</string>
     <string name="photo_error_send">Nie udało się odczytać zdjęcia</string>
+    <!-- The storyboard -->
+    <string name="nav_storyboard">Scenorys</string>
+    <string name="story_name">Historia %1$d</string>
+    <string name="story_error_send">Nie udało się wysłać sceny na komputer</string>
+    <string name="story_error_no_clip">Komputer skończył, ale nie utworzył tej sceny. Spróbuj ponownie.</string>
+    <string name="story_scene_empty">Scena %1$d jest pusta. Dodaj do niej karty albo ją usuń.</string>
+    <string name="story_needs_update">Twoje ComfyUI nie potrafi jeszcze kontynuować scen. Zaktualizuj ComfyUI albo dotknij połączenia i zmień każdą scenę w nowe ujęcie.</string>
+    <string name="story_carries_on">Kontynuuje scenę %1$d</string>
+    <string name="story_new_shot">Nowe ujęcie</string>
+    <string name="story_add_scene">Następna scena</string>
+    <string name="story_scene">Scena %1$d</string>
+    <string name="story_empty">Pusta</string>
+    <string name="story_no_action">Jeszcze nic się nie dzieje</string>
+    <string name="story_failed">Nie udało się utworzyć</string>
+    <string name="story_made">Gotowa</string>
+    <string name="story_play">Odtwórz</string>
+    <string name="story_again">Utwórz ponownie</string>
+    <string name="story_remove_scene">Usuń scenę</string>
+    <string name="story_remove_scene_text">Scena zniknie razem z kartami, obrazami i klipem.</string>
+    <string name="story_boards">Scenorys</string>
+    <string name="story_new">Nowy scenorys</string>
+    <string name="story_all_again">Utwórz wszystkie sceny ponownie</string>
+    <string name="story_delete">Usuń scenorys</string>
+    <string name="story_delete_text">Jego sceny, ich klipy i film zostaną usunięte z aplikacji. Filmy zapisane już w galerii zostaną.</string>
+    <string name="story_seconds">%1$d s</string>
+    <string name="story_hint">Potem dodaj, co dzieje się dalej.</string>
+    <string name="story_status_making">Tworzenie sceny %1$d z %2$d</string>
+    <string name="story_status_queued">Czeka na swoją kolej na komputerze</string>
+    <string name="story_status_sending">Wysyłanie na komputer…</string>
+    <string name="story_status_joining">Składanie filmu…</string>
+    <string name="story_leave">Możesz zamknąć aplikację. Pracuje komputer i nie może się uśpić.</string>
+    <string name="story_stop">Zatrzymaj</string>
+    <string name="story_make">Utwórz film</string>
+    <string name="story_join">Złóż film</string>
+    <plurals name="story_make_rest">
+        <item quantity="one">Utwórz %1$d scenę</item>
+        <item quantity="few">Utwórz %1$d sceny</item>
+        <item quantity="many">Utwórz %1$d scen</item>
+        <item quantity="other">Utwórz %1$d sceny</item>
+    </plurals>
 </resources>

@@ -1672,4 +1672,43 @@
     <string name="photo_retry">Reintentar</string>
     <string name="photo_stop">Quitarlo</string>
     <string name="photo_error_send">No se pudo leer la imagen</string>
+    <!-- The storyboard -->
+    <string name="nav_storyboard">Guion gráfico</string>
+    <string name="story_name">Historia %1$d</string>
+    <string name="story_error_send">No se pudo enviar la escena a tu PC</string>
+    <string name="story_error_no_clip">Tu PC terminó sin crear esta escena. Inténtalo de nuevo.</string>
+    <string name="story_scene_empty">La escena %1$d está vacía. Ponle tarjetas o quítala.</string>
+    <string name="story_needs_update">Tu ComfyUI aún no puede continuar escenas. Actualiza ComfyUI, o toca el enlace y haz que cada escena sea un plano nuevo.</string>
+    <string name="story_carries_on">Continúa desde la escena %1$d</string>
+    <string name="story_new_shot">Plano nuevo</string>
+    <string name="story_add_scene">Siguiente escena</string>
+    <string name="story_scene">Escena %1$d</string>
+    <string name="story_empty">Vacía</string>
+    <string name="story_no_action">Aún no pasa nada</string>
+    <string name="story_failed">No se pudo crear</string>
+    <string name="story_made">Creada</string>
+    <string name="story_play">Reproducir</string>
+    <string name="story_again">Crear de nuevo</string>
+    <string name="story_remove_scene">Quitar escena</string>
+    <string name="story_remove_scene_text">La escena desaparece con sus tarjetas, imágenes y clip.</string>
+    <string name="story_boards">Guion gráfico</string>
+    <string name="story_new">Nuevo guion gráfico</string>
+    <string name="story_all_again">Crear todas las escenas de nuevo</string>
+    <string name="story_delete">Eliminar guion gráfico</string>
+    <string name="story_delete_text">Sus escenas, los clips y la película se eliminan de la app. Las películas ya guardadas en la galería se quedan.</string>
+    <string name="story_seconds">%1$d segundos</string>
+    <string name="story_hint">Luego añade lo que pasa después.</string>
+    <string name="story_status_making">Creando la escena %1$d de %2$d</string>
+    <string name="story_status_queued">Esperando su turno en tu PC</string>
+    <string name="story_status_sending">Enviando a tu PC…</string>
+    <string name="story_status_joining">Montando la película…</string>
+    <string name="story_leave">Puedes cerrar la app. Tu PC hace el trabajo y debe seguir encendido.</string>
+    <string name="story_stop">Parar</string>
+    <string name="story_make">Crear la película</string>
+    <string name="story_join">Montar la película</string>
+    <plurals name="story_make_rest">
+        <item quantity="one">Crear %1$d escena</item>
+        <item quantity="many">Crear %1$d escenas</item>
+        <item quantity="other">Crear %1$d escenas</item>
+    </plurals>
 </resources>

@@ -101,8 +101,9 @@ fun BoardPanel(
     viewModel: ReferenceToVideoViewModel,
     still: Boolean,
     media: MediaActions,
-    edit: EditActions,
-    onSets: () -> Unit
+    edit: EditActions?,
+    /** Null where there are no saved sets */
+    onSets: (() -> Unit)?
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
@@ -144,7 +145,7 @@ fun BoardPanel(
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
         Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!typingOwnPrompt(state)) Box(Modifier.fillMaxWidth()) {
-                if (state.editMode) {
+                if (state.editMode && edit != null) {
                     EditSource(still, state.editItem, board.editStyle.takeUnless { writing }, edit, onRemove = viewModel::clearEditItem) { style ->
                         viewModel.changeBoard { it.copy(editStyle = style) }
                     }
@@ -185,8 +186,8 @@ fun BoardPanel(
                         Tool(Icons.Rounded.Undo, R.string.board_undo, enabled = if (state.editMode) state.canUndoEdit else state.canUndoCreate, onClick = viewModel::undoBoard)
                         Tool(Icons.Rounded.DeleteSweep, R.string.button_h3_clear_all) { confirmClear = true }
                         if (state.editMode) {
-                            if (!still) Tool(Icons.Rounded.Movie, R.string.button_films, onClick = edit.onFilms)
-                        } else {
+                            if (!still && edit != null) Tool(Icons.Rounded.Movie, R.string.button_films, onClick = edit.onFilms)
+                        } else if (onSets != null) {
                             Tool(Icons.Rounded.Bookmarks, R.string.sets_title, onClick = onSets)
                         }
                         Tool(Icons.Rounded.Visibility, R.string.board_prompt_title) { promptOpen = true }

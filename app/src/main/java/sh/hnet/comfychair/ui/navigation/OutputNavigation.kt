@@ -18,11 +18,11 @@ import sh.hnet.comfychair.viewmodel.TextToVideoViewModel
 import sh.hnet.comfychair.viewmodel.VideoToVideoViewModel
 
 /**
- * What makes the output, inside Create: the image workflows, the video workflows or MiniMax H3, each holding the screens
+ * What makes the output, inside Create: the image workflows, the video workflows, MiniMax H3 or its storyboard, each holding the screens
  * for its sources. The screens stay separate routes with their own state; this only groups them, and the source switch
  * picks one.
  */
-enum class OutputTab { IMAGE, VIDEO, H3 }
+enum class OutputTab { IMAGE, VIDEO, H3, STORY }
 
 /** One source of a tab: its label on the source switch and the screen it shows. */
 class ScreenSource(val labelRes: Int, val route: MainRoute)
@@ -43,6 +43,7 @@ val OutputTab.sources: List<ScreenSource>
             ScreenSource(R.string.label_source_still, MainRoute.H3Still),
             ScreenSource(R.string.label_source_video, MainRoute.ReferenceToVideo)
         )
+        OutputTab.STORY -> listOf(ScreenSource(R.string.nav_storyboard, MainRoute.Storyboard))
     }
 
 /** The tab a generation screen belongs to; null for other routes. */
@@ -57,6 +58,7 @@ fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.VideoToVideo.route -> MainRoute.VideoToVideo
     MainRoute.ReferenceToVideo.route -> MainRoute.ReferenceToVideo
     MainRoute.H3Still.route -> MainRoute.H3Still
+    MainRoute.Storyboard.route -> MainRoute.Storyboard
     MainRoute.Watch.route -> MainRoute.Watch
     MainRoute.Library.route -> MainRoute.Library
     MainRoute.Gallery.route -> MainRoute.Gallery
@@ -73,6 +75,7 @@ fun routeForOwner(ownerId: String?): MainRoute? = when (ownerId) {
     VideoToVideoViewModel.OWNER_ID -> MainRoute.VideoToVideo
     ReferenceToVideoViewModel.OWNER_ID -> MainRoute.ReferenceToVideo
     sh.hnet.comfychair.viewmodel.StillImageViewModel.OWNER_ID -> MainRoute.H3Still
+    sh.hnet.comfychair.viewmodel.StoryboardViewModel.OWNER_ID -> MainRoute.Storyboard
     else -> null
 }
 
