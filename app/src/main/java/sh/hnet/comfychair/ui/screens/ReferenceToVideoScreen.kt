@@ -87,6 +87,7 @@ import sh.hnet.comfychair.ui.components.VideoPlayer
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
 import sh.hnet.comfychair.ui.components.cards.EditActions
 import sh.hnet.comfychair.ui.components.cards.MediaActions
+import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.singleWorkflowGroup
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
 import sh.hnet.comfychair.ui.components.generation.EmptyResultState
@@ -222,7 +223,7 @@ fun ReferenceToVideoScreen(
     if (showSets) {
         ReferenceSetsSheet(
             viewModel = referenceToVideoViewModel,
-            hasContent = references.isNotEmpty() || if (uiState.boardMode) uiState.createBoard.cards.isNotEmpty() else uiState.positivePrompt.isNotBlank(),
+            hasContent = references.isNotEmpty() || if (uiState.boardMode) uiState.createBoard.cards.isNotEmpty() || uiState.createBoard.own?.on == true else uiState.positivePrompt.isNotBlank(),
             onDismiss = { showSets = false }
         )
     }
@@ -309,6 +310,8 @@ fun ReferenceToVideoScreen(
         val videoFrame = rememberVideoFrame(videoUri.takeIf { !showResults }, sizeDp = 180.dp)
         val resultThumb = liveThumb ?: (if (showResults) outputThumb else videoFrame)
 
+        // While the prompt is typed over the keyboard, it gets the room
+        val typing = typingOwnPrompt(uiState)
         GenerationPreviewArea {
             Box(
                 modifier = Modifier
@@ -329,9 +332,9 @@ fun ReferenceToVideoScreen(
                         )
                     },
                     sourceThumb = sourceThumb,
-                    resultThumb = resultThumb,
+                    resultThumb = resultThumb.takeUnless { typing },
                     // A job running or waiting: the thumbnail back to its progress shows even before a first frame
-                    resultPending = isThisScreenExecuting || isThisScreenQueued,
+                    resultPending = !typing && (isThisScreenExecuting || isThisScreenQueued),
                     source = { _ ->
                         if (uiState.boardMode) {
                             BoardPanel(
@@ -515,14 +518,14 @@ fun ReferenceToVideoScreen(
             onGenerate = { submitJob(false) }
         )
 
-        RecipeChips(
+        if (!typing) RecipeChips(
             state = uiState,
             viewModel = referenceToVideoViewModel,
             icon = WorkflowIcons.default,
             groups = singleWorkflowGroup(uiState.availableWorkflows, referenceToVideoViewModel::onWorkflowChange)
         )
 
-        GenerationControls(
+        if (!typing) GenerationControls(
             missingSource = when {
                 uiState.editMode -> uiState.editItem == null
                 still || uiState.boardMode -> false

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -63,6 +64,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -114,6 +116,7 @@ fun BoardPanel(
     var origin by remember { mutableStateOf(Offset.Zero) }
     var tab by rememberSaveable { mutableStateOf(CardRow.WHO) }
     val board = state.board
+    val writing = board.own?.on == true
     val photos = remember(state.people, state.references, board, state.editMode) { viewModel.boardPhotoFiles(state) }
 
     // What's open over the board
@@ -143,14 +146,18 @@ fun BoardPanel(
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
         Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.fillMaxWidth().padding(start = if (cornerTaken) 72.dp else 0.dp).heightIn(min = if (cornerTaken) 68.dp else 0.dp)) {
+            if (!typingOwnPrompt(state)) Box(Modifier.fillMaxWidth().padding(start = if (cornerTaken) 72.dp else 0.dp).heightIn(min = if (cornerTaken) 68.dp else 0.dp)) {
                 if (state.editMode) {
-                    EditSource(still, state.editItem, board.editStyle, edit, onRemove = viewModel::clearEditItem) { style ->
+                    EditSource(still, state.editItem, board.editStyle.takeUnless { writing }, edit, onRemove = viewModel::clearEditItem) { style ->
                         viewModel.changeBoard { it.copy(editStyle = style) }
                     }
                 } else {
                     MediaShelf(still, state.references, photos, { board.roleOf(it.id) }, drag, media, ::drop)
                 }
+            }
+            if (writing) {
+                OwnPromptEditor(state, viewModel, Modifier.weight(1f))
+                return@Column
             }
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -162,7 +169,8 @@ fun BoardPanel(
                 RowLook.entries.forEach { look ->
                     BoardRow(look, board, state, drag, selected = tab == look.row, onSelect = { tab = look.row }, onOpen = { opened = it }, onDrop = ::drop,
                         onRemove = { card -> viewModel.changeBoard { it.remove(card.id) } },
-                        onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } })
+                        onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } },
+                        onChange = { card -> viewModel.changeBoard { it.replace(card) } })
                 }
             }
             // The tray; the bin takes its place while something added is held
@@ -255,7 +263,7 @@ fun BoardPanel(
                 onKeep = { edited ->
                     opened = null
                     viewModel.changeBoard { it.replace(edited) }
-                    CardLibrary.save(edited.copy(id = CardLibrary.newId(), by = emptyList(), seen = false))
+                    CardLibrary.save(edited.copy(id = CardLibrary.newId(), by = emptyList(), seen = false, alongside = false, inTurn = false))
                 },
                 doers = board.people, chosenDoers = board.doersOf(card), people = state.people
             )
@@ -273,10 +281,23 @@ fun BoardPanel(
     }
     if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
     if (promptOpen) {
-        PromptSheet(remember(state) { viewModel.boardJob(state).prompt }, onDismiss = { promptOpen = false }) {
-            promptOpen = false
-            viewModel.onBoardModeChange(false)
-        }
+        val prompt = remember(state) { viewModel.boardJob(state).prompt }
+        PromptSheet(
+            prompt,
+            onDismiss = { promptOpen = false },
+            onEdit = {
+                promptOpen = false
+                viewModel.writeOwn(prompt)
+            },
+            onGoOn = if (board.own?.text.isNullOrBlank()) null else ({
+                promptOpen = false
+                viewModel.useOwn(true)
+            }),
+            onWriteMyself = {
+                promptOpen = false
+                viewModel.onBoardModeChange(false)
+            }
+        )
     }
     if (confirmClear) {
         ConfirmDialog(
@@ -291,6 +312,24 @@ fun BoardPanel(
             destructive = true
         )
     }
+}
+
+/** Between two actions: whether the second comes after the first or happens along with it. A tap changes it. */
+@Composable
+private fun MomentSwitch(alongside: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Text(
+        stringResource(if (alongside) R.string.board_same_time else R.string.board_then),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (alongside) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = modifier
+            .clip(shape)
+            .background(if (alongside) MaterialTheme.colorScheme.primary else Color.Transparent)
+            .border(1.dp, if (alongside) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape)
+            .toggleable(alongside, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    )
 }
 
 @Composable
@@ -313,7 +352,8 @@ private fun BoardRow(
     onOpen: (Card) -> Unit,
     onDrop: () -> Unit,
     onRemove: (Card) -> Unit,
-    onTakeOff: (card: Card, person: Card) -> Unit
+    onTakeOff: (card: Card, person: Card) -> Unit,
+    onChange: (Card) -> Unit
 ) {
     val cards = board.row(look.row)
     val held = drag.held?.card
@@ -350,8 +390,9 @@ private fun BoardRow(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.weight(1f).padding(start = 6.dp)
             ) {
-                cards.forEach { card ->
+                cards.forEachIndexed { i, card ->
                     key(card.id) {
+                        if (look.row == CardRow.WHAT && i > 0) MomentSwitch(card.alongside, Modifier.align(Alignment.CenterVertically)) { onChange(card.copy(alongside = it)) }
                         var menu by remember { mutableStateOf(false) }
                         Box {
                             CardChip(
@@ -371,7 +412,8 @@ private fun BoardRow(
                                 onDismiss = { menu = false },
                                 onOpen = { onOpen(card) },
                                 onRemove = { onRemove(card) },
-                                onTakeOff = onTakeOff
+                                onTakeOff = onTakeOff,
+                                onChange = onChange
                             )
                         }
                     }
@@ -390,7 +432,8 @@ private fun CardMenu(
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onRemove: () -> Unit,
-    onTakeOff: (card: Card, person: Card) -> Unit
+    onTakeOff: (card: Card, person: Card) -> Unit,
+    onChange: (Card) -> Unit
 ) {
     DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
         @Composable
@@ -403,6 +446,9 @@ private fun CardMenu(
             // What they do, wear and say
             board.of(card).forEach { thing -> choice(stringResource(R.string.board_remove, thing.name)) { onTakeOff(thing, card) } }
         } else {
+            if (card.section == "Actions" && !card.pair && board.doersOf(card).size > 1) {
+                choice(stringResource(if (card.inTurn) R.string.board_all_at_once else R.string.board_in_turn)) { onChange(card.copy(inTurn = !card.inTurn)) }
+            }
             board.doersOf(card).takeIf { it.size > 1 }?.forEach { person ->
                 choice(stringResource(R.string.board_take_off, person.name)) { onTakeOff(card, person) }
             }
@@ -514,7 +560,8 @@ private fun NewButton(label: Int, onClick: () -> Unit) {
 private fun EditSource(
     still: Boolean,
     item: ReferenceItem?,
-    style: EditStyle,
+    /** Null while the prompt is the user's own: it says what's done */
+    style: EditStyle?,
     actions: EditActions,
     onRemove: () -> Unit,
     onStyle: (EditStyle) -> Unit
@@ -540,7 +587,7 @@ private fun EditSource(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ReferenceThumb(item, icon, Modifier.size(68.dp).clip(shape).clickable { actions.onOpen(item) })
         Column(Modifier.weight(1f)) {
-            if (!still) {
+            if (!still && style != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     listOf(
                         EditStyle.CHANGE to R.string.edit_style_change,

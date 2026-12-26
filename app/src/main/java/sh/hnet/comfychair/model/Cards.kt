@@ -73,7 +73,11 @@ data class Card(
     /** A person's photos chosen for this use, by file name; empty: their first ones */
     val photos: List<String> = emptyList(),
     /** The small picture the words were taken from, by its file name beside the library's cards */
-    val picture: String? = null
+    val picture: String? = null,
+    /** An action that happens at the same moment as the one before it, instead of after it */
+    val alongside: Boolean = false,
+    /** Several people do it one after another, instead of all at once */
+    val inTurn: Boolean = false
 ) {
     val row: CardRow get() = CardRow.of(section)
     val isPerson: Boolean get() = kind == CardKind.PERSON
@@ -108,6 +112,8 @@ data class Card(
         if (seen) put("seen", true)
         if (photos.isNotEmpty()) put("photos", JSONArray(photos))
         picture?.let { put("picture", it) }
+        if (alongside) put("alongside", true)
+        if (inTurn) put("inTurn", true)
     }
 
     companion object {
@@ -130,7 +136,9 @@ data class Card(
                 by = o.optJSONArray("by")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
                 seen = o.optBoolean("seen"),
                 photos = o.optJSONArray("photos")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
-                picture = o.optString("picture").ifEmpty { null }
+                picture = o.optString("picture").ifEmpty { null },
+                alongside = o.optBoolean("alongside"),
+                inTurn = o.optBoolean("inTurn")
             )
         }
 
@@ -215,7 +223,9 @@ enum class PictureRole { PLACE, STYLE, THING, START }
 data class Board(
     val cards: List<Card> = emptyList(),
     val pictureRoles: Map<String, PictureRole> = emptyMap(),
-    val editStyle: EditStyle = EditStyle.CHANGE
+    val editStyle: EditStyle = EditStyle.CHANGE,
+    /** The prompt as the user has edited it, if they have */
+    val own: OwnPrompt? = null
 ) {
 
     val people: List<Card> get() = cards.filter { it.isPerson }
@@ -253,13 +263,20 @@ data class Board(
         return if (rest.isEmpty()) remove(cardId) else replace(card.copy(by = rest))
     }
 
-    /** [person] (put on the board if need be) does the card [cardId]: with whoever does it already for a pair. */
+    /**
+     * [person] (put on the board if need be) does the card [cardId]: together with whoever does or says it already;
+     * something worn changes hands.
+     */
     fun give(person: Card, cardId: String): Board {
         val target = cards.firstOrNull { it.id == cardId && it.hasDoers } ?: return this
         val here = person.personId?.let { id -> people.firstOrNull { it.personId == id } } ?: people.firstOrNull { it.id == person.id }
         val board = if (here == null) put(person) else this
         val id = (here ?: person).id
-        val by = if (target.pair) (target.by - id + id).takeLast(2) else listOf(id)
+        val by = when {
+            target.pair -> (target.by - id + id).takeLast(2)
+            target.section == "People" -> listOf(id)
+            else -> doersOf(target).map { it.id } - id + id
+        }
         return board.replace(target.copy(by = by))
     }
 
@@ -277,7 +294,7 @@ data class Board(
 
     /**
      * [card] dropped on the board: a face on something people do gives it to them, as does something people do, wear or
-     * say dropped on a face; a face from the library on another face takes their place,
+     * say dropped on a face (the same thing someone else does already is then done together); a face from the library on another face takes their place,
      * anything else goes to its own row, before the card it was dropped on ([onto]) if that's of the same row.
      */
     fun drop(card: Card, onto: String? = null): Board {
@@ -285,7 +302,16 @@ data class Board(
         val here = cards.any { it.id == card.id }
         return when {
             card.isPerson && target != null && target.hasDoers -> give(card, target.id)
-            card.hasDoers && target != null && target.isPerson -> (if (here) this else put(card)).give(target, card.id)
+            card.hasDoers && target != null && target.isPerson -> {
+                val same = if (here || card.section == "People") null
+                else cards.firstOrNull { it.hasDoers && it.section == card.section && it.text == card.text && !it.inTurn && target !in doersOf(it) }
+                when {
+                    here -> give(target, card.id)
+                    same != null -> give(target, same.id)
+                    // New on the board: only theirs, besides who it came with
+                    else -> put(card.copy(by = if (card.pair) (card.by - target.id + target.id).takeLast(2) else listOf(target.id)))
+                }
+            }
             card.isPerson && !here && target != null && target.isPerson -> swapPerson(target.id, card)
             // Someone is on the board once
             card.isPerson && !here && card.personId != null && people.any { it.personId == card.personId } -> this
@@ -296,6 +322,7 @@ data class Board(
     fun toJson(): JSONObject = JSONObject().apply {
         put("cards", Card.listToJson(cards))
         put("editStyle", editStyle.name)
+        own?.let { put("own", it.toJson()) }
         put("roles", JSONObject().apply { pictureRoles.forEach { (id, role) -> put(id, role.name) } })
     }
 
@@ -308,7 +335,8 @@ data class Board(
                 pictureRoles = roles?.keys()?.asSequence()?.mapNotNull { key ->
                     PictureRole.entries.firstOrNull { it.name == roles.optString(key) }?.let { key to it }
                 }?.toMap().orEmpty(),
-                editStyle = EditStyle.entries.firstOrNull { it.name == o.optString("editStyle") } ?: EditStyle.CHANGE
+                editStyle = EditStyle.entries.firstOrNull { it.name == o.optString("editStyle") } ?: EditStyle.CHANGE,
+                own = OwnPrompt.fromJson(o.optJSONObject("own"))
             )
         } catch (_: Exception) {
             Board()
@@ -360,9 +388,35 @@ object BoardPrompt {
         return when {
             doers.isEmpty() -> fill(card.text, "The person", Sex.UNSET.his)
             doers.size == 1 -> fill(card.text, name(doers[0]), doers[0].sex.his)
-            card.plural.isNotEmpty() -> fill(card.plural, list(doers.map(::name)), "their")
+            card.section == "Actions" && !card.inTurn -> {
+                val several = card.plural.isNotEmpty()
+                if (several && card.pair) fill(card.plural, list(doers.map(::name)), "their")
+                else if (several) "At the same moment, " + fill(card.plural, list(doers.map(::name)), "their")
+                // Words for one person can't be said of several, so the others join in
+                else clause(fill(card.text, name(doers[0]), doers[0].sex.his)) + ", while at the same moment " +
+                    list(doers.drop(1).map(::name)) + (if (doers.size > 2) " do" else " does") + " exactly the same."
+            }
+            card.plural.isNotEmpty() && !card.inTurn -> fill(card.plural, list(doers.map(::name)), "their")
             else -> doers.joinToString(" ") { fill(card.text, name(it), it.sex.his) }
         }
+    }
+
+    /** A sentence as part of a longer one. */
+    private fun clause(text: String): String = text.trim().trimEnd('.')
+
+    /** The words of the board's actions in order, those that happen at the same moment in one sentence. */
+    private fun actions(board: Board): List<String> {
+        val moments = mutableListOf<String>()
+        board.cards.filter { it.kind == CardKind.WORDS && it.section == "Actions" }.forEach { card ->
+            val text = words(card, board)
+            if (card.alongside && moments.isNotEmpty() && text.isNotBlank()) {
+                val before = clause(moments.removeAt(moments.lastIndex)).removePrefix("At the same moment, ")
+                moments += "$before, while at the same moment " + text.removePrefix("At the same moment, ")
+            } else {
+                moments += text
+            }
+        }
+        return moments
     }
 
     private fun person(card: Card, number: Int, media: Media, board: Board): String {
@@ -425,7 +479,8 @@ object BoardPrompt {
             }
         }
 
-        board.cards.forEach { card -> if (card.kind == CardKind.WORDS) add(card.section, words(card, board)) }
+        actions(board).forEach { add("Actions", it) }
+        board.cards.forEach { card -> if (card.kind == CardKind.WORDS && card.section != "Actions") add(card.section, words(card, board)) }
 
         media.pictures.forEach { (number, role) ->
             val tag = "<Picture $number>"
