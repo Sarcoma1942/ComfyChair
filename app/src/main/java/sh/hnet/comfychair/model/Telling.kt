@@ -8,7 +8,10 @@ package sh.hnet.comfychair.model
 enum class Telling(val thin: Int) {
     SHORT(0),
     FULL(35),
-    LONG(90);
+    LONG(90),
+
+    /** One thing from very near, in three paragraphs that each have their own job. Only for a picture. */
+    CLOSE_UP(110);
 
     companion object {
         /** What was made before there was a choice gets the full one: a sentence or two was too little to be of use. */

@@ -299,7 +299,7 @@ def in_story():
     time.sleep(1); tap('Says hello'); shot('story-speaks'); tap('Make the film'); wait('Watch the film', 60); print('STORY', [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('AUDIO')][-1]); shot('film')
 def cards(): return json.loads(sh(f'cat /data/data/{PKG}/files/cards/cards.json'))['cards']
 def presses(): 
-    tap('Library'); x, y = mid(find('Clothes')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); shot('button'); print('SHEET', names()); find('How much to write'); tap('Very detailed'); shot('long'); tap('Save'); time.sleep(1)
+    tap('Library'); x, y = mid(find('Clothes')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); shot('button'); print('SHEET', names()); find('How much to write'); tap('Close-up'); shot('long'); tap('Save'); time.sleep(1)
     print('BUTTONS', sh(f'cat /data/data/{PKG}/files/photo_buttons/photo_buttons.json')[:900])
 def own_words():
     x, y = mid(find('Hair')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); tap('What to look for*') if any(t.startswith('What to look for') for t in names()) else tap('their hair'); sh('input keyevent KEYCODE_MOVE_END'); sh('input text "%sin%s2-3%sparagraphs"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('own-length'); assert any(t.startswith('Your own words say') for t in names()), names(); tap('Save')

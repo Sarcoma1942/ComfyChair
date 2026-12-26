@@ -1687,6 +1687,8 @@
     <string name="telling_short_hint">Ein oder zwei Sätze.</string>
     <string name="telling_full_hint">Ein ganzer Absatz mit genauen Farben, Formen und Materialien.</string>
     <string name="telling_long_hint">Zwei oder drei Absätze. Mehrere davon auf einmal können mehr sein, als H3 aufnimmt.</string>
+    <string name="telling_close">Nahaufnahme</string>
+    <string name="telling_close_hint">Drei Absätze über eine einzige Sache: Form und Lage, dann Oberfläche und feine Details, dann Licht und Umgebung.</string>
     <string name="photo_title">Karten aus einem Bild machen</string>
     <string name="photo_hint">Halte ein Bild und leg es auf einen Knopf, oder tippe erst das Bild und dann den Knopf an. Dein PC schreibt genau diesen Teil auf. Halte einen Knopf, um ihn zu ändern.</string>
     <string name="photo_add">Bilder hinzufügen</string>

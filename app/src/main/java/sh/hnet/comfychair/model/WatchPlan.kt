@@ -95,14 +95,14 @@ object WatchPlan {
     private fun room(telling: Telling): Int = when (telling) {
         Telling.SHORT -> 2048
         Telling.FULL -> 3072
-        Telling.LONG -> 5000
+        Telling.LONG, Telling.CLOSE_UP -> 5000
     }
 
     fun question(pieces: Int, looks: List<WatchLook>, telling: Telling = Telling.SHORT): String = buildString {
         val one = when (telling) {
             Telling.SHORT -> "one sentence"
             Telling.FULL -> "three or four full sentences"
-            Telling.LONG -> "a full paragraph of six to eight sentences"
+            Telling.LONG, Telling.CLOSE_UP -> "a full paragraph of six to eight sentences"
         }
         if (pieces > 1) {
             append("These $pieces videos are consecutive pieces of ONE short clip, in order. ")

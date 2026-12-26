@@ -290,7 +290,7 @@ private fun PhotoButtonSheet(button: PhotoButton, new: Boolean, onDismiss: () ->
             supportingText = { Text(stringResource(R.string.photo_button_look_hint)) },
             modifier = Modifier.fillMaxWidth()
         )
-        TellingChoice(telling, enabled = true, said = Telling.saidIn(look)) { telling = it }
+        TellingChoice(telling, enabled = true, said = Telling.saidIn(look), closeUp = true) { telling = it }
         Text(stringResource(R.string.photo_button_section), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PhotoButton.SECTIONS.forEach { choice ->

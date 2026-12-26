@@ -96,4 +96,14 @@ class PhotoPlanTest {
         assertEquals(long, PhotoButton.fromJson(long.toJson()))
         assertEquals(Telling.FULL, PhotoButton.fromJson(JSONObject("""{"id":"a","name":"b","look":"c","section":"Scene"}"""))!!.telling)
     }
+
+    @Test
+    fun aCloseUpHasThreeParagraphsWithTheirOwnJobs() {
+        val near = button("clothes").copy(telling = Telling.CLOSE_UP)
+        val question = PhotoPlan.question(near)
+        assertTrue(question, listOf("Paragraph 1, shape", "Paragraph 2, surface", "Paragraph 3, light", "three full paragraphs").all { it in question })
+        assertTrue(question, "Don't mention their age or name." in question && "top down" !in question)
+        assertEquals(near, PhotoButton.fromJson(near.toJson()))
+        assertTrue("Paragraph 1" !in PhotoPlan.question(near.copy(look = "the coat, in two sentences")))
+    }
 }

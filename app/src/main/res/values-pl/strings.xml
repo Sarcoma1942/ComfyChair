@@ -1771,6 +1771,8 @@
     <string name="telling_short_hint">Jedno lub dwa zdania.</string>
     <string name="telling_full_hint">Pełny akapit z dokładnymi kolorami, kształtami i materiałami.</string>
     <string name="telling_long_hint">Dwa lub trzy akapity. Kilka takich naraz może być więcej, niż H3 przyjmie.</string>
+    <string name="telling_close">Zbliżenie</string>
+    <string name="telling_close_hint">Trzy akapity o jednej rzeczy: kształt i położenie, potem powierzchnia i drobne szczegóły, potem światło i otoczenie.</string>
     <string name="photo_title">Twórz karty ze zdjęcia</string>
     <string name="photo_hint">Przytrzymaj zdjęcie i upuść je na przycisk albo dotknij zdjęcia, a potem przycisku. Komputer opisze tylko tę część. Przytrzymaj przycisk, aby go zmienić.</string>
     <string name="photo_add">Dodaj zdjęcia</string>
