@@ -41,6 +41,8 @@ import sh.hnet.comfychair.viewmodel.base.GenerationParams
 import sh.hnet.comfychair.viewmodel.base.VideoResult
 import sh.hnet.comfychair.viewmodel.base.VideoResultState
 import sh.hnet.comfychair.viewmodel.base.videoScreenDefaults
+import sh.hnet.comfychair.model.Details
+import sh.hnet.comfychair.util.TextWriter
 
 /** What the Reference to Video preview shows full size: the references or the result. */
 enum class ReferenceToVideoViewMode {
@@ -417,7 +419,55 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         val state = _uiState.value
         val before = state.board.own
         val tags = if (state.editMode && state.editItem == null && before != null) before.tags else boardJob(state).tags
-        changeBoard(undoable = false) { it.copy(own = OwnPrompt(text, tags)) }
+        changeBoard(undoable = false) { it.copy(own = it.own?.takeIf { own -> own.on }?.typed(text, tags) ?: OwnPrompt(text, tags)) }
+    }
+
+    // The details filled in by the server's language model
+
+    /** What the details are written for: this screen's cards, or the scene they're of. */
+    fun detailsKey(state: ReferenceToVideoUiState): String = "$ownerId/${state.sceneId.orEmpty()}"
+
+    /** How long the video is that the cards are for, in seconds. */
+    protected open fun shotSeconds(state: ReferenceToVideoUiState): Int = ((state.params.length.toIntOrNull() ?: 0) / 24).coerceAtLeast(1)
+
+    /** Has the prompt, as the cards or the user have it now, written out in full; [useDetails] takes it from there. */
+    fun fillInDetails() {
+        val context = savedContext ?: return
+        val state = _uiState.value
+        if (state.editMode) return
+        val job = boardJob(state)
+        if (job.prompt.isBlank()) return
+        val pictures = job.references.filter { it.kind == ReferenceKind.IMAGE }
+        val question = Details.question(
+            job.prompt, pictures.mapNotNull { item -> job.tags[item.id]?.firstOrNull { it.startsWith("<Picture") } },
+            if (alwaysStill || state.stillMode) null else shotSeconds(state)
+        )
+        val data = OwnPrompt(job.prompt, job.tags, on = state.board.own?.on == true).toJson()
+        TextWriter.start(context, detailsKey(state), question, pictures.map { it.file }, data.toString(), Details.MAX_LENGTH)
+    }
+
+    /** The details that have come in for the cards shown become their prompt, to look over and change. */
+    fun useDetails() {
+        val context = savedContext ?: return
+        val state = _uiState.value
+        if (state.editMode) return
+        val key = detailsKey(state)
+        val done = TextWriter.take(key) ?: return
+        val asked = OwnPrompt.fromJson(org.json.JSONObject(done.data)) ?: return
+        val text = Details.merge(asked.text, done.answer.orEmpty()) ?: return TextWriter.failed(context, key)
+        val now = boardJob(state).tags
+        changeBoard(undoable = false) { board ->
+            // The user's own words from before, if they had any, to go back to
+            val own = board.own?.takeIf { it.text.isNotBlank() }
+            board.copy(own = OwnPrompt(OwnPrompt.retag(text, asked.tags, now), now, before = own?.with(now), version = (own?.version ?: 0) + 1))
+        }
+    }
+
+    /** Back to what the prompt was before the details. */
+    fun undoDetails() = changeBoard(undoable = false) { board ->
+        val own = board.own ?: return@changeBoard board
+        val before = own.before
+        board.copy(own = if (before == null) own.copy(on = false) else own.copy(text = before, before = null, version = own.version + 1))
     }
 
     /** The user's own version is used, or kept for later while the cards are. */
