@@ -204,8 +204,8 @@ def typing_after():
 def scratch():
     sh(f'am force-stop {PKG}'); start(); tap('Create'); tap('Back to cards'); told(); tap('Write a new one from scratch'); shot('scratch'); tap('Use cards'); shot('cards-back')
 def pill():
-    tap('Create'); tap('Anna'); tap('Ben'); tap('Generate'); time.sleep(1.5); shot('running'); print('RUN', [t for t, _ in nodes() if t][:40])
-    time.sleep(7); shot('result'); tap('Cards'); shot('cards-with-result'); tap('Result'); time.sleep(1); shot('result-again'); tap('Cards')
+    tap('Create'); tap('Anna'); tap('Ben'); tap('Generate'); time.sleep(3); shot('running'); tap('Cards'); shot('cards-while-running')
+    time.sleep(7); shot('cards-with-result'); tap('Result'); time.sleep(1); shot('result-again'); tap('Cards')
 def pill_own():
     told(); tap('Edit this prompt'); time.sleep(1); shot('own-with-result'); tap('Result'); time.sleep(1); shot('result-from-own'); tap('Prompt'); tap('Back to cards'); told(); tap('Write a new one from scratch'); time.sleep(1); shot('scratch-with-result'); tap('Use cards')
 def pill_edit():

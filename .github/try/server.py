@@ -31,7 +31,12 @@ STYLE | Old film | Grainy 1940s film
 SOUND | Steam | Hissing steam and footsteps"""
 history, pending, socks = {}, [], []
 async def finish(pid, g):
-    await asyncio.sleep(4); pending.remove(pid)
+    await asyncio.sleep(1)
+    for s in socks:
+        for t, d in (('execution_start', dict(prompt_id=pid)), ('executing', dict(node='1', prompt_id=pid))):
+            try: await s.send_json(dict(type=t, data=d))
+            except Exception: pass
+    await asyncio.sleep(5); pending.remove(pid)
     out = {n: dict(images=[dict(filename='clip.mp4', subfolder='', type='output')], animated=[True]) for n, v in g.items() if v['class_type'] in ('SaveVideo', 'SaveImage')}
     history[pid] = dict(prompt=[1, pid, g, {}, []], outputs=out, status=dict(status_str='success', completed=True, messages=[]))
     for s in socks:
