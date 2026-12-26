@@ -284,7 +284,20 @@ def says(): tap('Generate'); time.sleep(8); told_h3(); print('UPLOADS', [l for l
 def dresses():
     tap('Cards') if 'Cards' in names() else None
     tap('Surprise me'); time.sleep(1); tap('Anna', last=True); time.sleep(1); shot('dress'); tap('Use their own wardrobes'); time.sleep(1); shot('dressed'); print('DRESS', [t for t in names() if ' · ' in t]); back()
-for f in [opens, outfits, writes, voice, wears, picks, keeps, says, dresses]: step(f)
+def writes_new():
+    tap('Library'); tap('Anna'); time.sleep(1); tap('Add an outfit'); time.sleep(1); tap('Write a new one'); time.sleep(1)
+    tap('What they wear*'); sh('input text "a%slong%sred%swool%scoat"'); time.sleep(1); shot('typed'); sh('input keyevent 111'); time.sleep(1); tap('Save'); time.sleep(1); shot('coat-in'); print('PEOPLE', sh(f'cat /data/data/{PKG}/files/people/people.json')); back()
+def speaks():
+    tap('Create'); tap('Anna', last=True); tap('Ben', last=True); tap('Sounds', last=True); x, y = mid(find('Ocean waves')); 
+    for _ in range(3): sh(f'input swipe 900 {y} 100 {y} 300')
+    time.sleep(1); drag('Says hello', 'Ben'); shot('ben-speaks'); told(); print('TELLS', text()[:3000]); shot('told'); back()
+def says():
+    tap('Generate'); time.sleep(8); told_h3(); print([l for l in open('/tmp/server.log').read().splitlines() if l.startswith('AUDIO')][-1]); shot('sent')
+def in_story():
+    tap('Storyboard'); time.sleep(1); tap('Ben', last=True); tap('Sounds', last=True); x, y = mid(find('Ocean waves'))
+    for _ in range(3): sh(f'input swipe 900 {y} 100 {y} 300')
+    time.sleep(1); tap('Says hello'); shot('story-speaks'); tap('Make the film'); wait('Watch the film', 60); print('STORY', [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('AUDIO')][-1]); shot('film')
+for f in [writes_new, speaks, says, in_story]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

@@ -83,7 +83,7 @@ fun WardrobeEditor(person: PeopleStorage.Person, storage: PeopleStorage, onChang
             val cards = if (hair) wardrobe.hair else wardrobe.outfits
             val on = if (hair) wardrobe.hairNow else wardrobe.wearing
             Text(stringResource(if (hair) R.string.wardrobe_hair else R.string.wardrobe_outfits), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 if (cards.isNotEmpty()) {
                     FilterChip(
                         selected = on == null || cards.none { it.id == on },
