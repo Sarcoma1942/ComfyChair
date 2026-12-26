@@ -91,7 +91,19 @@ object WatchPlan {
             ?: able.firstOrNull { "9b" in it.lowercase() } ?: able.firstOrNull()
     }
 
-    fun question(pieces: Int, looks: List<WatchLook>): String = buildString {
+    /** How long the answers get at most */
+    private fun room(telling: Telling): Int = when (telling) {
+        Telling.SHORT -> 2048
+        Telling.FULL -> 3072
+        Telling.LONG, Telling.CLOSE_UP -> 5000
+    }
+
+    fun question(pieces: Int, looks: List<WatchLook>, telling: Telling = Telling.SHORT): String = buildString {
+        val one = when (telling) {
+            Telling.SHORT -> "one sentence"
+            Telling.FULL -> "three or four full sentences"
+            Telling.LONG, Telling.CLOSE_UP -> "a full paragraph of six to eight sentences"
+        }
         if (pieces > 1) {
             append("These $pieces videos are consecutive pieces of ONE short clip, in order. ")
             append("Watch them as one clip: the end of each piece is the start of the next. Never mention the pieces.\n")
@@ -103,16 +115,21 @@ object WatchPlan {
         if (asked.isNotEmpty()) {
             append("Look hardest at: ${asked.joinToString("; ")}. ")
             append("Write what you see of it in whichever of the lines below it belongs to.\n")
+            if (asked.any(Telling::saidIn)) append("Where that says how much to write, write that much, still on the one line, whatever is said below.\n")
+        }
+        if (telling != Telling.SHORT) {
+            append("Be very specific: name exact shades, shapes, sizes, materials and textures, and where each thing is. For movements say which hand, leg or side, how fast, and how they begin and end. ")
+            append("Every sentence adds something new that can be seen. Never guess, and never write \"appears to be\".\n")
         }
         append(
             """
             |Answer only with lines in these forms, the parts separated by |, nothing else:
-            |PERSON | man or woman | a short name such as Man in coat | what they look like, starting with the word with
-            |PLACE | short name | one sentence on where it is
-            |ACTION | the short names of who does it, separated by commas | short name of the action | what they do
-            |CAMERA | short name | one sentence on the angle and movement
-            |LIGHT | short name | one sentence
-            |STYLE | short name | one sentence on the look
+            |PERSON | man or woman | a short name such as Man in coat | what they look like${if (telling == Telling.SHORT) "" else ", in $one"}, starting with the word with
+            |PLACE | short name | $one on where it is${if (telling == Telling.SHORT) "" else " and everything in it"}
+            |ACTION | the short names of who does it, separated by commas | short name of the action | what they do${if (telling == Telling.SHORT) "" else if (telling == Telling.FULL) ", in one or two sentences" else ", in three or four sentences"}
+            |CAMERA | short name | $one on the angle, framing and movement
+            |LIGHT | short name | $one
+            |STYLE | short name | $one on the look
             |SOUND | short name | the sounds this would make
             |One PERSON line for each main person, at most 4. One ACTION line for each thing that happens, in order, at most 12.
             |In an ACTION line, start with the verb: "runs along the platform" for one person, "hug each other" for several.
@@ -150,12 +167,12 @@ object WatchPlan {
         node("SaveText", JSONObject().put("text", link("4", 0)).put("filename_prefix", "$folder/$prefix").put("format", "txt"))
 
     /** The job: the uploaded [video] cut into [pieces], watched by [model], its notes saved as [prefix]. */
-    fun workflow(video: String, model: String, pieces: List<Pair<Int, Int>>, question: String, prefix: String, seed: Long): String {
+    fun workflow(video: String, model: String, pieces: List<Pair<Int, Int>>, question: String, prefix: String, seed: Long, telling: Telling = Telling.SHORT): String {
         val nodes = JSONObject()
         nodes.put("1", node("LoadVideo", JSONObject().put("file", video)))
         nodes.put("2", node("GetVideoComponents", JSONObject().put("video", link("1", 0))))
         nodes.put("3", loader(model))
-        val ask = ask(question, seed, 2048)
+        val ask = ask(question, seed, room(telling))
         pieces.forEachIndexed { i, (start, length) ->
             val id = (100 + i).toString()
             nodes.put(id, node("ImageFromBatch", JSONObject().put("image", link("2", 0)).put("batch_index", start).put("length", length)))
@@ -166,15 +183,27 @@ object WatchPlan {
         return JSONObject().put("nodes", nodes).toString()
     }
 
+    private fun joined(before: String, more: String) = before.trimEnd().let { if (it.isEmpty() || it.last() in ".!?") it else "$it." } + " " + more
+
     private val sectionOf = mapOf("PLACE" to "Scene", "CAMERA" to "Camera", "LIGHT" to "Lighting", "LIGHTING" to "Lighting", "STYLE" to "Style", "SOUND" to "Sound")
 
     /** The model's [answer] as cards, their ids from [newId]. An answer in no form it was asked for is one action card. */
-    fun read(answer: String, newId: () -> String): List<Card> {
+    fun read(answer: String, telling: Telling = Telling.SHORT, newId: () -> String): List<Card> {
         val cards = mutableListOf<Card>()
         val people = mutableListOf<Card>()
         for (line in answer.lines()) {
             val parts = line.replace("*", "").trim().trimStart('-', '•', ' ').trim('|').split('|').map { it.trim() }
-            if (parts.size < 2) continue
+            if (parts.size < 2) {
+                // A long description that went on under its line
+                val more = parts[0]
+                val last = cards.lastOrNull()
+                if (telling != Telling.SHORT && last != null && more.isNotEmpty()) {
+                    val longer = last.copy(text = joined(last.text, more), plural = if (last.plural.isEmpty()) "" else joined(last.plural, more))
+                    cards[cards.lastIndex] = longer
+                    if (last.isPerson) people[people.lastIndex] = longer
+                }
+                continue
+            }
             val label = parts[0].uppercase().trimEnd(':').replace(Regex("\\s*\\d+$"), "")
             when (label) {
                 "PERSON" -> if (parts.size >= 3) {

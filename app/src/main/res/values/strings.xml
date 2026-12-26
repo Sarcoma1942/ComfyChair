@@ -1714,6 +1714,16 @@
     <string name="watch_error_no_notes">No notes came back. Watch it again.</string>
 
     <!-- Photo buttons -->
+    <string name="telling_title">How much to write</string>
+    <string name="telling_short">Short</string>
+    <string name="telling_full">Detailed</string>
+    <string name="telling_long">Very detailed</string>
+    <string name="telling_said">Your own words say how long, so that\'s what it follows.</string>
+    <string name="telling_short_hint">One or two sentences.</string>
+    <string name="telling_full_hint">A full paragraph, with exact colours, shapes and materials.</string>
+    <string name="telling_long_hint">Two or three paragraphs. Several of these on one board can be more than H3 takes in.</string>
+    <string name="telling_close">Close-up</string>
+    <string name="telling_close_hint">Three paragraphs about one thing: shape and position, then surface and fine detail, then light and what\'s around it.</string>
     <string name="photo_title">Make cards from a picture</string>
     <string name="photo_hint">Hold a picture and drop it on a button, or tap the picture and then the button. Your PC writes down just that part. Hold a button to change it.</string>
     <string name="photo_add">Add pictures</string>

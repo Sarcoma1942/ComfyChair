@@ -1715,6 +1715,16 @@
     <string name="watch_error_no_notes">No llegaron notas. Vuelve a verlo.</string>
 
     <!-- Photo buttons -->
+    <string name="telling_title">Cuánto escribir</string>
+    <string name="telling_short">Breve</string>
+    <string name="telling_full">Detallado</string>
+    <string name="telling_long">Muy detallado</string>
+    <string name="telling_said">Tus propias palabras ya dicen cuánto, así que se siguen.</string>
+    <string name="telling_short_hint">Una o dos frases.</string>
+    <string name="telling_full_hint">Un párrafo completo, con colores, formas y materiales exactos.</string>
+    <string name="telling_long_hint">Dos o tres párrafos. Varios a la vez pueden ser más de lo que H3 asimila.</string>
+    <string name="telling_close">Primer plano</string>
+    <string name="telling_close_hint">Tres párrafos sobre una sola cosa: forma y posición, luego superficie y detalles finos, luego luz y lo que la rodea.</string>
     <string name="photo_title">Crear tarjetas desde una imagen</string>
     <string name="photo_hint">Mantén pulsada una imagen y suéltala en un botón, o toca la imagen y luego el botón. Tu PC describe solo esa parte. Mantén pulsado un botón para cambiarlo.</string>
     <string name="photo_add">Añadir imágenes</string>

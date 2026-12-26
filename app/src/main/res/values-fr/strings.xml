@@ -1715,6 +1715,16 @@
     <string name="watch_error_no_notes">Aucune note reçue. Relance le visionnage.</string>
 
     <!-- Photo buttons -->
+    <string name="telling_title">Longueur du texte</string>
+    <string name="telling_short">Court</string>
+    <string name="telling_full">Détaillé</string>
+    <string name="telling_long">Très détaillé</string>
+    <string name="telling_said">Tes propres mots disent déjà la longueur, ce sont eux qui comptent.</string>
+    <string name="telling_short_hint">Une ou deux phrases.</string>
+    <string name="telling_full_hint">Un paragraphe complet, avec couleurs, formes et matières exactes.</string>
+    <string name="telling_long_hint">Deux ou trois paragraphes. Plusieurs à la fois peuvent dépasser ce que H3 retient.</string>
+    <string name="telling_close">Gros plan</string>
+    <string name="telling_close_hint">Trois paragraphes sur une seule chose : forme et position, puis surface et détails fins, puis lumière et ce qui l\'entoure.</string>
     <string name="photo_title">Créer des cartes depuis une image</string>
     <string name="photo_hint">Maintiens une image et dépose-la sur un bouton, ou touche l\'image puis le bouton. Ton PC décrit seulement cette partie. Maintiens un bouton pour le modifier.</string>
     <string name="photo_add">Ajouter des images</string>

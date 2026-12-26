@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Closeness
+import sh.hnet.comfychair.model.Telling
 import sh.hnet.comfychair.model.WatchLook
 import sh.hnet.comfychair.util.DebugLogger
 
@@ -29,6 +30,7 @@ data class WatchNotes(val time: Long, val closeness: Closeness, val cards: List<
  * A video on the Watch list.
  *
  * @param file The clip's name in the list's own folder
+ * @param telling How much is written down
  * @param focus The ids of what to look at hardest
  * @param promptId Its job on the server while there is one; [prefix] names the notes the job saves there
  * @param error Why it failed
@@ -39,6 +41,7 @@ data class WatchItem(
     val file: String,
     val status: WatchStatus = WatchStatus.WAITING,
     val closeness: Closeness = Closeness.CLOSE,
+    val telling: Telling = Telling.FULL,
     val focus: Set<String> = setOf(WatchLook.PEOPLE, WatchLook.MOVEMENT),
     val promptId: String? = null,
     val prefix: String? = null,
@@ -85,6 +88,7 @@ class WatchStorage(context: Context) {
             // Sending ended with the app
             status = if (status == WatchStatus.SENDING) WatchStatus.WAITING else status,
             closeness = Closeness.of(o.optString("closeness")),
+            telling = Telling.of(o.optString("telling")),
             focus = o.optJSONArray("focus")?.let { a ->
                 (0 until a.length()).map { i -> a.optString(i) }.filter { it.isNotEmpty() }.toSet()
             }.orEmpty(),
@@ -108,6 +112,7 @@ class WatchStorage(context: Context) {
                 put("file", item.file)
                 put("status", item.status.name)
                 put("closeness", item.closeness.name)
+                put("telling", item.telling.name)
                 put("focus", JSONArray(item.focus.toList()))
                 item.promptId?.let { put("promptId", it) }
                 item.prefix?.let { put("prefix", it) }

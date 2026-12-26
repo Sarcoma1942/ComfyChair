@@ -18,6 +18,10 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 118:** **Longer, more specific descriptions from the vision model.** Hold a photo button to choose how much it writes: Short, Detailed (now the usual), Very detailed, or **Close-up**, three paragraphs about one single thing: shape and position, then surface and fine detail, then light and what's around it.
+  - Say yourself how long ("in 2-3 paragraphs") and the app no longer argues with it. Before, it always added "one or two sentences" after your words.
+  - The app asks for exact shades, shapes, textures and small details by itself. A photo button that gets a far too short answer asks once more on its own.
+  - Watch has Short, Detailed and Very detailed too, for one video or the whole list.
 - **Build 114:** **Stories, acted out.** The new **Story** tab turns a story you wrote into a film.
   - Paste it in, or open a .txt file. Any length: it's split into chapters and small scenes of one or two things each, so H3 never gets more than fits in a clip.
   - **Who's who** shows everybody it found in the story. Drag people from your library onto the characters they play, or tap one to change how they look or what they wear, or to say two of them are the same person. Whoever has no player is made up from how the story describes them.

@@ -69,6 +69,7 @@ import kotlinx.coroutines.delay
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.CardRow
 import sh.hnet.comfychair.model.PhotoButton
+import sh.hnet.comfychair.model.Telling
 import sh.hnet.comfychair.ui.components.generation.SourceSheet
 import sh.hnet.comfychair.ui.components.generation.rememberPhoto
 import sh.hnet.comfychair.ui.components.generation.rememberSourcePickerState
@@ -276,6 +277,7 @@ private fun PhotoButtonSheet(button: PhotoButton, new: Boolean, onDismiss: () ->
     var name by remember(button.id) { mutableStateOf(button.name) }
     var look by remember(button.id) { mutableStateOf(button.look) }
     var section by remember(button.id) { mutableStateOf(button.section) }
+    var telling by remember(button.id) { mutableStateOf(button.telling) }
     CardSheetFrame(stringResource(if (new) R.string.photo_button_new else R.string.photo_button_change), onDismiss) {
         OutlinedTextField(
             value = name, onValueChange = { name = it }, singleLine = true,
@@ -288,6 +290,7 @@ private fun PhotoButtonSheet(button: PhotoButton, new: Boolean, onDismiss: () ->
             supportingText = { Text(stringResource(R.string.photo_button_look_hint)) },
             modifier = Modifier.fillMaxWidth()
         )
+        TellingChoice(telling, enabled = true, said = Telling.saidIn(look), closeUp = true) { telling = it }
         Text(stringResource(R.string.photo_button_section), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PhotoButton.SECTIONS.forEach { choice ->
@@ -295,7 +298,7 @@ private fun PhotoButtonSheet(button: PhotoButton, new: Boolean, onDismiss: () ->
             }
         }
         Button(
-            onClick = { onSave(button.copy(name = name.trim(), look = look.trim(), section = section)) },
+            onClick = { onSave(button.copy(name = name.trim(), look = look.trim(), section = section, telling = telling)) },
             enabled = name.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) { Text(stringResource(R.string.card_save)) }

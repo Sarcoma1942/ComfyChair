@@ -95,7 +95,10 @@ data class Card(
     val hasDoers: Boolean get() = kind == CardKind.WORDS && (SUBJECT in text || isSpeech)
 
     /** Something that changes how somebody's hair looks. */
-    val isHair: Boolean get() = section == "People" && hasDoers && Regex("\\bhair", RegexOption.IGNORE_CASE).containsMatchIn(text)
+    val isHair: Boolean get() = section == "People" && hasDoers && Regex("\\bhair", RegexOption.IGNORE_CASE).containsMatchIn(
+        // Long words on clothes may speak of hair in passing
+        if (text.startsWith("$SUBJECT wears")) text.substringBefore(". ") else text
+    )
 
     /** The words as shown for editing: without the marks. */
     val plainText: String get() = text.removePrefix("$SUBJECT ").replace(SUBJECT, "they").replace(HIS, "their")
