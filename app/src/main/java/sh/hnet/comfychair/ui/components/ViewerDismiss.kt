@@ -57,6 +57,9 @@ class ViewerDismissState internal constructor() {
     var closing by mutableStateOf(false)
         private set
 
+    /** The finger went down on the playback controls: that gesture is theirs, so it never becomes a swipe to close. */
+    internal var heldByControls = false
+
     private val threshold: Float get() = containerHeight * CLOSE_THRESHOLD
 
     /** Vertical offset of the media in pixels. */
@@ -117,6 +120,24 @@ class ViewerDismissState internal constructor() {
 fun rememberViewerDismissState(): ViewerDismissState = remember { ViewerDismissState() }
 
 /**
+ * For the playback controls: a touch that begins on them doesn't swipe the viewer closed. Nothing is consumed here: a
+ * button gives up its tap as soon as anyone else consumes the finger's smallest movement, so consuming broke every tap
+ * that wasn't perfectly still.
+ */
+fun Modifier.keepFromDismiss(state: ViewerDismissState): Modifier = pointerInput(state) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        // The viewer is around the controls, so it hears of this same touch after them
+        state.heldByControls = true
+        try {
+            do { val event = awaitPointerEvent() } while (event.changes.any { it.pressed })
+        } finally {
+            state.heldByControls = false
+        }
+    }
+}
+
+/**
  * Swipe down to close. Starts only on a mostly vertical downward drag of one finger that nothing below has taken:
  * the pager takes horizontal swipes, and zoomed media take their own pans. Upward drags do nothing.
  *
@@ -143,7 +164,7 @@ fun Modifier.viewerSwipeToDismiss(
     return pointerInput(state) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            if (state.closing) return@awaitEachGesture
+            if (state.closing || state.heldByControls) return@awaitEachGesture
             val tracker = VelocityTracker()
             tracker.addPosition(down.uptimeMillis, down.position)
             var total = Offset.Zero

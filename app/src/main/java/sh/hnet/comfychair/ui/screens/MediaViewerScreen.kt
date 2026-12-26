@@ -10,10 +10,8 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,6 +92,7 @@ import sh.hnet.comfychair.ui.components.VideoScaleMode
 import sh.hnet.comfychair.ui.components.ViewerCloseFrom
 import sh.hnet.comfychair.ui.components.ViewerPlaybackCard
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.keepFromDismiss
 import sh.hnet.comfychair.ui.components.pagerHandoff
 import sh.hnet.comfychair.ui.components.rememberLazyBitmap
 import sh.hnet.comfychair.ui.components.rememberViewerDismissState
@@ -414,16 +413,16 @@ fun MediaViewerScreen(
         }
         }
 
-        // Counter chip (gallery mode only, when multiple items)
+        // Counter chip (gallery mode only, when multiple items); a video's controls take the middle, so it goes under Back
         if (uiState.mode == ViewerMode.GALLERY && uiState.totalCount > 1) {
             AnimatedVisibility(
                 visible = overlaysShown,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
+                    .align(if (currentIsVideo) Alignment.TopStart else Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 16.dp)
+                    .padding(top = if (currentIsVideo) 64.dp else 16.dp, start = if (currentIsVideo) 16.dp else 0.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -483,7 +482,24 @@ fun MediaViewerScreen(
             if (playback.ended && currentIsVideo) viewModel.setUiVisible(true)
         }
 
-        // At the bottom: the playback card (video pages only) above the item's actions, which never move
+        // A video's playback card at the top, beside Back: clear of the picture's middle and of the actions below
+        AnimatedVisibility(
+            visible = overlaysShown && currentIsVideo,
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 8.dp, start = 72.dp, end = 8.dp)
+        ) {
+            ViewerPlaybackCard(
+                onInteraction = { playbackInteractions++ },
+                onDraggingChange = { seeking = it },
+                modifier = Modifier.keepFromDismiss(dismiss)
+            )
+        }
+
+        // At the bottom: the item's actions
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -492,19 +508,6 @@ fun MediaViewerScreen(
                 .padding(bottom = toolbarBottomPadding)
                 .onSizeChanged { bottomControlsHeight = it.height }
         ) {
-            AnimatedVisibility(
-                visible = overlaysShown && currentIsVideo,
-                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                    expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Bottom),
-                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                    shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec(), shrinkTowards = Alignment.Bottom)
-            ) {
-                ViewerPlaybackCard(
-                    onInteraction = { playbackInteractions++ },
-                    onDraggingChange = { seeking = it },
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
             // Actions on the item
             AnimatedVisibility(
                 visible = overlaysShown,
@@ -576,7 +579,7 @@ fun MediaViewerScreen(
             }
         }
 
-        // Undo of a deletion, above the toolbar (and the playback card)
+        // Undo of a deletion, above the toolbar
         SnackbarHost(
             snackbarHostState,
             modifier = Modifier
