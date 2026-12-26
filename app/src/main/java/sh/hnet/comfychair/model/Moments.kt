@@ -28,7 +28,7 @@ internal object Moments {
     )
 
     /** Words that put it after what was before */
-    private val after = Regex("^(?:\\{S} )?(?:then|after|afterwards|finally|next|later|suddenly)\\b", RegexOption.IGNORE_CASE)
+    private val after = Regex("^(?:\\{S\\} )?(?:then|after|afterwards|finally|next|later|suddenly)\\b", RegexOption.IGNORE_CASE)
 
     private fun uses(card: Card): Set<Part> = card.text.replace(Card.SUBJECT, "").let { text -> USES.filterValues { it.containsMatchIn(text) }.keys }
 

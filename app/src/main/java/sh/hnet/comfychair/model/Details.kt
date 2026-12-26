@@ -32,7 +32,7 @@ object Details {
     private val togetherSaid = Regex("same (?:moment|time)|simultaneous|\\b(?:while|meanwhile|together|both)\\b", RegexOption.IGNORE_CASE)
     private val goesOn = Regex("^(?:She|He|They|It|Her|His|Their|Its) ")
     private val pronoun = Regex("^(?:She|He|They|The (?:man|woman|person|boy|girl)) ")
-    private val shot = Regex("^\\[Shot \\d+] (?:At [^,:]{1,20}[,:] )?")
+    private val shot = Regex("^\\[Shot \\d+\\] (?:At [^,:]{1,20}[,:] )?")
 
     private fun speaks(text: String) = "<d>" in text
 
