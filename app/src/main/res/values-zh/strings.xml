@@ -1469,6 +1469,29 @@
     <string name="details_stop">停止撰写</string>
     <string name="details_undo">撤销细节</string>
     <string name="details_error">无法撰写细节</string>
+    <string name="surprise_title">给我惊喜</string>
+    <string name="surprise_intro">勾选你喜欢的内容，每种组合都会生成一个结果。没有勾选的部分保持卡片上的样子。</string>
+    <string name="surprise_people">人物</string>
+    <string name="surprise_together">每次出现几个人</string>
+    <string name="surprise_all">全选</string>
+    <string name="surprise_none">全不选</string>
+    <string name="surprise_count">组合数量</string>
+    <string name="surprise_list">点按其中一个可将它放到卡片上。</string>
+    <string name="surprise_again">重新组合</string>
+    <string name="surprise_nothing">在上面勾选一些内容即可查看组合。</string>
+    <string name="surprise_failed">有 %1$d 个未能添加。</string>
+    <plurals name="surprise_only">
+        <item quantity="other">只有 %1$d 种不同的组合。</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="other">生成 %1$d 个视频</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="other">生成 %1$d 张图片</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="other">%1$d 个组合已加入队列。</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="other">H3 目前大约有 %1$d 个词来想象这个场景。官方指南建议 350 到 500 个词，多加几张卡片或写得更详细会有帮助。</item>
     </plurals>
@@ -1631,7 +1654,6 @@
     <string name="story_failed">无法生成</string>
     <string name="story_made">已生成</string>
     <string name="story_play">播放</string>
-    <string name="story_again">重新生成</string>
     <string name="story_remove_scene">移除场景</string>
     <string name="story_remove_scene_text">该场景及其卡片、图片和片段都会被移除。</string>
     <string name="story_boards">分镜</string>
@@ -1649,6 +1671,23 @@
     <string name="story_stop">停止</string>
     <string name="story_make">制作影片</string>
     <string name="story_join">合成影片</string>
+    <string name="story_takes">版本</string>
+    <string name="story_takes_title">场景 %1$d 的版本</string>
+    <string name="story_takes_intro">把这个场景多生成几次，挑最好的放进影片。</string>
+    <string name="story_takes_hint">所有版本并排播放。点按一个即可听到声音，把最喜欢的留给影片。</string>
+    <string name="story_takes_more">再生成</string>
+    <string name="story_takes_first">请先生成前一个场景：这个场景接着它。</string>
+    <string name="story_takes_wait">正在生成该场景，之后可以添加更多版本。</string>
+    <string name="story_takes_next">场景 %1$d 接着这个场景，更换后会重新生成。</string>
+    <string name="story_take">版本 %1$d</string>
+    <string name="story_take_use">使用这个</string>
+    <string name="story_take_chosen">已用于影片</string>
+    <string name="story_take_making">生成中</string>
+    <string name="story_take_waiting">排队中</string>
+    <string name="story_status_takes">场景 %1$d 的更多版本，还剩 %2$d 个</string>
+    <plurals name="story_takes_count">
+        <item quantity="other">%1$d 个版本</item>
+    </plurals>
     <plurals name="story_make_rest">
         <item quantity="other">生成 %1$d 个场景</item>
     </plurals>

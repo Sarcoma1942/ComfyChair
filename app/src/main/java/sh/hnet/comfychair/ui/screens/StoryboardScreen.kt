@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -60,6 +61,7 @@ import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
 import sh.hnet.comfychair.ui.components.cards.SceneActions
 import sh.hnet.comfychair.ui.components.cards.SceneStrip
+import sh.hnet.comfychair.ui.components.cards.TakesSheet
 import sh.hnet.comfychair.ui.components.cards.rememberMediaActions
 import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
@@ -99,6 +101,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     val media = rememberMediaActions(viewModel)
     var optionsOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Scene?>(null) }
+    var takesOf by remember { mutableStateOf<String?>(null) }
 
     val actions = remember(viewModel) {
         SceneActions(
@@ -106,7 +109,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
             onPlay = { played -> played.take?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.clip(it))) } },
             onAdd = viewModel::addScene,
             onMove = { moved, to -> FilmMaker.changeBoard(FilmMaker.open().id) { it.move(moved.id, to) } },
-            onAgain = { viewModel.makeAgain(listOf(it.id)) },
+            onTakes = { takesOf = it.id },
             onRemove = { removing = it }
         )
     }
@@ -122,7 +125,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
         )
         if (!typing) {
             SceneStrip(board, state.sceneId, actions)
-            if (scene != null) SceneRow(board, index, scene)
+            if (scene != null) SceneRow(board, index, scene, onTakes = { takesOf = scene.id })
         }
         GenerationPreviewArea {
             Box(Modifier.fillMaxSize().heightIn(min = 150.dp).background(MaterialTheme.colorScheme.surfaceContainer)) {
@@ -140,6 +143,10 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     ) { callbacks ->
         // Each scene has a length of its own
         state.toBottomSheetConfig(callbacks).let { it.copy(parameters = it.parameters.copy(length = null)) }
+    }
+    takesOf?.let { id ->
+        if (board.scenes.none { it.id == id }) takesOf = null
+        else TakesSheet(board, id, enabled = state.modelsLoaded, onMake = { viewModel.makeTakes(id, it) }, onDismiss = { takesOf = null })
     }
     removing?.let { gone ->
         ConfirmDialog(
@@ -181,7 +188,7 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
             DropdownMenuItem(text = { Text(stringResource(R.string.story_new)) }, leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) }, onClick = then(viewModel::newStoryboard))
             HorizontalDivider()
             DropdownMenuItem(text = { Text(stringResource(R.string.people_rename)) }, onClick = then { renaming = true })
-            if (!board.making && board.takes.isNotEmpty()) {
+            if (!board.making && !board.trying && board.takes.isNotEmpty()) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.story_all_again)) }, onClick = then { viewModel.makeAgain(board.scenes.map { it.id }) })
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.story_delete)) }, onClick = then { removing = true })
@@ -206,7 +213,7 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
 
 /** How long the open scene is, how it follows the one before, and why it couldn't be made. */
 @Composable
-private fun SceneRow(board: Storyboard, index: Int, scene: Scene) {
+private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -228,6 +235,14 @@ private fun SceneRow(board: Storyboard, index: Int, scene: Scene) {
                         })
                     }
                 }
+            }
+            if (!scene.isEmpty && (scene.take != null || board.scenes.size > 1 || scene.tries.isNotEmpty())) {
+                val count = board.choices(index).size
+                AssistChip(
+                    onClick = onTakes,
+                    label = { Text(if (count > 1) pluralStringResource(R.plurals.story_takes_count, count, count) else stringResource(R.string.story_takes)) },
+                    leadingIcon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                )
             }
             if (index > 0) {
                 val carriesOn = board.carriesOn(index)
@@ -262,11 +277,15 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
     ) {
         val wide = Modifier.weight(1f).heightIn(min = 56.dp)
         when {
-            board.making -> {
+            board.making || board.trying -> {
                 val at = board.scenes.indexOfFirst { it.making != null && it.running }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         when {
+                            !board.making -> {
+                                val scene = board.scenes.indexOfFirst { it.tries.isNotEmpty() }
+                                stringResource(R.string.story_status_takes, scene + 1, board.scenes.sumOf { it.tries.size })
+                            }
                             at >= 0 -> stringResource(R.string.story_status_making, at + 1, board.scenes.size)
                             board.scenes.any { it.promptId != null } -> stringResource(R.string.story_status_queued)
                             else -> stringResource(R.string.story_status_sending)

@@ -19,23 +19,29 @@ enum class SceneLink {
  * @param id Names its files, here and on the server
  * @param made What the scene was like then ([Scene.look]): the clip is out of date once that has changed
  * @param from The take of the scene before that it carries on from; null for a new shot
+ * @param at When it was asked for
  */
-data class SceneTake(val id: String, val made: String, val from: String? = null) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("made", made).apply { from?.let { put("from", it) } }
+data class SceneTake(val id: String, val made: String, val from: String? = null, val at: Long = 0) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("made", made).put("at", at).apply { from?.let { put("from", it) } }
 
     companion object {
         fun fromJson(o: JSONObject?): SceneTake? {
             val id = o?.optString("id").orEmpty().ifEmpty { return null }
-            return SceneTake(id, o!!.optString("made"), o.optString("from").ifEmpty { null })
+            return SceneTake(id, o!!.optString("made"), o.optString("from").ifEmpty { null }, o.optLong("at"))
         }
     }
 }
+
+/** One more take of a scene, on its way beside the others in a job of its own ([promptId], once sent). */
+data class SceneTry(val take: SceneTake, val promptId: String? = null, val running: Boolean = false)
 
 /**
  * One scene of a storyboard: a board of cards of its own.
  *
  * @param references The pictures, clips and sounds beside the cards, as the list they're saved as
- * @param take Its clip, once made
+ * @param take Its clip in the film, once made
+ * @param spares The other takes there are of it, to choose from
+ * @param tries More takes being made
  * @param making The clip on its way; [promptId] is its job on the server, shared by the scenes made in one go
  * @param running The server is at work on that job
  * @param error Why it couldn't be made
@@ -50,8 +56,26 @@ data class Scene(
     val making: SceneTake? = null,
     val promptId: String? = null,
     val running: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val spares: List<SceneTake> = emptyList(),
+    val tries: List<SceneTry> = emptyList()
 ) {
+    /** All the takes there are, in the order they were made. */
+    val takes: List<SceneTake> get() = (spares + listOfNotNull(take)).distinctBy { it.id }.sortedBy { it.at }
+
+    /** With [new] as its clip; the one it had is kept beside it. */
+    fun withTake(new: SceneTake): Scene = copy(take = new, spares = takes.filter { it.id != new.id })
+
+    /**
+     * With [new], just made, among its takes: it's the clip in the film if it was made for that or if none there fits.
+     * Takes of what the scene was before are let go.
+     */
+    fun received(new: SceneTake, chosen: Boolean): Scene {
+        val rest = copy(tries = tries.filter { it.take.id != new.id })
+        val taken = if (chosen || take == null || take.made != new.made || take.from != new.from) rest.withTake(new) else rest.copy(spares = (rest.spares + new).distinctBy { it.id })
+        return taken.copy(spares = taken.spares.filter { it.made == new.made })
+    }
+
     private val ownPrompt: OwnPrompt? get() = board.own?.takeIf { it.on }
 
     val isEmpty: Boolean get() = board.cards.isEmpty() && ownPrompt?.text.isNullOrBlank()
@@ -102,6 +126,8 @@ data class Scene(
         take?.let { put("take", it.toJson()) }
         making?.let { put("making", it.toJson()) }
         promptId?.let { put("promptId", it) }
+        if (spares.isNotEmpty()) put("spares", JSONArray().apply { spares.forEach { put(it.toJson()) } })
+        if (tries.isNotEmpty()) put("tries", JSONArray().apply { tries.forEach { t -> t.promptId?.let { put(t.take.toJson().put("promptId", it)) } } })
         error?.let { put("error", it) }
     }
 
@@ -123,9 +149,14 @@ data class Scene(
                 // Without a job it was still being sent, which ended with the app
                 making = SceneTake.fromJson(o.optJSONObject("making")).takeIf { promptId != null },
                 promptId = promptId,
-                error = o.optString("error").ifEmpty { null }
+                error = o.optString("error").ifEmpty { null },
+                spares = list(o, "spares").mapNotNull { SceneTake.fromJson(it) },
+                tries = list(o, "tries").mapNotNull { t -> SceneTake.fromJson(t)?.let { SceneTry(it, t.optString("promptId")) } }
             )
         }
+
+        private fun list(o: JSONObject, key: String): List<JSONObject> =
+            o.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty()
     }
 }
 
@@ -147,22 +178,46 @@ data class Storyboard(val id: String, val name: String, val scenes: List<Scene>,
         }
     }
 
+    /** Whether [take] is of the scene at [index] as it is now, and goes on from the clip before it if the scene does. */
+    fun fits(index: Int, take: SceneTake): Boolean = take.made == scenes[index].look && when {
+        carriesOn(index) -> take.from == scenes[index - 1].take?.id
+        // Whatever it carried on from is gone, and it can as well be the start
+        index == 0 -> true
+        else -> take.from == null
+    }
+
     /** The scenes without a clip that still fits: new or changed ones, and those that carry on from one of them. */
     fun toMake(): List<Int> {
         val make = mutableListOf<Int>()
         scenes.forEachIndexed { i, scene ->
-            val take = scene.take
-            val carries = carriesOn(i)
-            val fits = take != null && take.made == scene.look && when {
-                carries -> (i - 1) !in make && take.from == scenes[i - 1].take?.id
-                // Whatever it carried on from is gone, and it can as well be the start
-                i == 0 -> true
-                else -> take.from == null
-            }
+            val fits = scene.take?.let { fits(i, it) } == true && !(carriesOn(i) && (i - 1) in make)
             if (!fits) make += i
         }
         return make
     }
+
+    /** The takes to choose from for the scene at [index]: those that fit, and the one in the film. */
+    fun choices(index: Int): List<SceneTake> = scenes[index].takes.filter { it.id == scenes[index].take?.id || fits(index, it) }
+
+    /**
+     * The film with the take [takeId] for the scene [sceneId]. The scenes that carry on from it go back to a take they
+     * have that fits this one, if there is any.
+     */
+    fun choose(sceneId: String, takeId: String): Storyboard {
+        val at = scenes.indexOfFirst { it.id == sceneId }
+        val take = scenes.getOrNull(at)?.takes?.firstOrNull { it.id == takeId } ?: return this
+        var film = with(sceneId) { it.withTake(take) }
+        for (i in at + 1..scenes.lastIndex) {
+            if (!film.carriesOn(i)) break
+            if (film.scenes[i].take?.let { film.fits(i, it) } == true) continue
+            val other = film.scenes[i].takes.lastOrNull { film.fits(i, it) } ?: break
+            film = film.with(film.scenes[i].id) { it.withTake(other) }
+        }
+        return film
+    }
+
+    /** Whether more takes can be made of the scene at [index]: one that carries on needs the clip before it. */
+    fun canTry(index: Int): Boolean = !scenes[index].isEmpty && scenes[index].making == null && !(carriesOn(index) && (index - 1) in toMake())
 
     /** [indices] in the groups that are made in one go: each scene of a group carries on from the one before it there. */
     fun groups(indices: List<Int>): List<List<Int>> {
@@ -177,6 +232,9 @@ data class Storyboard(val id: String, val name: String, val scenes: List<Scene>,
     val takes: List<String> get() = scenes.mapNotNull { it.take?.id }
 
     val making: Boolean get() = scenes.any { it.making != null }
+
+    /** More takes are on their way */
+    val trying: Boolean get() = scenes.any { it.tries.isNotEmpty() }
 
     /** Every scene has its clip */
     val complete: Boolean get() = scenes.isNotEmpty() && toMake().isEmpty()

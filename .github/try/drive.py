@@ -249,7 +249,20 @@ def scenes():
     tap('Storyboard'); tap('Anna', last=True); tap('What', last=True); tap('Laughs'); shot('story-before'); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); time.sleep(1); tap('Next scene'); time.sleep(12); shot('story-next')
     tap('Scene 1*'); time.sleep(2); shot('story-filled'); assert 'Copper pans' in text(), text()
 def cancels(): tap('Scene 2*'); time.sleep(1); tap('What H3 will be told'); time.sleep(1); tap('Fill in the details', last=True); shot('to-cancel'); tap('Stop writing'); time.sleep(1); shot('cancelled')
-for f in [fills, scenes, cancels]: step(f)
+def mixes():
+    tap('Create'); shot('empty'); tap('Surprise me'); time.sleep(1); shot('surprise'); n0 = len(jobs())
+    tap('Anna', last=True); tap('Ben', last=True); tap('Tick all'); shot('who-ticked'); print('NAMES', names())
+    tap('Where', last=True); tap('Cosy kitchen'); tap('City at night'); shot('places'); tap('What', last=True); tap('Laughs'); tap('Dances'); shot('mix-list')
+    sh('input swipe 540 1900 540 700 300'); time.sleep(1); shot('mix-end'); print('MIXES', [t for t in names() if ' · ' in t])
+    tap('Make 6 videos'); time.sleep(3); shot('queued'); time.sleep(20); new = jobs()[n0:]; print('JOBS', len(new)); assert len(new) == 6
+    for j in new: print('MIXJOB', re.findall(r'(?:kitchen|busy city|laughs|laugh |dances|dance |wears[^.]*|wear [^.]*)', j)[:8], len(re.findall('LoadImage', j)))
+def tries():
+    tap('Cards') if 'Cards' in names() else None
+    tap('Surprise me'); time.sleep(1); shot('kept'); tap('Where', last=True); sh('input swipe 540 1900 540 700 300'); time.sleep(1); shot('kept-list')
+    one = [t for t in names() if ' · ' in t][0]; tap(one); time.sleep(1); shot('on-board'); print('BOARD', one, names()[:40])
+def queue_on_story(): tap('Storyboard'); time.sleep(1); shot('story'); assert 'Surprise me' not in names()
+def still_too(): tap('H3'); tap('Still'); time.sleep(1); shot('still'); tap('Surprise me'); time.sleep(1); shot('still-surprise'); back()
+for f in [mixes, tries, still_too, queue_on_story]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

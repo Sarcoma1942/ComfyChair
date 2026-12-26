@@ -88,6 +88,44 @@ class StoryboardTest {
     }
 
     @Test
+    fun anotherTakeIsChosenAndWhatCarriesOnFollows() {
+        val film = film().made(0, 1, 2)
+        val more = SceneTake("b", film.scenes[0].look, at = 5)
+        val tried = film.with("1") { it.copy(tries = listOf(SceneTry(more, "job"))) }
+        assertTrue(tried.trying)
+        val got = tried.with("1") { it.received(more, chosen = false) }
+        assertFalse(got.trying)
+        assertEquals("t1", got.scenes[0].take?.id)
+        assertEquals(listOf("t1", "b"), got.choices(0).map { it.id })
+        assertTrue(got.complete)
+        // What went on from the other take is made again
+        val chosen = got.choose("1", "b")
+        assertEquals("b", chosen.scenes[0].take?.id)
+        assertEquals(listOf(1, 2), chosen.toMake())
+        assertFalse(chosen.canTry(2))
+        assertTrue(chosen.canTry(1))
+        // Going back finds the clips that went on from the first
+        val second = SceneTake("c", chosen.scenes[1].look, "b", at = 9)
+        val remade = chosen.with("2") { it.received(second, chosen = true) }
+        assertEquals(listOf("c"), remade.choices(1).map { it.id })
+        assertTrue(remade.choose("1", "t1").complete)
+        assertEquals("c", remade.choose("1", "t1").choose("1", "b").scenes[1].take?.id)
+        val read = Storyboard.fromJson(JSONObject(remade.with("1") { it.copy(tries = listOf(SceneTry(more, "job"), SceneTry(second))) }.toJson().toString()))!!
+        assertEquals(remade.scenes.map { it.takes }, read.scenes.map { it.takes })
+        assertEquals(listOf(SceneTry(more, "job")), read.scenes[0].tries)
+    }
+
+    @Test
+    fun aTakeFillsASceneWithoutAFittingClipAndLetsOldOnesGo() {
+        val film = film().made(0)
+        val changed = film.with("1") { it.copy(seconds = 8) }
+        val new = SceneTake("n", changed.scenes[0].look)
+        val scene = changed.scenes[0].received(new, chosen = false)
+        assertEquals("n", scene.take?.id)
+        assertEquals(listOf("n"), scene.takes.map { it.id })
+    }
+
+    @Test
     fun lengthsAreOnesH3Makes() {
         for (seconds in Scene.SECONDS) for (carries in listOf(false, true)) {
             val frames = FilmGraph.frames(seconds, carries)

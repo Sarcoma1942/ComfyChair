@@ -1535,6 +1535,33 @@
     <string name="details_stop">Stop writing</string>
     <string name="details_undo">Undo the details</string>
     <string name="details_error">The details couldn\'t be written</string>
+    <string name="surprise_title">Surprise me</string>
+    <string name="surprise_intro">Tick what you like and get a video of each mix. What you don\'t tick stays as it is on your cards.</string>
+    <string name="surprise_people">People</string>
+    <string name="surprise_together">How many of them in each</string>
+    <string name="surprise_all">Tick all</string>
+    <string name="surprise_none">Untick all</string>
+    <string name="surprise_count">How many mixes</string>
+    <string name="surprise_list">Tap one to put it on your cards instead.</string>
+    <string name="surprise_again">Mix again</string>
+    <string name="surprise_nothing">Tick something above to see the mixes.</string>
+    <string name="surprise_failed">%1$d couldn\'t be added.</string>
+    <plurals name="surprise_only">
+        <item quantity="one">There is only %1$d different mix of these.</item>
+        <item quantity="other">There are only %1$d different mixes of these.</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="one">Make %1$d video</item>
+        <item quantity="other">Make %1$d videos</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="one">Make %1$d picture</item>
+        <item quantity="other">Make %1$d pictures</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="one">%1$d mix is in the queue.</item>
+        <item quantity="other">%1$d mixes are in the queue.</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="one">About %1$d word for H3 to picture this from. Its guide suggests 350 to 500, so more cards, or fuller words on them, can help.</item>
         <item quantity="other">About %1$d words for H3 to picture this from. Its guide suggests 350 to 500, so more cards, or fuller words on them, can help.</item>
@@ -1698,7 +1725,6 @@
     <string name="story_failed">Couldn\'t be made</string>
     <string name="story_made">Made</string>
     <string name="story_play">Play it</string>
-    <string name="story_again">Make it again</string>
     <string name="story_remove_scene">Remove scene</string>
     <string name="story_remove_scene_text">The scene goes, with its cards, pictures and clip.</string>
     <string name="story_boards">Storyboard</string>
@@ -1716,6 +1742,24 @@
     <string name="story_stop">Stop</string>
     <string name="story_make">Make the film</string>
     <string name="story_join">Put the film together</string>
+    <string name="story_takes">Takes</string>
+    <string name="story_takes_title">Takes of scene %1$d</string>
+    <string name="story_takes_intro">Make the scene a few more times, and pick the best for the film.</string>
+    <string name="story_takes_hint">All playing side by side. Tap one to hear it, and keep your favourite for the film.</string>
+    <string name="story_takes_more">Make more</string>
+    <string name="story_takes_first">Make the scene before it first: this one carries on from it.</string>
+    <string name="story_takes_wait">The scene is being made. You can add takes after that.</string>
+    <string name="story_takes_next">Scene %1$d carries on from this one, so it\'s made again if you switch.</string>
+    <string name="story_take">Take %1$d</string>
+    <string name="story_take_use">Use this one</string>
+    <string name="story_take_chosen">In the film</string>
+    <string name="story_take_making">Being made</string>
+    <string name="story_take_waiting">Waiting its turn</string>
+    <string name="story_status_takes">More takes of scene %1$d, %2$d to go</string>
+    <plurals name="story_takes_count">
+        <item quantity="one">%1$d take</item>
+        <item quantity="other">%1$d takes</item>
+    </plurals>
     <plurals name="story_make_rest">
         <item quantity="one">Make %1$d scene</item>
         <item quantity="other">Make %1$d scenes</item>

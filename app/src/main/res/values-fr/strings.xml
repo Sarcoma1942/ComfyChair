@@ -1535,6 +1535,33 @@
     <string name="details_stop">Arrêter la rédaction</string>
     <string name="details_undo">Annuler les détails</string>
     <string name="details_error">Impossible de rédiger les détails</string>
+    <string name="surprise_title">Surprends-moi</string>
+    <string name="surprise_intro">Coche ce qui te plaît et obtiens un résultat pour chaque mélange. Ce que tu ne coches pas reste comme sur tes cartes.</string>
+    <string name="surprise_people">Personnes</string>
+    <string name="surprise_together">Combien dans chacun</string>
+    <string name="surprise_all">Tout cocher</string>
+    <string name="surprise_none">Tout décocher</string>
+    <string name="surprise_count">Combien de mélanges</string>
+    <string name="surprise_list">Touche-en un pour le mettre sur tes cartes.</string>
+    <string name="surprise_again">Mélanger encore</string>
+    <string name="surprise_nothing">Coche quelque chose ci-dessus pour voir les mélanges.</string>
+    <string name="surprise_failed">%1$d n\'ont pas pu être ajoutés.</string>
+    <plurals name="surprise_only">
+        <item quantity="one">Il n\'y a que %1$d mélange différent.</item>
+        <item quantity="other">Il n\'y a que %1$d mélanges différents.</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="one">Créer %1$d vidéo</item>
+        <item quantity="other">Créer %1$d vidéos</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="one">Créer %1$d image</item>
+        <item quantity="other">Créer %1$d images</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="one">%1$d mélange est dans la file.</item>
+        <item quantity="other">%1$d mélanges sont dans la file.</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="one">Environ %1$d mot pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
         <item quantity="many">Environ %1$d mots pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
@@ -1699,7 +1726,6 @@
     <string name="story_failed">Création impossible</string>
     <string name="story_made">Créée</string>
     <string name="story_play">Lire</string>
-    <string name="story_again">Refaire</string>
     <string name="story_remove_scene">Supprimer la scène</string>
     <string name="story_remove_scene_text">La scène disparaît avec ses cartes, ses images et son clip.</string>
     <string name="story_boards">Storyboard</string>
@@ -1717,6 +1743,25 @@
     <string name="story_stop">Arrêter</string>
     <string name="story_make">Créer le film</string>
     <string name="story_join">Assembler le film</string>
+    <string name="story_takes">Prises</string>
+    <string name="story_takes_title">Prises de la scène %1$d</string>
+    <string name="story_takes_intro">Refais la scène quelques fois et choisis la meilleure pour le film.</string>
+    <string name="story_takes_hint">Elles passent toutes côte à côte. Touche-en une pour l\'entendre et garde ta préférée pour le film.</string>
+    <string name="story_takes_more">En créer d\'autres</string>
+    <string name="story_takes_first">Crée d\'abord la scène précédente : celle-ci en est la suite.</string>
+    <string name="story_takes_wait">La scène est en cours de création. Tu pourras ajouter des prises ensuite.</string>
+    <string name="story_takes_next">La scène %1$d est la suite de celle-ci : elle sera refaite si tu changes.</string>
+    <string name="story_take">Prise %1$d</string>
+    <string name="story_take_use">Utiliser celle-ci</string>
+    <string name="story_take_chosen">Dans le film</string>
+    <string name="story_take_making">En création</string>
+    <string name="story_take_waiting">En attente</string>
+    <string name="story_status_takes">Autres prises de la scène %1$d, encore %2$d</string>
+    <plurals name="story_takes_count">
+        <item quantity="one">%1$d prise</item>
+        <item quantity="many">%1$d prises</item>
+        <item quantity="other">%1$d prises</item>
+    </plurals>
     <plurals name="story_make_rest">
         <item quantity="one">Créer %1$d scène</item>
         <item quantity="many">Créer %1$d scènes</item>

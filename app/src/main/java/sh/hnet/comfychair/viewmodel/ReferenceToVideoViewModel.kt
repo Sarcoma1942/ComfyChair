@@ -42,6 +42,7 @@ import sh.hnet.comfychair.viewmodel.base.VideoResult
 import sh.hnet.comfychair.viewmodel.base.VideoResultState
 import sh.hnet.comfychair.viewmodel.base.videoScreenDefaults
 import sh.hnet.comfychair.model.Details
+import sh.hnet.comfychair.model.Surprise
 import sh.hnet.comfychair.util.TextWriter
 
 /** What the Reference to Video preview shows full size: the references or the result. */
@@ -1317,7 +1318,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /**
      * Upload the references to ComfyUI and prepare the workflow with them.
      */
-    suspend fun prepareWorkflow(): String? {
+    suspend fun prepareWorkflow(state: ReferenceToVideoUiState = _uiState.value): String? {
         val client = comfyUIClient ?: return null
         val context = applicationContext ?: return null
 
@@ -1329,7 +1330,6 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         }
         if (!connected) return null  // Dialog already shown by ensureConnection
 
-        val state = _uiState.value
         // Still mode: a short clip, whatever length is set
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
         val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
@@ -1375,6 +1375,29 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             )?.let { json -> if (state.stillMode) stillWorkflow(json) else json }
         } finally {
             _uiState.update { it.copy(isUploading = false) }
+        }
+    }
+
+    /**
+     * Surprise me: a job for each of [mixes], one after another, whichever screen is shown meanwhile. All of them are in
+     * the server's queue in the end, so the phone needn't stay on.
+     *
+     * @param submit Queues a workflow under a title; false when that failed
+     */
+    fun makeMixes(mixes: List<Surprise.Mix>, submit: suspend (json: String, title: String) -> Boolean) {
+        val context = applicationContext ?: return
+        val state = _uiState.value
+        viewModelScope.launch {
+            var queued = 0
+            for (mix in mixes) {
+                val json = prepareWorkflow(state.copy(createBoard = mix.board, editMode = false)) ?: break
+                if (!submit(json, mix.names.joinToString(" · "))) break
+                queued++
+            }
+            val left = mixes.size - queued
+            val said = context.resources.getQuantityString(R.plurals.surprise_queued, queued, queued)
+            if (left == 0) android.widget.Toast.makeText(context, said, android.widget.Toast.LENGTH_LONG).show()
+            else _events.emit(GenerationScreenEvent.ShowToastMessage(said + " " + context.getString(R.string.surprise_failed, left)))
         }
     }
 
