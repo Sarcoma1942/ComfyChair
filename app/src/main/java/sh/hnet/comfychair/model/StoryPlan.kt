@@ -358,7 +358,7 @@ object StoryPlan {
                         }
                     }
                     "SAYS" -> if (scene != null && parts.size >= 3) {
-                        val words = last.trim('"', '“', '”', '«', '»', '„', ' ')
+                        val words = quoted(last)
                         val one = everyone(parts[1], speaks = true).firstOrNull()
                         val by = listOfNotNull(one?.takeIf { !it.out }?.id)
                         scene.who += by
@@ -428,6 +428,13 @@ object StoryPlan {
         val words = plain(line)
         val found = if (words.size < 2) words else words.zipWithNext { a, b -> "$a $b" }
         return found.count { it in spoken } * 2 >= found.size
+    }
+
+    /** Only what's said of [line]: "It is," said the Hatter, "the same" has more than that. */
+    private fun quoted(line: String): String {
+        val marks = charArrayOf('"', '“', '”', '«', '»', '„', ' ')
+        val pieces = if (line.trim().firstOrNull() in setOf('"', '“', '„', '«')) Regex("[\"“„«]([^\"“”„»]+)[\"”“»]").findAll(line).map { it.groupValues[1].trim() }.toList() else emptyList()
+        return (if (pieces.isEmpty()) line else pieces.joinToString(" ")).trim(*marks).let { if (it.endsWith(',')) it.dropLast(1) + "." else it }
     }
 
     /** What [character] wears, as a card. */

@@ -309,10 +309,12 @@ object StoryText {
      * What's said aloud in [text], by the marks around it; null when nobody seems to talk. Some write 'like this', which
      * is told from an apostrophe by how it ends.
      */
-    fun spoken(text: String): List<String>? =
-        (Regex("[“\"«„]([^”\"»“\\n]+)(?:[”\"»“]|\\n|$)").findAll(text).map { it.groupValues[1] }.toList().ifEmpty {
-            Regex("(?<![\\p{L}\\p{N}])['‘](.+?[,.!?…—-])['’](?![\\p{L}\\p{N}])").findAll(text).map { it.groupValues[1] }.toList()
-        }).ifEmpty { null }
+    fun spoken(text: String): List<String>? {
+        val double = Regex("[“\"«„]([^”\"»“\\n]+)(?:[”\"»“]|\\n|$)").findAll(text).map { it.groupValues[1] }.toList()
+        val single = Regex("(?<![\\p{L}\\p{N}])['‘](.+?[,.!?…—-])['’](?![\\p{L}\\p{N}])", RegexOption.DOT_MATCHES_ALL).findAll(text).map { it.groupValues[1] }.toList()
+        // Where 'this' is speech, "that" is only something quoted in it
+        return (if (single.size >= double.size) double + single else double).ifEmpty { null }
+    }
 
     private const val NAME = "((?:(?:Mr|Mrs|Ms|Miss|Dr|Sir|Lady|Lord|Uncle|Aunt|Auntie|Old|Little|Captain|Father|Sister)\\.? )?\\p{Lu}[\\p{Ll}'’-]+(?: \\p{Lu}[\\p{Ll}'’-]+)?)"
     private const val SAID = "(?:said|says|asked|asks|shouted|shouts|replied|replies|whispered|whispers|cried|cries|yelled|yells|answered|answers|muttered|mutters|called|calls|laughed|laughs|sighed|sighs|screamed|screams)"

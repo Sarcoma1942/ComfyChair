@@ -153,6 +153,22 @@ class StoryPlanTest {
     }
 
     @Test
+    fun speechInSingleQuotes() {
+        val text = "'You might just as well say,' said Dave, 'that \"I eat what I see\" is the same!'\n\n'It IS the same\nwith you,' said Ellie. 'What day is it?'"
+        val answer = """
+            SCENE | They talk
+            SAYS | Dave | "You might just as well say," added Dave, "that 'I eat what I see' is the same!"
+            SCENE | On
+            SAYS | Ellie | "It IS the same with you," said Ellie, and sat down
+            SCENE | Then
+            SAYS | Ellie | What day is it?
+        """.trimIndent()
+        val plan = StoryPlan.readScenes(story(), listOf(answer), listOf(text), { null }, newId)
+        assertEquals(listOf("You might just as well say, that 'I eat what I see' is the same!", "It IS the same with you.", "What day is it?"),
+            plan.scenes.flatMap { s -> s.board.cards.filter { it.isSpeech }.map { it.text } })
+    }
+
+    @Test
     fun whoPlaysThemCanChange() {
         val story = story()
         val kate = Card("x", "People", "Kate", kind = CardKind.PERSON, personId = "pk", sex = Sex.FEMALE)
