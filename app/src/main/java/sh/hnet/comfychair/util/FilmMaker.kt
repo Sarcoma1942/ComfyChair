@@ -23,6 +23,7 @@ import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTake
+import sh.hnet.comfychair.model.SceneTry
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.storage.StoryboardStorage
 
@@ -118,7 +119,16 @@ object FilmMaker {
         board.copy(scenes = board.scenes.map { scene -> takes[scene.id]?.let { scene.copy(making = it, promptId = null, running = false, error = null) } ?: scene })
     }
 
-    private fun wanted(takeId: String): Boolean = _boards.value.any { board -> board.scenes.any { it.making?.id == takeId } }
+    /** The same for more [takes] of one scene, beside those it has. */
+    fun prepareTries(sceneId: String, takes: List<SceneTake>) = changeScene(sceneId) { scene ->
+        scene.copy(tries = scene.tries + takes.map { SceneTry(it) }, error = null)
+    }
+
+    private fun wanted(takeId: String): Boolean = _boards.value.any { board ->
+        board.scenes.any { scene -> scene.making?.id == takeId || scene.tries.any { it.take.id == takeId } }
+    }
+
+    private fun changeScenes(edit: (Scene) -> Scene) = change { list -> list.map { b -> b.copy(scenes = b.scenes.map(edit)) } }
 
     /** Sends [job], which makes [takes]. */
     suspend fun send(client: ComfyUIClient, takes: List<SceneTake>, job: String) {
@@ -130,30 +140,32 @@ object FilmMaker {
         if (promptId.isNullOrEmpty()) return fail(takes, error ?: app.getString(R.string.story_error_send))
         if (takes.none { wanted(it.id) }) return VideoWatcher.cancelOnServer(promptId)
         val ids = takes.map { it.id }
-        change { list -> list.map { b -> b.copy(scenes = b.scenes.map { if (it.making?.id in ids) it.copy(promptId = promptId) else it }) } }
+        changeScenes { scene ->
+            val tries = scene.tries.map { if (it.take.id in ids) it.copy(promptId = promptId) else it }
+            if (scene.making?.id in ids) scene.copy(promptId = promptId, tries = tries) else scene.copy(tries = tries)
+        }
     }
 
     /** [takes] aren't made: the first says why, unless that has been said already. */
     fun fail(takes: List<SceneTake>, reason: String?) {
         val ids = takes.map { it.id }
-        change { list ->
-            list.map { b ->
-                b.copy(scenes = b.scenes.map { s ->
-                    if (s.making?.id !in ids) s
-                    else s.copy(making = null, promptId = null, running = false, error = reason.takeIf { s.making?.id == ids.first() })
-                })
+        changeScenes { s ->
+            when {
+                s.making?.id in ids -> s.copy(making = null, promptId = null, running = false, error = reason.takeIf { s.making?.id == ids.first() })
+                s.tries.any { it.take.id in ids } -> s.copy(tries = s.tries.filter { it.take.id !in ids }, error = reason)
+                else -> s
             }
         }
     }
 
     fun stop(boardId: String) {
         val board = _boards.value.firstOrNull { it.id == boardId } ?: return
-        val jobs = board.scenes.mapNotNull { it.promptId }.distinct()
-        changeBoard(boardId) { b -> b.copy(scenes = b.scenes.map { it.copy(making = null, promptId = null, running = false) }) }
+        val jobs = board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct()
+        changeBoard(boardId) { b -> b.copy(scenes = b.scenes.map { it.copy(making = null, promptId = null, running = false, tries = emptyList()) }) }
         scope.launch { jobs.forEach { VideoWatcher.cancelOnServer(it) } }
     }
 
-    fun hasJobs(): Boolean = _boards.value.any { b -> b.scenes.any { it.promptId != null } }
+    fun hasJobs(): Boolean = _boards.value.any { b -> b.scenes.any { scene -> scene.promptId != null || scene.tries.any { it.promptId != null } } }
 
     /** Asks the server how the jobs are getting on, and brings back the clips that are done. */
     suspend fun refresh() = refreshing.withLock {
@@ -170,6 +182,10 @@ object FilmMaker {
                     if (promptId in pending) continue
                     follow(client, promptId, scenes.mapNotNull { it.making }, promptId in running)
                 }
+                for (more in board.scenes.flatMap { it.tries }) {
+                    val promptId = more.promptId ?: continue
+                    if (promptId !in pending) follow(client, promptId, listOf(more.take), promptId in running)
+                }
                 if (jobs.isNotEmpty()) _boards.value.firstOrNull { it.id == board.id }?.let { if (it.complete && !it.making) join(it.id) }
             }
         }
@@ -177,9 +193,13 @@ object FilmMaker {
 
     /** Brings back what the job [promptId] has made of [takes]; they're made in that order. */
     private suspend fun follow(client: ComfyUIClient, promptId: String, takes: List<SceneTake>, running: Boolean) {
-        if (running) change { list ->
-            if (list.none { b -> b.scenes.any { it.promptId == promptId && !it.running } }) list
-            else list.map { b -> b.copy(scenes = b.scenes.map { if (it.promptId == promptId) it.copy(running = true) else it }) }
+        if (running && _boards.value.any { b -> b.scenes.any { s -> (s.promptId == promptId && !s.running) || s.tries.any { it.promptId == promptId && !it.running } } }) {
+            changeScenes { scene ->
+                scene.copy(
+                    running = scene.running || scene.promptId == promptId,
+                    tries = scene.tries.map { if (it.promptId == promptId) it.copy(running = true) else it }
+                )
+            }
         }
         val left = takes.toMutableList()
         while (left.isNotEmpty()) {
@@ -210,9 +230,11 @@ object FilmMaker {
         if (end == null && needsEnd) return false
         storage.clip(take.id).writeBytes(clip)
         end?.let { storage.end(take.id).writeBytes(it) }
-        change { list ->
-            list.map { b ->
-                b.copy(scenes = b.scenes.map { if (it.making?.id == take.id) it.copy(take = take, making = null, promptId = null, running = false, error = null) else it })
+        changeScenes { scene ->
+            when {
+                scene.making?.id == take.id -> scene.received(take, chosen = true).copy(making = null, promptId = null, running = false, error = null)
+                scene.tries.any { it.take.id == take.id } -> scene.received(take, chosen = false)
+                else -> scene
             }
         }
         return true

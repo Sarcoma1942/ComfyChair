@@ -1569,6 +1569,11 @@
     <string name="tray_hint_what">Przeciągnij czynność na osobę lub jej dotknij</string>
     <string name="tray_hint">Przeciągnij w górę lub dotknij</string>
     <string name="board_thin">H3 lubi szczegóły. Dodaj: %1$s</string>
+    <string name="details_fill">Uzupełnij szczegóły</string>
+    <string name="details_writing">Pisanie szczegółów…</string>
+    <string name="details_stop">Przerwij pisanie</string>
+    <string name="details_undo">Cofnij szczegóły</string>
+    <string name="details_error">Nie udało się napisać szczegółów</string>
     <plurals name="board_words">
         <item quantity="one">Około %1$d słowo opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
         <item quantity="few">Około %1$d słowa opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
@@ -1734,7 +1739,6 @@
     <string name="story_failed">Nie udało się utworzyć</string>
     <string name="story_made">Gotowa</string>
     <string name="story_play">Odtwórz</string>
-    <string name="story_again">Utwórz ponownie</string>
     <string name="story_remove_scene">Usuń scenę</string>
     <string name="story_remove_scene_text">Scena zniknie razem z kartami, obrazami i klipem.</string>
     <string name="story_boards">Scenorys</string>
@@ -1752,6 +1756,26 @@
     <string name="story_stop">Zatrzymaj</string>
     <string name="story_make">Utwórz film</string>
     <string name="story_join">Złóż film</string>
+    <string name="story_takes">Ujęcia</string>
+    <string name="story_takes_title">Ujęcia sceny %1$d</string>
+    <string name="story_takes_intro">Utwórz scenę jeszcze kilka razy i wybierz najlepszą do filmu.</string>
+    <string name="story_takes_hint">Wszystkie odtwarzają się obok siebie. Dotknij jednego, aby je usłyszeć, i zostaw ulubione do filmu.</string>
+    <string name="story_takes_more">Utwórz więcej</string>
+    <string name="story_takes_first">Najpierw utwórz poprzednią scenę: ta jest jej kontynuacją.</string>
+    <string name="story_takes_wait">Scena jest tworzona. Potem możesz dodać ujęcia.</string>
+    <string name="story_takes_next">Scena %1$d kontynuuje tę, więc po zmianie zostanie utworzona ponownie.</string>
+    <string name="story_take">Ujęcie %1$d</string>
+    <string name="story_take_use">Użyj tego</string>
+    <string name="story_take_chosen">W filmie</string>
+    <string name="story_take_making">Tworzenie</string>
+    <string name="story_take_waiting">Czeka na swoją kolej</string>
+    <string name="story_status_takes">Więcej ujęć sceny %1$d, zostało %2$d</string>
+    <plurals name="story_takes_count">
+        <item quantity="one">%1$d ujęcie</item>
+        <item quantity="few">%1$d ujęcia</item>
+        <item quantity="many">%1$d ujęć</item>
+        <item quantity="other">%1$d ujęcia</item>
+    </plurals>
     <plurals name="story_make_rest">
         <item quantity="one">Utwórz %1$d scenę</item>
         <item quantity="few">Utwórz %1$d sceny</item>

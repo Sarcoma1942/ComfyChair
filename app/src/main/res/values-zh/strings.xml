@@ -1464,6 +1464,11 @@
     <string name="tray_hint_what">把动作拖到人物上，或点一下</string>
     <string name="tray_hint">拖上去，或点一下</string>
     <string name="board_thin">H3 喜欢更多细节。试试：%1$s</string>
+    <string name="details_fill">补充细节</string>
+    <string name="details_writing">正在撰写细节…</string>
+    <string name="details_stop">停止撰写</string>
+    <string name="details_undo">撤销细节</string>
+    <string name="details_error">无法撰写细节</string>
     <plurals name="board_words">
         <item quantity="other">H3 目前大约有 %1$d 个词来想象这个场景。官方指南建议 350 到 500 个词，多加几张卡片或写得更详细会有帮助。</item>
     </plurals>
@@ -1626,7 +1631,6 @@
     <string name="story_failed">无法生成</string>
     <string name="story_made">已生成</string>
     <string name="story_play">播放</string>
-    <string name="story_again">重新生成</string>
     <string name="story_remove_scene">移除场景</string>
     <string name="story_remove_scene_text">该场景及其卡片、图片和片段都会被移除。</string>
     <string name="story_boards">分镜</string>
@@ -1644,6 +1648,23 @@
     <string name="story_stop">停止</string>
     <string name="story_make">制作影片</string>
     <string name="story_join">合成影片</string>
+    <string name="story_takes">版本</string>
+    <string name="story_takes_title">场景 %1$d 的版本</string>
+    <string name="story_takes_intro">把这个场景多生成几次，挑最好的放进影片。</string>
+    <string name="story_takes_hint">所有版本并排播放。点按一个即可听到声音，把最喜欢的留给影片。</string>
+    <string name="story_takes_more">再生成</string>
+    <string name="story_takes_first">请先生成前一个场景：这个场景接着它。</string>
+    <string name="story_takes_wait">正在生成该场景，之后可以添加更多版本。</string>
+    <string name="story_takes_next">场景 %1$d 接着这个场景，更换后会重新生成。</string>
+    <string name="story_take">版本 %1$d</string>
+    <string name="story_take_use">使用这个</string>
+    <string name="story_take_chosen">已用于影片</string>
+    <string name="story_take_making">生成中</string>
+    <string name="story_take_waiting">排队中</string>
+    <string name="story_status_takes">场景 %1$d 的更多版本，还剩 %2$d 个</string>
+    <plurals name="story_takes_count">
+        <item quantity="other">%1$d 个版本</item>
+    </plurals>
     <plurals name="story_make_rest">
         <item quantity="other">生成 %1$d 个场景</item>
     </plurals>

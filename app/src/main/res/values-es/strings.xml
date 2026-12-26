@@ -1530,6 +1530,11 @@
     <string name="tray_hint_what">Arrastra una acción a una persona o tócala</string>
     <string name="tray_hint">Arrastra uno hacia arriba o tócalo</string>
     <string name="board_thin">A H3 le gustan los detalles. Prueba: %1$s</string>
+    <string name="details_fill">Completar los detalles</string>
+    <string name="details_writing">Escribiendo los detalles…</string>
+    <string name="details_stop">Dejar de escribir</string>
+    <string name="details_undo">Deshacer los detalles</string>
+    <string name="details_error">No se pudieron escribir los detalles</string>
     <plurals name="board_words">
         <item quantity="one">Unas %1$d palabra para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>
         <item quantity="many">Unas %1$d palabras para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>
@@ -1694,7 +1699,6 @@
     <string name="story_failed">No se pudo crear</string>
     <string name="story_made">Creada</string>
     <string name="story_play">Reproducir</string>
-    <string name="story_again">Crear de nuevo</string>
     <string name="story_remove_scene">Quitar escena</string>
     <string name="story_remove_scene_text">La escena desaparece con sus tarjetas, imágenes y clip.</string>
     <string name="story_boards">Guion gráfico</string>
@@ -1712,6 +1716,25 @@
     <string name="story_stop">Parar</string>
     <string name="story_make">Crear la película</string>
     <string name="story_join">Montar la película</string>
+    <string name="story_takes">Tomas</string>
+    <string name="story_takes_title">Tomas de la escena %1$d</string>
+    <string name="story_takes_intro">Crea la escena unas cuantas veces más y elige la mejor para la película.</string>
+    <string name="story_takes_hint">Todas se reproducen a la vez. Toca una para oírla y quédate con tu favorita para la película.</string>
+    <string name="story_takes_more">Crear más</string>
+    <string name="story_takes_first">Crea primero la escena anterior: esta continúa desde ella.</string>
+    <string name="story_takes_wait">La escena se está creando. Después podrás añadir tomas.</string>
+    <string name="story_takes_next">La escena %1$d continúa desde esta, así que se crea de nuevo si cambias.</string>
+    <string name="story_take">Toma %1$d</string>
+    <string name="story_take_use">Usar esta</string>
+    <string name="story_take_chosen">En la película</string>
+    <string name="story_take_making">Creándose</string>
+    <string name="story_take_waiting">Esperando su turno</string>
+    <string name="story_status_takes">Más tomas de la escena %1$d, quedan %2$d</string>
+    <plurals name="story_takes_count">
+        <item quantity="one">%1$d toma</item>
+        <item quantity="many">%1$d tomas</item>
+        <item quantity="other">%1$d tomas</item>
+    </plurals>
     <plurals name="story_make_rest">
         <item quantity="one">Crear %1$d escena</item>
         <item quantity="many">Crear %1$d escenas</item>

@@ -48,7 +48,7 @@ class StoryboardStorage(context: Context) {
     /** Files nothing uses any more: clips made again since, and what went with removed scenes. */
     private fun clear(boards: List<Storyboard>) {
         val scenes = boards.flatMap { it.scenes }
-        val kept = scenes.mapNotNull { it.take?.id }.flatMap { listOf(clip(it), end(it)) }.toSet() + boards.map { film(it.id) }
+        val kept = scenes.flatMap { it.takes }.flatMap { listOf(clip(it.id), end(it.id)) }.toSet() + boards.map { film(it.id) }
         folder.listFiles()?.filter { it.extension == "mp4" && it !in kept }?.forEach { it.delete() }
         val used = scenes.flatMap { s -> (0 until s.references.length()).mapNotNull { s.references.optJSONObject(it)?.optString("file") } }.toSet()
         references.listFiles()?.filter { it.name !in used }?.forEach { it.delete() }
