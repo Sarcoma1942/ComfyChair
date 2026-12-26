@@ -98,11 +98,15 @@ def opened(): tap('Create'); tap('Storyboard'); shot('storyboard')
 def first():
     tap('Anna', last=True); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Laughs'); shot('scene-1')
 def second():
-    tap('Next scene'); time.sleep(1); shot('scene-2-new'); find('Carries on from scene 1'); tap('What', last=True); tap('Waves hello'); shot('scene-2')
+    tap('Next scene'); time.sleep(1); shot('scene-2-new'); find('Carries on from scene 1'); tap('What', last=True)
+    for _ in range(2): sh('input swipe 900 1960 300 1960 500'); time.sleep(.6)
+    tap('Waves hello'); shot('scene-2')
     tap('What H3 will be told'); shot('scene-2-prompt'); back()
 def third():
     tap('Next scene'); time.sleep(1); tap('Where', last=True); drag('Cosy kitchen', (540, 2150)); shot('kitchen-away'); print(words())
     tap('Beach at sunset'); shot('beach'); find('New shot')
+    tap('New shot'); shot('link-tapped'); print([w for w in words() if 'shot' in w or 'Carries' in w])
+    if 'Carries on from scene 2' in words(): tap('Carries on from scene 2')
 def emptied(): tap('Make the film'); time.sleep(1); shot('empty-or-making'); print(words())
 def filming():
     wait('Making scene', 15); shot('making-1'); wait('Making scene 2', 20); shot('making-2'); wait('Watch the film', 45); shot('film-ready')

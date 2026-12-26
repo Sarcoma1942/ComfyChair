@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.R
@@ -35,6 +37,8 @@ import sh.hnet.comfychair.util.FilmMaker
 class StoryboardViewModel : ReferenceToVideoViewModel() {
     companion object {
         const val OWNER_ID = "STORYBOARD"
+        private const val VIDEO_PREFS = "ReferenceToVideoFragmentPrefs"
+        private const val MODELS_WAIT_MS = 30_000L
     }
 
     override val referencesDir = StoryboardStorage.REFERENCES_DIR
@@ -63,10 +67,15 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         }
     }
 
-    /** Video's settings may have changed since this was last open. */
+    /** Video's settings may have changed since this was last open; its workflow too, until one is chosen here. */
     fun refreshSettings() {
-        val params = currentParams
-        if (params.selectedWorkflowId.isNotEmpty()) loadWorkflowValues(params.selectedWorkflowId, params.selectedWorkflow)
+        val context = applicationContext ?: return
+        val key = "${ConnectionManager.currentServerId ?: return}_$KEY_SELECTED_WORKFLOW_ID"
+        val chosen = listOf(prefsName, VIDEO_PREFS).firstNotNullOfOrNull { name ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).getString(key, null)?.ifEmpty { null }
+        } ?: currentParams.selectedWorkflowId
+        val workflow = _uiState.value.workflows().let { all -> all.find { it.id == chosen } ?: all.find { it.id == currentParams.selectedWorkflowId } } ?: return
+        loadWorkflowValues(workflow.id, workflow.name)
     }
 
     /** The cards and pictures shown go into their scene. */
@@ -194,6 +203,11 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         val connected = suspendCancellableCoroutine { c -> ConnectionManager.ensureConnection(context) { if (c.isActive) c.resume(it) } }
         if (!connected) return null
         val client = ConnectionManager.clientOrNull ?: return null
+        // The models chosen are only known once the server has listed its own
+        if (withTimeoutOrNull(MODELS_WAIT_MS) { _uiState.first { it.params.modelsLoaded } } == null) {
+            AppErrors.report(context, R.string.error_models_refresh)
+            return null
+        }
         if (!WorkflowManager.getWorkflowById(currentParams.selectedWorkflowId)?.jsonContent.orEmpty().contains("\"MiniMaxH3ReferenceToVideo\"")) {
             AppErrors.report(context, R.string.error_r2v_no_reference_node)
             return null
