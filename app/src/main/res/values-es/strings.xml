@@ -1725,6 +1725,8 @@
     <string name="telling_long_hint">Dos o tres párrafos. Varios a la vez pueden ser más de lo que H3 asimila.</string>
     <string name="telling_close">Primer plano</string>
     <string name="telling_close_hint">Tres párrafos sobre una sola cosa: forma y posición, luego superficie y detalles finos, luego luz y lo que la rodea.</string>
+    <string name="tray_all">Ver todos</string>
+    <string name="tray_name">Buscar por nombre</string>
     <string name="photo_title">Crear tarjetas desde una imagen</string>
     <string name="photo_hint">Mantén pulsada una imagen y suéltala en un botón, o toca la imagen y luego el botón. Tu PC describe solo esa parte. Mantén pulsado un botón para cambiarlo.</string>
     <string name="photo_add">Añadir imágenes</string>

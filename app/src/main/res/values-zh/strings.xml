@@ -1653,6 +1653,8 @@
     <string name="telling_long_hint">两到三段。同时使用多个可能超出 H3 能理解的量。</string>
     <string name="telling_close">特写</string>
     <string name="telling_close_hint">用三段描述一样东西：先是形状和位置，再是表面和细节，最后是光线和周围环境。</string>
+    <string name="tray_all">显示全部</string>
+    <string name="tray_name">按名称查找</string>
     <string name="photo_title">从图片制作卡片</string>
     <string name="photo_hint">按住图片拖到按钮上，或先点图片再点按钮，电脑只描述那一部分。按住按钮可修改。</string>
     <string name="photo_add">添加图片</string>

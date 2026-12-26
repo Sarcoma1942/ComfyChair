@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +34,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.VideoCall
@@ -42,6 +46,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +73,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -432,12 +438,12 @@ private fun BoardRow(
             .background(if (lit) look.tone else MaterialTheme.colorScheme.surfaceContainerHigh)
             .border(if (selected) 1.dp else 0.dp, if (selected) look.color else Color.Transparent, shape)
             .clickable(onClick = onSelect)
-            .heightIn(min = 48.dp)
-            .padding(4.dp)
+            .heightIn(min = 42.dp)
+            .padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.width(56.dp).clip(RoundedCornerShape(8.dp)).background(look.tone).padding(vertical = 3.dp)
+            modifier = Modifier.width(56.dp).clip(RoundedCornerShape(8.dp)).background(look.tone).padding(vertical = 1.dp)
         ) {
             Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(18.dp))
             Text(stringResource(look.label), style = MaterialTheme.typography.labelSmall, color = look.ink, maxLines = 1)
@@ -546,13 +552,16 @@ fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (selected) look.tone else MaterialTheme.colorScheme.surfaceContainerHighest)
                     .clickable { onChange(look.row) }
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 6.dp)
             )
         }
     }
 }
 
-/** The cards of the row [tab] to drag up or tap: for Who the library's faces, then clothes. */
+/**
+ * The cards of the row [tab] to drag up or tap. For Who the library's faces, and under them what there is to wear, each
+ * scrolling by itself so nobody has to get past all the people to dress them. Long rows can be looked through at once.
+ */
 @Composable
 private fun Tray(
     tab: CardRow,
@@ -564,48 +573,90 @@ private fun Tray(
     onNew: () -> Unit,
     onNewClothes: () -> Unit
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().height(72.dp).horizontalScroll(key(tab) { rememberScrollState() })
-    ) {
-        if (tab == CardRow.WHO) {
-            state.people.forEach { person ->
-                key(person.id) {
-                    val card = person.card(person.id)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .width(64.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onPlace(card) }
-                            .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
-                    ) {
-                        Box {
-                            Face(person.id, person.sex, state.people, 48.dp)
-                            SexSymbol(
-                                person.sex,
-                                Modifier.align(Alignment.BottomEnd).size(18.dp).clip(RoundedCornerShape(9.dp)).background(PersonColors.of(person.sex).tone)
-                            )
-                        }
-                        Text(person.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+    val cards = library.filter { it.row == tab }
+    val faces = if (tab == CardRow.WHO) state.people.map { it.card(it.id) } else emptyList()
+    // The list being looked through as a whole
+    var all by remember(tab) { mutableStateOf<TrayList?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (tab == CardRow.WHO) TrayRow(tab, faces, 64.dp, onAll = { all = TrayList.FACES }, last = { NewButton(R.string.people_new, onNew) }) { card ->
+            TrayFace(card, state, Modifier.clickable { onPlace(card) }.dragSource(drag, Held(card), upwards = true, onDrop = onDrop))
+        }
+        TrayRow(
+            tab, cards, if (tab == CardRow.WHO) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
+            last = { if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew) }
+        ) { card ->
+            CardChip(
+                card, state.people,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onPlace(card) }
+                    .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
+            )
+        }
+    }
+    all?.let { list ->
+        TraySheet(if (list == TrayList.FACES) faces else cards, state, onDismiss = { all = null }) { card ->
+            all = null
+            onPlace(card)
+        }
+    }
+}
+
+private enum class TrayList { FACES, CARDS }
+
+/** More than fit beside each other, so there's a way to see them all */
+private const val MANY = 6
+
+/** One row of the tray, with a button to see [cards] all at once in front when there are many. */
+@Composable
+private fun TrayRow(tab: CardRow, cards: List<Card>, height: Dp, onAll: () -> Unit, last: @Composable () -> Unit, one: @Composable (Card) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(height)) {
+        if (cards.size > MANY) Tool(Icons.Rounded.Search, R.string.tray_all, onClick = onAll)
+        LazyRow(
+            state = key(tab) { rememberLazyListState() },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            items(cards, key = { it.id }) { one(it) }
+            item(key = "new") { last() }
+        }
+    }
+}
+
+@Composable
+private fun TrayFace(card: Card, state: ReferenceToVideoUiState, modifier: Modifier = Modifier) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).then(modifier)) {
+        Box {
+            Face(card.personId, card.sex, state.people, 48.dp)
+            SexSymbol(card.sex, Modifier.align(Alignment.BottomEnd).size(18.dp).clip(RoundedCornerShape(9.dp)).background(PersonColors.of(card.sex).tone))
+        }
+        Text(card.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** All of a long row at once, by name if need be; a tap puts one on the board. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TraySheet(cards: List<Card>, state: ReferenceToVideoUiState, onDismiss: () -> Unit, onPlace: (Card) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    val found = cards.filter { name.isBlank() || it.name.contains(name.trim(), ignoreCase = true) }
+    CardSheetFrame(stringResource(R.string.tray_all), onDismiss) {
+        OutlinedTextField(
+            name, { name = it },
+            label = { Text(stringResource(R.string.tray_name)) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(min = 240.dp)) {
+            found.forEach { card ->
+                key(card.id) {
+                    if (card.isPerson) TrayFace(card, state, Modifier.clickable { onPlace(card) })
+                    else CardChip(card, state.people, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onPlace(card) })
                 }
             }
-            NewButton(R.string.people_new, onNew)
         }
-        library.filter { it.row == tab }.forEach { card ->
-            key(card.id) {
-                CardChip(
-                    card, state.people,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onPlace(card) }
-                        .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
-                )
-            }
-        }
-        if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew)
     }
 }
 

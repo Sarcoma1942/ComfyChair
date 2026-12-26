@@ -18,6 +18,9 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 125:** **Every action counts.** Fill in the details now asks for each action on its own and checks that they all came back. One the model leaves out is put back in its place, in the plan's own words.
+  - A new action that can go together with the one before it, such as walking and waving, or two people doing different things, starts as **at the same time**. Tap the switch between the cards to change it to **then**. Your choice stays.
+  - The switch has arrows on it, so it's easier to spot.
 - **Build 118:** **Longer, more specific descriptions from the vision model.** Hold a photo button to choose how much it writes: Short, Detailed (now the usual), Very detailed, or **Close-up**, three paragraphs about one single thing: shape and position, then surface and fine detail, then light and what's around it.
   - Say yourself how long ("in 2-3 paragraphs") and the app no longer argues with it. Before, it always added "one or two sentences" after your words.
   - The app asks for exact shades, shapes, textures and small details by itself. A photo button that gets a far too short answer asks once more on its own.

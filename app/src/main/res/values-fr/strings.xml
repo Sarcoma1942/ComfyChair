@@ -1725,6 +1725,8 @@
     <string name="telling_long_hint">Deux ou trois paragraphes. Plusieurs à la fois peuvent dépasser ce que H3 retient.</string>
     <string name="telling_close">Gros plan</string>
     <string name="telling_close_hint">Trois paragraphes sur une seule chose : forme et position, puis surface et détails fins, puis lumière et ce qui l\'entoure.</string>
+    <string name="tray_all">Tout afficher</string>
+    <string name="tray_name">Chercher par nom</string>
     <string name="photo_title">Créer des cartes depuis une image</string>
     <string name="photo_hint">Maintiens une image et dépose-la sur un bouton, ou touche l\'image puis le bouton. Ton PC décrit seulement cette partie. Maintiens un bouton pour le modifier.</string>
     <string name="photo_add">Ajouter des images</string>

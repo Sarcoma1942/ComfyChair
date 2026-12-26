@@ -327,7 +327,19 @@ def two_then():
 def two_at_once():
     tap('Back to cards'); tap('then'); time.sleep(1); shot('switched-back'); told(); shot('sheet'); tap('Fill in the details'); time.sleep(14); shot('after'); [tap(b) for b in ('Go on with my edited version',) if b in names()]; shot('filled-at-once'); print('NOW', names()); t = text(); print('FILLED', t[:2500]); assert 'At the same moment, &lt;Subject 1&gt; raises a hand' in t, t
     q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; [print('ASK', x[:3800]) for x in q]
-for f in [at_once, switched, two_then, two_at_once]: step(f)
+def clothes_row():
+    tap('Create'); time.sleep(1); shot('who'); assert find('Smart suit')[1] > find('Ben', last=True)[3] - 60, 'not under'
+    tap('Anna', last=True); drag('Rain jacket', 'Anna'); shot('dressed'); t = told(); back(); assert 'jacket' in t, t
+def crowd():
+    P = json.loads(sh(f'cat /data/data/{PKG}/files/people/people.json')); base = P if isinstance(P, list) else P['people']
+    more = [dict(id=f'x{i}', name=n, photos=['1.png'], sex='FEMALE' if i % 2 else 'MALE') for i, n in enumerate('Carl Dora Ed Fay Gus Hope Ian Jill Ken Lena Max Nora Otto Pia Ray Sue'.split())]
+    for m in more: put(f"files/people/{m['id']}/1.png", face(['teal', 'maroon', 'navy', 'olive'][len(m['name']) % 4]))
+    base += more; put('files/people/people.json', json.dumps(P).encode()); sh(f'am force-stop {PKG}'); start(); tap('Create'); time.sleep(1); tap('Who', last=True); shot('crowd')
+    a = find('Smart suit'); x, y = mid(find('Ben', last=True)); sh(f'input swipe 900 {y} 200 {y} 400'); time.sleep(1); shot('people-scrolled'); assert find('Smart suit') == a, 'clothes moved'
+    y = mid(a)[1]; sh(f'input swipe 900 {y} 500 {y} 400'); time.sleep(1); shot('clothes-scrolled')
+def find_one():
+    tap('Show them all'); time.sleep(1); shot('all-people'); tap('Find by name'); sh('input text "nor"'); time.sleep(2); shot('found'); tap('Nora'); time.sleep(1); shot('nora-on'); find('Remove Nora')
+for f in [clothes_row, crowd, find_one]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
