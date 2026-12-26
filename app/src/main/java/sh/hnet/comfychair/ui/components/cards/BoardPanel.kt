@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +65,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -75,6 +77,7 @@ import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardRow
 import sh.hnet.comfychair.model.EditStyle
 import sh.hnet.comfychair.model.PromptSections
+import sh.hnet.comfychair.model.Surprise
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
@@ -98,6 +101,7 @@ class EditActions(
  * do, wear or say can be dropped on a person, and a person on it. Anything already added can be held and dragged to the
  * bin that comes up, or held and let go for a menu of what to remove.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoardPanel(
     state: ReferenceToVideoUiState,
@@ -106,7 +110,9 @@ fun BoardPanel(
     media: MediaActions,
     edit: EditActions?,
     /** Null where there are no saved sets */
-    onSets: (() -> Unit)?
+    onSets: (() -> Unit)?,
+    /** Makes a batch of mixes; null where Surprise me has no place */
+    onSurprise: ((List<Surprise.Mix>) -> Unit)? = null
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
@@ -133,6 +139,7 @@ fun BoardPanel(
     var personOpen by remember { mutableStateOf<List<String?>>(emptyList()) }
     var promptOpen by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var surpriseOpen by remember { mutableStateOf(false) }
 
     fun place(card: Card, onto: String? = null) {
         // Shown where it went
@@ -179,7 +186,16 @@ fun BoardPanel(
                         onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } },
                         onChange = { card -> viewModel.changeBoard { it.replace(card) } })
                 }
-                if (!state.editMode && board.cards.isNotEmpty() && !writingDetails) DetailsButton(state, viewModel, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
+                if (!state.editMode) FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                ) {
+                    if (board.cards.isNotEmpty() && !writingDetails) DetailsButton(state, viewModel)
+                    if (onSurprise != null) FilledTonalButton(onClick = { surpriseOpen = true }) {
+                        Icon(ImageVector.vectorResource(R.drawable.ic_casino), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.surprise_title), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
             }
             // The tray; the bin takes its place while something added is held
             Box(Modifier.fillMaxWidth()) {
@@ -319,6 +335,20 @@ fun BoardPanel(
             onWriteMyself = {
                 promptOpen = false
                 viewModel.onBoardModeChange(false)
+            }
+        )
+    }
+    if (surpriseOpen && onSurprise != null) {
+        SurpriseSheet(
+            board, state.people, still,
+            onDismiss = { surpriseOpen = false },
+            onTry = { mix ->
+                surpriseOpen = false
+                viewModel.changeBoard { mix.board }
+            },
+            onMake = { mixes ->
+                surpriseOpen = false
+                onSurprise(mixes)
             }
         )
     }

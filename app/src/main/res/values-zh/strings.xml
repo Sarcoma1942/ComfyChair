@@ -1469,6 +1469,29 @@
     <string name="details_stop">停止撰写</string>
     <string name="details_undo">撤销细节</string>
     <string name="details_error">无法撰写细节</string>
+    <string name="surprise_title">给我惊喜</string>
+    <string name="surprise_intro">勾选你喜欢的内容，每种组合都会生成一个结果。没有勾选的部分保持卡片上的样子。</string>
+    <string name="surprise_people">人物</string>
+    <string name="surprise_together">每次出现几个人</string>
+    <string name="surprise_all">全选</string>
+    <string name="surprise_none">全不选</string>
+    <string name="surprise_count">组合数量</string>
+    <string name="surprise_list">点按其中一个可将它放到卡片上。</string>
+    <string name="surprise_again">重新组合</string>
+    <string name="surprise_nothing">在上面勾选一些内容即可查看组合。</string>
+    <string name="surprise_failed">有 %1$d 个未能添加。</string>
+    <plurals name="surprise_only">
+        <item quantity="other">只有 %1$d 种不同的组合。</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="other">生成 %1$d 个视频</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="other">生成 %1$d 张图片</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="other">%1$d 个组合已加入队列。</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="other">H3 目前大约有 %1$d 个词来想象这个场景。官方指南建议 350 到 500 个词，多加几张卡片或写得更详细会有帮助。</item>
     </plurals>

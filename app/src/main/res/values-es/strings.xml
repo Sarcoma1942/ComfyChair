@@ -1535,6 +1535,33 @@
     <string name="details_stop">Dejar de escribir</string>
     <string name="details_undo">Deshacer los detalles</string>
     <string name="details_error">No se pudieron escribir los detalles</string>
+    <string name="surprise_title">Sorpréndeme</string>
+    <string name="surprise_intro">Marca lo que te guste y obtén un resultado de cada mezcla. Lo que no marques se queda como está en tus tarjetas.</string>
+    <string name="surprise_people">Personas</string>
+    <string name="surprise_together">Cuántas en cada una</string>
+    <string name="surprise_all">Marcar todo</string>
+    <string name="surprise_none">Desmarcar todo</string>
+    <string name="surprise_count">Cuántas mezclas</string>
+    <string name="surprise_list">Toca una para ponerla en tus tarjetas.</string>
+    <string name="surprise_again">Mezclar otra vez</string>
+    <string name="surprise_nothing">Marca algo arriba para ver las mezclas.</string>
+    <string name="surprise_failed">No se pudieron añadir %1$d.</string>
+    <plurals name="surprise_only">
+        <item quantity="one">Solo hay %1$d mezcla distinta.</item>
+        <item quantity="other">Solo hay %1$d mezclas distintas.</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="one">Crear %1$d vídeo</item>
+        <item quantity="other">Crear %1$d vídeos</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="one">Crear %1$d imagen</item>
+        <item quantity="other">Crear %1$d imágenes</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="one">%1$d mezcla está en la cola.</item>
+        <item quantity="other">%1$d mezclas están en la cola.</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="one">Unas %1$d palabra para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>
         <item quantity="many">Unas %1$d palabras para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>

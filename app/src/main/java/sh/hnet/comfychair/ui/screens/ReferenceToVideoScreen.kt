@@ -311,7 +311,17 @@ fun ReferenceToVideoScreen(
                                     onCrop = ::cropErase,
                                     onFilms = { showFilms = true }
                                 ),
-                                onSets = { showSets = true }
+                                onSets = { showSets = true },
+                                onSurprise = { mixes ->
+                                    referenceToVideoViewModel.makeMixes(mixes) { json, title ->
+                                        kotlinx.coroutines.suspendCancellableCoroutine { done ->
+                                            generationViewModel.startGeneration(json, ownerId, ContentType.VIDEO) { success, promptId, _ ->
+                                                if (success && promptId != null) JobRegistry.describeJob(promptId, JobDescription(title, uiState.selectedWorkflow))
+                                                if (done.isActive) done.resumeWith(Result.success(success))
+                                            }
+                                        }
+                                    }
+                                }
                             )
                         } else Column(Modifier.fillMaxSize()) {
                             // Back to the cards

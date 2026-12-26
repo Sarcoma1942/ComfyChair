@@ -1535,6 +1535,33 @@
     <string name="details_stop">Arrêter la rédaction</string>
     <string name="details_undo">Annuler les détails</string>
     <string name="details_error">Impossible de rédiger les détails</string>
+    <string name="surprise_title">Surprends-moi</string>
+    <string name="surprise_intro">Coche ce qui te plaît et obtiens un résultat pour chaque mélange. Ce que tu ne coches pas reste comme sur tes cartes.</string>
+    <string name="surprise_people">Personnes</string>
+    <string name="surprise_together">Combien dans chacun</string>
+    <string name="surprise_all">Tout cocher</string>
+    <string name="surprise_none">Tout décocher</string>
+    <string name="surprise_count">Combien de mélanges</string>
+    <string name="surprise_list">Touche-en un pour le mettre sur tes cartes.</string>
+    <string name="surprise_again">Mélanger encore</string>
+    <string name="surprise_nothing">Coche quelque chose ci-dessus pour voir les mélanges.</string>
+    <string name="surprise_failed">%1$d n\'ont pas pu être ajoutés.</string>
+    <plurals name="surprise_only">
+        <item quantity="one">Il n\'y a que %1$d mélange différent.</item>
+        <item quantity="other">Il n\'y a que %1$d mélanges différents.</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="one">Créer %1$d vidéo</item>
+        <item quantity="other">Créer %1$d vidéos</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="one">Créer %1$d image</item>
+        <item quantity="other">Créer %1$d images</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="one">%1$d mélange est dans la file.</item>
+        <item quantity="other">%1$d mélanges sont dans la file.</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="one">Environ %1$d mot pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
         <item quantity="many">Environ %1$d mots pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
