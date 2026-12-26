@@ -49,7 +49,7 @@ def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
     if time.time() - BEGAN > 480: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
-    except Exception: print('FAIL', f.__name__); traceback.print_exc(); back()
+    except Exception: print('FAIL', f.__name__); traceback.print_exc(); back(); sh(f'am start -n {PKG}/.MainContainerActivity'); time.sleep(2)
     p = sh(f'pidof {PKG}').strip()
     if not p:
         print('APP DEAD after', f.__name__); print(sh('logcat -d -b crash | tail -60')); start()
@@ -183,8 +183,8 @@ def together():
     drag('Laughs', 'Anna', last=True); shot('both-laugh')
     t = told(); shot('told-both'); back(); assert 'At the same moment, &lt;Subject 1&gt; and &lt;Subject 2&gt; laugh' in t, t
 def moment():
-    drag('Waves hello', 'Ben'); shot('then'); tap('then'); shot('same-time')
-    t = told(); shot('told-moment'); back(); assert 'while at the same moment &lt;Subject 2&gt; raises' in t, t
+    drag('Turns and smiles', 'Ben'); shot('then'); tap('then'); shot('same-time')
+    t = told(); shot('told-moment'); back(); assert 'while at the same moment &lt;Subject 2&gt; turns his head' in t, t
 def turns():
     holding('Laughs', name='hold-laughs'); shot('menu-laughs'); tap('Do it one after another'); t = told(); back(); assert t.count('laughs naturally') == 2, t
     holding('Laughs', name='hold-laughs2'); tap('Do it at the same time')
