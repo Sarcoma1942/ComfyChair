@@ -2,82 +2,167 @@ package sh.hnet.comfychair.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StoryPlanTest {
-    private val anna = Card("a", "People", "Anna", "with red hair", kind = CardKind.PERSON, personId = "pa", sex = Sex.FEMALE)
-    private val ben = Card("b", "People", "Ben", kind = CardKind.PERSON, personId = "pb", sex = Sex.MALE)
     private var ids = 0
-    private fun read(answer: String) = StoryPlan.read(answer, listOf(anna, ben)) { "n${ids++}" }
+    private val newId = { "n${ids++}" }
 
-    private val answer = """
-        TITLE | "Caught in the Rain"
-        STYLE | Warm film | Soft romantic film look with fine grain.
-        PERSON | man | Old waiter | with a white moustache
-        WEARS | Anna | Yellow raincoat | Wears a yellow raincoat and blue jeans.
-        **SCENE 1** | 6 seconds
-        WHO | Anna, Ben
-        PLACE | Rainy street | A narrow city street in heavy rain at dusk.
-        ACTION | Anna, Ben | Run for cover | Run along the wet pavement, holding a coat over their heads.
-        CAMERA | Tracking shot | The camera follows them from the front.
-        SCENE | 5
-        WHO | Anna
-        PLACE | rainy street | A narrow city street in heavy rain, at dusk.
-        ACTION | Anna | Points | Anna points at a lit café window.
-        SAYS | Anna | "Quick, in here!"
-        SCENE | 7
-        PLACE | Café | A small café with steamed-up windows.
-        ACTION | Ben, Old waiter | Order | nod to each other
-        SOUND | Café sounds | Cups clinking.
+    private val castAnswer = """
+        **TITLE** | "The Lost Dog"
+        STYLE | Damp morning | Grey light over a northern town.
+        PERSON | Dave | man | I, Dad, - | middle-aged man with short hair | a brown coat
+        - PERSON | Ellie | girl | the little one | nine-year-old girl with large eyes | -
+        PERSON | Biscuit | dog | None | scruffy, with sad eyes | -
+        PERSON | Mr Hargreaves | old man | the farmer | in a flat cap | wears a tweed jacket.
+        PERSON | - | - | -
+        PLACE | The House | front door and kitchen | -
+        PLACE: Estate | Wet streets with lamp posts.
+    """.trimIndent()
+
+    private fun found(answer: String) = StoryPlan.readCast(answer, newId)
+    private fun story() = StoryPlan.withCast(Story("s"), listOf(found(castAnswer)), emptyList())
+
+    @Test
+    fun whoIsInTheStory() {
+        val story = story()
+        assertEquals("The Lost Dog", story.title)
+        assertEquals(listOf("Dave", "Ellie", "Biscuit", "Mr Hargreaves"), story.cast.map { it.name })
+        assertEquals(listOf(Sex.MALE, Sex.FEMALE, Sex.UNSET, Sex.MALE), story.cast.map { it.sex })
+        assertEquals(listOf("I", "Dad"), story.cast[0].aliases)
+        assertEquals(listOf("a middle-aged man with short hair", "a nine-year-old girl with large eyes", "a dog, scruffy, with sad eyes", "an old man, in a flat cap"), story.cast.map { it.look })
+        assertEquals(listOf("a brown coat", "", "", "wears a tweed jacket"), story.cast.map { it.clothes })
+        assertEquals(listOf("The House" to "front door and kitchen", "Estate" to "Wet streets with lamp posts."), story.places.map { it.name to it.text })
+        assertTrue(found("I'm sorry, I can't help with that.").isEmpty)
+        assertTrue(found("").isEmpty)
+    }
+
+    @Test
+    fun theSamePersonInSeveralParts() {
+        val parts = listOf(
+            "PERSON | Anna | woman | Annie | red hair | -\nPERSON | Mr Reed | man | - | tall | -\nPLACE | Kitchen | A kitchen.",
+            "PERSON | Anna Reed | woman | - | - | a blue dress\nPERSON | Tom Reed | man | - | small | -\nPLACE | the kitchen | Another one.",
+            "PERSON | Annie | woman | Mum | - | -\nPERSON | tom reed | man | Tommy | - | -"
+        ).map(::found)
+        val story = StoryPlan.withCast(Story("s", title = "Mine"), parts, emptyList())
+        assertEquals("Mine", story.title)
+        assertEquals(listOf("Anna", "Mr Reed", "Tom Reed"), story.cast.map { it.name })
+        assertEquals("a blue dress", story.cast[0].clothes)
+        assertEquals(setOf("Annie", "Anna Reed", "Mum"), story.cast[0].aliases.toSet())
+        assertEquals(1, story.places.size)
+    }
+
+    @Test
+    fun peopleOfTheSameNamePlayThem() {
+        val library = listOf(Card("pa", "People", "ellie", kind = CardKind.PERSON, personId = "pa", sex = Sex.FEMALE), Card("pb", "People", "Dave", kind = CardKind.PERSON, personId = "pb", sex = Sex.FEMALE))
+        val story = StoryPlan.withCast(Story("s"), listOf(found(castAnswer)), library)
+        assertEquals("pa", story.cast[1].personId)
+        // A woman called Dave isn't him
+        assertEquals(null, story.cast[0].personId)
+        // Read again, those chosen stay
+        val again = StoryPlan.withCast(story.play(story.cast[0].id, "pb"), listOf(found(castAnswer)), library)
+        assertEquals(listOf("pb", "pa", null, null), again.cast.map { it.personId })
+        // One person plays one part
+        assertEquals(listOf(null, "pb", null, null), again.play(again.cast[1].id, "pb").cast.map { it.personId })
+    }
+
+    @Test
+    fun oneUnderTwoNames() {
+        val story = story()
+        val (dave, ellie) = story.cast
+        val one = story.play(dave.id, "p").same(dave.id, ellie.id)
+        assertEquals(3, one.cast.size)
+        assertEquals(listOf("the little one", "Dave", "I", "Dad"), one.cast[0].aliases)
+        assertEquals("p", one.cast[0].personId)
+    }
+
+    private val scenes = """
+        SCENE | Dave opens the door
+        WHO | Dave, Biscuit
+        PLACE | The House
+        ACTION | I | Dave opens the front door and looks at Biscuit
+        ACTION | Dave | Shuts it again.
+        ACTION | Biscuit | barks
+        CAMERA | Low angle | From the mat, looking up at Dave.
+        CAMERA | Another | Not this one.
+        SOUND | Rain | rain on the path | a low whine
+
+        **SCENE 2** | At the farm
+        PERSON | Sarah | woman | - | wet hair | a towel
+        WHO | Sarah and the farmer
+        PLACE | Farmyard | A muddy yard.
+        ACTION | Sarah and Mr Hargreaves | hug each other
+        SAYS | Mr Hargreaves | “Thank you, Dave.”
+        SAYS | the postman | Morning!
     """.trimIndent()
 
     @Test
-    fun aStoryBecomesScenesOfCards() {
-        val plan = read(answer)!!
-        assertEquals("Caught in the Rain", plan.title)
-        assertEquals(listOf(6, 5, 6), plan.scenes.map { it.seconds })
-        val (street, points, cafe) = plan.scenes.map { it.board }
-        assertEquals(listOf("Anna", "Ben"), street.people.map { it.name })
-        assertEquals(listOf("pa", "pb"), street.people.map { it.personId })
-        val run = street.cards.first { it.section == "Actions" }
-        assertEquals("<Subject 1> and <Subject 2> run along the wet pavement, holding a coat over their heads.", BoardPrompt.words(run, street))
-        val coat = street.cards.first { it.name == "Yellow raincoat" }
-        assertEquals("<Subject 1> wears a yellow raincoat and blue jeans.", BoardPrompt.words(coat, street))
-        assertTrue(points.cards.any { it.name == "Yellow raincoat" })
-        assertEquals("<Subject 1> points at a lit café window.", BoardPrompt.words(points.cards.first { it.section == "Actions" }, points))
-        assertEquals("Quick, in here!", points.cards.first { it.isSpeech }.text)
-        assertEquals(listOf("Ben", "Old waiter"), cafe.people.map { it.name })
-        assertFalse(cafe.cards.any { it.name == "Yellow raincoat" })
-        assertTrue(plan.scenes.all { s -> s.board.cards.any { it.name == "Warm film" } })
+    fun aChapterBecomesScenes() {
+        val story = story()
+        val plan = StoryPlan.readScenes(story, listOf(scenes, "SCENE | Home\nACTION | Ellie waves | runs in | Biscuit follows her"), { null }, newId)
+        val film = Storyboard("b", "Film", plan.scenes)
+        // Three things are too many for one
+        assertEquals(listOf("Dave opens the door", "Dave opens the door", "At the farm", "Home", "Home"), film.scenes.map { it.title })
+        assertEquals(listOf(false, true, false, true, true), film.scenes.indices.map(film::carriesOn))
+        val (first, second, farm, home) = film.scenes.map { it.board }
+        fun said(board: Board) = SceneTime.beats(board.cards).map { BoardPrompt.words(it, board) }
+        assertEquals(listOf("<Subject 1> opens the front door and looks at <Subject 2>.", "<Subject 1> shuts it again."), said(first))
+        assertEquals(listOf("<Subject 2> barks."), said(second))
+        assertEquals("From the mat, looking up at <Subject 1>.", BoardPrompt.words(first.cards.first { it.section == "Camera" }, first))
+        assertEquals("rain on the path, a low whine".length, first.cards.first { it.section == "Sound" }.text.substringAfter("Rain, ").length)
+        // Names that are spoken stay
+        assertEquals("<Subject 1> and <Subject 2> hug each other.", said(farm)[0])
+        assertTrue("<d>[English] Thank you, Dave.</d>" in said(farm)[1])
+        assertEquals("Sarah", plan.story.cast.last().name)
+        assertEquals("A muddy yard.", plan.story.places.last().text)
+        assertEquals(listOf("<Subject 1> waves.", "<Subject 1> runs in."), said(home))
+        // The same clothes and people everywhere
+        assertEquals(story.cast[0].id, first.people[0].id)
+        assertEquals("<Subject 1> wears a brown coat.", BoardPrompt.words(first.cards.first { it.section == "People" && !it.isPerson }, first))
+        assertTrue(film.scenes.none { it.isEmpty })
+        assertTrue("<Subject 2> is a dog, scruffy" in BoardPrompt.write(first, BoardPrompt.Media()))
+        assertTrue("the dog, scruffy" in PromptSections.forModel(BoardPrompt.write(first, BoardPrompt.Media())))
     }
 
     @Test
-    fun scenesInOnePlaceCarryOn() {
-        val film = Storyboard("f", "Film", read(answer)!!.scenes)
-        assertTrue(film.carriesOn(1))
-        assertFalse(film.carriesOn(2))
-        assertFalse(film.scenes.any { it.isEmpty })
+    fun whoPlaysThemCanChange() {
+        val story = story()
+        val kate = Card("x", "People", "Kate", kind = CardKind.PERSON, personId = "pk", sex = Sex.FEMALE)
+        val plan = StoryPlan.readScenes(story, listOf(scenes), { null }, newId)
+        val film = Storyboard("b", "Film", plan.scenes).recast(story.cast[0].card(kate))
+        val board = film.scenes[0].board
+        assertEquals("Kate" to "pk", board.people[0].let { it.name to it.personId })
+        assertEquals("From the mat, looking up at <Subject 1>.", BoardPrompt.words(board.cards.first { it.section == "Camera" }, board))
+        assertEquals("pk", Storyboard.fromJson(film.toJson())!!.scenes[0].board.people[0].personId)
+        assertEquals(board, Storyboard.fromJson(film.toJson())!!.scenes[0].board)
+        val dressed = film.dress(story.cast[0].copy(clothes = "Wearing a red hat"), newId).scenes[0].board
+        assertEquals(listOf("<Subject 1> wears a red hat."), dressed.cards.filter { it.section == "People" && !it.isPerson }.map { BoardPrompt.words(it, dressed) })
+        assertEquals(0, film.dress(story.cast[0].copy(clothes = ""), newId).scenes[0].board.cards.count { it.section == "People" && !it.isPerson })
     }
 
     @Test
-    fun anAnswerWithoutScenesIsNone() {
-        assertNull(read("I'm sorry, I can't help with that."))
-        assertNull(read(""))
-        // Without a place it goes on where it was
-        val plan = read("SCENE\nPLACE | A beach\nACTION | Anna | waves\nSCENE\nACTION | Annabel | Sits | sits down")!!
-        assertEquals("A beach", plan.scenes[1].board.cards.first { it.section == "Scene" }.text)
-        assertTrue(plan.scenes[1].board.people.isEmpty())
-        assertEquals(StoryPlan.MAX_SCENES, read("SCENE | 5\nACTION | Anna | Waves | waves\n".repeat(30))!!.scenes.size)
+    fun somebodyLeftOutIsNotSeen() {
+        val story = story().let { s -> s.with(s.cast[2].id) { it.copy(out = true) } }
+        val plan = StoryPlan.readScenes(story, listOf(scenes), { null }, newId)
+        assertTrue(plan.scenes.none { s -> s.board.people.any { it.name == "Biscuit" } })
+        assertFalse("- Biscuit" in StoryPlan.scenesQuestion(story, "x", ""))
     }
 
     @Test
-    fun theQuestionNamesThePeople() {
-        val question = StoryPlan.question("Anna meets Ben", listOf(anna, ben), 4)
-        assertTrue("- Anna, a woman, with red hair\n" in question)
-        assertTrue("- Ben, a man\n" in question)
-        assertTrue("exactly 4 scenes" in question)
-        assertTrue("from 2 to 8" in StoryPlan.question("x", emptyList(), null))
+    fun answersThatAreNone() {
+        assertFalse(StoryPlan.hasScenes("I'm sorry, I can't help with that."))
+        assertFalse(StoryPlan.hasScenes("SCENE | one"))
+        assertTrue(StoryPlan.hasScenes(scenes))
+        assertTrue(StoryPlan.readScenes(story(), listOf("", "ACTION | Dave | runs"), { null }, newId).scenes.isEmpty())
+    }
+
+    @Test
+    fun theQuestionsSayWhatIsKnown() {
+        val question = StoryPlan.scenesQuestion(story(), "He ran.", "It rained.")
+        assertTrue("- Dave, a man, also called I, Dad\n" in question)
+        assertTrue("- The House: front door and kitchen\n" in question)
+        assertTrue("It rained." in question && "about 3 scenes" in question)
+        assertTrue("part 2 of 3" in StoryPlan.castQuestion("x", 1, 3))
     }
 }

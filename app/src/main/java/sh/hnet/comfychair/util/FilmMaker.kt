@@ -56,11 +56,16 @@ object FilmMaker {
         storage = store
         val open = saved.boards.firstOrNull { it.id == saved.openId } ?: _boards.value.firstOrNull()
         if (open != null) _openId.value = open.id else add()
+        // A film put off while another was being joined
+        scope.launch { FilmJoiner.current.collect { if (it == null) nextJoin() } }
     }
 
     fun newId(): String = UUID.randomUUID().toString().replace("-", "").take(16)
 
     fun clip(take: SceneTake): File = storage.clip(take.id)
+
+    /** When the clip of the take [id] came in */
+    fun clipTime(id: String): Long = storage.clip(id).lastModified()
 
     fun end(take: SceneTake): File = storage.end(take.id)
 
@@ -80,13 +85,14 @@ object FilmMaker {
         list.map { board -> if (board.scenes.any { it.id == sceneId }) board.with(sceneId, edit) else board }
     }
 
-    /** A new storyboard with one empty scene, or [scenes], shown. */
-    fun add(title: String = "", scenes: List<Scene> = listOf(Scene(newId()))) {
+    /** A new storyboard with one empty scene, or [scenes]; returns its id. */
+    fun add(title: String = "", scenes: List<Scene> = listOf(Scene(newId())), show: Boolean = true): String {
         val names = _boards.value.map { it.name }.toSet()
         val name = title.ifBlank { generateSequence(1) { it + 1 }.map { app.getString(R.string.story_name, it) }.first { it !in names } }
         val board = Storyboard(newId(), name, scenes)
         change { it + board }
-        show(board.id)
+        if (show) show(board.id)
+        return board.id
     }
 
     fun show(id: String) = synchronized(writing) {
@@ -245,10 +251,27 @@ object FilmMaker {
         client.fetchRawBytes(name, folder, "output") { bytes, _ -> if (c.isActive) c.resume(bytes) }
     }?.takeIf(FilmGraph::isWhole)
 
-    /** Joins the clips of the storyboard [id] into its film. */
+    /** The films to be joined, one after another */
+    private val toJoin = LinkedHashSet<String>()
+
+    /** Joins the clips of the storyboard [id] into its film, after those being joined already. */
     fun join(id: String) {
-        val board = _boards.value.firstOrNull { it.id == id } ?: return
-        if (!board.complete || FilmJoiner.current.value != null) return
+        synchronized(toJoin) { toJoin += id }
+        nextJoin()
+    }
+
+    private fun nextJoin() {
+        if (FilmJoiner.current.value != null) return
+        val id = synchronized(toJoin) { toJoin.firstOrNull()?.also { toJoin -= it } } ?: return
+        scope.launch(Dispatchers.Main) {
+            // Another one began meanwhile
+            if (FilmJoiner.current.value != null) synchronized(toJoin) { toJoin += id } else startJoin(id)
+        }
+    }
+
+    private fun startJoin(id: String) {
+        val board = _boards.value.firstOrNull { it.id == id }
+        if (board == null || !board.complete) return nextJoin()
         val takes = board.takes
         val output = storage.film(id)
         FilmJoiner.start(app, id, takes.map(storage::clip), output) { ok -> if (ok) changeBoard(id) { it.copy(joined = takes) } }

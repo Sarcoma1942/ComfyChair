@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
@@ -45,6 +46,7 @@ import sh.hnet.comfychair.R
 enum class MainTab(@param:StringRes val label: Int, val icon: ImageVector) {
     CREATE(R.string.h3_create, Icons.Rounded.AutoAwesome),
     EDIT(R.string.h3_edit, Icons.Rounded.Edit),
+    STORY(R.string.tab_story, Icons.Rounded.AutoStories),
     WATCH(R.string.tab_watch, Icons.Rounded.Visibility),
     LIBRARY(R.string.tab_library, Icons.Rounded.Style),
     GALLERY(R.string.nav_gallery, Icons.Rounded.PhotoLibrary)
@@ -115,7 +117,7 @@ private fun TabItem(tab: MainTab, selected: Boolean, count: Int, dot: Boolean, m
                 Modifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                    .padding(horizontal = 14.dp, vertical = 3.dp)
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
             ) { Icon(tab.icon, contentDescription = null, tint = ink) }
         }
         Text(stringResource(tab.label), style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.onSurface else ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

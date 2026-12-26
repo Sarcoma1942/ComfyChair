@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Movie
@@ -28,13 +27,11 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -65,8 +62,8 @@ import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
 import sh.hnet.comfychair.ui.components.cards.SceneActions
 import sh.hnet.comfychair.ui.components.cards.SceneStrip
-import sh.hnet.comfychair.ui.components.cards.StorySheet
 import sh.hnet.comfychair.ui.components.cards.TakesSheet
+import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.ui.components.cards.rememberMediaActions
 import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
@@ -78,8 +75,6 @@ import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.ui.components.generation.TextDialog
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
-import sh.hnet.comfychair.util.TextWriter
-import sh.hnet.comfychair.util.WritingJob
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
 
@@ -95,6 +90,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
         viewModel.restoreSaved(context)
         generationViewModel.getClient()?.let { viewModel.initialize(context, it) }
         viewModel.refreshSettings()
+        viewModel.enterScene()
     }
     ShowMessages(viewModel)
 
@@ -109,10 +105,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     var optionsOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Scene?>(null) }
     var takesOf by remember { mutableStateOf<String?>(null) }
-    var telling by remember { mutableStateOf(false) }
-    val writing by TextWriter.jobs.collectAsState()
-    val story = writing.firstOrNull { it.key == StoryboardViewModel.STORY_KEY }
-    LaunchedEffect(story) { if (story?.answer != null) viewModel.useStory() }
+    val navigate = LocalScreenNavigator.current
 
     val actions = remember(viewModel) {
         SceneActions(
@@ -132,12 +125,11 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
             screen = MainRoute.Storyboard,
             ownerId = StoryboardViewModel.OWNER_ID,
             generationViewModel = generationViewModel,
-            title = { StoryboardMenu(board, boards, viewModel, onStory = { telling = true }) }
+            title = { StoryboardMenu(board, boards, viewModel, onStory = { navigate(MainRoute.Story) }) }
         )
         if (!typing) {
             SceneStrip(board, state.sceneId, actions)
-            if (scene != null) SceneRow(board, index, scene, onTakes = { takesOf = scene.id }, onStory = { telling = true }.takeIf { story?.running != true })
-            if (story != null) StoryRow(story)
+            if (scene != null) SceneRow(board, index, scene, onTakes = { takesOf = scene.id }, onStory = { navigate(MainRoute.Story) })
         }
         GenerationPreviewArea {
             Box(Modifier.fillMaxSize().heightIn(min = 150.dp).background(MaterialTheme.colorScheme.surfaceContainer)) {
@@ -160,18 +152,6 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
         if (board.scenes.none { it.id == id }) takesOf = null
         else TakesSheet(board, id, enabled = state.modelsLoaded, onMake = { viewModel.makeTakes(id, it) }, onDismiss = { takesOf = null })
     }
-    if (telling) StorySheet(
-        initial = viewModel.story,
-        people = state.people.map { it.name }.filter { it.isNotBlank() },
-        onTell = { text, scenes ->
-            telling = false
-            viewModel.tellStory(text, scenes)
-        },
-        onDismiss = { text ->
-            telling = false
-            viewModel.story = text
-        }
-    )
     removing?.let { gone ->
         ConfirmDialog(
             title = stringResource(R.string.story_remove_scene),
@@ -238,7 +218,7 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
 
 /** How long the open scene is, how it follows the one before, and why it couldn't be made. */
 @Composable
-private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () -> Unit, onStory: (() -> Unit)?) {
+private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () -> Unit, onStory: () -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -277,7 +257,7 @@ private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () ->
                     leadingIcon = { Icon(if (carriesOn) Icons.Rounded.Link else Icons.Rounded.ContentCut, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
             } else if (board.scenes.size == 1 && scene.isEmpty) {
-                if (onStory != null) AssistChip(
+                AssistChip(
                     onClick = onStory,
                     label = { Text(stringResource(R.string.story_tell)) },
                     leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp)) }
@@ -292,26 +272,6 @@ private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () ->
                 modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp)
             )
         }
-    }
-}
-
-/** A story being laid out as scenes, or why it couldn't be. */
-@Composable
-private fun StoryRow(job: WritingJob) {
-    if (job.answer != null) return
-    Row(
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-    ) {
-        if (job.running) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(if (job.running) R.string.story_tell_writing else R.string.story_tell_failed), style = MaterialTheme.typography.labelLarge,
-                color = if (job.running) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
-            )
-            job.error?.takeIf { it != stringResource(R.string.details_error) }?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-        }
-        IconButton(onClick = { TextWriter.cancel(job.id) }) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.story_stop)) }
     }
 }
 

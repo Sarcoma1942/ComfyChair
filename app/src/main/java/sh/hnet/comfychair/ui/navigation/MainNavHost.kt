@@ -102,6 +102,7 @@ import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 import sh.hnet.comfychair.update.UpdatePrompt
 import sh.hnet.comfychair.util.MediaExport
 import sh.hnet.comfychair.ui.components.SharedVideoPlayer
+import sh.hnet.comfychair.ui.screens.StoryScreen
 import sh.hnet.comfychair.ui.screens.StoryboardScreen
 import sh.hnet.comfychair.ui.screens.WatchScreen
 import sh.hnet.comfychair.ui.screens.WhatsNewSettingsScreen
@@ -334,6 +335,7 @@ fun MainNavHost(
     // Edit is H3's two screens turned to editing
     val editing = (currentScreen == MainRoute.H3Still && h3StillState.editMode) || (currentScreen == MainRoute.ReferenceToVideo && h3VideoState.editMode)
     val currentMainTab = when {
+        currentScreen == MainRoute.Story -> MainTab.STORY
         currentScreen == MainRoute.Watch -> MainTab.WATCH
         currentScreen == MainRoute.Library -> MainTab.LIBRARY
         currentScreen == MainRoute.Gallery -> MainTab.GALLERY
@@ -370,12 +372,16 @@ fun MainNavHost(
     LaunchedEffect(Unit) { sh.hnet.comfychair.util.VideoWatcher.ensureLoaded(context) }
     // A storyboard's film comes in and is put together whichever screen is shown
     remember { FilmMaker.ensureLoaded(context) }
+    // So do the answers about a story
+    remember { sh.hnet.comfychair.util.StoryMaker.ensureLoaded(context) }
+    val writingJobs by sh.hnet.comfychair.util.TextWriter.jobs.collectAsState()
     val storyboards by FilmMaker.boards.collectAsState()
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 if (FilmMaker.hasJobs()) FilmMaker.refresh()
+                if (sh.hnet.comfychair.util.TextWriter.hasJobs()) sh.hnet.comfychair.util.TextWriter.refresh()
                 delay(FILM_REFRESH_MS)
             }
         }
@@ -447,6 +453,7 @@ fun MainNavHost(
                             inSettings = isSettingsRoute(currentRoute),
                             jobs = mapOf(
                                 MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
+                                MainTab.STORY to writingJobs.count { it.running && it.key.startsWith(sh.hnet.comfychair.util.StoryMaker.KEY) },
                                 MainTab.WATCH to watched.count { it.promptId != null }
                             ),
                             unseen = if (unseenResults.isEmpty()) emptySet() else setOf(MainTab.CREATE),
@@ -468,6 +475,7 @@ fun MainNavHost(
                                         setEditing(true)
                                         show(mainRouteOf(lastH3Route) ?: MainRoute.ReferenceToVideo)
                                     }
+                                    MainTab.STORY -> show(MainRoute.Story)
                                     MainTab.WATCH -> show(MainRoute.Watch)
                                     MainTab.LIBRARY -> show(MainRoute.Library)
                                     MainTab.GALLERY -> show(MainRoute.Gallery)
@@ -669,6 +677,7 @@ fun MainNavHost(
                                     )
                                 }
 
+                                composable(MainRoute.Story.route) { StoryScreen(generationViewModel, storyboardViewModel) }
                                 composable(MainRoute.Storyboard.route) { StoryboardScreen(generationViewModel, storyboardViewModel) }
 
                                 composable(MainRoute.ReferenceToVideo.route) {

@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -23,15 +24,11 @@ import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTake
-import sh.hnet.comfychair.model.StoryPlan
 import sh.hnet.comfychair.model.Storyboard
-import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.storage.StoryboardStorage
-import sh.hnet.comfychair.ui.components.cards.card
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.FilmMaker
-import sh.hnet.comfychair.util.TextWriter
 
 /**
  * The storyboard: scenes in a row, each a board of cards like Video's, made into one film. The scene chosen is the one
@@ -42,9 +39,6 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     companion object {
         const val OWNER_ID = "STORYBOARD"
         private const val VIDEO_PREFS = "ReferenceToVideoFragmentPrefs"
-        /** What a story is written under in [TextWriter] */
-        const val STORY_KEY = "$OWNER_ID/story"
-        private const val KEY_STORY = "story"
         private const val MODELS_WAIT_MS = 30_000L
     }
 
@@ -112,6 +106,18 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         if (sceneId != _uiState.value.sceneId) viewModelScope.launch { show(sceneId) }
     }
 
+    /** Nothing is open any more: the scenes can be changed elsewhere without what's shown being put back over them. */
+    fun leaveScene() {
+        keep()
+        _uiState.update { it.copy(sceneId = null) }
+    }
+
+    /** The screen is shown: it needs a scene of the storyboard that's open. */
+    fun enterScene() {
+        val scenes = FilmMaker.open().scenes
+        if (restored && scenes.none { it.id == _uiState.value.sceneId }) openScene(scenes.first().id)
+    }
+
     /** With cards only: a prompt written from scratch is the scene's own version, begun empty. */
     override fun onBoardModeChange(on: Boolean) {
         if (!on) writeOwn("")
@@ -144,10 +150,11 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         board.copy(scenes = board.scenes.map { if (it.id in sceneIds) it.copy(take = null, spares = it.takes, error = null) else it })
     }
 
-    fun openStoryboard(id: String) {
+    fun openStoryboard(id: String, sceneId: String? = null) {
         keep()
         FilmMaker.show(id)
-        openScene(FilmMaker.open().scenes.first().id)
+        val scenes = FilmMaker.open().scenes
+        openScene((scenes.firstOrNull { it.id == sceneId } ?: scenes.first()).id)
     }
 
     fun newStoryboard() {
@@ -161,76 +168,24 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         openScene(FilmMaker.open().scenes.first().id)
     }
 
-    // A story laid out as scenes
-
-    /** The story last told, to change and tell again */
-    var story: String
-        get() = savedContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.getString(KEY_STORY, null).orEmpty()
-        set(value) {
-            savedContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putString(KEY_STORY, value)?.apply()
-        }
-
-    /** Has [text] laid out in [scenes] scenes, or as many as it takes, with the library's people; [useStory] takes it from there. */
-    fun tellStory(text: String, scenes: Int?) {
-        val context = savedContext ?: return
-        story = text
-        viewModelScope.launch(Dispatchers.IO) {
-            val people = PeopleStorage(context).people().filter { it.name.isNotBlank() }.map { it.card(it.id).copy(text = it.description) }
-            TextWriter.start(context, STORY_KEY, StoryPlan.question(text, people, scenes), emptyList(), "{}", StoryPlan.MAX_LENGTH, StoryPlan.FOLDER)
-        }
-    }
-
-    /** The story that has come back becomes a storyboard: the one shown if there's nothing in it yet, else a new one. */
-    fun useStory() {
-        val context = savedContext ?: return
-        val answer = TextWriter.take(STORY_KEY)?.answer ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            // What the people look like is in the library; the card only says who it is
-            val people = PeopleStorage(context).people().filter { it.name.isNotBlank() }.map { it.card(FilmMaker.newId()) }
-            val plan = StoryPlan.read(answer, people, FilmMaker::newId) ?: return@launch TextWriter.failed(context, STORY_KEY)
-            keep()
-            val old = FilmMaker.open().takeIf { b -> b.scenes.size == 1 && b.scenes[0].let { it.isEmpty && it.references.length() == 0 && it.takes.isEmpty() && it.making == null } }
-            FilmMaker.add(plan.title, plan.scenes)
-            old?.let { FilmMaker.remove(it.id) }
-            show(plan.scenes.first().id)
-        }
-    }
-
     // The film
 
-    /** Makes the clips still missing, and the film of them all. */
-    fun makeFilm() {
+    /** Makes the clips still missing of the storyboard shown, and the film of them all. */
+    fun makeFilm() = makeFilms(listOf(FilmMaker.open().id))
+
+    /** Makes the films of the storyboards [ids], one after another in the server's queue. */
+    fun makeFilms(ids: List<String>) {
         keep()
         val context = savedContext ?: return
-        val board = FilmMaker.open()
-        if (board.making || board.trying) return
-        // To carry on from a clip its last moment is needed: without it, the clip is made again
-        val indices = board.toMake().toMutableList()
-        for (i in board.scenes.indices.reversed()) {
-            if (i > 0 && i in indices && board.carriesOn(i) && i - 1 !in indices && board.scenes[i - 1].take?.let { FilmMaker.end(it).exists() } != true) indices += i - 1
-        }
-        indices.sort()
-        indices.firstOrNull { board.scenes[it].isEmpty }?.let { empty ->
-            openScene(board.scenes[empty].id)
-            AppErrors.report(context.getString(R.string.story_scene_empty, empty + 1))
-            return
-        }
-        if (indices.isEmpty()) return FilmMaker.join(board.id)
-
-        val takes = LinkedHashMap<Int, SceneTake>()
-        for (i in indices) {
-            val from = if (board.carriesOn(i)) (takes[i - 1] ?: board.scenes[i - 1].take)?.id else null
-            takes[i] = SceneTake(FilmMaker.newId(), board.scenes[i].look, from, System.currentTimeMillis())
-        }
-        FilmMaker.prepare(board.id, takes.mapKeys { board.scenes[it.key].id })
+        val films = ids.mapNotNull { id -> prepareFilm(context, id) }
+        if (films.isEmpty()) return
         viewModelScope.launch {
-            val groups = board.groups(indices)
-            val client = ready(context, takes.keys.any { board.carriesOn(it) })
+            val client = ready(context, films.any { (board, takes) -> takes.keys.any { board.carriesOn(it) } })
             if (client == null) {
-                FilmMaker.fail(takes.values.toList(), null)
+                films.forEach { (_, takes) -> FilmMaker.fail(takes.values.toList(), null) }
                 return@launch
             }
-            for (group in groups) {
+            for ((board, takes) in films) for (group in board.groups(takes.keys.toList())) {
                 val made = group.map(takes::getValue)
                 val job = try {
                     job(context, client, board, group, takes)
@@ -241,6 +196,34 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 if (job == null) FilmMaker.fail(made, context.getString(R.string.story_error_send)) else FilmMaker.send(client, made, job)
             }
         }
+    }
+
+    /** The scenes of the storyboard [id] still to be made, by their place in it; null when there's nothing to send. */
+    private fun prepareFilm(context: Context, id: String): Pair<Storyboard, Map<Int, SceneTake>>? {
+        val board = FilmMaker.boards.value.firstOrNull { it.id == id } ?: return null
+        if (board.making || board.trying) return null
+        // To carry on from a clip its last moment is needed: without it, the clip is made again
+        val indices = board.toMake().toMutableList()
+        for (i in board.scenes.indices.reversed()) {
+            if (i > 0 && i in indices && board.carriesOn(i) && i - 1 !in indices && board.scenes[i - 1].take?.let { FilmMaker.end(it).exists() } != true) indices += i - 1
+        }
+        indices.sort()
+        indices.firstOrNull { board.scenes[it].isEmpty }?.let { empty ->
+            if (board.id == FilmMaker.open().id) openScene(board.scenes[empty].id)
+            AppErrors.report(context.getString(R.string.story_scene_empty, empty + 1))
+            return null
+        }
+        if (indices.isEmpty()) {
+            FilmMaker.join(board.id)
+            return null
+        }
+        val takes = LinkedHashMap<Int, SceneTake>()
+        for (i in indices) {
+            val from = if (board.carriesOn(i)) (takes[i - 1] ?: board.scenes[i - 1].take)?.id else null
+            takes[i] = SceneTake(FilmMaker.newId(), board.scenes[i].look, from, System.currentTimeMillis())
+        }
+        FilmMaker.prepare(board.id, takes.mapKeys { board.scenes[it.key].id })
+        return board to takes
     }
 
     /** Makes [count] more takes of the scene [sceneId], each in a job of its own, to choose the best of. */

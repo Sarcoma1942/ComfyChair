@@ -19,7 +19,6 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,17 +43,16 @@ object FilmJoiner {
     val current: StateFlow<Progress?> = _current
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var running: Job? = null
 
     /**
      * Join [clips] of film [filmId] and save the result to the gallery; tells the user how it went. The joined file is
      * kept at [output] to watch. Ignored while another join runs.
      */
     fun start(context: Context, filmId: String, clips: List<File>, output: File, onDone: (Boolean) -> Unit = {}) {
-        if (running?.isActive == true || clips.isEmpty()) return
+        if (_current.value != null || clips.isEmpty()) return
         val app = context.applicationContext
         _current.value = Progress(filmId, -1f)
-        running = scope.launch {
+        scope.launch {
             // As they are first; if their formats don't match, re-encoded
             val ok = join(app, clips, output, transmux = true) || join(app, clips, output, transmux = false)
             val saved = ok && MediaExport.saveVideo(app, Uri.fromFile(output), "ComfyChair-film")

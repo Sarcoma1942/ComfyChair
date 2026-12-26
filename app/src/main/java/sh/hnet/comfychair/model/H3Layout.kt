@@ -79,7 +79,7 @@ internal object H3Layout {
     private val editSaid = Regex("(?:Keep|Continue) (<(?:Video|Picture) \\d+>) (?:exactly as it is|smoothly from its last moment)|(<Video \\d+>) is broken-up pieces of one scene")
 
     private val personDefinition = Regex(
-        "^(<Subject \\d+>) is (?:the|a) (man|woman|person)\\b(?: (?:shown )?in $TAG(?:(?:, | and )$TAG)*)?" +
+        "^(<Subject \\d+>) is (?:the|an?) (man\\b|woman\\b|person\\b|(?<!the )[a-z][a-z' -]*?(?= with | of | in |[,.]|$))(?: (?:shown )?in $TAG(?:(?:, | and )$TAG)*)?" +
             "(?:, the same person in (?:each|both))?(?:, with the same (?:face, hair and build|face and build))?(.*)$"
     )
 
