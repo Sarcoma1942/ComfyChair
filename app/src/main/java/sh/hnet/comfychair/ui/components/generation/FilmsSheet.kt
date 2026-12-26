@@ -373,7 +373,7 @@ private fun ClipThumb(frame: ImageBitmap?) {
 }
 
 @Composable
-private fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -390,7 +390,7 @@ private fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, on
 
 /** A clip's first frame, small, off the main thread. */
 @Composable
-private fun rememberClipFrame(file: File?): ImageBitmap? {
+internal fun rememberClipFrame(file: File?): ImageBitmap? {
     val context = LocalContext.current
     val frame by produceState<ImageBitmap?>(null, file) {
         value = if (file == null) null else withContext(Dispatchers.IO) {

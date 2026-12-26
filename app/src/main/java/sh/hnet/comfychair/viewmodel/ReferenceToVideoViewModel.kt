@@ -124,7 +124,9 @@ data class ReferenceToVideoUiState(
     val canUndoCreate: Boolean = false,
     val canUndoEdit: Boolean = false,
     /** The People library, for the faces to drag and their photos */
-    val people: List<PeopleStorage.Person> = emptyList()
+    val people: List<PeopleStorage.Person> = emptyList(),
+    /** The scene of a storyboard that Create's cards are of */
+    val sceneId: String? = null
 ) : CommonGenerationState by params, VideoResultState by video {
     /** The cards of the section shown, with the people on them as the library has them now */
     val board: Board
@@ -236,7 +238,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     /** Brings back the cards, references and people, once; it needs no server, so it's there offline too. */
-    fun restoreSaved(appContext: Context) {
+    open fun restoreSaved(appContext: Context) {
         val context = appContext.applicationContext
         if (restored) return
         restored = true
@@ -270,12 +272,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                         .putString(KEY_EDIT_BOARD, edited.toJson().toString()).apply()
                 }
             }
-            launch {
-                PeopleStorage.changes.collect {
-                    val people = PeopleStorage(context).people()
-                    _uiState.update { it.copy(people = people) }
-                }
-            }
+            launch { followPeople(context) }
             launch {
                 _uiState.map { it.editItem }.distinctUntilChanged().collect { item ->
                     prefs.edit().putString(KEY_EDIT_ITEM, item?.let { itemToJson(it).toString() }).apply()
@@ -285,10 +282,16 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         }
     }
 
-    private var restored = false
-    private var savedContext: Context? = null
+    /** Keeps the People library's faces as they are now. */
+    protected suspend fun followPeople(context: Context) = PeopleStorage.changes.collect {
+        val people = PeopleStorage(context).people()
+        _uiState.update { it.copy(people = people) }
+    }
 
-    private fun itemToJson(item: ReferenceItem) = org.json.JSONObject().apply {
+    protected var restored = false
+    protected var savedContext: Context? = null
+
+    protected fun itemToJson(item: ReferenceItem) = org.json.JSONObject().apply {
         put("id", item.id)
         put("kind", item.kind.name)
         put("file", item.file.name)
@@ -302,19 +305,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     private fun saveReferences(context: Context, items: List<ReferenceItem>) {
         val array = org.json.JSONArray()
-        items.forEach { item ->
-            array.put(org.json.JSONObject().apply {
-                put("id", item.id)
-                put("kind", item.kind.name)
-                put("file", item.file.name)
-                put("extension", item.extension)
-                put("mimeType", item.mimeType)
-                put("name", item.name)
-                put("hasSound", item.hasSound)
-                put("withSound", item.withSound)
-                item.serverName?.let { put("serverName", it) }
-            })
-        }
+        items.forEach { array.put(itemToJson(it)) }
         context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString(KEY_REFERENCES, array.toString()).apply()
     }
 
@@ -323,7 +314,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         return itemsFromJson(context, json)
     }
 
-    private fun itemsFromJson(context: Context, json: String, dir: File = File(context.filesDir, referencesDir)): List<ReferenceItem> {
+    protected fun itemsFromJson(context: Context, json: String, dir: File = File(context.filesDir, referencesDir)): List<ReferenceItem> {
         return try {
             val array = org.json.JSONArray(json)
             (0 until array.length()).mapNotNull { i ->
@@ -403,7 +394,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     private val editUndo = ArrayDeque<Board>()
 
     /** Cards, or the prompt written by hand (each keeps its own content). */
-    fun onBoardModeChange(on: Boolean) = _uiState.update { it.copy(boardMode = on) }
+    open fun onBoardModeChange(on: Boolean) = _uiState.update { it.copy(boardMode = on) }
 
     /** Changes the cards of the section shown; [undoable] steps can be taken back. */
     fun changeBoard(undoable: Boolean = true, change: (Board) -> Board) {
@@ -429,6 +420,14 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /** The user's own version is used, or kept for later while the cards are. */
     fun useOwn(on: Boolean) = changeBoard(undoable = false) { it.copy(own = it.own?.copy(on = on)) }
+
+    /** Shows another [board] in Create with its [references]; there's nothing of it to undo yet. */
+    protected fun openBoard(sceneId: String, board: Board, references: List<ReferenceItem>) {
+        createUndo.clear()
+        _uiState.update {
+            it.copy(sceneId = sceneId, createBoard = board, references = references, canUndoCreate = false, boardMode = true, editMode = false)
+        }
+    }
 
     private fun showBoard(edit: Boolean, board: Board) = _uiState.update {
         (if (edit) it.copy(editBoard = board) else it.copy(createBoard = board))
@@ -1318,34 +1317,43 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
         _uiState.update { it.copy(isUploading = true) }
         return try {
-            val uploaded = mutableListOf<WorkflowManager.WorkflowReference>()
-            for (item in references) {
-                // Already on the server: used by its name there
-                val serverName = item.serverName
-                if (serverName != null) {
-                    uploaded += WorkflowManager.WorkflowReference(item.kind, serverName, withSound = item.withSound)
-                    continue
-                }
-                val bytes = withContext(Dispatchers.IO) { runCatching { item.file.readBytes() }.getOrNull() } ?: run {
-                    _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable))
-                    return null
-                }
-                // Named by content: a reference sent before isn't sent again
-                val result = SourceUploads.bytes(client, "r2v_ref", bytes, item.extension, item.mimeType)
-                val filename = result.filename ?: run {
-                    if (!SourceUploads.alertIfConnection(context, result.failure)) {
-                        _events.emit(GenerationScreenEvent.ShowToast(R.string.error_upload_reference))
-                    }
-                    return null
-                }
-                uploaded += WorkflowManager.WorkflowReference(item.kind, filename, withSound = item.withSound)
-            }
-
+            val uploaded = uploadReferences(client, context, references) ?: return null
             WorkflowManager.prepareWorkflow(
                 p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
             )?.let { json -> if (state.stillMode) stillWorkflow(json) else json }
         } finally {
             _uiState.update { it.copy(isUploading = false) }
         }
+    }
+
+    /** Gets [references] into the server's input folder, by the names a workflow takes them under; null after saying why not. */
+    protected suspend fun uploadReferences(
+        client: sh.hnet.comfychair.ComfyUIClient,
+        context: Context,
+        references: List<ReferenceItem>
+    ): List<WorkflowManager.WorkflowReference>? {
+        val uploaded = mutableListOf<WorkflowManager.WorkflowReference>()
+        for (item in references) {
+            // Already on the server: used by its name there
+            val serverName = item.serverName
+            if (serverName != null) {
+                uploaded += WorkflowManager.WorkflowReference(item.kind, serverName, withSound = item.withSound)
+                continue
+            }
+            val bytes = withContext(Dispatchers.IO) { runCatching { item.file.readBytes() }.getOrNull() } ?: run {
+                _events.emit(GenerationScreenEvent.ShowToast(R.string.error_reference_unreadable))
+                return null
+            }
+            // Named by content: a reference sent before isn't sent again
+            val result = SourceUploads.bytes(client, "r2v_ref", bytes, item.extension, item.mimeType)
+            val filename = result.filename ?: run {
+                if (!SourceUploads.alertIfConnection(context, result.failure)) {
+                    _events.emit(GenerationScreenEvent.ShowToast(R.string.error_upload_reference))
+                }
+                return null
+            }
+            uploaded += WorkflowManager.WorkflowReference(item.kind, filename, withSound = item.withSound)
+        }
+        return uploaded
     }
 }

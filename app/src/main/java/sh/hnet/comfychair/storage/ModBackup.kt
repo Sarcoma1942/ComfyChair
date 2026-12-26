@@ -50,12 +50,14 @@ object ModBackup {
         // The library's cards, and the watched videos with their notes
         CardLibrary.DIR, WatchStorage.DIR,
         // The photo buttons and the pictures beside them
-        PhotoReader.DIR
+        PhotoReader.DIR,
+        // The storyboards with their clips, and the pictures beside their cards
+        StoryboardStorage.DIR, StoryboardStorage.REFERENCES_DIR
     )
 
     /** Preferences kept whole: the H3 screens' (references in use, modes), llama-swap's addresses, LoRA notes and more. */
     private val PREFS = listOf(
-        "ReferenceToVideoFragmentPrefs", "H3StillPrefs", "ServerStatusPrefs",
+        "ReferenceToVideoFragmentPrefs", "H3StillPrefs", "StoryboardPrefs", "ServerStatusPrefs",
         // LoRA notes, the prompt history and compositions, and every app setting (some only the mod has)
         LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections"
     )

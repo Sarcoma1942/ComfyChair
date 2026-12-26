@@ -110,6 +110,21 @@ import sh.hnet.comfychair.viewmodel.base.BaseGenerationViewModel
  *   PromptPresetDialogs(...)
  */
 
+/** Shows what the screen's view model has to say. */
+@Composable
+fun ShowMessages(viewModel: BaseGenerationViewModel<*>) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is GenerationScreenEvent.ShowToast -> AppErrors.notify(context, event.messageResId)
+                // Only problems come as text (e.g. the connection lost during a job)
+                is GenerationScreenEvent.ShowToastMessage -> AppErrors.report(event.message)
+            }
+        }
+    }
+}
+
 /**
  * Lifecycle work of a generation screen: initialize its ViewModel and the prompt library, check
  * whether a job finished while away, receive generation events while shown, clear the previous
@@ -168,15 +183,7 @@ fun GenerationScreenEffects(
         }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is GenerationScreenEvent.ShowToast -> AppErrors.notify(context, event.messageResId)
-                // Only problems come as text (e.g. the connection lost during a job)
-                is GenerationScreenEvent.ShowToastMessage -> AppErrors.report(event.message)
-            }
-        }
-    }
+    ShowMessages(viewModel)
 
     LaunchedEffect(Unit) {
         presetViewModel.events.collect { event ->
@@ -231,6 +238,8 @@ fun GenerationTopBar(
     generationViewModel: GenerationViewModel,
     /** Under Edit, which H3 alone has: no choice of what makes it */
     editing: Boolean = false,
+    /** What the screen generates from (what makes it, H3, Images or Videos, is chosen above) */
+    title: @Composable () -> Unit = { SourceSwitchPlaceholder(screen) },
     /** Shown before the queue chip */
     leading: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
@@ -248,9 +257,8 @@ fun GenerationTopBar(
     if (!editing) MakerSwitch(screen)
     TopAppBar(
         expandedHeight = 48.dp,
-        // What the screen generates from; what makes it (H3, Images, Videos) is chosen above. The switch
-        // itself is drawn over the screens; the bar keeps its place
-        title = { SourceSwitchPlaceholder(screen) },
+        // The source switch itself is drawn over the screens; the bar keeps its place
+        title = title,
         windowInsets = WindowInsets(0, 0, 0, 0),
         actions = {
             leading()

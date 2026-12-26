@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -96,9 +98,9 @@ fun MakerSwitch(screen: MainRoute) {
     val open = LocalOutputTabNavigator.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 16.dp).selectableGroup()
+        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).selectableGroup()
     ) {
-        listOf(OutputTab.H3 to R.string.nav_tab_h3, OutputTab.IMAGE to R.string.create_images, OutputTab.VIDEO to R.string.create_videos).forEach { (tab, label) ->
+        listOf(OutputTab.H3 to R.string.nav_tab_h3, OutputTab.STORY to R.string.nav_storyboard, OutputTab.IMAGE to R.string.create_images, OutputTab.VIDEO to R.string.create_videos).forEach { (tab, label) ->
             FilterChip(
                 selected = screen.outputTab == tab,
                 onClick = { if (screen.outputTab != tab) open(tab) },

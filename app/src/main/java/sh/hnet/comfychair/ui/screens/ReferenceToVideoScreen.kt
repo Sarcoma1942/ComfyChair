@@ -1,8 +1,6 @@
 package sh.hnet.comfychair.ui.screens
 
 import androidx.compose.material.icons.rounded.AspectRatio
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,8 +83,8 @@ import sh.hnet.comfychair.ui.components.ResultsPreview
 import sh.hnet.comfychair.ui.components.UseAsSource
 import sh.hnet.comfychair.ui.components.VideoPlayer
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
+import sh.hnet.comfychair.ui.components.cards.rememberMediaActions
 import sh.hnet.comfychair.ui.components.cards.EditActions
-import sh.hnet.comfychair.ui.components.cards.MediaActions
 import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.singleWorkflowGroup
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
@@ -176,24 +174,8 @@ fun ReferenceToVideoScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Images and videos: the source sheet (from the device or the server's input folder), as on Image to Video
-    val imagePicker = rememberSourcePickerState()
-    SourceSheet(
-        state = imagePicker,
-        video = false,
-        current = null,
-        onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.IMAGE) },
-        onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.IMAGE) }
-    )
-    val videoPicker = rememberSourcePickerState()
-    SourceSheet(
-        state = videoPicker,
-        video = true,
-        current = null,
-        allowGif = true,
-        onDevice = { uri -> referenceToVideoViewModel.addReference(context, uri, ReferenceKind.VIDEO) },
-        onServer = { name -> referenceToVideoViewModel.addServerReference(context, name, ReferenceKind.VIDEO) }
-    )
+    // The pictures, clips and sounds beside the cards or the prompt
+    val media = rememberMediaActions(referenceToVideoViewModel)
     // Edit: the image (Still) or video (Video) to change
     val editPicker = rememberSourcePickerState()
     SourceSheet(
@@ -204,21 +186,6 @@ fun ReferenceToVideoScreen(
         onDevice = { uri -> referenceToVideoViewModel.setEditFromDevice(context, uri) },
         onServer = { name -> referenceToVideoViewModel.setEditFromServer(context, name) }
     )
-    // Swap: a reference changed for another file in the same place, so its tag stays the same
-    var swapping by remember { mutableStateOf<ReferenceItem?>(null) }
-    val swapPicker = rememberSourcePickerState()
-    SourceSheet(
-        state = swapPicker,
-        video = swapping?.kind == ReferenceKind.VIDEO,
-        current = null,
-        allowGif = true,
-        onDevice = { uri -> swapping?.let { referenceToVideoViewModel.swapReferenceFromDevice(context, it.id, uri) } },
-        onServer = { name -> swapping?.let { referenceToVideoViewModel.swapReferenceFromServer(context, it.id, name) } }
-    )
-    val swapAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        val item = swapping
-        if (uri != null && item != null) referenceToVideoViewModel.swapReferenceFromDevice(context, item.id, uri)
-    }
     // Saved sets: the references and the prompt, saved and loaded by name
     var showSets by remember { mutableStateOf(false) }
     if (showSets) {
@@ -231,20 +198,16 @@ fun ReferenceToVideoScreen(
     // The People library: saved people whose photos go in as references in one tap
     var showPeople by remember { mutableStateOf(false) }
     var showFilms by remember { mutableStateOf(false) }
-    // A reference image being cropped or erased: its id and the full-size image
-    var editing by remember { mutableStateOf<Pair<String, android.graphics.Bitmap>?>(null) }
+    // Edit's image being cropped or erased, at full size
+    var editing by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val scope = rememberCoroutineScope()
-    editing?.let { (id, bitmap) ->
+    editing?.let { bitmap ->
         ImageEditDialog(
             image = bitmap,
             onDismiss = { editing = null },
             onDone = { edited ->
                 editing = null
-                if (id == EDIT_ITEM_ID) {
-                    referenceToVideoViewModel.setEditBitmap(context, edited)
-                } else {
-                    referenceToVideoViewModel.replaceReferenceImage(context, id, edited)
-                }
+                referenceToVideoViewModel.setEditBitmap(context, edited)
             }
         )
     }
@@ -258,26 +221,17 @@ fun ReferenceToVideoScreen(
             onUse = { personId, photos -> referenceToVideoViewModel.addPerson(context, personId, photos) }
         )
     }
-    // Audio: from the device only
-    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) referenceToVideoViewModel.addReference(context, uri, ReferenceKind.AUDIO)
-    }
-
     val mediaViewer = LocalMediaViewer.current
 
-    // The cards' tools for a picture, clip or sound
+    // Edit's image or video, opened or cropped
     var boardPreview by remember { mutableStateOf<ReferenceItem?>(null) }
-    val swap: (ReferenceItem) -> Unit = { item ->
-        swapping = item
-        if (item.kind == ReferenceKind.AUDIO) swapAudio.launch("audio/*") else swapPicker.open()
-    }
-    fun cropErase(item: ReferenceItem, id: String) {
+    fun cropErase(item: ReferenceItem) {
         scope.launch {
             val bitmap = referenceToVideoViewModel.loadForEditing(item)
             if (bitmap == null) {
                 Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
             } else {
-                editing = id to bitmap
+                editing = bitmap
             }
         }
     }
@@ -350,25 +304,11 @@ fun ReferenceToVideoScreen(
                                 state = uiState,
                                 viewModel = referenceToVideoViewModel,
                                 still = still,
-                                media = MediaActions(
-                                    onAdd = { kind ->
-                                        when (kind) {
-                                            ReferenceKind.IMAGE -> imagePicker.open()
-                                            ReferenceKind.VIDEO -> videoPicker.open()
-                                            ReferenceKind.AUDIO -> pickAudio.launch("audio/*")
-                                        }
-                                    },
-                                    onOpen = { boardPreview = it },
-                                    onCrop = { cropErase(it, it.id) },
-                                    onSwap = swap,
-                                    onSound = { item, on -> referenceToVideoViewModel.onReferenceSoundChange(item.id, on) },
-                                    onRole = { item, role -> referenceToVideoViewModel.changeBoard { it.copy(pictureRoles = it.pictureRoles + (item.id to role)) } },
-                                    onRemove = { referenceToVideoViewModel.removeReference(it.id) }
-                                ),
+                                media = media,
                                 edit = EditActions(
                                     onChoose = { editPicker.open() },
                                     onOpen = { boardPreview = it },
-                                    onCrop = { cropErase(it, EDIT_ITEM_ID) },
+                                    onCrop = ::cropErase,
                                     onFilms = { showFilms = true }
                                 ),
                                 onSets = { showSets = true }
@@ -385,16 +325,7 @@ fun ReferenceToVideoScreen(
                                         still = still,
                                         item = uiState.editItem,
                                         onChoose = { editPicker.open() },
-                                        onCropErase = { item ->
-                                            scope.launch {
-                                                val bitmap = referenceToVideoViewModel.loadForEditing(item)
-                                                if (bitmap == null) {
-                                                    Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
-                                                } else {
-                                                    editing = EDIT_ITEM_ID to bitmap
-                                                }
-                                            }
-                                        },
+                                        onCropErase = ::cropErase,
                                         onContinue = { item ->
                                             scope.launch {
                                                 val frame = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -415,31 +346,19 @@ fun ReferenceToVideoScreen(
                                 } else {
                                 ReferencePanel(
                                     references = references,
-                                    onAddImage = { imagePicker.open() },
-                                    onAddVideo = { videoPicker.open() },
-                                    onAddAudio = { pickAudio.launch("audio/*") },
+                                    onAddImage = { media.onAdd(ReferenceKind.IMAGE) },
+                                    onAddVideo = { media.onAdd(ReferenceKind.VIDEO) },
+                                    onAddAudio = { media.onAdd(ReferenceKind.AUDIO) },
                                     onPeople = { showPeople = true },
                                     onSets = { showSets = true },
                                     onClearAll = referenceToVideoViewModel::clearAll,
-                                    onSwap = { item ->
-                                        swapping = item
-                                        if (item.kind == ReferenceKind.AUDIO) swapAudio.launch("audio/*") else swapPicker.open()
-                                    },
+                                    onSwap = media.onSwap,
                                     still = still,
                                     stillMode = uiState.stillMode,
                                     onStillModeChange = referenceToVideoViewModel::onStillModeChange,
                                     onInsertTag = referenceToVideoViewModel::insertTag,
                                     onRemove = referenceToVideoViewModel::removeReference,
-                                    onEdit = { item ->
-                                        scope.launch {
-                                            val bitmap = referenceToVideoViewModel.loadForEditing(item)
-                                            if (bitmap == null) {
-                                                Toast.makeText(context, R.string.error_reference_unreadable, Toast.LENGTH_SHORT).show()
-                                            } else {
-                                                editing = item.id to bitmap
-                                            }
-                                        }
-                                    },
+                                    onEdit = media.onCrop,
                                     onSoundChange = referenceToVideoViewModel::onReferenceSoundChange
                                 )
                                 }
@@ -805,7 +724,6 @@ private fun ReferenceCard(
 private const val VIDEO_ORIGIN = "r2v_video"
 
 /** The id the crop/erase dialog is opened with for the Edit section's image */
-private const val EDIT_ITEM_ID = "edit"
 
 
 /**
@@ -813,7 +731,7 @@ private const val EDIT_ITEM_ID = "edit"
  * or audio clip played with the system's controls. Its tag can go in the prompt from here.
  */
 @Composable
-private fun ReferencePreviewDialog(
+internal fun ReferencePreviewDialog(
     item: ReferenceItem,
     tags: String,
     /** Null with cards, which name the references themselves */
