@@ -79,7 +79,7 @@ import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.viewmodel.ReferenceItem
-import sh.hnet.comfychair.viewmodel.ReferenceKind
+import sh.hnet.comfychair.ReferenceKind
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 
