@@ -323,9 +323,9 @@ def at_once():
 def switched():
     tap('at the same time'); shot('then'); t = told(); back(); assert 'while at the same moment' not in t and 'wave' in t, t
 def two_then():
-    tap('Fill in the details'); wait('Your version', 40); time.sleep(1); shot('filled-then'); t = text(); print('FILLED', t[:2500]); assert 'arms loose' in t and 'friendly wave' in t, t
+    told(); tap('Fill in the details'); wait('Your version', 40); time.sleep(1); shot('filled-then'); t = text(); print('FILLED', t[:2500]); assert 'arms loose' in t and 'friendly wave' in t, t
 def two_at_once():
-    tap('Back to cards'); tap('then'); time.sleep(1); shot('switched-back'); tap('Fill in the details'); time.sleep(12); shot('filled-at-once'); print('NOW', names()); t = text(); print('FILLED', t[:2500]); assert 'At the same moment, &lt;Subject 1&gt; raises a hand' in t, t
+    tap('Back to cards'); tap('then'); time.sleep(1); shot('switched-back'); told(); shot('sheet'); tap('Fill in the details'); time.sleep(14); shot('after'); [tap(b) for b in ('Go on with my edited version',) if b in names()]; shot('filled-at-once'); print('NOW', names()); t = text(); print('FILLED', t[:2500]); assert 'At the same moment, &lt;Subject 1&gt; raises a hand' in t, t
     q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; [print('ASK', x[:3800]) for x in q]
 for f in [at_once, switched, two_then, two_at_once]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
