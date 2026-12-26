@@ -58,11 +58,12 @@ import kotlinx.coroutines.delay
 import sh.hnet.comfychair.R
 
 /**
- * The media viewer's playback card for a video page, small enough for the top of the screen: the time, previous frame /
- * play-pause / next frame and the sound and loop toggles in one row, and a slim seek slider under them. Give it
- * [keepFromDismiss], so a finger slipping off a button doesn't close the viewer.
+ * The media viewer's playback card for a video page, small and in the thumb's corner: a slim seek slider, and under it
+ * one row with the time, previous frame / play-pause / next frame, the sound and loop toggles and the item's actions.
+ * Give it [keepFromDismiss], so a finger slipping off a button doesn't close the viewer.
  *
  * @param onInteraction Any use of a control (restarts the overlays' auto-hide)
+ * @param actionsShown The item's actions (save, share, delete...) are open; [onActions] opens or closes them
  * @param onDraggingChange The slider is held (no auto-hide meanwhile)
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -70,6 +71,8 @@ import sh.hnet.comfychair.R
 fun ViewerPlaybackCard(
     onInteraction: () -> Unit,
     onDraggingChange: (Boolean) -> Unit,
+    actionsShown: Boolean,
+    onActions: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -111,12 +114,72 @@ fun ViewerPlaybackCard(
         shape = MaterialTheme.shapes.extraLarge,
         shadowElevation = FloatingToolbarDefaults.ContainerExpandedElevation,
         modifier = modifier
-            .widthIn(max = 400.dp)
+            .widthIn(max = 356.dp)
             .fillMaxWidth()
     ) {
-        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 2.dp)) {
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
+            // Row 1: seeking
+            val positionLabel = stringResource(R.string.video_position)
+            val positionState = stringResource(R.string.content_description_video_position, elapsed, total)
+            val back5 = stringResource(R.string.video_back_5s)
+            val forward5 = stringResource(R.string.video_forward_5s)
+            val positionRange = 0f..(durationMs ?: 1L).toFloat()
+            val positionSlider = remember(positionRange) { SliderState(trackRange = positionRange) }
+            positionSlider.value = shownMs.toFloat().coerceIn(0f, (durationMs ?: 1L).toFloat())
+            // As tall as it's drawn, so it doesn't reach up over the buttons
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides SLIDER_HEIGHT) {
+                Slider(
+                    state = positionSlider,
+                    // Scrubbing: the picture follows the finger (paused meanwhile), landing exactly on its frame at the end
+                    onValueChange = { value ->
+                        if (dragPosition == null) {
+                            onDraggingChange(true)
+                            playedBeforeDrag = state.isPlaying
+                            // Always: one that ended would play on from where it's let go
+                            SharedVideoPlayer.pause()
+                            SharedVideoPlayer.startScrub()
+                        }
+                        dragPosition = value
+                        SharedVideoPlayer.scrubTo(value.toLong())
+                    },
+                    onValueChangeFinished = {
+                        dragPosition?.let { SharedVideoPlayer.endScrub(it.toLong()) }
+                        dragPosition = null
+                        if (playedBeforeDrag) SharedVideoPlayer.togglePlayback()
+                        playedBeforeDrag = false
+                        onDraggingChange(false)
+                        act {}
+                    },
+                    enabled = !loading && durationMs != null,
+                    thumb = {
+                        SliderDefaults.Thumb(remember { MutableInteractionSource() }, thumbSize = DpSize(4.dp, 24.dp))
+                    },
+                    track = { sliderState ->
+                        SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(8.dp), drawStopIndicator = null)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(SLIDER_HEIGHT)
+                        .padding(horizontal = 8.dp)
+                        .semantics {
+                            contentDescription = positionLabel
+                            stateDescription = positionState
+                            if (durationMs != null) {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(back5) {
+                                        act { SharedVideoPlayer.seekTo((positionMs - 5000).coerceAtLeast(0L)) }; true
+                                    },
+                                    CustomAccessibilityAction(forward5) {
+                                        act { SharedVideoPlayer.seekTo((positionMs + 5000).coerceAtMost(durationMs)) }; true
+                                    }
+                                )
+                            }
+                        }
+                )
+            }
+
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides BUTTON_SIZE) {
-                // Row 1: time | frame back, play/pause, frame forward, sound, loop
+                // Row 2: time | frame back, play/pause, frame forward, sound, loop, actions
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -206,68 +269,19 @@ fun ViewerPlaybackCard(
                                 contentDescription = null
                             )
                         }
+                        IconToggleButton(
+                            checked = actionsShown,
+                            onCheckedChange = { act(onActions) },
+                            colors = toggleColors,
+                            modifier = Modifier.size(BUTTON_SIZE)
+                        ) {
+                            Icon(
+                                ImageVector.vectorResource(R.drawable.ic_more_vert),
+                                contentDescription = stringResource(R.string.button_more_options)
+                            )
+                        }
                     }
                 }
-            }
-
-            // Row 2: seeking
-            val positionLabel = stringResource(R.string.video_position)
-            val positionState = stringResource(R.string.content_description_video_position, elapsed, total)
-            val back5 = stringResource(R.string.video_back_5s)
-            val forward5 = stringResource(R.string.video_forward_5s)
-            val positionRange = 0f..(durationMs ?: 1L).toFloat()
-            val positionSlider = remember(positionRange) { SliderState(trackRange = positionRange) }
-            positionSlider.value = shownMs.toFloat().coerceIn(0f, (durationMs ?: 1L).toFloat())
-            // As tall as it's drawn, so it doesn't reach up over the buttons
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides SLIDER_HEIGHT) {
-                Slider(
-                    state = positionSlider,
-                    // Scrubbing: the picture follows the finger (paused meanwhile), landing exactly on its frame at the end
-                    onValueChange = { value ->
-                        if (dragPosition == null) {
-                            onDraggingChange(true)
-                            playedBeforeDrag = state.isPlaying
-                            // Always: one that ended would play on from where it's let go
-                            SharedVideoPlayer.pause()
-                            SharedVideoPlayer.startScrub()
-                        }
-                        dragPosition = value
-                        SharedVideoPlayer.scrubTo(value.toLong())
-                    },
-                    onValueChangeFinished = {
-                        dragPosition?.let { SharedVideoPlayer.endScrub(it.toLong()) }
-                        dragPosition = null
-                        if (playedBeforeDrag) SharedVideoPlayer.togglePlayback()
-                        playedBeforeDrag = false
-                        onDraggingChange(false)
-                        act {}
-                    },
-                    enabled = !loading && durationMs != null,
-                    thumb = {
-                        SliderDefaults.Thumb(remember { MutableInteractionSource() }, thumbSize = DpSize(4.dp, 24.dp))
-                    },
-                    track = { sliderState ->
-                        SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(8.dp), drawStopIndicator = null)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(SLIDER_HEIGHT)
-                        .padding(horizontal = 8.dp)
-                        .semantics {
-                            contentDescription = positionLabel
-                            stateDescription = positionState
-                            if (durationMs != null) {
-                                customActions = listOf(
-                                    CustomAccessibilityAction(back5) {
-                                        act { SharedVideoPlayer.seekTo((positionMs - 5000).coerceAtLeast(0L)) }; true
-                                    },
-                                    CustomAccessibilityAction(forward5) {
-                                        act { SharedVideoPlayer.seekTo((positionMs + 5000).coerceAtMost(durationMs)) }; true
-                                    }
-                                )
-                            }
-                        }
-                )
             }
         }
     }
@@ -309,6 +323,6 @@ private fun FrameStepButton(icon: ImageVector, label: String, enabled: Boolean, 
     }
 }
 
-// Five of these and the time fit beside the back button on a phone
+// Six of these and the time fit across a phone
 private val BUTTON_SIZE = 42.dp
 private val SLIDER_HEIGHT = 32.dp

@@ -122,10 +122,18 @@ def slide():
     b = W['Position']; x, y = mid(b); a = grab(); sh(f'input swipe {b[0]+60} {y} {x} {y} 700'); time.sleep(1); shot('slid'); check('slider moves the picture', differs(a, grab(), PICTURE))
     time.sleep(1); check('still paused after the slider', not moving())
 def slip():
-    x, y = mid(W['Play video']); a = grab(); sh(f'input swipe {x} {y} {x} {y+500} 400'); time.sleep(1.5); check('a slip down from the controls leaves the viewer open', any(s == 'Play video' for s, _ in nodes())); shot('slipped')
+    x, y = mid(W['Play video']); a = grab(); sh(f'input swipe {x} {y} {x} {y+150} 200'); time.sleep(1.5); check('a slip down from the controls leaves the viewer open', any(s == 'Play video' for s, _ in nodes())); shot('slipped')
 def turn():
     sh('input swipe 900 1200 150 1200 250'); time.sleep(13); shot('next-video')
     print([(s, b) for s, b in nodes() if s])
+def hold():
+    def has(t): return any(x == t for x, _ in nodes())
+    check('no action bar at first', not has('Delete'))
+    sh('input motionevent DOWN 500 1000; input motionevent MOVE 504 1003'); time.sleep(.9); sh('input motionevent UP 504 1003'); time.sleep(1)
+    shot('held'); check('holding the video brings the actions', has('Delete') and has('Share')); tap('File info'); time.sleep(1); shot('file-info'); back()
+    sh('input tap 540 1200'); time.sleep(1.2); check('a tap puts them away, controls stay', not has('Delete') and has('Play video'))
+    finger(find('More options')); time.sleep(.6); check('the button brings them too', has('Delete')); tap('Use as source'); shot('source-menu'); back(); finger(find('More options')); time.sleep(.6); check('and puts them away', not has('Delete'))
+    sh('input tap 540 1200'); time.sleep(1.2); check('a tap hides everything', not has('Play video')); sh('input swipe 540 1000 540 1000 900'); time.sleep(1); check('holding works while hidden', has('Delete')); sh('input tap 540 1200'); time.sleep(1.2)
 def hide(): sh('input tap 540 1200'); time.sleep(1); shot('hidden'); sh('input tap 540 1200'); time.sleep(1)
 def close():
     for i in range(3):
@@ -140,6 +148,6 @@ def preview():
     check('preview plays', runs()); finger((770, 580, 830, 620)); check('preview finger tap pauses', not runs()); shot('preview-paused')
     print([(s, b) for s, b in nodes() if s])
     b = find('Sound'); a = grab(); finger(b); check('preview finger tap turns the sound on', differs(a, grab(), b)); shot('preview-sound')
-PARTS = dict(taps=[opened, play, clean, mute, loop, ending], moves=[opened, slide, frames, slip, close], rest=[opened, hide, turn, land, preview])
+PARTS = dict(taps=[opened, play, clean, mute, loop, ending], moves=[opened, slide, frames, slip, close], hold=[opened, hold], rest=[opened, hide, turn, land, preview])
 for f in PARTS[os.environ['PART']]: step(f)
 print(sh('logcat -d -b crash | tail -60')); SERVER.kill()
