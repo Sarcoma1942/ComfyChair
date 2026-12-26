@@ -203,7 +203,21 @@ def typing_after():
     x, y = mid(find('Your version of the prompt')); sh(f'input tap 540 {y + 500}'); time.sleep(2); sh('input text "%sAGAIN"'); time.sleep(1); shot('typing-after'); assert any('AGAIN' in x for x, _ in nodes()); sh('input keyevent 111'); time.sleep(1); shot('typed-after')
 def scratch():
     sh(f'am force-stop {PKG}'); start(); tap('Create'); tap('Back to cards'); told(); tap('Write a new one from scratch'); shot('scratch'); tap('Use cards'); shot('cards-back')
-for f in [together, edit_it, back_and_on, restart_send, typing_after]: step(f)
+def pill():
+    tap('Create'); tap('Anna'); tap('Ben'); tap('Generate'); time.sleep(1.5); shot('running'); print('RUN', [t for t, _ in nodes() if t][:40])
+    time.sleep(7); shot('result'); tap('Cards'); shot('cards-with-result'); tap('Result'); time.sleep(1); shot('result-again'); tap('Cards')
+def pill_own():
+    told(); tap('Edit this prompt'); time.sleep(1); shot('own-with-result'); tap('Result'); time.sleep(1); shot('result-from-own'); tap('Prompt'); tap('Back to cards'); told(); tap('Write a new one from scratch'); time.sleep(1); shot('scratch-with-result'); tap('Use cards')
+def pill_edit():
+    tap('Edit'); time.sleep(1); shot('edit-with-result'); tap('Still'); time.sleep(1); shot('edit-still'); tap('Video'); tap('Create')
+def others():
+    tap('Images'); time.sleep(1); shot('sdxl'); print('SDXL', [t for t, _ in nodes() if t][:40])
+    for name in ('Image', 'From image', 'Image to Image'):
+        if any(t == name for t, _ in nodes()): tap(name); time.sleep(1); shot('i2i'); break
+    tap('Other video'); time.sleep(1); shot('other'); print('OTHER', [t for t, _ in nodes() if t][:40])
+    for name in ('Image', 'From image', 'Image to Video'):
+        if any(t == name for t, _ in nodes()): tap(name); time.sleep(1); shot('i2v'); break
+for f in [pill, pill_own, pill_edit, others]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

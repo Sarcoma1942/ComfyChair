@@ -709,6 +709,8 @@
     <string name="content_description_show_source">Show source image</string>
     <string name="label_pip_result">Result</string>
     <string name="label_pip_source">Source</string>
+    <string name="label_back_cards">Cards</string>
+    <string name="label_back_prompt">Prompt</string>
     <string name="msg_results_appear_here">Your results appear here</string>
     <string name="button_pick_source_image">Pick source image</string>
     <!-- Source sheet (spec §21): From device, then the server's input files -->

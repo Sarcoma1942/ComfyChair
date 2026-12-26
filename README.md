@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 77:** **Edit the prompt the cards make:** tap the eye, then "Edit this prompt". The people, pictures and clips still go with it, and your version is kept if you go back to the cards. **People doing things together:** give the same action to two or more people and it's written as one thing they do at the same moment (hold the action to have them take turns instead). Between two actions, tap "then" to switch it to "at the same time".
 - **Build 72:** Watch takes many videos at once. **Add videos** now has From gallery and From files, and the PC's videos can be ticked and added together. **Set how to watch them all** gives the whole list the same closeness and "Look hardest at" choices; finished videos are only watched again if you tick that. The list shows each video's choices.
 - **Build 69:** Watch: "Look hardest at" takes your own choices. Tap **Add your own**, give it a short name and say what to look for; hold any of them, the ready-made ones too, to change or remove it. They're in backups.
 - **Build 67:** **Prompts from cards, no typing.** Tabs along the top: **Create, Edit, Watch, Library, Gallery**, and settings behind the cog.

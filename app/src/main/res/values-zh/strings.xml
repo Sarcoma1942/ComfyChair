@@ -578,6 +578,8 @@
     <string name="content_description_show_source">显示源图像</string>
     <string name="label_pip_result">结果</string>
     <string name="label_pip_source">源图</string>
+    <string name="label_back_cards">卡片</string>
+    <string name="label_back_prompt">提示词</string>
     <string name="msg_results_appear_here">生成结果将显示在这里</string>
     <string name="button_pick_source_image">选择源图像</string>
     <!-- Source sheet (spec §21): From device, then the server's input files -->

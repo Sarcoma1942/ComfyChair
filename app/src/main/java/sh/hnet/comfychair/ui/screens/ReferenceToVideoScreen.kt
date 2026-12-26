@@ -102,6 +102,7 @@ import sh.hnet.comfychair.ui.components.generation.RecipeChips
 import sh.hnet.comfychair.ui.components.generation.ResultActionsMenu
 import sh.hnet.comfychair.ui.components.generation.ResultMedia
 import sh.hnet.comfychair.ui.components.generation.ScreenJobStatus
+import sh.hnet.comfychair.ui.components.generation.SourceResultPill
 import sh.hnet.comfychair.ui.components.generation.SourceResultSwitcher
 import sh.hnet.comfychair.ui.components.generation.SourceSheet
 import sh.hnet.comfychair.ui.components.generation.PeopleSheet
@@ -295,13 +296,6 @@ fun ReferenceToVideoScreen(
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
-        GenerationTopBar(
-            screen = if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo,
-            ownerId = ownerId,
-            generationViewModel = generationViewModel,
-            editing = uiState.editMode
-        )
-
         // The switcher's Source thumbnail: the item being edited in Edit, else the first reference
         val firstThumbnail = if (uiState.editMode) uiState.editItem?.thumbnail else references.firstNotNullOfOrNull { it.thumbnail }
         val sourceThumb = remember(firstThumbnail) { firstThumbnail?.asImageBitmap() }
@@ -309,6 +303,25 @@ fun ReferenceToVideoScreen(
         val outputThumb = rememberOutputThumbnail(uiState.generationOutputs.getOrNull(uiState.currentResultIndex).takeIf { showResults })
         val videoFrame = rememberVideoFrame(videoUri.takeIf { !showResults }, sizeDp = 180.dp)
         val resultThumb = liveThumb ?: (if (showResults) outputThumb else videoFrame)
+
+        val resultPending = isThisScreenExecuting || isThisScreenQueued
+        val showSource = uiState.viewMode == ReferenceToVideoViewMode.SOURCE
+        val onShowSourceChange = { source: Boolean ->
+            referenceToVideoViewModel.onViewModeChange(if (source) ReferenceToVideoViewMode.SOURCE else ReferenceToVideoViewMode.PREVIEW)
+        }
+        GenerationTopBar(
+            screen = if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo,
+            ownerId = ownerId,
+            generationViewModel = generationViewModel,
+            editing = uiState.editMode,
+            leading = {
+                SourceResultPill(
+                    showSource, onShowSourceChange, resultThumb, resultPending,
+                    backLabel = stringResource(if (uiState.boardMode && uiState.board.own?.on != true) R.string.label_back_cards else R.string.label_back_prompt),
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+            }
+        )
 
         // While the prompt is typed over the keyboard, it gets the room
         val typing = typingOwnPrompt(uiState)
@@ -325,23 +338,18 @@ fun ReferenceToVideoScreen(
                 contentAlignment = Alignment.Center
             ) {
                 SourceResultSwitcher(
-                    showSource = uiState.viewMode == ReferenceToVideoViewMode.SOURCE,
-                    onShowSourceChange = { showSource ->
-                        referenceToVideoViewModel.onViewModeChange(
-                            if (showSource) ReferenceToVideoViewMode.SOURCE else ReferenceToVideoViewMode.PREVIEW
-                        )
-                    },
+                    showSource = showSource,
+                    onShowSourceChange = onShowSourceChange,
                     sourceThumb = sourceThumb,
-                    resultThumb = resultThumb.takeUnless { typing },
-                    // A job running or waiting: the thumbnail back to its progress shows even before a first frame
-                    resultPending = !typing && (isThisScreenExecuting || isThisScreenQueued),
+                    resultThumb = resultThumb,
+                    // The way between the two is in the bar above: the cards need the whole area
+                    floatingThumb = false,
                     source = { _ ->
                         if (uiState.boardMode) {
                             BoardPanel(
                                 state = uiState,
                                 viewModel = referenceToVideoViewModel,
                                 still = still,
-                                cornerTaken = resultThumb != null || isThisScreenExecuting || isThisScreenQueued,
                                 media = MediaActions(
                                     onAdd = { kind ->
                                         when (kind) {

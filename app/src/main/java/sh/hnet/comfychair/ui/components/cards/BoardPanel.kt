@@ -94,15 +94,12 @@ class EditActions(
  * being changed), the rows Who, Where, What, How and Sounds, and the tray the cards are dragged from. Something people
  * do, wear or say can be dropped on a person, and a person on it. Anything already added can be held and dragged to the
  * bin that comes up, or held and let go for a menu of what to remove.
- *
- * @param cornerTaken The result's thumbnail lies over the top start corner
  */
 @Composable
 fun BoardPanel(
     state: ReferenceToVideoUiState,
     viewModel: ReferenceToVideoViewModel,
     still: Boolean,
-    cornerTaken: Boolean,
     media: MediaActions,
     edit: EditActions,
     onSets: () -> Unit
@@ -146,7 +143,7 @@ fun BoardPanel(
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
         Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (!typingOwnPrompt(state)) Box(Modifier.fillMaxWidth().padding(start = if (cornerTaken) 72.dp else 0.dp).heightIn(min = if (cornerTaken) 68.dp else 0.dp)) {
+            if (!typingOwnPrompt(state)) Box(Modifier.fillMaxWidth()) {
                 if (state.editMode) {
                     EditSource(still, state.editItem, board.editStyle.takeUnless { writing }, edit, onRemove = viewModel::clearEditItem) { style ->
                         viewModel.changeBoard { it.copy(editStyle = style) }

@@ -620,6 +620,8 @@
     <string name="content_description_show_source">Pokaż obraz źródłowy</string>
     <string name="label_pip_result">Wynik</string>
     <string name="label_pip_source">Źródło</string>
+    <string name="label_back_cards">Karty</string>
+    <string name="label_back_prompt">Prompt</string>
     <string name="msg_results_appear_here">Tu pojawią się wyniki</string>
     <string name="button_pick_source_image">Wybierz obraz źródłowy</string>
     <!-- Source sheet (spec §21): From device, then the server's input files -->

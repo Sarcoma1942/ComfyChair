@@ -231,6 +231,8 @@ fun GenerationTopBar(
     generationViewModel: GenerationViewModel,
     /** Under Edit, which H3 alone has: no choice of what makes it */
     editing: Boolean = false,
+    /** Shown before the queue chip */
+    leading: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -251,6 +253,7 @@ fun GenerationTopBar(
         title = { SourceSwitchPlaceholder(screen) },
         windowInsets = WindowInsets(0, 0, 0, 0),
         actions = {
+            leading()
             // The bar leaves 4 dp at the end for icon buttons, which bring their own inset; the chip doesn't, so it gets
             // the rest of the 16 dp the dock below keeps from the edge
             QueueChip(

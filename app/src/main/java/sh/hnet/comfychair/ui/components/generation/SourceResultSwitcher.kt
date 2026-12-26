@@ -74,6 +74,8 @@ private const val RESULT_KEY = "result"
  *   It also stands in for the full-size result while the sides swap, so it should be sharp enough for that
  * @param resultPending A job of the screen waits or runs: the result side shows its progress, so the result thumbnail
  *   is there before the first live frame, as a loading indicator
+ * @param floatingThumb Off, there's no thumbnail over the content: the screen has a [SourceResultPill] beside it instead,
+ *   where the source side is full of things a thumbnail would lie on
  * @param source Full-size source; `inTransition` is true while the sides swap
  * @param result Full-size result; `inTransition` is true while the sides swap (e.g. to show a still instead of a
  *   video surface, which can't follow the animation)
@@ -86,6 +88,7 @@ fun SourceResultSwitcher(
     sourceThumb: ImageBitmap?,
     resultThumb: ImageBitmap?,
     resultPending: Boolean = false,
+    floatingThumb: Boolean = true,
     modifier: Modifier = Modifier,
     source: @Composable BoxScope.(inTransition: Boolean) -> Unit,
     result: @Composable BoxScope.(inTransition: Boolean) -> Unit
@@ -108,7 +111,7 @@ fun SourceResultSwitcher(
                 transition.currentState != EnterExitState.Visible ||
                 transition.targetState != EnterExitState.Visible
             val otherThumb = if (sourceShown) resultThumb else sourceThumb
-            val showPip = !sourceShown || resultThumb != null || resultPending
+            val showPip = floatingThumb && (!sourceShown || resultThumb != null || resultPending)
             val swapLabel = if (sourceShown) showResultLabel else showSourceLabel
 
             Box(
@@ -190,17 +193,17 @@ fun SourceResultSwitcher(
                                 )
                             }
                         } else {
-                            // No source yet: the thumbnail leads to the picker
+                            // No source yet: the thumbnail leads to the picker, in the color of the other places to add one
                             Box(
                                 Modifier
                                     .fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    .background(MaterialTheme.colorScheme.secondaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     ImageVector.vectorResource(R.drawable.ic_add_photo_alternate),
                                     contentDescription = swapLabel,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(bottom = 14.dp)
                                 )
                             }
