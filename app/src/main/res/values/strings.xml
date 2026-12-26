@@ -1529,6 +1529,11 @@
     <string name="tray_hint_who">Drag a face up, or tap it. Drop clothes on a face.</string>
     <string name="tray_hint_what">Drag an action onto a person, or tap it</string>
     <string name="tray_hint">Drag one up, or tap it</string>
+    <string name="board_thin">H3 likes more detail. Try: %1$s</string>
+    <plurals name="board_words">
+        <item quantity="one">About %1$d word for H3 to picture this from. Its guide suggests 350 to 500, so more cards, or fuller words on them, can help.</item>
+        <item quantity="other">About %1$d words for H3 to picture this from. Its guide suggests 350 to 500, so more cards, or fuller words on them, can help.</item>
+    </plurals>
     <string name="board_remove">Remove %1$s</string>
     <string name="board_take_off">Take it off %1$s</string>
     <string name="board_trash">Drop it here to throw it away</string>
@@ -1672,4 +1677,42 @@
     <string name="photo_retry">Try again</string>
     <string name="photo_stop">Take it away</string>
     <string name="photo_error_send">That picture couldn\'t be read</string>
+    <!-- The storyboard -->
+    <string name="nav_storyboard">Storyboard</string>
+    <string name="story_name">Story %1$d</string>
+    <string name="story_error_send">The scene couldn\'t be sent to your PC</string>
+    <string name="story_error_no_clip">Your PC finished without making this scene. Try again.</string>
+    <string name="story_scene_empty">Scene %1$d is empty. Give it some cards, or remove it.</string>
+    <string name="story_needs_update">Your ComfyUI can\'t carry a scene on yet. Update ComfyUI, or tap the link and make every scene a new shot.</string>
+    <string name="story_carries_on">Carries on from scene %1$d</string>
+    <string name="story_new_shot">New shot</string>
+    <string name="story_add_scene">Next scene</string>
+    <string name="story_scene">Scene %1$d</string>
+    <string name="story_empty">Empty</string>
+    <string name="story_no_action">Nothing happens yet</string>
+    <string name="story_failed">Couldn\'t be made</string>
+    <string name="story_made">Made</string>
+    <string name="story_play">Play it</string>
+    <string name="story_again">Make it again</string>
+    <string name="story_remove_scene">Remove scene</string>
+    <string name="story_remove_scene_text">The scene goes, with its cards, pictures and clip.</string>
+    <string name="story_boards">Storyboard</string>
+    <string name="story_new">New storyboard</string>
+    <string name="story_all_again">Make every scene again</string>
+    <string name="story_delete">Delete storyboard</string>
+    <string name="story_delete_text">Its scenes, their clips and the film are removed from the app. Films already saved to the gallery stay.</string>
+    <string name="story_seconds">%1$d seconds</string>
+    <string name="story_hint">Then add what happens next.</string>
+    <string name="story_status_making">Making scene %1$d of %2$d</string>
+    <string name="story_status_queued">Waiting its turn on your PC</string>
+    <string name="story_status_sending">Sending it to your PC…</string>
+    <string name="story_status_joining">Putting the film together…</string>
+    <string name="story_leave">You can close the app. Your PC does the work and needs to stay awake.</string>
+    <string name="story_stop">Stop</string>
+    <string name="story_make">Make the film</string>
+    <string name="story_join">Put the film together</string>
+    <plurals name="story_make_rest">
+        <item quantity="one">Make %1$d scene</item>
+        <item quantity="other">Make %1$d scenes</item>
+    </plurals>
 </resources>

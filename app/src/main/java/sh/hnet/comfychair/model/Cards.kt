@@ -319,6 +319,28 @@ data class Board(
         }
     }
 
+    /**
+     * The sections a scene still says nothing in, of those that help H3 picture it, the most telling first.
+     *
+     * @param roles What the pictures beside the cards are for
+     * @param clip A clip beside them shows the place and what happens
+     */
+    fun missing(roles: List<PictureRole>, clip: Boolean, sound: Boolean): List<String> {
+        val given = buildSet {
+            cards.forEach { if (it.kind == CardKind.WORDS) add(if (it.row == CardRow.SOUNDS) "Sound" else it.section) }
+            if (clip) addAll(listOf("Scene", "Actions"))
+            if (sound) add("Sound")
+            roles.forEach { role ->
+                when (role) {
+                    PictureRole.PLACE, PictureRole.START -> add("Scene")
+                    PictureRole.STYLE -> addAll(listOf("Lighting", "Style"))
+                    PictureRole.THING -> Unit
+                }
+            }
+        }
+        return listOf("Scene", "Actions", "Camera", "Lighting", "Style", "Sound").filterNot { it in given }
+    }
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("cards", Card.listToJson(cards))
         put("editStyle", editStyle.name)
@@ -379,10 +401,15 @@ object BoardPrompt {
         val doers = board.doersOf(card)
         fun name(p: Card) = "<Subject ${people.indexOf(p) + 1}>"
         if (card.isSpeech) {
-            val speaker = doers.firstOrNull()
-            val number = speaker?.let { people.indexOf(it) + 1 } ?: 1
-            return if (doers.size > 1) "(S$number) ${list(doers.map(::name))} say together in warm, natural voices: <d>[English] ${card.text.trim()}</d>"
-            else "(S$number) ${speaker?.let(::name) ?: "The person"} says in a warm, natural voice: <d>[English] ${card.text.trim()}</d>"
+            // Numbered in the order they first speak
+            val speakers = board.cards.filter { it.isSpeech }.flatMap(board::doersOf).distinct()
+            fun number(p: Card) = "S${speakers.indexOf(p) + 1}"
+            val line = "<d>[English] ${card.text.trim()}</d>"
+            return when (doers.size) {
+                0 -> "The person (S${speakers.size + 1}) says in a warm, natural voice: $line"
+                1 -> "${name(doers[0])} (${number(doers[0])}) says in a warm, natural voice: $line"
+                else -> "${list(doers.map(::name))} (${doers.joinToString(",") { number(it) }}) say together in warm, natural voices: $line"
+            }
         }
         fun fill(text: String, who: String, his: String) = sentence(text.replace(Card.SUBJECT, who).replace(Card.HIS, his))
         return when {

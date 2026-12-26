@@ -1529,6 +1529,12 @@
     <string name="tray_hint_who">Glisse un visage vers le haut ou touche-le. Dépose les vêtements sur un visage.</string>
     <string name="tray_hint_what">Glisse une action sur une personne ou touche-la</string>
     <string name="tray_hint">Glisse-en un vers le haut ou touche-le</string>
+    <string name="board_thin">H3 aime les détails. Essayez : %1$s</string>
+    <plurals name="board_words">
+        <item quantity="one">Environ %1$d mot pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
+        <item quantity="many">Environ %1$d mots pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
+        <item quantity="other">Environ %1$d mots pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
+    </plurals>
     <string name="board_remove">Retirer %1$s</string>
     <string name="board_take_off">Le retirer à %1$s</string>
     <string name="board_trash">Dépose-le ici pour le jeter</string>
@@ -1672,4 +1678,43 @@
     <string name="photo_retry">Réessayer</string>
     <string name="photo_stop">Enlever</string>
     <string name="photo_error_send">Impossible de lire l\'image</string>
+    <!-- The storyboard -->
+    <string name="nav_storyboard">Storyboard</string>
+    <string name="story_name">Histoire %1$d</string>
+    <string name="story_error_send">La scène n\'a pas pu être envoyée à ton PC</string>
+    <string name="story_error_no_clip">Ton PC a terminé sans créer cette scène. Réessaie.</string>
+    <string name="story_scene_empty">La scène %1$d est vide. Donne-lui des cartes ou supprime-la.</string>
+    <string name="story_needs_update">Ton ComfyUI ne sait pas encore prolonger une scène. Mets ComfyUI à jour, ou touche le lien et fais de chaque scène un nouveau plan.</string>
+    <string name="story_carries_on">Continue depuis la scène %1$d</string>
+    <string name="story_new_shot">Nouveau plan</string>
+    <string name="story_add_scene">Scène suivante</string>
+    <string name="story_scene">Scène %1$d</string>
+    <string name="story_empty">Vide</string>
+    <string name="story_no_action">Rien ne se passe encore</string>
+    <string name="story_failed">Création impossible</string>
+    <string name="story_made">Créée</string>
+    <string name="story_play">Lire</string>
+    <string name="story_again">Refaire</string>
+    <string name="story_remove_scene">Supprimer la scène</string>
+    <string name="story_remove_scene_text">La scène disparaît avec ses cartes, ses images et son clip.</string>
+    <string name="story_boards">Storyboard</string>
+    <string name="story_new">Nouveau storyboard</string>
+    <string name="story_all_again">Refaire toutes les scènes</string>
+    <string name="story_delete">Supprimer le storyboard</string>
+    <string name="story_delete_text">Ses scènes, leurs clips et le film sont supprimés de l\'appli. Les films déjà enregistrés dans la galerie restent.</string>
+    <string name="story_seconds">%1$d secondes</string>
+    <string name="story_hint">Ajoute ensuite ce qui se passe après.</string>
+    <string name="story_status_making">Création de la scène %1$d sur %2$d</string>
+    <string name="story_status_queued">En attente sur ton PC</string>
+    <string name="story_status_sending">Envoi à ton PC…</string>
+    <string name="story_status_joining">Assemblage du film…</string>
+    <string name="story_leave">Tu peux fermer l\'appli. Ton PC fait le travail et doit rester allumé.</string>
+    <string name="story_stop">Arrêter</string>
+    <string name="story_make">Créer le film</string>
+    <string name="story_join">Assembler le film</string>
+    <plurals name="story_make_rest">
+        <item quantity="one">Créer %1$d scène</item>
+        <item quantity="many">Créer %1$d scènes</item>
+        <item quantity="other">Créer %1$d scènes</item>
+    </plurals>
 </resources>

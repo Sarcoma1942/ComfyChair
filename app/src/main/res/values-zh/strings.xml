@@ -1463,6 +1463,10 @@
     <string name="tray_hint_who">把脸拖上去或点一下；把衣服拖到脸上。</string>
     <string name="tray_hint_what">把动作拖到人物上，或点一下</string>
     <string name="tray_hint">拖上去，或点一下</string>
+    <string name="board_thin">H3 喜欢更多细节。试试：%1$s</string>
+    <plurals name="board_words">
+        <item quantity="other">H3 目前大约有 %1$d 个词来想象这个场景。官方指南建议 350 到 500 个词，多加几张卡片或写得更详细会有帮助。</item>
+    </plurals>
     <string name="board_remove">移除 %1$s</string>
     <string name="board_take_off">从 %1$s 身上取下</string>
     <string name="board_trash">拖到这里丢掉</string>
@@ -1606,4 +1610,41 @@
     <string name="photo_retry">重试</string>
     <string name="photo_stop">移除</string>
     <string name="photo_error_send">无法读取这张图片</string>
+    <!-- The storyboard -->
+    <string name="nav_storyboard">分镜</string>
+    <string name="story_name">故事 %1$d</string>
+    <string name="story_error_send">无法将场景发送到你的电脑</string>
+    <string name="story_error_no_clip">电脑已完成，但没有生成这个场景。请再试一次。</string>
+    <string name="story_scene_empty">场景 %1$d 是空的。请添加卡片或将其移除。</string>
+    <string name="story_needs_update">你的 ComfyUI 还不能延续场景。请更新 ComfyUI，或点按链接把每个场景设为新镜头。</string>
+    <string name="story_carries_on">接着场景 %1$d</string>
+    <string name="story_new_shot">新镜头</string>
+    <string name="story_add_scene">下一个场景</string>
+    <string name="story_scene">场景 %1$d</string>
+    <string name="story_empty">空</string>
+    <string name="story_no_action">还没有动作</string>
+    <string name="story_failed">无法生成</string>
+    <string name="story_made">已生成</string>
+    <string name="story_play">播放</string>
+    <string name="story_again">重新生成</string>
+    <string name="story_remove_scene">移除场景</string>
+    <string name="story_remove_scene_text">该场景及其卡片、图片和片段都会被移除。</string>
+    <string name="story_boards">分镜</string>
+    <string name="story_new">新建分镜</string>
+    <string name="story_all_again">重新生成所有场景</string>
+    <string name="story_delete">删除分镜</string>
+    <string name="story_delete_text">其场景、片段和影片会从应用中移除。已保存到相册的影片会保留。</string>
+    <string name="story_seconds">%1$d 秒</string>
+    <string name="story_hint">然后添加接下来发生的事。</string>
+    <string name="story_status_making">正在生成场景 %1$d / %2$d</string>
+    <string name="story_status_queued">正在电脑上排队</string>
+    <string name="story_status_sending">正在发送到你的电脑…</string>
+    <string name="story_status_joining">正在合成影片…</string>
+    <string name="story_leave">你可以关闭应用。由电脑完成工作，电脑需要保持唤醒。</string>
+    <string name="story_stop">停止</string>
+    <string name="story_make">制作影片</string>
+    <string name="story_join">合成影片</string>
+    <plurals name="story_make_rest">
+        <item quantity="other">生成 %1$d 个场景</item>
+    </plurals>
 </resources>

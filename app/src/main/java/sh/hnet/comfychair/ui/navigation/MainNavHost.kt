@@ -43,6 +43,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -52,6 +55,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,6 +102,7 @@ import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 import sh.hnet.comfychair.update.UpdatePrompt
 import sh.hnet.comfychair.util.MediaExport
 import sh.hnet.comfychair.ui.components.SharedVideoPlayer
+import sh.hnet.comfychair.ui.screens.StoryboardScreen
 import sh.hnet.comfychair.ui.screens.WatchScreen
 import sh.hnet.comfychair.ui.screens.WhatsNewSettingsScreen
 import sh.hnet.comfychair.ui.screens.WorkflowDetailPage
@@ -113,6 +118,7 @@ import sh.hnet.comfychair.ui.screens.settings.ResetSettingsPage
 import sh.hnet.comfychair.ui.screens.settings.SettingsEventsHost
 import sh.hnet.comfychair.ui.screens.settings.WorkflowEditorSettingsPage
 import sh.hnet.comfychair.util.AppErrors
+import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.VideoFrames
 import sh.hnet.comfychair.viewmodel.GalleryViewModel
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
@@ -143,6 +149,7 @@ fun MainNavHost(
     videoToVideoViewModel: VideoToVideoViewModel,
     referenceToVideoViewModel: ReferenceToVideoViewModel,
     stillImageViewModel: sh.hnet.comfychair.viewmodel.StillImageViewModel,
+    storyboardViewModel: sh.hnet.comfychair.viewmodel.StoryboardViewModel,
     galleryViewModel: GalleryViewModel,
     mediaViewerViewModel: MediaViewerViewModel,
     settingsViewModel: SettingsViewModel,
@@ -346,6 +353,7 @@ fun MainNavHost(
             OutputTab.IMAGE -> lastImageRoute = currentScreen.route
             OutputTab.VIDEO -> lastVideoRoute = currentScreen.route
             OutputTab.H3 -> lastH3Route = currentScreen.route
+            OutputTab.STORY -> Unit
             null -> Unit
         }
     }
@@ -360,6 +368,18 @@ fun MainNavHost(
         }
     }
     LaunchedEffect(Unit) { sh.hnet.comfychair.util.VideoWatcher.ensureLoaded(context) }
+    // A storyboard's film comes in and is put together whichever screen is shown
+    remember { FilmMaker.ensureLoaded(context) }
+    val storyboards by FilmMaker.boards.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                if (FilmMaker.hasJobs()) FilmMaker.refresh()
+                delay(FILM_REFRESH_MS)
+            }
+        }
+    }
     val watched by sh.hnet.comfychair.util.VideoWatcher.items.collectAsState()
     val transitions = rememberScreenTransitions()
     val tabReselects = remember { MutableSharedFlow<MainRoute>(extraBufferCapacity = 1) }
@@ -426,7 +446,7 @@ fun MainNavHost(
                             current = currentMainTab,
                             inSettings = isSettingsRoute(currentRoute),
                             jobs = mapOf(
-                                MainTab.CREATE to ownJobsPerTab.values.sum(),
+                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.mapNotNull { it.promptId }.distinct().size },
                                 MainTab.WATCH to watched.count { it.promptId != null }
                             ),
                             unseen = if (unseenResults.isEmpty()) emptySet() else setOf(MainTab.CREATE),
@@ -495,6 +515,7 @@ fun MainNavHost(
                             navController.navigateToScreen(
                                 when (tab) {
                                     OutputTab.H3 -> mainRouteOf(lastH3Route) ?: MainRoute.ReferenceToVideo
+                                    OutputTab.STORY -> MainRoute.Storyboard
                                     OutputTab.IMAGE -> mainRouteOf(lastImageRoute) ?: MainRoute.TextToImage
                                     OutputTab.VIDEO -> mainRouteOf(lastVideoRoute) ?: MainRoute.TextToVideo
                                 }
@@ -648,6 +669,8 @@ fun MainNavHost(
                                     )
                                 }
 
+                                composable(MainRoute.Storyboard.route) { StoryboardScreen(generationViewModel, storyboardViewModel) }
+
                                 composable(MainRoute.ReferenceToVideo.route) {
                                     ReferenceToVideoScreen(
                                         generationViewModel = generationViewModel,
@@ -669,6 +692,9 @@ fun MainNavHost(
         }
     }
 }
+
+/** How often the server is asked how a storyboard's film is getting on */
+private const val FILM_REFRESH_MS = 5000L
 
 /**
  * Transitions between screens, timed by the theme's (standard) motion scheme:

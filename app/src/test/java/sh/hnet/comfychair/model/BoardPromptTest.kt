@@ -61,7 +61,7 @@ class BoardPromptTest {
     @Test
     fun speechIsWrittenAsH3ReadsIt() {
         val board = Board(listOf(anna, ben, ready("Says hello").copy(by = listOf("Ben"))))
-        assertEquals("(S2) <Subject 2> says in a warm, natural voice: <d>[English] Hey, it's so good to see you.</d>", BoardPrompt.words(board.cards[2], board))
+        assertEquals("<Subject 2> (S1) says in a warm, natural voice: <d>[English] Hey, it's so good to see you.</d>", BoardPrompt.words(board.cards[2], board))
     }
 
     @Test

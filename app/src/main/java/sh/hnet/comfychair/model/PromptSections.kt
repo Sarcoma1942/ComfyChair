@@ -5,8 +5,7 @@ package sh.hnet.comfychair.model
  * prompt is easy to build up a piece at a time. A saved prompt tagged with a section's name goes into that section when
  * it's used; a saved prompt that is itself written in sections adds each of its sections to the prompt's. These labels
  * are only for writing: H3 doesn't know them, so [forModel] lays the sections out the way it was trained to read a
- * reference prompt (subject_definitions, summary, retention_analysis, detailed_description with [Shot 1],
- * overall_soundscape, non_diegetic_music). Written in English, the language it follows best.
+ * reference prompt. Written in English, the language it follows best.
  */
 object PromptSections {
     /** The sections, in the order they're written in a prompt. */
@@ -117,65 +116,22 @@ object PromptSections {
     }
 
     /**
-     * [prompt] as sent to the model: written in sections, it's laid out as H3's reference prompt, the way the H3 prompt
-     * builder writes it. People and Scene define the subjects, Actions (with Dialogue, Camera, Lighting and Style) is
-     * the shot, Sound the soundscape and Music the score ("N/A" without, so none is added). [extraSubject] (Edit's tag)
-     * goes first among the subjects. Any other prompt is sent as it is.
+     * [prompt] as sent to the model: written in sections, it's laid out as H3's reference prompt ([H3Layout]), with
+     * [extraSubject] (Edit's tag) as what is changed. Any other prompt is sent as it is.
      */
     fun forModel(prompt: String, extraSubject: String? = null): String {
         if (!isSectioned(prompt)) return prompt
-        val parts = parts(prompt).groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.joinToString(" ") }
-        fun text(vararg sections: String) = sections.mapNotNull { parts[it] }.fold("") { acc, t -> joined(acc, t) }
-        val subjects = listOfNotNull(
-            extraSubject?.takeIf { !prompt.contains(it) }?.let { "$it is the one being changed." },
-            text("People", "Scene").ifEmpty { null }
-        )
-            .joinToString(" ")
-        val action = text("Actions", "Dialogue", "Camera", "Lighting", "Style")
-        val shot = when {
-            action.isEmpty() -> ""
-            action.trimStart().startsWith("[Shot") -> action
-            else -> "[Shot 1] $action"
-        }
-        // One or two sentences on what happens: the first of the action
-        val summary = Regex("^.*?[.!?](\\s|$)").find(text("Actions"))?.value?.trim() ?: text("Actions")
-        return listOf(
-            "subject_definitions" to subjects,
-            "summary" to summary,
-            "retention_analysis" to "",
-            "detailed_description" to shot,
-            "overall_soundscape" to text("Sound"),
-            "non_diegetic_music" to text("Music").ifEmpty { "N/A" }
-        ).joinToString("\n\n") { (heading, value) -> "$heading:\n$value" }
+        return H3Layout.write(parts(prompt).groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.fold("", ::joined) }, extraSubject)
     }
-
-    private val modelHeading = Regex(
-        "(?m)^(subject_definitions|summary|retention_analysis|detailed_description|overall_soundscape|non_diegetic_music):[ \\t]*"
-    )
 
     /**
      * A prompt [forModel] laid out (as read back from a result) in sections again, to reuse; null for any other prompt,
      * or when its retention_analysis was written by hand (the sections have no place for it).
      */
-    fun fromModel(prompt: String): String? {
-        val matches = modelHeading.findAll(prompt).toList()
-        if (matches.size < 4) return null
-        val fields = matches.mapIndexed { i, m ->
-            val end = if (i + 1 < matches.size) matches[i + 1].range.first else prompt.length
-            m.groupValues[1] to prompt.substring(m.range.last + 1, end).trim()
-        }.toMap()
-        if (fields["retention_analysis"].orEmpty().isNotEmpty()) return null
-        val action = fields["detailed_description"].orEmpty().removePrefix("[Shot 1]").trim()
-        val music = fields["non_diegetic_music"].orEmpty().takeUnless { it.equals("N/A", ignoreCase = true) }.orEmpty()
-        val lines = mutableListOf(
-            "People: " + fields["subject_definitions"].orEmpty(),
-            "Scene: ",
-            "Actions: $action"
-        )
-        fields["overall_soundscape"]?.takeIf { it.isNotEmpty() }?.let { lines += "Sound: $it" }
-        if (music.isNotEmpty()) lines += "Music: $music"
-        return lines.joinToString("\n")
-    }
+    fun fromModel(prompt: String): String? = H3Layout.read(prompt)
+
+    /** How many words [prompt] comes to for H3 to picture the shots from. */
+    fun detailWords(prompt: String): Int = H3Layout.detailWords(forModel(prompt))
 
     /**
      * Examples for the library's sections: name, section, text. Written as H3 reads best: whole sentences that say
