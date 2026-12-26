@@ -58,7 +58,7 @@ class DetailsTest {
         val asked = Details.question(busy, emptyList(), 8)
         assertTrue(asked, "The plan has 3 actions, in this order." in asked && "exactly these 9 lines" in asked)
         assertTrue(asked, "\nACTION 1 | two or three sentences that write out only this, in full: <Subject 1> walks to the door.\n" in asked)
-        assertTrue(asked, "\nACTION 2 | two or three sentences that write out only this, in full: <Subject 2> sits down, while at the same moment <Subject 1> waves. She smiles.\n" in asked)
+        assertTrue(asked, "\nACTION 2 | four to six sentences that write out only this, in full, with all 2 things going on together from start to finish and each of them described: <Subject 2> sits down, while at the same moment <Subject 1> waves. She smiles.\n" in asked)
         assertTrue(asked, "\nACTION 3 | " in asked && "\nCAMERA | " in asked)
         assertTrue("\nACTION | four to six sentences" in Details.question("Scene: A beach.", emptyList(), 5))
     }
@@ -90,6 +90,14 @@ class DetailsTest {
             first + "<Subject 1> walks to the door. <Subject 2> sits down smiling as <Subject 1> waves. <Subject 2> sips a drink.",
             actions("ACTION | <Subject 1> walks to the door. <Subject 2> sits down smiling as <Subject 1> waves. <Subject 2> sips a drink.")
         )
+    }
+
+    @Test
+    fun twoThingsAtOnceAreNeverLost() {
+        val plan = "People: <Subject 1> is a woman.\nActions: <Subject 1> walks closer, while at the same moment <Subject 1> raises a hand and waves."
+        assertEquals("<Subject 1> walks on. At the same moment, <Subject 1> raises a hand and waves.", actions("ACTION 1 | <Subject 1> walks on.", plan))
+        // About something else
+        assertEquals("<Subject 1> walks closer, while at the same moment <Subject 1> raises a hand and waves. <Subject 1> smiles.", actions("ACTION 1 | <Subject 1> smiles.", plan))
     }
 
     @Test

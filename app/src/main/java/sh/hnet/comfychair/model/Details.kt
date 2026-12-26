@@ -28,6 +28,7 @@ object Details {
     /** What of [text] is said of a picture, clip or sound, to be kept as it is. */
     private fun fixed(text: String): String = sentences(text).filter { reference.containsMatchIn(it) }.joinToString(" ")
 
+    private const val SUBJECTS = "<Subject \\d+>(?:(?:, | and )<Subject \\d+>)*"
     private const val TOGETHER = ", while at the same moment "
     private val togetherSaid = Regex("same (?:moment|time)|simultaneous|\\b(?:while|meanwhile|together|both)\\b", RegexOption.IGNORE_CASE)
     private val goesOn = Regex("^(?:She|He|They|It|Her|His|Their|Its) ")
@@ -58,6 +59,10 @@ object Details {
     private fun marks(text: String): Set<String> = Regex("\\p{L}{3,}").findAll(text.replace(subject, " ").lowercase()).map { it.value }
         .filter { it !in plainWords }.map { it.replace(Regex("(?<=\\p{L}{3})(?:ing|ed|es|s|e)$"), "").take(5) }.toSet()
 
+    private val english = Regex("^(?:$SUBJECTS )\\w+s\\b|\\b(?:the|and|to|his|her|their|with|into|at)\\b", RegexOption.IGNORE_CASE)
+
+    private fun isEnglish(step: String): Boolean = english.containsMatchIn(step)
+
     private fun shared(a: Set<String>, b: Set<String>): Int = a.count { x -> b.any { it.startsWith(x) || x.startsWith(it) } }
 
     private fun tags(text: String): Set<String> = subject.findAll(text).map { it.value }.toSet()
@@ -74,8 +79,8 @@ object Details {
         if (found.none { it }) {
             // It wrote about another action once more
             if (others.any { shared(marks(it), said) > 0 }) return step
-            // Other words for the same, unless somebody is missing
-            return if (alone || tags(text).containsAll(who)) text else "$step $text"
+            // Words in another language than the plan's can't be compared; otherwise it may be about something else altogether
+            return if (!isEnglish(step) && (alone || tags(text).containsAll(who))) text else "$step $text"
         }
         val lost = parts.filterIndexed { i, part ->
             val hasWords = marks(part).isNotEmpty()
@@ -155,7 +160,11 @@ object Details {
             else -> "one or two sentences"
         }
         val action = if (steps.isEmpty()) "ACTION | $each: what happens, step by step, with hands, face, eyes and how clothes and hair move"
-        else steps.mapIndexed { i, step -> "ACTION ${i + 1} | $each that write out only this, in full: $step" }.joinToString("\n")
+        else steps.mapIndexed { i, step ->
+            val atOnce = step.split(TOGETHER).size
+            "ACTION ${i + 1} | " + (if (atOnce == 1) "$each that write out only this, in full: $step"
+            else "four to six sentences that write out only this, in full, with all $atOnce things going on together from start to finish and each of them described: $step")
+        }.joinToString("\n")
         if (steps.size > 1) {
             append("- The plan has ${steps.size} actions${if (seconds == null) "" else ", in this order"}. Every one of them matters as much as the others: give each its own ACTION line, leave none out and don't join them.\n")
         }
