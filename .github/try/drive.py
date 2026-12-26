@@ -47,7 +47,7 @@ def holding(t, to=None, last=False, name='held'):
     u, v = to or (x, y); sh(f'input motionevent UP {u} {v}'); time.sleep(1)
 def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
-    if time.time() - BEGAN > 480: print('SKIPPED', f.__name__); return
+    if time.time() - BEGAN > 620: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
     except Exception: print('FAIL', f.__name__); traceback.print_exc(); back()
     p = sh(f'pidof {PKG}').strip()
@@ -94,18 +94,35 @@ def wait(t, secs):
         if any(s.startswith(t) for s in words()): return
         time.sleep(1)
     print('WAITED FOR', t, words()[:60]); raise KeyError(t)
-def opened(): tap('Create'); tap('Storyboard'); shot('storyboard')
-def tell():
-    tap('Tell a story'); time.sleep(1); shot('story-sheet'); tap('Anna'); sh('input text "and%sBen%sget%scaught%sin%sthe%srain"'); time.sleep(1); shot('typed'); back(); time.sleep(1); shot('keyboard-gone'); tap('4'); tap('Lay out the scenes'); time.sleep(1); shot('writing')
-def laid(): wait('Rainy', 30) if False else wait('Caught in the Rain', 30); time.sleep(1); shot('laid-out'); print(words()); tap('What H3 will be told'); shot('scene-1-prompt'); back()
-def scenes():
-    tap('Scene 2'); time.sleep(1); shot('scene-2'); tap('What H3 will be told'); shot('scene-2-prompt'); print(words()); back(); tap('Scene 3'); time.sleep(1); shot('scene-3'); tap('What H3 will be told'); print(words()); back()
-def film(): tap('Make the film'); wait('Watch the film', 90); shot('film-ready')
-def restart(): sh(f'am force-stop {PKG}'); start(); tap('Storyboard'); time.sleep(1); shot('restarted')
-def again():
-    tap('Caught in the Rain'); shot('menu'); tap('Tell a story'); time.sleep(1); shot('story-kept'); tap('Lay out the scenes'); time.sleep(2); shot('writing-2'); time.sleep(16); shot('second'); tap('Caught in the Rain'); shot('menu-2'); back()
-def stopping(): tap('Caught in the Rain'); tap('Tell a story'); time.sleep(1); tap('Lay out the scenes'); time.sleep(1); tap('Stop'); time.sleep(1); shot('story-stopped')
-for f in [opened, tell, laid, scenes, film, restart, again, stopping]: step(f)
+TALE = "The Red Kite\n\nChapter 1: The Hill\n\n" + "Anna ran up the hill with the red kite in her hands. Tom ran after her as fast as he could. \"Wait for me!\" he shouted. Rex barked and jumped at the string. The kite flew up over the trees. \"Look how high it goes!\" said Anna.\n\nChapter 2: Home\n\nThey came home to the kitchen, tired and hungry. Tommy put the kite on the table. \"Can we go again tomorrow?\" he asked. Rex was asleep already.\n"
+open('/tmp/tale.txt', 'w').write(TALE); open('/tmp/long.txt', 'w').write('\n\n'.join(('Anna walked along the river and Tom threw stones. ' * 12).strip() for _ in range(40)))
+for f in ('tale', 'long'): adb('push', f'/tmp/{f}.txt', f'/sdcard/Download/{f}.txt')
+sh('content call --uri content://media --method scan_volume --arg external_primary')
+def combo(*k): sh('input keycombination ' + ' '.join(k)); time.sleep(.6)
+def opened(): tap('Story'); time.sleep(1); shot('story-tab')
+def typed():
+    tap('Paste or type your story*'); sh('input text "Anna%sand%sTom%sfly%sa%skite.%sRex%sbarks."'); time.sleep(1); combo('113', '29'); combo('113', '52'); back(); shot('cut'); tap('Paste'); time.sleep(1.5); shot('pasted'); print(words()); tap('Just the highlights'); time.sleep(1); shot('highlights'); tap('Every moment')
+def picked(name): tap('Open a .txt'); time.sleep(3); shot('picker'); print(words()); tap(name); time.sleep(3)
+def longfile(): tap('Clear'); time.sleep(1); picked('long.txt'); shot('long-story'); print(words()[-12:])
+def file(): tap('Clear'); time.sleep(1); picked('tale.txt'); shot('from-file'); print(words())
+def bad():
+    open('/tmp/badanswer', 'w').write('x'); tap('Read my story'); time.sleep(1.5); shot('reading'); wait('Carry on', 40); shot('not-read'); tap('Carry on')
+def read(): wait('Drag your people', 40); time.sleep(1); shot('people'); print(words())
+def cast():
+    holding('Ben', to=mid(find('Tom')), last=True, name='dragging'); time.sleep(1); shot('dropped'); print(words())
+    tap('Tommy'); time.sleep(1); shot('character'); print(words()); tap('Tom', last=True); time.sleep(1.5); shot('merged'); print(words())
+def lay(): tap('Lay out the scenes'); time.sleep(1.5); shot('laying-out'); wait('Film them all', 60); time.sleep(2); shot('scenes'); print(words())
+def edit():
+    tap('More for scene 1'); shot('scene-menu'); tap('Cut in two'); time.sleep(1); shot('cut-in-two'); print(words()); tap('More for scene 1'); tap('Join with the next scene'); time.sleep(1); shot('joined'); print(words()[:30])
+def board(): tap('They came home*') if False else tap('Anna ran up*'); time.sleep(2); shot('in-storyboard'); tap('What H3 will be told'); time.sleep(1); shot('prompt'); print(words()); back(); tap('Story'); time.sleep(1.5); shot('back-in-story')
+def recast():
+    tap("Who&apos;s who"); time.sleep(1); shot('people-later'); tap('Ben', last=True); time.sleep(.5); shot('picked'); tap('Rex'); time.sleep(1); shot('recast'); tap('Scenes'); time.sleep(1.5); shot('recast-scenes'); tap("Who&apos;s who"); time.sleep(1); drag('Ben', 'Tom', last=True); tap('Scenes'); time.sleep(1)
+def chapter(): tap('Film this chapter'); time.sleep(2); shot('filming'); wait('Watch the film', 80); shot('chapter-filmed')
+def whole(): tap('Film them all'); time.sleep(2); shot('filming-all'); wait('Join the chapters', 80); time.sleep(6); shot('all-filmed'); tap('Join the chapters*'); wait('Watch the whole', 60); shot('whole'); tap('Watch the whole*'); time.sleep(3); shot('watching'); back()
+def restart(): sh(f'am force-stop {PKG}'); start(); tap('Story'); time.sleep(1.5); shot('restarted'); print(words()[:20])
+def again(): tap('More for this chapter'); tap('Lay out again'); time.sleep(1); shot('again'); tap('Lay out again', last=True); time.sleep(1.5); tap('Stop'); time.sleep(1); shot('stopped'); tap('Carry on'); wait('Film this chapter', 60); shot('laid-out-again')
+def menus(): tap('Your stories'); shot('stories-menu'); tap('New story'); time.sleep(1); shot('new-story'); tap('Create'); tap('Storyboard'); time.sleep(1.5); shot('storyboard'); tap('Storyboard', last=True); shot('boards')
+for f in [opened, typed, longfile, file, bad, read, cast, lay, edit, board, recast, chapter, whole, restart, again, menus]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-30000:])
 SERVER.kill()

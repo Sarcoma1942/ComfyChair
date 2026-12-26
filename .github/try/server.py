@@ -1,5 +1,5 @@
 """A stand-in ComfyUI: lists every node of the app's workflows, takes jobs and finishes them after a moment."""
-import asyncio, glob, json, os, sys, time, uuid
+import asyncio, glob, json, os, re, sys, time, uuid
 from aiohttp import web, WSMsgType
 NODES = {}
 def seen(o):
@@ -21,28 +21,26 @@ info['CLIPLoader']['input']['required']['clip_name'][0].append('qwen3.5_9b_w4a8_
 info['LoadVideo'] = dict(input=dict(required=dict(file=[['one.mp4', 'two.mp4', 'three.mp4'], {}]), optional={}), output=['VIDEO'], name='LoadVideo')
 info['TextGenerateV2'] = dict(input=dict(required=dict(clip=['CLIP'], prompt=['STRING', {}]), optional={"videos": ['COMFY_AUTOGROW_V3', {}]}), output=['STRING'], name='TextGenerateV2')
 info['MiniMaxH3AddGuide'] = dict(input=dict(required=dict(positive=['CONDITIONING'], latent=['LATENT'], frame_idx=['INT', {}]), optional={}), output=['CONDITIONING'], name='MiniMaxH3AddGuide')
-STORY = """TITLE | Caught in the Rain
-STYLE | Warm film | Soft romantic film look with fine grain.
-PERSON | man | Old waiter | with a white moustache and a black apron
-WEARS | Anna | Yellow raincoat | a yellow raincoat and blue jeans
-SCENE | 6
-WHO | Anna, Ben
-PLACE | Rainy street | A narrow city street in heavy rain at dusk.
-ACTION | Anna, Ben | Run for cover | run along the wet pavement, holding a coat over their heads
-CAMERA | Tracking shot | The camera follows them from the front at eye level.
-LIGHT | Street lamps | Orange street lamps reflect in the puddles.
-SOUND | Heavy rain | Rain drumming on the pavement and splashing footsteps.
-SCENE | 5
-WHO | Anna, Ben
-PLACE | Rainy street | A narrow city street in heavy rain at dusk.
-ACTION | Anna | Points | points at a lit cafe window
-SAYS | Anna | "Quick, in here!"
-SCENE | 8
-WHO | Anna, Ben, Old waiter
-PLACE | Small cafe | A small cafe with steamed-up windows and wooden tables.
-ACTION | Old waiter | Brings cocoa | sets two steaming mugs on the table
-ACTION | Anna, Ben | Laugh | laugh and clink their mugs together
-SOUND | Cafe sounds | Cups clinking and rain on the window."""
+CAST = """TITLE | The Red Kite
+STYLE | Summer film | Bright warm colours and soft sunlight, in the present day.
+PERSON | Anna | woman | Annie, the girl | freckles and long red hair | a yellow summer dress and white trainers
+PERSON | Tom | boy | the boy | about nine, messy blond hair | a striped T-shirt and shorts
+PERSON | Tommy | boy | - | blond | -
+PERSON | Rex | dog | - | a big shaggy sheepdog | -
+PLACE | Hill | A grassy green hill under a wide blue sky, with a village far below.
+PLACE | Kitchen | A small farmhouse kitchen with a wooden table."""
+ANSWERS = {}
+def answer(q):
+    """What the model would say: the cast, or a scene for every two sentences"""
+    if os.path.exists('/tmp/badanswer'): os.remove('/tmp/badanswer'); return "I'm sorry, I can't do that."
+    if 'THE STORY' in q: return CAST
+    part = q.split('FILM THIS PART OF THE STORY\n')[1].split('\n\nFilm every')[0].split('\n\nChoose only')[0]
+    said = re.findall(r'[^.!?]+[.!?]', part.replace('\n', ' ')); out = []
+    place = 'Kitchen' if 'kitchen' in part else 'Hill'
+    for i in range(0, min(len(said), 6), 2):
+        a, b = said[i].strip(' "'), (said[i + 1:i + 2] or [''])[0].strip(' "')
+        out.append(f"SCENE | {a[:40]}\nWHO | Anna, the boy, Rex\nPLACE | {place}\nACTION | Anna | looks at Tom and points at the sky\nACTION | Rex | runs in circles around Anna" + (f"\nSAYS | Tom | {b}" if b else '') + "\nCAMERA | Wide shot | The camera follows Anna slowly.\nLIGHT | Sun | Bright midday sun.\nSOUND | Wind | Wind in the grass and a barking dog.")
+    return '\n\n'.join(out)
 NOTES = """PERSON | woman | Woman in red | with a red coat and long dark hair
 PERSON | man | Man in hat | with a grey hat
 PLACE | Train platform | A foggy train platform at night
@@ -97,6 +95,9 @@ async def finish(pid, g):
             except Exception: pass
 async def prompt(r):
     b = await r.json(); [print('ASKED', json.dumps(d['inputs'])[:6000], flush=True) for d in b['prompt'].values() if d['class_type'] == 'TextGenerateV2']; pid = str(uuid.uuid4()); g = b['prompt']; pending.append(pid)
+    for d in g.values():
+        p = str(d['inputs'].get('filename_prefix', ''))
+        if 'comfychair_stories/' in p: ANSWERS[p.split('/')[1]] = answer(next(x['inputs']['prompt'] for x in g.values() if x['class_type'] == 'TextGenerateV2'))
     print('JOB', json.dumps([v for d in g.values() for v in d['inputs'].values() if isinstance(v, str) and 'subject_definitions' in v]), flush=True)
     asyncio.create_task(finish(pid, g))
     return web.json_response(dict(prompt_id=pid, number=1, node_errors={}))
@@ -111,7 +112,7 @@ async def upload(r):
 async def view(r):
     q = r.query; print('VIEW', dict(q), flush=True)
     if q.get('subfolder') == 'comfychair_photo': return web.Response(text='Red wool coat | wears a long red wool coat with black buttons.')
-    if q.get('subfolder') == 'comfychair_stories': return web.Response(text=STORY)
+    if q.get('subfolder') == 'comfychair_stories': return web.Response(text=ANSWERS[next(k for k in ANSWERS if k in q['filename'])])
     if q.get('subfolder') == 'comfychair_details': return web.Response(text=DETAILS)
     if q['filename'].endswith('.txt'): return web.Response(text=NOTES)
     f = '/tmp/out/' + (q.get('subfolder', '') + '/' if q.get('subfolder') else '') + q['filename']
