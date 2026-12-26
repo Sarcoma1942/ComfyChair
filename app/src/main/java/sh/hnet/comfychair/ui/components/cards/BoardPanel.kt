@@ -619,7 +619,8 @@ private fun TrayRow(tab: CardRow, cards: List<Card>, height: Dp, onAll: () -> Un
             modifier = Modifier.weight(1f)
         ) {
             items(cards, key = { it.id }) { one(it) }
-            item(key = "new") { last() }
+            // Without a key: the row would hold on to it, and open at its end, when the cards arrive after it
+            item { last() }
         }
     }
 }
