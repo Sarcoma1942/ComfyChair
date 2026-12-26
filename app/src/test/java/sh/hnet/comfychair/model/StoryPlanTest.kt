@@ -114,7 +114,7 @@ class StoryPlanTest {
         // Names that are spoken stay
         assertEquals("<Subject 1> and <Subject 2> hug each other.", said(farm)[0])
         assertTrue("<d>[English] Thank you, Dave.</d>" in said(farm)[1])
-        assertEquals("Sarah", plan.story.cast.last().name)
+        assertEquals(listOf("Sarah", "The postman"), plan.story.cast.drop(4).map { it.name })
         assertEquals("A muddy yard.", plan.story.places.last().text)
         assertEquals(listOf("<Subject 1> waves.", "<Subject 1> runs in."), said(home))
         // The same clothes and people everywhere
@@ -154,8 +154,22 @@ class StoryPlanTest {
         val answer = "SCENE | x\nSAYS | Dave | We'll see, Ellie\nSAYS | Biscuit | Woof\nSAYS | Ellie | He's soaking my bacon!\nSAYS | Dave | Nobody."
         fun said(text: String) = StoryPlan.readScenes(story(), listOf(answer), listOf(text), { null }, newId).scenes.flatMap { s -> s.board.cards.filter { it.isSpeech }.map { it.text } }
         assertEquals(listOf("We'll see, Ellie", "Nobody."), said("\"We’ll see Ellie\" he said. He's eating my bacon. \"Nobody\" I said."))
+        assertEquals(listOf("We'll see, Ellie", "Nobody."), said("'We’ll see Ellie,' he said. He's eating my bacon. 'Nobody,' I said."))
         // A story without talk leaves it to the model
         assertEquals(4, said("Dave and Ellie find a dog.").size)
+    }
+
+    @Test
+    fun somebodyWhoWasMissed() {
+        val missed = StoryPlan.withCast(Story("s", text = "\"Hello,\" said Mrs Pike. \"Oh,\" he said. Tom's dog saw Uncle Bob. \"No!\" Ellie shouted. \"Never.\" Then shouted."), listOf(found(castAnswer)), emptyList())
+        assertEquals(listOf("Mrs Pike", "Uncle Bob"), missed.cast.drop(4).map { it.name })
+        assertEquals(listOf(Sex.FEMALE, Sex.MALE), missed.cast.drop(4).map { it.sex })
+        val plan = StoryPlan.readScenes(story(), listOf("SCENE | x\nWHO | Dave, Joe Bloggs, crowd\nACTION | Joe Bloggs | waves at the Dave\nSAYS | the postman | Morning!\nSAYS | Narrator voice | Once"), emptyList(), { null }, newId)
+        val board = plan.scenes.single().board
+        assertEquals(listOf("Dave", "Joe Bloggs", "The postman"), board.people.map { it.name })
+        assertEquals("<Subject 2> waves at <Subject 1>.", BoardPrompt.words(SceneTime.beats(board.cards)[0], board))
+        assertEquals(listOf(board.people[2].id), SceneTime.beats(board.cards)[1].by)
+        assertEquals(6, plan.story.cast.size)
     }
 
     @Test

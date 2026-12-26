@@ -1730,6 +1730,7 @@
     <string name="tale_places">Wo es spielt</string>
     <string name="tale_look">Der Look des Films</string>
     <string name="tale_lay_out">Szenen anlegen</string>
+    <string name="tale_first_only">Vorerst nur das erste Kapitel</string>
     <string name="tale_to_scenes">Zu den Szenen</string>
     <string name="tale_left_out">Nicht im Film</string>
     <string name="tale_played_by">Gespielt von %1$s</string>

@@ -1765,6 +1765,7 @@
     <string name="tale_places">Where it happens</string>
     <string name="tale_look">The look of the film</string>
     <string name="tale_lay_out">Lay out the scenes</string>
+    <string name="tale_first_only">Only the first chapter for now</string>
     <string name="tale_to_scenes">To the scenes</string>
     <string name="tale_left_out">Left out of the film</string>
     <string name="tale_played_by">Played by %1$s</string>

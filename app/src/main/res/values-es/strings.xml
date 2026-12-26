@@ -1767,6 +1767,7 @@
     <string name="tale_places">Dónde ocurre</string>
     <string name="tale_look">El aspecto de la película</string>
     <string name="tale_lay_out">Preparar las escenas</string>
+    <string name="tale_first_only">Por ahora solo el primer capítulo</string>
     <string name="tale_to_scenes">Ir a las escenas</string>
     <string name="tale_left_out">Fuera de la película</string>
     <string name="tale_played_by">Interpretado por %1$s</string>

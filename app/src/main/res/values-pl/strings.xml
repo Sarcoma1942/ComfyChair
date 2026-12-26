@@ -1808,6 +1808,7 @@
     <string name="tale_places">Gdzie to się dzieje</string>
     <string name="tale_look">Wygląd filmu</string>
     <string name="tale_lay_out">Ułóż sceny</string>
+    <string name="tale_first_only">Na razie tylko pierwszy rozdział</string>
     <string name="tale_to_scenes">Do scen</string>
     <string name="tale_left_out">Pominięta w filmie</string>
     <string name="tale_played_by">Gra: %1$s</string>

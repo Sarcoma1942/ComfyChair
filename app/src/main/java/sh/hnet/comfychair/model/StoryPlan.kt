@@ -145,12 +145,23 @@ object StoryPlan {
         return cast.map { if (it.id == known.id) both else it }
     }
 
+    /** Somebody there is only a name of. */
+    private fun stranger(name: String): Character = Character(
+        "story_" + key(name).replace(' ', '_'), name.replaceFirstChar { it.uppercase() },
+        when (key(name).substringBefore(' ')) {
+            "mr", "sir", "lord", "uncle", "father" -> Sex.MALE
+            "mrs", "ms", "miss", "lady", "aunt", "auntie", "sister" -> Sex.FEMALE
+            else -> Sex.UNSET
+        }
+    )
+
     /**
      * [story] with what the [answers] to its reading say, all together. Those who were in it before under the same name
      * stay as they are, whoever plays them too, and [library] people play those named like them.
      */
     fun withCast(story: Story, answers: List<Found>, library: List<Card>): Story {
-        val found = answers.flatMap { it.cast }.fold(emptyList<Character>()) { all, one -> meet(all, one) }
+        val missed = StoryText.names(story.text).map { stranger(it) }
+        val found = (answers.flatMap { it.cast } + missed).fold(emptyList<Character>()) { all, one -> meet(all, one) }
         val before = story.cast.associateBy { key(it.name) }
         val taken = mutableSetOf<String>()
         val kept = found.map { c -> before[key(c.name)]?.copy(aliases = c.aliases) ?: c }
@@ -192,12 +203,12 @@ object StoryPlan {
             story.places.forEach { append("- ${it.name}: ${it.text}\n") }
             append("\n")
         }
-        if (before.isNotEmpty()) append("JUST BEFORE THIS (already filmed, only so you know where everybody is)\n${before.trim()}\n\n")
+        if (before.isNotEmpty()) append("JUST BEFORE THIS (filmed already, only so you know where everybody is: don't film any of it)\n${before.trim()}\n\n")
         append("FILM THIS PART OF THE STORY\n${part.trim()}\n\n")
         val scenes = StoryText.scenes(part, story.highlights)
         append(
             if (story.highlights) "Choose only the most important moments: $scenes scenes, in order, that together still tell what happens.\n"
-            else "Film every moment, in order, and leave nothing out: about $scenes scenes, more if more happens.\n"
+            else "Film every moment, in order, and leave nothing out: about $scenes scenes.\n"
         )
         append(
             """
@@ -207,6 +218,7 @@ object StoryPlan {
             |- Write only what a camera sees and a microphone hears. Turn thoughts and feelings into a face or a movement that shows them.
             |- Someone who sees only that scene has to understand it: say what things are, and use people's names, never he, she or they.
             |- Use the names from the lists above, exactly as they are written. Only somebody who isn't listed gets a PERSON line, and a place that isn't listed gets a description.
+            |- Nothing happens and nothing is said that the text doesn't tell.
             |- Don't film what is only remembered, planned or told about.
             |
             |Answer in English, but leave what people say as it is, only with lines in these forms, the parts separated by |, nothing else. For every scene:
@@ -237,6 +249,8 @@ object StoryPlan {
     }
 
     private val sections = mapOf("CAMERA" to "Camera", "LIGHT" to "Lighting", "LIGHTING" to "Lighting", "SOUND" to "Sound", "SOUNDS" to "Sound")
+
+    private val nobody = setOf("crowd", "people", "everyone", "everybody", "nobody", "others", "other", "all", "both", "narrator", "voice", "voiceover", "family", "group", "no", "someone", "man", "woman", "camera")
 
     private class Draft(val title: String) {
         val who = LinkedHashSet<String>()
@@ -276,6 +290,17 @@ object StoryPlan {
             return at.sortedBy { it.first }.map { it.second }.distinctBy { it.id }
         }
 
+        /** The same, with those who aren't in the cast yet: anybody with a name, and whoever [speaks]. */
+        fun everyone(text: String, speaks: Boolean = false): List<Character> {
+            val left = cast.flatMap { it.names }.sortedByDescending { it.length }.fold(text) { t, n -> t.replace(Regex("(?<![\\p{L}\\d])${Regex.escape(n)}(?![\\p{L}\\d])", RegexOption.IGNORE_CASE), ",") }
+            left.split(Regex("[,;&/()]|\\band\\b")).map { it.trim(' ', '.', '"') }.forEach { name ->
+                val words = name.split(' ')
+                val named = Regex("\\p{Lu}[\\p{L}.'’-]*(?: \\p{Lu}[\\p{L}.'’-]*){0,2}").matches(name)
+                if (words.size <= 4 && name.any(Char::isLetter) && (named || speaks) && !none(name) && words.none { it.lowercase() in nobody }) cast = meet(cast, stranger(name))
+            }
+            return named(text)
+        }
+
         /** Something [by] do; [who] is what they were called when they're nobody of the cast */
         fun act(scene: Draft, by: List<Character>, what: String, who: String) {
             // A name again before the verb
@@ -291,7 +316,7 @@ object StoryPlan {
 
         answers.forEachIndexed { n, answer ->
             val text = texts.getOrElse(n) { "" }
-            val spoken = if (Regex("[\"“”«»„]").containsMatchIn(text)) pairs(text) else null
+            val spoken = StoryText.spoken(text)?.flatMap(::pairs)?.toSet()
             // Each answer begins with a scene, but whoever is new may come first
             var scene: Draft? = null
             for (parts in lines(answer)) {
@@ -305,10 +330,10 @@ object StoryPlan {
                 if (parts.size < 2 || none(last)) continue
                 when (label) {
                     "PERSON" -> cast = readCast(parts.joinToString(" | "), newId).cast.fold(cast) { all, one -> meet(all, one) }
-                    "WHO" -> scene?.who?.addAll(named(parts.drop(1).joinToString(", ")).map { it.id })
+                    "WHO" -> scene?.who?.addAll(everyone(parts.drop(1).joinToString(", ")).map { it.id })
                     "PLACE" -> scene?.place = place(parts[1]) ?: Card(newId(), "Scene", name(parts), last).also { places += it }
                     "ACTION" -> if (scene != null) {
-                        val names = named(parts[1])
+                        val names = if (parts.size == 3 && parts[1].split(' ').size <= 6) everyone(parts[1]) else named(parts[1])
                         // Only who does it, or already what they do, and then maybe several things: "Anna runs in | shuts the door"
                         val alone = parts.size >= 3 && (names.isEmpty() && parts.size == 3 || names.flatMap { it.names }.sortedByDescending { it.length }
                             .fold(parts[1]) { t, n -> t.replace(Regex("(?<![\\p{L}\\d])${Regex.escape(n)}(?![\\p{L}\\d])", RegexOption.IGNORE_CASE), "") }
@@ -324,9 +349,10 @@ object StoryPlan {
                     }
                     "SAYS" -> if (scene != null && parts.size >= 3) {
                         val words = last.trim('"', '“', '”', '«', '»', '„', ' ')
-                        val by = named(parts[1]).take(1).filter { !it.out }.map { it.id }
+                        val one = everyone(parts[1], speaks = true).firstOrNull()
+                        val by = listOfNotNull(one?.takeIf { !it.out }?.id)
                         scene.who += by
-                        if (words.any(Char::isLetterOrDigit) && (spoken == null || isSaid(words, spoken))) scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
+                        if (one != null && words.any(Char::isLetterOrDigit) && (spoken == null || isSaid(words, spoken))) scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
                     }
                     else -> sections[label]?.let { section -> scene?.how?.let { how -> if (how.none { it.section == section }) how += Card(newId(), section, name(parts), if (parts.size > 3) parts.drop(1).joinToString(", ") else last) } }
                 }

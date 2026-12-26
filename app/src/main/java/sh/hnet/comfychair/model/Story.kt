@@ -171,7 +171,7 @@ object StoryText {
     /** The words a highlight stands for */
     const val WORDS_A_HIGHLIGHT = 220
     /** What it's told of the part before */
-    private const val BEFORE_WORDS = 80
+    private const val BEFORE_WORDS = 40
 
     private val word = Regex("[\\p{L}\\p{N}]+(?:['’-][\\p{L}\\p{N}]+)*")
 
@@ -215,7 +215,10 @@ object StoryText {
     /** A line that only parts what's before it from what's after. */
     private val divider = Regex("^(?:[*#~=_•·◆—–-]\\s*){1,}$")
 
-    private fun isHeading(line: String): Boolean = line.length <= 80 && heading.matches(line) && (line.startsWith("#") || line.last() !in ",;\"”" && !(line.last() == '.' && words(line) > 4))
+    /** A chapter that only has its number */
+    private val number = Regex("^(?:[IVXLC]{1,7}|\\d{1,3})\\.?$")
+
+    private fun isHeading(line: String): Boolean = number.matches(line) || line.length <= 80 && heading.matches(line) && (line.startsWith("#") || line.last() !in ",;\"”" && !(line.last() == '.' && words(line) > 4))
 
     /**
      * The chapters of [text] as they're headed, title and words; without headings it's cut where it's divided, or
@@ -301,6 +304,24 @@ object StoryText {
         }
         return last.joinToString(" ")
     }
+
+    /**
+     * What's said aloud in [text], by the marks around it; null when nobody seems to talk. Some write 'like this', which
+     * is told from an apostrophe by how it ends.
+     */
+    fun spoken(text: String): List<String>? =
+        (Regex("[“\"«„]([^”\"»“\\n]+)(?:[”\"»“]|\\n|$)").findAll(text).map { it.groupValues[1] }.toList().ifEmpty {
+            Regex("(?<![\\p{L}\\p{N}])['‘](.+?[,.!?…—-])['’](?![\\p{L}\\p{N}])").findAll(text).map { it.groupValues[1] }.toList()
+        }).ifEmpty { null }
+
+    private const val NAME = "((?:(?:Mr|Mrs|Ms|Miss|Dr|Sir|Lady|Lord|Uncle|Aunt|Auntie|Old|Little|Captain|Father|Sister)\\.? )?\\p{Lu}[\\p{Ll}'’-]+(?: \\p{Lu}[\\p{Ll}'’-]+)?)"
+    private const val SAID = "(?:said|says|asked|asks|shouted|shouts|replied|replies|whispered|whispers|cried|cries|yelled|yells|answered|answers|muttered|mutters|called|calls|laughed|laughs|sighed|sighs|screamed|screams)"
+    private val speaker = Regex("[,.!?…][”\"'’»] $SAID $NAME|[”\"'’»] $NAME $SAID\\b|\\b((?:Mr|Mrs|Miss|Dr|Uncle|Aunt|Auntie)\\.? \\p{Lu}[\\p{Ll}'’-]+)")
+    private val pronouns = setOf("He", "She", "They", "It", "We", "You", "The", "I", "Nobody", "Everyone", "Everybody", "Someone", "Somebody", "One", "This", "That", "Then", "And", "But")
+
+    /** The names of those who talk in [text] or are spoken of with a title, in case the model misses somebody. */
+    fun names(text: String): List<String> = speaker.findAll(text).map { m -> m.groupValues.drop(1).first { it.isNotEmpty() }.removeSuffix("'s").removeSuffix("’s") }
+        .filter { it.substringBefore(' ') !in pronouns && it !in pronouns }.distinct().toList()
 
     /** About how many scenes [text] makes. */
     fun scenes(text: String, highlights: Boolean): Int {

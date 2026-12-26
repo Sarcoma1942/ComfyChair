@@ -116,7 +116,7 @@ def edit():
     tap('More for scene 1'); shot('scene-menu'); tap('Cut in two'); time.sleep(1); shot('cut-in-two'); print(words()); tap('More for scene 1'); tap('Join with the next scene'); time.sleep(1); shot('joined'); print(words()[:30])
 def board(): tap('They came home*') if False else tap('Anna ran up*'); time.sleep(2); shot('in-storyboard'); tap('What H3 will be told'); time.sleep(1); shot('prompt'); print(words()); back(); tap('Story'); time.sleep(1.5); shot('back-in-story')
 def recast():
-    tap("Who&apos;s who"); time.sleep(1); shot('people-later'); tap('Ben', last=True); time.sleep(.5); shot('picked'); tap('Rex'); time.sleep(1); shot('recast'); tap('Scenes'); time.sleep(1.5); shot('recast-scenes'); tap("Who&apos;s who"); time.sleep(1); drag('Ben', 'Tom', last=True); tap('Scenes'); time.sleep(1)
+    tap("Who's who"); time.sleep(1); shot('people-later'); tap('Ben', last=True); time.sleep(.5); shot('picked'); tap('Rex'); time.sleep(1); shot('recast'); tap('Scenes'); time.sleep(1.5); shot('recast-scenes'); tap("Who's who"); time.sleep(1); drag('Ben', 'Tom', last=True); tap('Scenes'); time.sleep(1)
 def chapter(): tap('Film this chapter'); time.sleep(2); shot('filming'); wait('Watch the film', 80); shot('chapter-filmed')
 def whole(): tap('Film them all'); time.sleep(2); shot('filming-all'); wait('Join the chapters', 80); time.sleep(6); shot('all-filmed'); tap('Join the chapters*'); wait('Watch the whole', 60); shot('whole'); tap('Watch the whole*'); time.sleep(3); shot('watching'); back()
 def restart(): sh(f'am force-stop {PKG}'); start(); tap('Story'); time.sleep(1.5); shot('restarted'); print(words()[:20])

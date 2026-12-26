@@ -275,7 +275,7 @@ private fun Progress(text: String, done: Int, count: Int, asked: Asked, onStop: 
                 Text(stringResource(R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Text(stringResource(R.string.tale_stopped, done, count), style = MaterialTheme.typography.titleSmall)
-                asked.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                asked.error?.takeIf { it != stringResource(R.string.details_error) }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
         }
         if (asked.running) OutlinedButton(onClick = onStop) { Text(stringResource(R.string.story_stop)) }
@@ -518,6 +518,13 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
                             Text(stringResource(R.string.people_new), modifier = Modifier.padding(start = 4.dp))
                         }
                     }
+                    if (!laidOut && story.chapters.size > 1) OutlinedButton(
+                        onClick = {
+                            StoryMaker.layOut(story.id, listOf(story.chapters.first().id))
+                            onScenes()
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    ) { Text(stringResource(R.string.tale_first_only)) }
                     Button(
                         onClick = {
                             if (!laidOut) StoryMaker.layOut(story.id, story.chapters.map { it.id })

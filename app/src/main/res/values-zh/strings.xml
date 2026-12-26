@@ -1697,6 +1697,7 @@
     <string name="tale_places">发生地点</string>
     <string name="tale_look">影片风格</string>
     <string name="tale_lay_out">安排场景</string>
+    <string name="tale_first_only">先只做第一章</string>
     <string name="tale_to_scenes">查看场景</string>
     <string name="tale_left_out">不出现在影片中</string>
     <string name="tale_played_by">由 %1$s 扮演</string>

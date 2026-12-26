@@ -406,7 +406,7 @@ object BoardPrompt {
         val tags = board.people.flatMapIndexed { i, p -> p.roles.filter { it.length > 1 && it[0].isUpperCase() }.map { it to "<Subject ${i + 1}>" } }.toMap()
         if (tags.isEmpty()) return text
         val names = tags.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
-        return Regex("(?<![\\p{L}\\d<])(?:$names)(?![\\p{L}\\d])").replace(text) { tags.getValue(it.value) }
+        return Regex("(?<![\\p{L}\\d<])(?:the )?($names)(?![\\p{L}\\d])").replace(text) { tags.getValue(it.groupValues[1]) }
     }
 
     private fun said(card: Card, board: Board): String {

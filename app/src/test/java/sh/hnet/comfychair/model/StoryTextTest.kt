@@ -17,6 +17,7 @@ class StoryTextTest {
         // A part and its first chapter
         assertEquals(listOf("Part One: Chapter 1", "Chapter 2"), StoryText.chapters("Part One\n\nChapter 1\n\nHe ran.\n\nChapter 2\n\nHe slept.").map { it.first })
         assertEquals(listOf("The Start"), StoryText.chapters("# The Start\nHe ran.").map { it.first })
+        assertEquals(listOf("I", "II"), StoryText.chapters("I\n\nHe ran.\n\nII\n\nHe slept.").map { it.first })
         // Not every line that begins like one is a heading
         assertEquals(1, StoryText.chapters("Part of me wanted to go home.\n\nChapter and verse, he told me everything.\n\nAct normal, she said.").size)
     }
@@ -60,7 +61,7 @@ class StoryTextTest {
 
     @Test
     fun whatCameBeforeIsShort() {
-        assertTrue(StoryText.words(StoryText.ending(prose(500))) in 60..80)
+        assertTrue(StoryText.words(StoryText.ending(prose(500))) in 30..40)
         assertEquals("Hi there.", StoryText.ending("Hi there."))
         assertEquals("", StoryText.ending(""))
     }

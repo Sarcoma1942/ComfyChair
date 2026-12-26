@@ -33,7 +33,7 @@ ANSWERS = {}
 def answer(q):
     """What the model would say: the cast, or a scene for every two sentences"""
     if os.path.exists('/tmp/badanswer'): os.remove('/tmp/badanswer'); return "I'm sorry, I can't do that."
-    if 'THE STORY' in q: return CAST
+    if 'FILM THIS PART' not in q: return CAST
     part = q.split('FILM THIS PART OF THE STORY\n')[1].split('\n\nFilm every')[0].split('\n\nChoose only')[0]
     said = re.findall(r'[^.!?]+[.!?]', part.replace('\n', ' ')); out = []
     place = 'Kitchen' if 'kitchen' in part else 'Hill'
