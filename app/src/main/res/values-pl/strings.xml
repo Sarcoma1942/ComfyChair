@@ -1574,6 +1574,41 @@
     <string name="details_stop">Przerwij pisanie</string>
     <string name="details_undo">Cofnij szczegóły</string>
     <string name="details_error">Nie udało się napisać szczegółów</string>
+    <string name="surprise_title">Zaskocz mnie</string>
+    <string name="surprise_intro">Zaznacz, co lubisz, a powstanie wynik z każdej mieszanki. Czego nie zaznaczysz, zostaje jak na twoich kartach.</string>
+    <string name="surprise_people">Osoby</string>
+    <string name="surprise_together">Ile z nich w każdej</string>
+    <string name="surprise_all">Zaznacz wszystko</string>
+    <string name="surprise_none">Odznacz wszystko</string>
+    <string name="surprise_count">Ile mieszanek</string>
+    <string name="surprise_list">Dotknij jednej, aby położyć ją na swoich kartach.</string>
+    <string name="surprise_again">Wymieszaj ponownie</string>
+    <string name="surprise_nothing">Zaznacz coś powyżej, aby zobaczyć mieszanki.</string>
+    <string name="surprise_failed">Nie udało się dodać: %1$d.</string>
+    <plurals name="surprise_only">
+        <item quantity="one">Jest tylko %1$d taka mieszanka.</item>
+        <item quantity="few">Są tylko %1$d różne mieszanki.</item>
+        <item quantity="many">Jest tylko %1$d różnych mieszanek.</item>
+        <item quantity="other">Jest tylko %1$d różnych mieszanek.</item>
+    </plurals>
+    <plurals name="surprise_make_videos">
+        <item quantity="one">Utwórz %1$d film</item>
+        <item quantity="few">Utwórz %1$d filmy</item>
+        <item quantity="many">Utwórz %1$d filmów</item>
+        <item quantity="other">Utwórz %1$d filmów</item>
+    </plurals>
+    <plurals name="surprise_make_pictures">
+        <item quantity="one">Utwórz %1$d obraz</item>
+        <item quantity="few">Utwórz %1$d obrazy</item>
+        <item quantity="many">Utwórz %1$d obrazów</item>
+        <item quantity="other">Utwórz %1$d obrazów</item>
+    </plurals>
+    <plurals name="surprise_queued">
+        <item quantity="one">%1$d mieszanka jest w kolejce.</item>
+        <item quantity="few">%1$d mieszanki są w kolejce.</item>
+        <item quantity="many">%1$d mieszanek jest w kolejce.</item>
+        <item quantity="other">%1$d mieszanek jest w kolejce.</item>
+    </plurals>
     <plurals name="board_words">
         <item quantity="one">Około %1$d słowo opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
         <item quantity="few">Około %1$d słowa opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
