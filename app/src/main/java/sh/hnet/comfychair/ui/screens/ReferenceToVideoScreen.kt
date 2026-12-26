@@ -222,7 +222,7 @@ fun ReferenceToVideoScreen(
     if (showSets) {
         ReferenceSetsSheet(
             viewModel = referenceToVideoViewModel,
-            hasContent = references.isNotEmpty() || if (uiState.boardMode) uiState.createBoard.cards.isNotEmpty() else uiState.positivePrompt.isNotBlank(),
+            hasContent = references.isNotEmpty() || if (uiState.boardMode) uiState.createBoard.cards.isNotEmpty() || uiState.createBoard.own?.on == true else uiState.positivePrompt.isNotBlank(),
             onDismiss = { showSets = false }
         )
     }

@@ -175,7 +175,33 @@ def run():
     tap('Set how to watch them all'); scroll(); tap('Watch the finished ones again too'); shot('again-ticked'); tap('Use for all 6'); shot('waiting-again'); assert all(s == 'WAITING' for _, s, _, _ in brief())
 def one():
     tap('one'); scroll(); tap('Close look*'); shot('one-changed'); back(); assert sorted(c for _, _, c, _ in brief()) == ['CLOSE'] + ['QUICK'] * 5
-for f in [ticked, gallery, every]: step(f)
+def told():
+    tap('What H3 will be told'); t = [x for x, _ in nodes() if 'Subject' in x]; print('TOLD', t, flush=True); return ' '.join(t)
+def together():
+    tap('Create'); tap('Anna'); tap('Ben'); tap('What', last=True)
+    drag('Laughs', 'Ben'); shot('one-laughs')
+    drag('Laughs', 'Anna', last=True); shot('both-laugh')
+    t = told(); shot('told-both'); back(); assert 'At the same moment, &lt;Subject 1&gt; and &lt;Subject 2&gt; laugh' in t, t
+def moment():
+    drag('Waves hello', 'Ben'); shot('then'); tap('then'); shot('same-time')
+    t = told(); shot('told-moment'); back(); assert 'while at the same moment &lt;Subject 2&gt; raises' in t, t
+def turns():
+    holding('Laughs', name='hold-laughs'); shot('menu-laughs'); tap('Do it one after another'); t = told(); back(); assert t.count('laughs naturally') == 2, t
+    holding('Laughs', name='hold-laughs2'); tap('Do it at the same time')
+def edit_it():
+    told(); tap('Edit this prompt'); time.sleep(1); shot('editor')
+    x, y = mid(find('Your version of the prompt')); sh(f'input tap 540 {y + 300}'); time.sleep(1); sh('input keyevent KEYCODE_MOVE_END'); sh('input text "%sBANANA"'); time.sleep(1); shot('editor-typing'); sh('input keyevent 111'); time.sleep(1); shot('editor-typed')
+def back_and_on():
+    tap('Back to cards'); shot('cards-again'); t = told(); shot('told-again'); assert 'BANANA' not in t; tap('Go on with my edited version'); shot('editor-again')
+    assert any('BANANA' in x for x, _ in nodes())
+    chips = [x for x, _ in nodes() if 'Picture' in x and len(x) < 40]; print('CHIPS', chips)
+def restart_send():
+    sh(f'am force-stop {PKG}'); start(); tap('Create'); time.sleep(2); shot('editor-restarted'); assert any('BANANA' in x for x, _ in nodes())
+    tap('Generate'); time.sleep(8); shot('sent'); jobs = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')]; print('SENT', jobs[-1][:200]); assert 'BANANA' in jobs[-1]; print('IMAGES', len(re.findall('LoadImage', jobs[-1])))
+    m = re.search(r'subject_definitions.*?non_diegetic', jobs[-1]); print('FULL', m and m.group(0))
+def scratch():
+    sh(f'am force-stop {PKG}'); start(); tap('Create'); tap('Back to cards'); told(); tap('Write a new one from scratch'); shot('scratch'); tap('Use cards'); shot('cards-back')
+for f in [together, moment, turns, edit_it, back_and_on, restart_send, scratch]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

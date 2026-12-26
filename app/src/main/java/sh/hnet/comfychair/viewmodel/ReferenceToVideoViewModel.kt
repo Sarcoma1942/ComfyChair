@@ -25,6 +25,7 @@ import sh.hnet.comfychair.cache.MediaStateHolder
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.BoardPrompt
+import sh.hnet.comfychair.model.OwnPrompt
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.EditStyle
 import sh.hnet.comfychair.storage.PeopleStorage
@@ -137,7 +138,17 @@ data class ReferenceToVideoUiState(
 }
 
 /** What the cards come to: the prompt in sections, and everything sent with it in the order of its tags. */
-class BoardJob(val prompt: String, val references: List<ReferenceItem>)
+class BoardJob(
+    /** What H3 is told: the user's own version of it while that's in use */
+    val prompt: String,
+    val references: List<ReferenceItem>,
+    /** The tags of everything that goes along, by its id; Edit's picture or video as EDITED, whichever it is */
+    val tags: Map<String, List<String>>
+) {
+    companion object {
+        const val EDITED = "edited"
+    }
+}
 
 /**
  * ViewModel for the Reference to Video screen: MiniMax H3 ref2va with up to 9 images, 3 videos and 3 audio clips as
@@ -355,7 +366,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             val job = boardJob(state)
             val enough = when {
                 state.editMode -> state.editItem != null &&
-                    (state.editBoard.cards.isNotEmpty() || (!alwaysStill && state.editBoard.editStyle != EditStyle.CHANGE))
+                    (state.editBoard.own?.on == true || state.editBoard.cards.isNotEmpty() || (!alwaysStill && state.editBoard.editStyle != EditStyle.CHANGE))
                 else -> job.references.isEmpty() || job.references.any { it.kind != ReferenceKind.AUDIO }
             }
             return enough && isReadyToGenerate(state.params.copy(positivePrompt = job.prompt))
@@ -404,6 +415,17 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         showBoard(state.editMode, new)
     }
 
+    /** The user's own version of the prompt, as it stands in [text]. */
+    fun writeOwn(text: String) {
+        val state = _uiState.value
+        val before = state.board.own
+        val tags = if (state.editMode && state.editItem == null && before != null) before.tags else boardJob(state).tags
+        changeBoard(undoable = false) { it.copy(own = OwnPrompt(text, tags)) }
+    }
+
+    /** The user's own version is used, or kept for later while the cards are. */
+    fun useOwn(on: Boolean) = changeBoard(undoable = false) { it.copy(own = it.own?.copy(on = on)) }
+
     private fun showBoard(edit: Boolean, board: Board) = _uiState.update {
         (if (edit) it.copy(editBoard = board) else it.copy(createBoard = board))
             .copy(canUndoCreate = createUndo.isNotEmpty(), canUndoEdit = editUndo.isNotEmpty())
@@ -411,7 +433,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     fun undoBoard() {
         val edit = _uiState.value.editMode
-        val board = (if (edit) editUndo else createUndo).removeLastOrNull() ?: return
+        val last = (if (edit) editUndo else createUndo).removeLastOrNull() ?: return
+        // Undo is for the cards: what's been written since stays
+        val own = (if (edit) _uiState.value.editBoard else _uiState.value.createBoard).own
+        val board = if (own == null) last else last.copy(own = own)
         showBoard(edit, board)
     }
 
@@ -463,7 +488,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         else photos.map { it.second } + state.references
         val tags = references.tags()
         fun number(item: ReferenceItem) = tags[item.id]?.lastOrNull()?.filter(Char::isDigit)?.toIntOrNull() ?: 1
-        val prompt = BoardPrompt.write(board, BoardPrompt.Media(
+        val named = tags.mapKeys { (id, _) -> if (state.editMode && id == state.editItem?.id) BoardJob.EDITED else id }
+        // While Edit has nothing to change, the numbers mean nothing: the text waits as it is
+        val own = board.own?.takeIf { it.on }?.let { if (state.editMode && state.editItem == null) it.text else it.with(named) }
+        val prompt = own ?: BoardPrompt.write(board, BoardPrompt.Media(
             edit = state.editMode,
             editTag = editTag,
             personPictures = photos.groupBy({ it.first }, { number(it.second) }),
@@ -474,7 +502,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             videos = references.count { it.kind == ReferenceKind.VIDEO },
             audios = tags.values.flatten().count { it.startsWith("<Audio") }
         ))
-        return BoardJob(prompt, references)
+        return BoardJob(prompt, references, named)
     }
 
     /**
@@ -510,7 +538,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                     onEditModeChange(false)
                 }
                 _uiState.update { it.copy(boardMode = true, viewMode = ReferenceToVideoViewMode.SOURCE) }
-                changeBoard { it.copy(cards = cards, editStyle = if (edit) style else it.editStyle) }
+                changeBoard { it.copy(cards = cards, editStyle = if (edit) style else it.editStyle, own = it.own?.copy(on = false)) }
             }
         }
     }
@@ -899,24 +927,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     private fun retagPrompt(before: List<ReferenceItem>, after: List<ReferenceItem>) {
-        val oldTags = before.tags()
-        val newTags = after.tags()
-        val mapping = mutableMapOf<String, String>()
-        oldTags.forEach { (id, tags) ->
-            val replacement = newTags[id]
-            tags.forEach { tag ->
-                // A tag whose reference is gone, or whose kind of tag it no longer has (a muted soundtrack), goes
-                val kind = tag.substringBefore(' ')
-                mapping[tag] = replacement?.firstOrNull { it.substringBefore(' ') == kind }.orEmpty()
-            }
-        }
-        if (mapping.all { (old, new) -> old == new }) return
-        var prompt = _uiState.value.params.positivePrompt
-        // Through placeholders, so <Picture 3> -> <Picture 2> and <Picture 2> -> <Picture 1> don't run into each other
-        val keys = mapping.keys.toList()
-        keys.forEachIndexed { i, tag -> prompt = prompt.replace(tag, "\u0000$i\u0000") }
-        keys.forEachIndexed { i, tag -> prompt = prompt.replace("\u0000$i\u0000", mapping.getValue(tag)) }
-        prompt = prompt.replace(Regex("[ \t]{2,}"), " ").replace(Regex("\\(\\s*\\)"), "").replace(Regex(" +([,.)])"), "$1")
+        val prompt = OwnPrompt.retag(_uiState.value.params.positivePrompt, before.tags(), after.tags())
         if (prompt != _uiState.value.params.positivePrompt) onPositivePromptChange(prompt)
     }
 

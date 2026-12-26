@@ -35,21 +35,25 @@ class BoardPromptTest {
         var board = Board(listOf(anna, ready("Laughs")))
         board = board.give(ben, "Laughs")
         assertEquals(listOf("Anna", "Laughs", "Ben"), board.cards.map { it.id })
+        // Whoever does it already does it too, at the same time
+        assertEquals("At the same moment, <Subject 1> and <Subject 2> laugh naturally together, then settle into smiles.", BoardPrompt.words(board.cards[1], board))
+        board = board.takeOff("Laughs", "Anna")
         assertEquals("<Subject 2> laughs naturally, tilting his head back slightly, then settles into a smile.", BoardPrompt.words(board.cards[1], board))
         // A copy of someone already there is the same person
         board = board.give(anna.copy(id = "another"), "Laughs")
         assertEquals(3, board.cards.size)
-        assertTrue(BoardPrompt.words(board.cards[1], board).startsWith("<Subject 1>"))
+        assertEquals(listOf("Ben", "Anna"), board.cards[1].by)
         // Taken off the board, the first person left does it
         board = board.remove("Anna")
         assertTrue(BoardPrompt.words(board.cards[0], board).startsWith("<Subject 1> laughs naturally, tilting his"))
     }
 
     @Test
-    fun typedWordsAreSaidOfEachDoer() {
+    fun typedWordsAreDoneTogetherOrInTurn() {
         val card = ready("Sits down").withPlainText("juggles two oranges").copy(by = listOf("Anna", "Ben"))
         val board = Board(listOf(anna, ben, card))
-        assertEquals("<Subject 1> juggles two oranges. <Subject 2> juggles two oranges.", BoardPrompt.words(card, board))
+        assertEquals("<Subject 1> juggles two oranges, while at the same moment <Subject 2> does exactly the same.", BoardPrompt.words(card, board))
+        assertEquals("<Subject 1> juggles two oranges. <Subject 2> juggles two oranges.", BoardPrompt.words(card.copy(inTurn = true), board))
         // Opened and saved without a change, a card keeps its marks
         assertEquals(ready("Laughs"), ready("Laughs").withPlainText(ready("Laughs").plainText))
     }
@@ -115,6 +119,8 @@ class BoardPromptTest {
         assertEquals(board, board.drop(ben.copy(id = "again")))
         // On something they can do, it's theirs
         assertEquals(listOf("man"), board.drop(ben.copy(id = "again"), onto = "runs").cards[1].by)
+        val cat = Card("cat", "People", "Cat", kind = CardKind.PERSON, personId = "p_Cat")
+        assertEquals(listOf("man", "cat"), board.drop(cat, onto = "runs").cards[1].by)
         // A place on an action goes to its own row
         assertEquals(3, board.drop(ready("Cosy kitchen"), onto = "runs").cards.size)
     }
@@ -123,15 +129,41 @@ class BoardPromptTest {
     fun clothesAndActionsDroppedOnSomeoneAreTheirs() {
         val board = Board(listOf(anna, ben))
             .drop(ready("Smart suit"), onto = "Ben").drop(ready("Laughs"), onto = "Ben").drop(ready("Laughs", "l2"), onto = "Anna")
-        assertEquals(listOf("Anna", "Ben", "Smart suit", "Laughs", "l2"), board.cards.map { it.id })
+            .drop(ready("Dances"), onto = "Anna")
+        assertEquals(listOf("Anna", "Ben", "Smart suit", "Laughs", "Dances"), board.cards.map { it.id })
         assertEquals("<Subject 2> wears a tailored charcoal suit with an open-collared white shirt.", BoardPrompt.words(board.cards[2], board))
-        assertTrue(BoardPrompt.words(board.cards[3], board).startsWith("<Subject 2> laughs naturally, tilting his"))
-        assertTrue(BoardPrompt.words(board.cards[4], board).startsWith("<Subject 1> laughs naturally, tilting her"))
+        // The same thing given to both is one thing they do together
+        assertTrue(BoardPrompt.words(board.cards[3], board).startsWith("At the same moment, <Subject 1> and <Subject 2> laugh naturally"))
+        assertTrue(BoardPrompt.words(board.cards[4], board).startsWith("<Subject 1> dances freely"))
+        // Again for someone who does it already: a second time
+        assertEquals(6, board.drop(ready("Laughs", "l3"), onto = "Ben").cards.size)
         // Moved to someone else
         assertEquals(listOf("Anna"), board.drop(board.cards[2], onto = "Anna").cards[2].by)
         // Two people share what takes two
         val hug = board.drop(ready("Big hug"), onto = "Ben").drop(ready("Big hug").copy(by = listOf("Ben")), onto = "Anna")
         assertEquals(listOf("Ben", "Anna"), hug.cards.last().by)
+    }
+
+    @Test
+    fun differentActionsShareAMoment() {
+        val waves = ready("Waves hello").copy(by = listOf("Ben"))
+        val sips = ready("Sips a drink").copy(by = listOf("Anna"))
+        val apart = BoardPrompt.write(Board(listOf(anna, ben, sips, waves)), BoardPrompt.Media())
+        assertTrue(apart, apart.endsWith("Actions: <Subject 1> lifts a mug, takes a slow sip, then lowers it. <Subject 2> raises a hand and gives a friendly wave."))
+        val together = BoardPrompt.write(Board(listOf(anna, ben, sips, waves.copy(alongside = true))), BoardPrompt.Media())
+        assertTrue(together, together.endsWith("Actions: <Subject 1> lifts a mug, takes a slow sip, then lowers it, while at the same moment <Subject 2> raises a hand and gives a friendly wave."))
+        // Nothing before it to go along with
+        assertEquals("Actions: <Subject 1> raises a hand and gives a friendly wave.",
+            BoardPrompt.write(Board(listOf(anna, waves.copy(by = emptyList(), alongside = true))), BoardPrompt.Media()).lines().last())
+    }
+
+    @Test
+    fun anEditedPromptFollowsItsTags() {
+        val own = OwnPrompt("<Subject 1> from <Picture 1> sits in <Picture 2> with <Picture 3>.", mapOf("a" to listOf("<Picture 1>"), "b" to listOf("<Picture 2>"), "c" to listOf("<Picture 3>")))
+        assertEquals(own.text, own.with(own.tags + ("d" to listOf("<Picture 4>"))))
+        assertEquals("<Subject 1> from <Picture 2> sits in <Picture 1> with.", own.with(mapOf("b" to listOf("<Picture 1>"), "a" to listOf("<Picture 2>"))))
+        val board = Board(listOf(anna), own = own.copy(on = false))
+        assertEquals(board, Board.fromJson(board.toJson().toString()))
     }
 
     @Test
