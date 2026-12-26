@@ -310,6 +310,8 @@ fun ReferenceToVideoScreen(
         val videoFrame = rememberVideoFrame(videoUri.takeIf { !showResults }, sizeDp = 180.dp)
         val resultThumb = liveThumb ?: (if (showResults) outputThumb else videoFrame)
 
+        // While the prompt is typed over the keyboard, it gets the room
+        val typing = typingOwnPrompt(uiState)
         GenerationPreviewArea {
             Box(
                 modifier = Modifier
@@ -330,9 +332,9 @@ fun ReferenceToVideoScreen(
                         )
                     },
                     sourceThumb = sourceThumb,
-                    resultThumb = resultThumb,
+                    resultThumb = resultThumb.takeUnless { typing },
                     // A job running or waiting: the thumbnail back to its progress shows even before a first frame
-                    resultPending = isThisScreenExecuting || isThisScreenQueued,
+                    resultPending = !typing && (isThisScreenExecuting || isThisScreenQueued),
                     source = { _ ->
                         if (uiState.boardMode) {
                             BoardPanel(
@@ -516,7 +518,6 @@ fun ReferenceToVideoScreen(
             onGenerate = { submitJob(false) }
         )
 
-        val typing = typingOwnPrompt(uiState)
         if (!typing) RecipeChips(
             state = uiState,
             viewModel = referenceToVideoViewModel,

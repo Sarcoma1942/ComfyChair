@@ -199,9 +199,11 @@ def restart_send():
     sh(f'am force-stop {PKG}'); start(); tap('Create'); time.sleep(2); shot('editor-restarted'); assert any('BANANA' in x for x, _ in nodes())
     tap('Generate'); time.sleep(8); shot('sent'); jobs = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')]; print('SENT', jobs[-1][:200]); assert 'BANANA' in jobs[-1]; print('IMAGES', len(re.findall('LoadImage', jobs[-1])))
     m = re.search(r'subject_definitions.*?non_diegetic', jobs[-1]); print('FULL', m and m.group(0))
+def typing_after():
+    x, y = mid(find('Your version of the prompt')); sh(f'input tap 540 {y + 500}'); time.sleep(2); sh('input text "%sAGAIN"'); time.sleep(1); shot('typing-after'); assert any('AGAIN' in x for x, _ in nodes()); sh('input keyevent 111'); time.sleep(1); shot('typed-after')
 def scratch():
     sh(f'am force-stop {PKG}'); start(); tap('Create'); tap('Back to cards'); told(); tap('Write a new one from scratch'); shot('scratch'); tap('Use cards'); shot('cards-back')
-for f in [together, edit_it, back_and_on, restart_send]: step(f)
+for f in [together, edit_it, back_and_on, restart_send, typing_after]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
