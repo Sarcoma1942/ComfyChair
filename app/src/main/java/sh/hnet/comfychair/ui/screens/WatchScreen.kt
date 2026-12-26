@@ -85,6 +85,9 @@ import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Closeness
+import sh.hnet.comfychair.model.Telling
+import sh.hnet.comfychair.ui.components.cards.TellingChoice
+import sh.hnet.comfychair.ui.components.cards.tellingLabel
 import sh.hnet.comfychair.model.EditStyle
 import sh.hnet.comfychair.model.WatchLook
 import sh.hnet.comfychair.model.WatchPlan
@@ -286,7 +289,7 @@ private fun WatchRow(item: WatchItem, looks: List<WatchLook>, onOpen: () -> Unit
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                (listOf(stringResource(closenessLabel(item.closeness))) + looks.filter { it.id in item.focus }.map { it.name }).joinToString(" · "),
+                (listOf(stringResource(closenessLabel(item.closeness)), stringResource(tellingLabel(item.telling))) + looks.filter { it.id in item.focus }.map { it.name }).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -360,7 +363,7 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
             }
 
             Text(stringResource(R.string.watch_how), style = MaterialTheme.typography.titleMedium)
-            HowToWatch(item.closeness, item.focus, enabled = !item.busy) { closeness, focus -> VideoWatcher.setUp(item.id, closeness, focus) }
+            HowToWatch(item.closeness, item.telling, item.focus, enabled = !item.busy) { closeness, telling, focus -> VideoWatcher.setUp(item.id, closeness, telling, focus) }
             if (item.busy) {
                 FilledTonalButton(onClick = { VideoWatcher.stop(item.id) }, enabled = item.status != WatchStatus.SENDING, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.watch_stop))
@@ -467,7 +470,7 @@ private fun LookSheet(look: WatchLook, new: Boolean, onDismiss: () -> Unit, onSa
 /** How closely to watch, and what to look at hardest: for one video or for the whole list. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HowToWatch(closeness: Closeness, focus: Set<String>, enabled: Boolean, onChange: (Closeness, Set<String>) -> Unit) {
+private fun HowToWatch(closeness: Closeness, telling: Telling, focus: Set<String>, enabled: Boolean, onChange: (Closeness, Telling, Set<String>) -> Unit) {
     val looks by VideoWatcher.looks.collectAsState()
     var changingLook by remember { mutableStateOf<Pair<WatchLook, Boolean>?>(null) }
     Closeness.entries.forEach { choice ->
@@ -476,7 +479,7 @@ private fun HowToWatch(closeness: Closeness, focus: Set<String>, enabled: Boolea
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .selectable(selected = closeness == choice, enabled = enabled, role = Role.RadioButton) { onChange(choice, focus) }
+                .selectable(selected = closeness == choice, enabled = enabled, role = Role.RadioButton) { onChange(choice, telling, focus) }
                 .padding(4.dp)
         ) {
             RadioButton(selected = closeness == choice, onClick = null, enabled = enabled)
@@ -486,6 +489,7 @@ private fun HowToWatch(closeness: Closeness, focus: Set<String>, enabled: Boolea
             }
         }
     }
+    TellingChoice(telling, enabled = enabled) { onChange(closeness, it, focus) }
     Text(stringResource(R.string.watch_look_hardest), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.watch_look_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -493,7 +497,7 @@ private fun HowToWatch(closeness: Closeness, focus: Set<String>, enabled: Boolea
             val on = look.id in focus
             LookChip(
                 look.name, on, enabled = enabled,
-                onClick = { onChange(closeness, if (on) focus - look.id else focus + look.id) },
+                onClick = { onChange(closeness, telling, if (on) focus - look.id else focus + look.id) },
                 onHold = { changingLook = look to false }
             )
         }
@@ -510,7 +514,7 @@ private fun HowToWatch(closeness: Closeness, focus: Set<String>, enabled: Boolea
                 changingLook = null
                 VideoWatcher.saveLook(it)
                 // Made here, so it's wanted here
-                if (new) onChange(closeness, focus + it.id)
+                if (new) onChange(closeness, telling, focus + it.id)
             },
             onDelete = {
                 changingLook = null
@@ -525,9 +529,10 @@ private fun HowToWatch(closeness: Closeness, focus: Set<String>, enabled: Boolea
 @Composable
 private fun WatchAllSheet(items: List<WatchItem>, onDismiss: () -> Unit) {
     val free = items.filterNot { it.busy }
-    val usual = remember { free.groupingBy { it.closeness to it.focus }.eachCount().maxByOrNull { it.value }?.key }
+    val usual = remember { free.groupingBy { Triple(it.closeness, it.telling, it.focus) }.eachCount().maxByOrNull { it.value }?.key }
     var closeness by remember { mutableStateOf(usual?.first ?: Closeness.CLOSE) }
-    var focus by remember { mutableStateOf(usual?.second.orEmpty()) }
+    var focus by remember { mutableStateOf(usual?.third.orEmpty()) }
+    var telling by remember { mutableStateOf(usual?.second ?: Telling.FULL) }
     var again by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -536,8 +541,9 @@ private fun WatchAllSheet(items: List<WatchItem>, onDismiss: () -> Unit) {
         ) {
             Text(stringResource(R.string.watch_all_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.watch_all_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HowToWatch(closeness, focus, enabled = true) { c, f ->
+            HowToWatch(closeness, telling, focus, enabled = true) { c, t, f ->
                 closeness = c
+                telling = t
                 focus = f
             }
             if (free.any { it.status == WatchStatus.READY }) {
@@ -551,7 +557,7 @@ private fun WatchAllSheet(items: List<WatchItem>, onDismiss: () -> Unit) {
             }
             Button(
                 onClick = {
-                    VideoWatcher.setUpAll(closeness, focus, again)
+                    VideoWatcher.setUpAll(closeness, telling, focus, again)
                     onDismiss()
                 },
                 enabled = free.isNotEmpty(),

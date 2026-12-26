@@ -25,14 +25,16 @@ import org.json.JSONObject
 import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.PhotoButton
 import sh.hnet.comfychair.model.PhotoPlan
 import sh.hnet.comfychair.model.WatchPlan
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.viewmodel.SourceUploads
 
-/** A picture dropped on a button, on its way to being a card. [promptId] is its job once it's in the server's queue. */
-data class PhotoJob(val id: String, val picture: String, val button: PhotoButton, val promptId: String? = null, val error: String? = null)
+/** A picture dropped on a button, on its way to being a card. [promptId] is its job once it's in the server's queue; [first] an answer that said too little, while it's asked once more. */
+data class PhotoJob(val id: String, val picture: String, val button: PhotoButton, val promptId: String? = null, val error: String? = null,
+    val first: String? = null)
 
 /**
  * The library's photo buttons: pictures kept beside them, and the vision model's words on one thing of a picture made
@@ -80,7 +82,8 @@ object PhotoReader {
                 PhotoJob(
                     o.optString("id"), o.optString("picture"), PhotoButton.fromJson(o.optJSONObject("button") ?: JSONObject()) ?: return@mapNotNull null,
                     // Sending ended with the app
-                    promptId = o.optString("promptId").ifEmpty { return@mapNotNull null }
+                    promptId = o.optString("promptId").ifEmpty { return@mapNotNull null },
+                    first = o.optString("first").ifEmpty { null }
                 )
             }
         }.orEmpty()
@@ -100,7 +103,7 @@ object PhotoReader {
             .put("pictures", JSONArray(_pictures.value))
             .put("jobs", JSONArray().apply {
                 _jobs.value.forEach { job ->
-                    if (job.promptId != null) put(JSONObject().put("id", job.id).put("picture", job.picture).put("button", job.button.toJson()).put("promptId", job.promptId))
+                    if (job.promptId != null) put(JSONObject().put("id", job.id).put("picture", job.picture).put("button", job.button.toJson()).put("promptId", job.promptId).put("first", job.first.orEmpty()))
                 }
             })
         try {
@@ -206,7 +209,20 @@ object PhotoReader {
         if (picture !in _pictures.value && _jobs.value.none { it.picture == picture }) file(picture).delete()
     }
 
-    private fun fail(id: String, message: String) = changeJobs { jobs -> jobs.map { if (it.id == id) it.copy(promptId = null, error = message) else it } }
+    private fun fail(id: String, message: String) {
+        // Asking once more came to nothing: what was said before will do
+        val job = _jobs.value.firstOrNull { it.id == id }
+        val before = job?.first?.let { PhotoPlan.read(it, job.button, CardLibrary.newId()) }
+        if (before != null) finish(job, before)
+        else changeJobs { jobs -> jobs.map { if (it.id == id) it.copy(promptId = null, error = message) else it } }
+    }
+
+    /** [job] is done: [card] goes to the library with a small copy of the picture. */
+    private fun finish(job: PhotoJob, card: Card) {
+        CardLibrary.save(card.copy(picture = thumbnail(job.picture)))
+        changeJobs { jobs -> jobs.filterNot { it.id == job.id } }
+        tidy(job.picture)
+    }
 
     private suspend fun send(id: String) {
         val job = _jobs.value.firstOrNull { it.id == id } ?: return
@@ -216,7 +232,7 @@ object PhotoReader {
             val client = ConnectionManager.clientOrNull
             if (model == null || client == null) return fail(id, failed)
             val uploaded = SourceUploads.bytes(client, "photo", file(job.picture).readBytes(), "jpg", "image/jpeg").filename ?: return fail(id, failed)
-            val workflow = PhotoPlan.workflow(uploaded, model, PhotoPlan.question(job.button), id, Random.nextLong(0, Int.MAX_VALUE.toLong()))
+            val workflow = PhotoPlan.workflow(uploaded, model, PhotoPlan.question(job.button, again = job.first != null), id, Random.nextLong(0, Int.MAX_VALUE.toLong()))
             val (promptId, error) = suspendCancellableCoroutine { c ->
                 client.submitPrompt(workflow) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
             }
@@ -248,13 +264,20 @@ object PhotoReader {
                 val words = suspendCancellableCoroutine<ByteArray?> { c ->
                     client.fetchRawBytes(WatchPlan.notesFile(job.id), PhotoPlan.FOLDER, "output") { b, _ -> if (c.isActive) c.resume(b) }
                 }
-                val card = words?.let { PhotoPlan.read(it.toString(Charsets.UTF_8), job.button, CardLibrary.newId()) }
+                val answer = words?.toString(Charsets.UTF_8)
+                val card = answer?.let { PhotoPlan.read(it, job.button, CardLibrary.newId()) }
                 if (card != null) {
                     // Taken away while its words were fetched
                     if (_jobs.value.none { it.id == job.id }) continue
-                    CardLibrary.save(card.copy(picture = thumbnail(job.picture)))
-                    changeJobs { jobs -> jobs.filterNot { it.id == job.id } }
-                    tidy(job.picture)
+                    if (job.first == null && PhotoPlan.isThin(card, job.button)) {
+                        // Under a new id, which names the file its next answer is saved in
+                        val next = UUID.randomUUID().toString()
+                        changeJobs { jobs -> jobs.map { if (it.id == job.id) it.copy(id = next, promptId = null, first = answer) else it } }
+                        scope.launch { sending.withLock { send(next) } }
+                        continue
+                    }
+                    val before = job.first?.let { PhotoPlan.read(it, job.button, CardLibrary.newId()) }
+                    finish(job, if (before != null && before.text.length > card.text.length) before else card)
                     continue
                 }
                 // The queue answered but the file didn't: only a server that still answers can say it isn't there

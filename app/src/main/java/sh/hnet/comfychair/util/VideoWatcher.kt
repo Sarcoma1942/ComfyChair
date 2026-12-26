@@ -28,6 +28,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Closeness
+import sh.hnet.comfychair.model.Telling
 import sh.hnet.comfychair.model.WatchLook
 import sh.hnet.comfychair.model.WatchPlan
 import sh.hnet.comfychair.storage.WatchItem
@@ -171,20 +172,20 @@ object VideoWatcher {
     fun rename(id: String, name: String) = changeItem(id) { it.copy(name = name.trim().ifEmpty { it.name }) }
 
     /** How it's to be watched next: it waits for Start again. */
-    fun setUp(id: String, closeness: Closeness, focus: Set<String>) = changeItem(id) {
-        it.copy(closeness = closeness, focus = focus, status = if (it.busy) it.status else WatchStatus.WAITING, error = null)
+    fun setUp(id: String, closeness: Closeness, telling: Telling, focus: Set<String>) = changeItem(id) {
+        it.copy(closeness = closeness, telling = telling, focus = focus, status = if (it.busy) it.status else WatchStatus.WAITING, error = null)
     }
 
     /**
      * How every video that isn't being watched is to be watched next. Those with notes already stay as they are for
      * Start them all, unless they're to be watched [again].
      */
-    fun setUpAll(closeness: Closeness, focus: Set<String>, again: Boolean) = change { list ->
+    fun setUpAll(closeness: Closeness, telling: Telling, focus: Set<String>, again: Boolean) = change { list ->
         list.map {
             when {
                 it.busy -> it
-                it.status == WatchStatus.READY && !again -> it.copy(closeness = closeness, focus = focus)
-                else -> it.copy(closeness = closeness, focus = focus, status = WatchStatus.WAITING, error = null)
+                it.status == WatchStatus.READY && !again -> it.copy(closeness = closeness, telling = telling, focus = focus)
+                else -> it.copy(closeness = closeness, telling = telling, focus = focus, status = WatchStatus.WAITING, error = null)
             }
         }
     }
@@ -288,7 +289,8 @@ object VideoWatcher {
         val (frames, fps) = framesOf(file)
         val pieces = WatchPlan.pieces(frames, fps, item.closeness)
         val prefix = UUID.randomUUID().toString()
-        val job = WatchPlan.workflow(uploaded, model, pieces, WatchPlan.question(pieces.size, _looks.value.filter { it.id in item.focus }), prefix, Random.nextLong(0, Int.MAX_VALUE.toLong()))
+        val job = WatchPlan.workflow(uploaded, model, pieces, WatchPlan.question(pieces.size, _looks.value.filter { it.id in item.focus }, item.telling), prefix,
+            Random.nextLong(0, Int.MAX_VALUE.toLong()), item.telling)
         val (promptId, error) = suspendCancellableCoroutine { c ->
             client.submitPrompt(job) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
         }
@@ -346,7 +348,7 @@ object VideoWatcher {
                         client.fetchRawBytes(WatchPlan.notesFile(prefix), WatchPlan.FOLDER, "output") { b, _ -> if (c.isActive) c.resume(b) }
                     }
                 }
-                val cards = bytes?.let { WatchPlan.read(it.toString(Charsets.UTF_8)) { UUID.randomUUID().toString() } }.orEmpty()
+                val cards = bytes?.let { WatchPlan.read(it.toString(Charsets.UTF_8), item.telling) { UUID.randomUUID().toString() } }.orEmpty()
                 if (cards.isNotEmpty()) {
                     changeItem(item.id) {
                         if (it.promptId != promptId) it else it.copy(

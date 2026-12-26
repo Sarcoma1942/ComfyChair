@@ -59,7 +59,7 @@ class WatchPlanTest {
             ACTION | Man in coat | Runs along | Runs along the platform.
             ACTION | Man in coat, Woman in red | Hug | hug each other
             SOUND | Train | A train engine rumbling.
-            """.trimIndent(), ids
+            """.trimIndent(), newId = ids
         )
         assertEquals(listOf("People", "People", "Scene", "Actions", "Actions", "Sound"), cards.map { it.section })
         val board = Board(cards)
@@ -72,8 +72,19 @@ class WatchPlanTest {
 
     @Test
     fun anAnswerInItsOwnWordsIsKept() {
-        val cards = WatchPlan.read("A man runs along a platform\nand waves.", ids)
+        val cards = WatchPlan.read("A man runs along a platform\nand waves.", newId = ids)
         assertEquals("A man runs along a platform and waves.", cards.single().text)
-        assertTrue(WatchPlan.read("  ", ids).isEmpty())
+        assertTrue(WatchPlan.read("  ", newId = ids).isEmpty())
+    }
+
+    @Test
+    fun moreCanBeWritten() {
+        val short = WatchPlan.question(1, emptyList())
+        val long = WatchPlan.question(1, listOf(WatchLook("1", "Hands", "their hands, in two sentences")), Telling.LONG)
+        assertTrue(short, "PLACE | short name | one sentence on where it is\n" in short && "very specific" !in short)
+        assertTrue(long, "PLACE | short name | a full paragraph of six to eight sentences on where it is and everything in it" in long)
+        assertTrue(long, "write that much" in long && "very specific" in long)
+        val cards = WatchPlan.read("Here:\nPERSON | man | Tom | with a coat.\nIt is long and grey.\nPLACE | Pier | A pier.\n\nFog lies over it.", Telling.LONG, ids)
+        assertEquals(listOf("with a coat. It is long and grey.", "A pier. Fog lies over it."), cards.map { it.text })
     }
 }

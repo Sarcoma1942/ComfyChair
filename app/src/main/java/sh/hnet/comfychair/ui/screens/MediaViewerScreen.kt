@@ -59,9 +59,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -163,6 +165,19 @@ fun MediaViewerScreen(
     var playbackInteractions by remember { mutableIntStateOf(0) }
     var seeking by remember { mutableStateOf(false) }
     var toolbarMenuOpen by remember { mutableStateOf(false) }
+    // A video's actions, open until the video is tapped, another item is shown or the overlays hide
+    var videoActions by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.isUiVisible) { if (!uiState.isUiVisible) videoActions = false }
+    LaunchedEffect(uiState.currentIndex) { videoActions = false }
+    val haptics = LocalHapticFeedback.current
+    fun tapped() {
+        if (videoActions) videoActions = false else viewModel.toggleUiVisibility()
+    }
+    fun held() {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.setUiVisible(true)
+        videoActions = true
+    }
     var bottomControlsHeight by remember { mutableIntStateOf(0) }
     val resources = LocalResources.current
 
@@ -344,7 +359,8 @@ fun MediaViewerScreen(
                                         bitmap = bitmap,
                                         videoUri = videoUri,
                                         isLoading = showLoading,
-                                        onSingleTap = { viewModel.toggleUiVisibility() },
+                                        onSingleTap = ::tapped,
+                    onHold = ::held,
                                         cacheKey = cacheKey
                                     )
                                 }
@@ -407,22 +423,23 @@ fun MediaViewerScreen(
                     bitmap = uiState.currentBitmap,
                     videoUri = uiState.currentVideoUri,
                     isLoading = uiState.isLoading,
-                    onSingleTap = { viewModel.toggleUiVisibility() }
+                    onSingleTap = ::tapped,
+                    onHold = ::held
                 )
             }
         }
         }
 
-        // Counter chip (gallery mode only, when multiple items); a video's controls take the middle, so it goes under Back
+        // Counter chip (gallery mode only, when multiple items)
         if (uiState.mode == ViewerMode.GALLERY && uiState.totalCount > 1) {
             AnimatedVisibility(
                 visible = overlaysShown,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier
-                    .align(if (currentIsVideo) Alignment.TopStart else Alignment.TopCenter)
+                    .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = if (currentIsVideo) 64.dp else 16.dp, start = if (currentIsVideo) 16.dp else 0.dp)
+                    .padding(top = 16.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -465,10 +482,10 @@ fun MediaViewerScreen(
         val playback by SharedVideoPlayer.state.collectAsState()
         val accessibility = remember { context.getSystemService(AccessibilityManager::class.java) }
         LaunchedEffect(
-            currentIsVideo, playback.isPlaying, uiState.isUiVisible, playbackInteractions, seeking, toolbarMenuOpen,
+            currentIsVideo, playback.isPlaying, uiState.isUiVisible, playbackInteractions, seeking, toolbarMenuOpen, videoActions,
             showMetadataSheet, confirmJobDeletion
         ) {
-            if (!currentIsVideo || !playback.isPlaying || !uiState.isUiVisible || seeking || toolbarMenuOpen ||
+            if (!currentIsVideo || !playback.isPlaying || !uiState.isUiVisible || seeking || toolbarMenuOpen || videoActions ||
                 showMetadataSheet || confirmJobDeletion != null || accessibility?.isTouchExplorationEnabled == true
             ) return@LaunchedEffect
             val timeout = accessibility?.getRecommendedTimeoutMillis(
@@ -482,37 +499,22 @@ fun MediaViewerScreen(
             if (playback.ended && currentIsVideo) viewModel.setUiVisible(true)
         }
 
-        // A video's playback card at the top, beside Back: clear of the picture's middle and of the actions below
-        AnimatedVisibility(
-            visible = overlaysShown && currentIsVideo,
-            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = 8.dp, start = 72.dp, end = 8.dp)
-        ) {
-            ViewerPlaybackCard(
-                onInteraction = { playbackInteractions++ },
-                onDraggingChange = { seeking = it },
-                modifier = Modifier.keepFromDismiss(dismiss)
-            )
-        }
-
-        // At the bottom: the item's actions
+        // At the bottom: the item's actions; for a video its playback card in the right corner, where the thumb is, and
+        // the actions over it only while asked for (the video held, or the card's last button)
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = if (currentIsVideo) Alignment.End else Alignment.CenterHorizontally,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(if (currentIsVideo) Alignment.BottomEnd else Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = toolbarBottomPadding)
                 .onSizeChanged { bottomControlsHeight = it.height }
         ) {
             // Actions on the item
             AnimatedVisibility(
-                visible = overlaysShown,
+                visible = overlaysShown && (!currentIsVideo || videoActions),
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
+                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                modifier = if (currentIsVideo) Modifier.padding(end = 8.dp, bottom = 8.dp) else Modifier
             ) {
                 MediaViewerFloatingToolbar(
                     // Decided by the item alone: loading state changes with every page and would make the menu flicker
@@ -575,6 +577,20 @@ fun MediaViewerScreen(
                         toolbarMenuOpen = open
                         if (open && currentIsVideo) SharedVideoPlayer.pause()
                     }
+                )
+            }
+            AnimatedVisibility(
+                visible = overlaysShown && currentIsVideo,
+                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                modifier = Modifier.padding(horizontal = 8.dp)
+            ) {
+                ViewerPlaybackCard(
+                    onInteraction = { playbackInteractions++ },
+                    onDraggingChange = { seeking = it },
+                    actionsShown = videoActions,
+                    onActions = { videoActions = !videoActions },
+                    modifier = Modifier.keepFromDismiss(dismiss)
                 )
             }
         }
@@ -723,6 +739,7 @@ private fun MediaContent(
     videoUri: Uri?,
     isLoading: Boolean,
     onSingleTap: () -> Unit,
+    onHold: () -> Unit,
     cacheKey: MediaCacheKey? = null
 ) {
     // Transparent: the viewer's backdrop is behind, and fades while swiping down
@@ -741,6 +758,7 @@ private fun MediaContent(
                     scaleMode = VideoScaleMode.FIT,
                     enableZoom = true,
                     onSingleTap = onSingleTap,
+                    onHold = onHold,
                     cacheKey = cacheKey
                 )
             }

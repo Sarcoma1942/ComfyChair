@@ -58,7 +58,9 @@ data class Scene(
     val running: Boolean = false,
     val error: String? = null,
     val spares: List<SceneTake> = emptyList(),
-    val tries: List<SceneTry> = emptyList()
+    val tries: List<SceneTry> = emptyList(),
+    /** What it's about, from the story it's of */
+    val title: String = ""
 ) {
     /** All the takes there are, in the order they were made. */
     val takes: List<SceneTake> get() = (spares + listOfNotNull(take)).distinctBy { it.id }.sortedBy { it.at }
@@ -129,6 +131,7 @@ data class Scene(
         if (spares.isNotEmpty()) put("spares", JSONArray().apply { spares.forEach { put(it.toJson()) } })
         if (tries.isNotEmpty()) put("tries", JSONArray().apply { tries.forEach { t -> t.promptId?.let { put(t.take.toJson().put("promptId", it)) } } })
         error?.let { put("error", it) }
+        if (title.isNotEmpty()) put("title", title)
     }
 
     companion object {
@@ -151,7 +154,8 @@ data class Scene(
                 promptId = promptId,
                 error = o.optString("error").ifEmpty { null },
                 spares = list(o, "spares").mapNotNull { SceneTake.fromJson(it) },
-                tries = list(o, "tries").mapNotNull { t -> SceneTake.fromJson(t)?.let { SceneTry(it, t.optString("promptId")) } }
+                tries = list(o, "tries").mapNotNull { t -> SceneTake.fromJson(t)?.let { SceneTry(it, t.optString("promptId")) } },
+                title = o.optString("title")
             )
         }
 

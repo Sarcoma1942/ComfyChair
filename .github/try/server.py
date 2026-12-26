@@ -73,8 +73,9 @@ async def finish(pid, g):
         for t, d in (('executing', dict(node=None, prompt_id=pid)), ('execution_success', dict(prompt_id=pid)), ('status', dict(status=dict(exec_info=dict(queue_remaining=0))))):
             try: await s.send_json(dict(type=t, data=d))
             except Exception: pass
+ASKED = {}
 async def prompt(r):
-    b = await r.json(); [print('ASKED', json.dumps(d['inputs'])[:6000], flush=True) for d in b['prompt'].values() if d['class_type'] == 'TextGenerateV2']; pid = str(uuid.uuid4()); g = b['prompt']; pending.append(pid)
+    b = await r.json(); q = ' '.join(str(d['inputs'].get('prompt')) for d in b['prompt'].values() if d['class_type'] == 'TextGenerateV2'); [ASKED.__setitem__(d['inputs']['filename_prefix'].split('/')[-1], q) for d in b['prompt'].values() if d['class_type'] == 'SaveText']; [print('ASKED', json.dumps(d['inputs'])[:6000], flush=True) for d in b['prompt'].values() if d['class_type'] == 'TextGenerateV2']; pid = str(uuid.uuid4()); g = b['prompt']; pending.append(pid)
     print('AUDIO', [(k, d['inputs']) for k, d in g.items() if d['class_type'] == 'LoadAudio'], [(k, v) for d in g.values() for k, v in d['inputs'].items() if 'ref_audio' in k], flush=True)
     print('JOB', json.dumps([v for d in g.values() for v in d['inputs'].values() if isinstance(v, str) and 'subject_definitions' in v]), flush=True)
     asyncio.create_task(finish(pid, g))
@@ -89,6 +90,7 @@ async def upload(r):
     return web.json_response(dict(name=f.filename, subfolder='', type='input'))
 async def view(r):
     q = r.query; print('VIEW', dict(q), flush=True)
+    if q.get('subfolder') == 'comfychair_photo' and 'far too short' in ASKED.get(q['filename'].replace('_00001.txt', ''), ''): return web.Response(text='Long wool coat |\nwears a long red wool coat that reaches the calves. It has six black horn buttons in two rows. The collar is wide and folded flat.\n\nThey wear black leather ankle boots with a low heel. The laces are waxed cotton. The leather is creased over the toes and lightly worn at the edges, with a dull shine.')
     if q.get('subfolder') == 'comfychair_photo': return web.Response(text='Red wool coat | wears a long red wool coat with black buttons.')
     if q.get('subfolder') == 'comfychair_details': return web.Response(text=DETAILS)
     if q['filename'].endswith('.txt'): return web.Response(text=NOTES)

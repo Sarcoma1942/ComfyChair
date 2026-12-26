@@ -297,7 +297,20 @@ def in_story():
     tap('Storyboard'); time.sleep(1); tap('Ben', last=True); tap('Sounds', last=True); x, y = mid(find('Ocean waves'))
     for _ in range(3): sh(f'input swipe 900 {y} 100 {y} 300')
     time.sleep(1); tap('Says hello'); shot('story-speaks'); tap('Make the film'); wait('Watch the film', 60); print('STORY', [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('AUDIO')][-1]); shot('film')
-for f in [writes_new, speaks, says, in_story]: step(f)
+def cards(): return json.loads(sh(f'cat /data/data/{PKG}/files/cards/cards.json'))['cards']
+def presses(): 
+    tap('Library'); x, y = mid(find('Clothes')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); shot('button'); print('SHEET', names()); find('How much to write'); tap('Very detailed'); shot('long'); tap('Save'); time.sleep(1)
+    print('BUTTONS', sh(f'cat /data/data/{PKG}/files/photo_buttons/photo_buttons.json')[:900])
+def own_words():
+    x, y = mid(find('Hair')); sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(1); tap('What to look for*') if any(t.startswith('What to look for') for t in names()) else tap('their hair'); sh('input keyevent KEYCODE_MOVE_END'); sh('input text "%sin%s2-3%sparagraphs"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('own-length'); assert any(t.startswith('Your own words say') for t in names()), names(); tap('Save')
+def reads():
+    n0 = len(cards()); tap('Clothes'); time.sleep(3); shot('reading'); time.sleep(26); shot('read'); c = cards()[0]; print('CARD', len(cards()) - n0, c); assert len(cards()) == n0 + 1 and 'ankle boots' in c['text']
+def reads_own(): tap('Hair'); time.sleep(3); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASKS', len(q)); [print('ASK', x[:2600]) for x in q]
+def watches():
+    tap('Watch'); tap('My clip'); time.sleep(1); 
+    for _ in range(2): sh('input swipe 540 1900 540 900 300')
+    time.sleep(1); shot('watch-how'); tap('Very detailed'); time.sleep(1); shot('watch-long'); scroll(); tap('Watch it now'); time.sleep(14); shot('watched'); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASK', q[-1][:3500]); back(); shot('watch-list'); assert state()[0]['telling'] == 'LONG' and state()[0]['notes']
+for f in [presses, own_words, reads, reads_own, watches]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
