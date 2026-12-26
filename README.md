@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 110:** **Characters with a wardrobe.** People in the Library now hold their outfits, hairstyles and voice. What you pick there is on them when you put them on your cards; tap them on the board to change it just for that video. Describe their voice, or add a recording for H3 to copy the sound of, used whenever they say something. Clothes on your cards can be kept: hold them, then **Keep in their wardrobe**. A clothes or hair card on the board still wins. Surprise me can dress people from their own wardrobes. All of it is in your backups.
 - **Build 108:** **Video viewer: play/pause, mute and loop work,** and the controls are in the thumb's corner.
   - The buttons ignored any tap where the finger shifted even slightly, which is nearly every real tap.
   - The controls are one small see-through panel in the bottom right corner, with a slim slider over the buttons.

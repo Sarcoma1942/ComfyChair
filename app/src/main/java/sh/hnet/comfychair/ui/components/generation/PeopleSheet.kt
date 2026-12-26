@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -84,6 +85,7 @@ import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.cards.PersonColors
 import sh.hnet.comfychair.ui.components.cards.SexSymbol
+import sh.hnet.comfychair.ui.components.cards.WardrobeEditor
 
 /**
  * The People library sheet of Reference to Video: the saved people, each with their reference photos. Tapping a
@@ -354,46 +356,51 @@ private fun PersonEditor(
                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.people_delete))
             }
         }
-        SexChoice(person.sex, onChange = { sex ->
-            storage.setSex(person.id, sex)
-            onChanged()
-        })
-        // The description written into the prompt with the person's tags
-        Text(
-            person.description.ifEmpty { stringResource(R.string.people_description_add) },
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (person.description.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .clickable { describing = true }
-                .padding(vertical = 8.dp)
-        )
-        Text(
-            stringResource(R.string.people_photos_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
-        FilledTonalButton(
-            onClick = { photoSource.open() },
-            enabled = !adding,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                stringResource(if (adding) R.string.people_adding_photos else R.string.people_add_photos),
-                modifier = Modifier.padding(start = 6.dp)
-            )
-        }
-        Spacer(Modifier.height(12.dp))
+        // All of it scrolls together: with a wardrobe there is more than fits
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 96.dp),
-            modifier = Modifier.heightIn(max = 420.dp),
+            modifier = Modifier.weight(1f, fill = false),
             contentPadding = PaddingValues(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    SexChoice(person.sex, onChange = { sex ->
+                        storage.setSex(person.id, sex)
+                        onChanged()
+                    })
+                    // The description written into the prompt with the person's tags
+                    Text(
+                        person.description.ifEmpty { stringResource(R.string.people_description_add) },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (person.description.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { describing = true }
+                            .padding(vertical = 8.dp)
+                    )
+                    WardrobeEditor(person, storage, onChanged, Modifier.padding(vertical = 4.dp))
+                    Text(
+                        stringResource(R.string.people_photos_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                    FilledTonalButton(
+                        onClick = { photoSource.open() },
+                        enabled = !adding,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(
+                            stringResource(if (adding) R.string.people_adding_photos else R.string.people_add_photos),
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                }
+            }
             items(person.photos, key = { it }) { photo ->
                 val bitmap = rememberPhoto(storage.photoFile(person, photo), 256)
                 Box(
