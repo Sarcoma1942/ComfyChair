@@ -221,11 +221,21 @@ def jobs(): return [l for l in open('/tmp/server.log').read().splitlines() if l.
 def told_h3():
     for t in re.findall(r'subject_definitions:(?:[^"\\]|\\.)*', jobs()[-1]): print('SENT', t, flush=True)
 def nudged():
-    tap('Create'); tap('Anna'); tap('Ben'); shot('thin'); find('H3 likes more detail. Try: Place, Actions')
-    tap('H3 likes more detail. Try: Place, Actions'); shot('thin-tapped'); tap('Cosy kitchen'); tap('What', last=True); tap('Big hug'); shot('thin-later'); print('LEFT', [t for t, _ in nodes() if 'H3 likes' in t])
+    tap('Create'); tap('Anna'); tap('Ben'); shot('thin'); find('H3 likes more detail. Try: Place, Action')
+    tap('H3 likes more detail. Try: Place, Action'); shot('thin-tapped'); tap('Cosy kitchen'); tap('What', last=True); tap('Big hug'); shot('thin-later'); print('LEFT', [t for t, _ in nodes() if 'H3 likes' in t])
 def words(): tap('What H3 will be told'); time.sleep(1); shot('words'); print('WORDS', [t for t, _ in nodes() if 'About' in t]); back()
 def sends(): tap('Generate'); time.sleep(8); shot('made'); told_h3(); tap('Cards')
-for f in [nudged, words, sends]: step(f)
+def names(): return [t for t, _ in nodes() if t]
+def wait(t, secs):
+    end = time.time() + secs
+    while time.time() < end:
+        if any(x.startswith(t) for x in names()): return
+        time.sleep(1)
+    print('WAITED FOR', t, names()[:60]); raise KeyError(t)
+def story():
+    tap('Create'); tap('Storyboard'); tap('Anna', last=True); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Laughs'); shot('scene-1')
+    tap('Next scene'); time.sleep(1); tap('What', last=True); tap('Turns and smiles'); shot('scene-2'); tap('Make the film'); wait('Watch the film', 60); shot('film'); told_h3()
+for f in [nudged, words, sends, story]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
