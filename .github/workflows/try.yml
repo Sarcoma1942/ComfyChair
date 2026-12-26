@@ -5,6 +5,8 @@ on:
 jobs:
   try:
     runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {part: [taps, moves, rest]}}
+    env: {PART: '${{ matrix.part }}'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

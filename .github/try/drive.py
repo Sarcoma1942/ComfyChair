@@ -129,16 +129,17 @@ def turn():
 def hide(): sh('input tap 540 1200'); time.sleep(1); shot('hidden'); sh('input tap 540 1200'); time.sleep(1)
 def close():
     for i in range(3):
-        sh('input swipe 540 900 540 1900 600'); time.sleep(2.5); gone = not any(s in ('Play video', 'Pause video') for s, _ in nodes()); check(f'close {i}', gone)
+        sh('input swipe 540 900 540 1900 600'); time.sleep(2.5); gone = not any(s in ('Play video', 'Pause video') for s, _ in nodes()); check(f'close {i}', gone); shot(f'close{i}')
         if gone: tap('Gallery'); sh('input tap 200 1000'); time.sleep(14)
-    sh('input swipe 540 900 540 1900 600'); time.sleep(2); shot('closed'); check('swiping the video down closes it', not any(s in ('Play video', 'Pause video') for s, _ in nodes()))
 def land():
-    sh('settings put secure immersive_mode_confirmations confirmed')
-    sh('input tap 200 1000'); time.sleep(3); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(14); shot('sideways'); sh('settings put system user_rotation 0'); time.sleep(3); back()
+    sh('settings put secure immersive_mode_confirmations confirmed'); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(14); shot('sideways'); sh('settings put system user_rotation 0'); time.sleep(3); back()
 def preview():
-    tap('Create'); tap('What H3 will be told'); shot('eye'); tap('Write a new one from scratch'); time.sleep(1); shot('typed'); tap('Generate'); time.sleep(9); shot('preview')
-    a = moving(); print([(s, b) for s, b in nodes() if s])
-    hit = [b for s, b in nodes() if s in ('Pause video', 'Play video')]
-    if hit: finger(hit[0]); check('preview finger tap toggles', moving() != a); shot('preview-toggled')
-for f in [opened, close, play, clean, mute, loop, ending, slide, frames, slip, close, hide, turn, close, land, preview]: step(f)
+    tap('Create'); tap('What H3 will be told'); shot('eye'); tap('Write a new one from scratch'); time.sleep(1); shot('typed'); tap('Generate'); time.sleep(9); tap('Result'); time.sleep(3); shot('preview')
+    def runs():
+        a = grab(); time.sleep(1.3); return differs(a, grab(), (100, 750, 980, 1500), 4)
+    check('preview plays', runs()); finger((770, 580, 830, 620)); check('preview finger tap pauses', not runs()); shot('preview-paused')
+    print([(s, b) for s, b in nodes() if s])
+    b = find('Sound'); a = grab(); finger(b); check('preview finger tap turns the sound on', differs(a, grab(), b)); shot('preview-sound')
+PARTS = dict(taps=[opened, play, clean, mute, loop, ending], moves=[opened, slide, frames, slip, close], rest=[opened, hide, turn, land, preview])
+for f in PARTS[os.environ['PART']]: step(f)
 print(sh('logcat -d -b crash | tail -60')); SERVER.kill()
