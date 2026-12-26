@@ -52,6 +52,7 @@ class ZoomState internal constructor() {
     /** Size of the content in pixels; zero while unknown (then the content can be zoomed but not panned). */
     internal var contentSize = IntSize.Zero
     internal var onSingleTap: () -> Unit = {}
+    internal var onHold: (() -> Unit)? = null
     internal var pager: PagerHandoff? = null
 
     val zoomed: Boolean get() = scale > ZOOMED_SCALE
@@ -153,14 +154,16 @@ val LocalPagerHandoff = staticCompositionLocalOf<PagerHandoff?> { null }
  * @param contentSize Size of the content in pixels, zero while unknown
  * @param resetKey The zoom returns to fit when this changes (e.g. another video)
  * @param onSingleTap Called for a tap that didn't become a double tap
+ * @param onHold Called while one finger is held still for the system's long-press time
  */
 @Composable
-fun rememberZoomState(contentSize: IntSize, resetKey: Any? = Unit, onSingleTap: () -> Unit = {}): ZoomState {
+fun rememberZoomState(contentSize: IntSize, resetKey: Any? = Unit, onSingleTap: () -> Unit = {}, onHold: (() -> Unit)? = null): ZoomState {
     val state = remember { ZoomState() }
     val pager = LocalPagerHandoff.current
     SideEffect {
         state.contentSize = contentSize
         state.onSingleTap = onSingleTap
+        state.onHold = onHold
         state.pager = pager
     }
     LaunchedEffect(resetKey) { state.reset() }
@@ -207,10 +210,20 @@ private suspend fun PointerInputScope.zoomGestures(state: ZoomState) = coroutine
         var upTime = down.uptimeMillis
         // Zoomed at the content's edge, the rest of the drag moves the pages
         var paging = false
+        val hold = state.onHold?.takeIf { !stolen }?.let { onHold ->
+            launch {
+                delay(viewConfiguration.longPressTimeoutMillis)
+                onHold()
+            }
+        }
 
         do {
             val event = awaitPointerEvent()
             upTime = event.changes.first().uptimeMillis
+            // How far from where it went down, not the way travelled: a finger held still trembles
+            if (event.changes.size >= 2 || event.changes.none { it.pressed } ||
+                (event.changes.first().position - down.position).getDistance() > viewConfiguration.touchSlop
+            ) hold?.cancel()
             if (event.changes.size >= 2) {
                 multiTouch = true
                 val zoom = event.calculateZoom()
@@ -247,6 +260,7 @@ private suspend fun PointerInputScope.zoomGestures(state: ZoomState) = coroutine
                 }
             }
         } while (event.changes.any { it.pressed })
+        hold?.cancel()
 
         if (paging) {
             lastTapTime = 0L

@@ -100,6 +100,7 @@ enum class VideoScaleMode {
  * @param scaleMode How to scale the video (FIT or CROP)
  * @param enableZoom Whether to enable zoom and pan gestures ([zoomable]); the video is then fitted
  * @param onSingleTap Called for a tap that didn't become a double tap (only with [enableZoom])
+ * @param onHold Called when a finger is held on the video (only with [enableZoom])
  * @param cacheKey Optional cache key to look up pre-fetched metadata from MediaCache
  * @param placeholder A first frame of the video the caller already has (in memory), shown until the video plays and
  *   used for its proportions, so nothing empty flashes when the player appears
@@ -122,6 +123,7 @@ fun VideoPlayer(
     scaleMode: VideoScaleMode = VideoScaleMode.CROP,
     enableZoom: Boolean = false,
     onSingleTap: () -> Unit = {},
+    onHold: (() -> Unit)? = null,
     cacheKey: MediaCacheKey? = null,
     showPlaybackStatus: Boolean = false,
     surface: SharedVideoPlayer.Surface = SharedVideoPlayer.Surface.PREVIEW,
@@ -165,7 +167,7 @@ fun VideoPlayer(
     }
 
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
-    val zoomState = rememberZoomState(IntSize(videoWidth, videoHeight), resetKey = videoUri, onSingleTap = onSingleTap)
+    val zoomState = rememberZoomState(IntSize(videoWidth, videoHeight), resetKey = videoUri, onSingleTap = onSingleTap, onHold = onHold)
 
     // Extract video dimensions when not available from cache
     // Thumbnail and dimensions are initialized synchronously from cache above
