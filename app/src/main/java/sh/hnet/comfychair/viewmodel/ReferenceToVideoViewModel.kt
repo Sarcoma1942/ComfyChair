@@ -25,6 +25,7 @@ import sh.hnet.comfychair.cache.MediaStateHolder
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.BoardPrompt
+import sh.hnet.comfychair.model.Moments
 import sh.hnet.comfychair.model.OwnPrompt
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.EditStyle
@@ -405,7 +406,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     fun changeBoard(undoable: Boolean = true, change: (Board) -> Board) {
         val state = _uiState.value
         val old = if (state.editMode) state.editBoard else state.createBoard
-        val new = change(old)
+        val new = Moments.settle(change(old))
         if (new == old) return
         val undo = if (state.editMode) editUndo else createUndo
         if (undoable) {

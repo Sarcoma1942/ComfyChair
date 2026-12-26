@@ -310,7 +310,17 @@ def watches():
     tap('Watch'); tap('My clip'); time.sleep(1); 
     for _ in range(2): sh('input swipe 540 1900 540 900 300')
     time.sleep(1); shot('watch-how'); tap('Very detailed'); time.sleep(1); shot('watch-long'); scroll(); tap('Watch it now'); time.sleep(14); shot('watched'); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASK', q[-1][:3500]); back(); shot('watch-list'); assert state()[0]['telling'] == 'LONG' and state()[0]['notes']
-for f in [presses, own_words, reads, reads_own, watches]: step(f)
+def at_once():
+    tap('Create'); tap('Anna'); tap('What', last=True); tap('Walks closer'); time.sleep(1); tap('Waves hello'); time.sleep(1); shot('two-actions'); find('at the same time')
+    t = told(); shot('told-two'); back(); assert 'while at the same moment' in t, t
+def switched():
+    tap('at the same time'); shot('then'); t = told(); back(); assert 'while at the same moment' not in t and 'wave' in t, t
+def two_then():
+    tap('Fill in the details'); wait('Your version', 40); time.sleep(1); shot('filled-then'); t = text(); print('FILLED', t[:2500]); assert 'arms loose' in t and 'friendly wave' in t, t
+def two_at_once():
+    tap('Back to cards'); tap('then'); time.sleep(1); shot('switched-back'); tap('Fill in the details'); time.sleep(12); shot('filled-at-once'); print('NOW', names()); t = text(); print('FILLED', t[:2500]); assert 'At the same moment, &lt;Subject 1&gt; raises a hand' in t, t
+    q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; [print('ASK', x[:3800]) for x in q]
+for f in [at_once, switched, two_then, two_at_once]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

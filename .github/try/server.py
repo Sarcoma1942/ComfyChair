@@ -92,6 +92,7 @@ async def view(r):
     q = r.query; print('VIEW', dict(q), flush=True)
     if q.get('subfolder') == 'comfychair_photo' and 'far too short' in ASKED.get(q['filename'].replace('_00001.txt', ''), ''): return web.Response(text='Long wool coat |\nwears a long red wool coat that reaches the calves. It has six black horn buttons in two rows. The collar is wide and folded flat.\n\nThey wear black leather ankle boots with a low heel. The laces are waxed cotton. The leather is creased over the toes and lightly worn at the edges, with a dull shine.')
     if q.get('subfolder') == 'comfychair_photo': return web.Response(text='Red wool coat | wears a long red wool coat with black buttons.')
+    if q.get('subfolder') == 'comfychair_details' and 'ACTION 2 |' in ASKED.get(q['filename'].replace('_00001.txt', ''), ''): return web.Response(text=DETAILS.replace('ACTION |', 'START | <Subject 1> stands left of the table in a blue jumper.\nACTION 1 |').replace('<Subject 1> stands left of the table in a blue jumper and <Subject 2> stands right of it in a grey shirt. They step towards each other and hug, her chin resting on his shoulder.', '<Subject 1> walks slowly towards the camera, her arms loose, and stops.'))
     if q.get('subfolder') == 'comfychair_details': return web.Response(text=DETAILS)
     if q['filename'].endswith('.txt'): return web.Response(text=NOTES)
     f = '/tmp/out/' + (q.get('subfolder', '') + '/' if q.get('subfolder') else '') + q['filename']

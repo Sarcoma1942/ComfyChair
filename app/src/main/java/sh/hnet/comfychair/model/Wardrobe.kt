@@ -30,7 +30,7 @@ data class Wardrobe(
         val said = if (Regex("^(?:wears?|has|have|is|are)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words)) words else (if (isHair) "has " else "wears ") + words
         val clean = card.copy(
             text = if (Card.SUBJECT in words || words.isEmpty()) card.text else "${Card.SUBJECT} $said",
-            by = emptyList(), seen = false, alongside = false, inTurn = false
+            by = emptyList(), seen = false, alongside = false, auto = false, inTurn = false
         )
         fun put(list: List<Card>) = if (list.any { it.id == clean.id }) list.map { if (it.id == clean.id) clean else it } else list + clean
         return if (isHair) copy(hair = put(hair), hairNow = if (hair.any { it.id == clean.id }) hairNow else clean.id)

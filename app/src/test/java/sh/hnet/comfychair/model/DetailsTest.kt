@@ -50,6 +50,56 @@ class DetailsTest {
         assertTrue(merged, "Actions: <Subject 1> and <Subject 2> hug. <Subject 1> smiles." in merged)
     }
 
+    private val busy = "People: <Subject 1> is a man. <Subject 2> is a woman.\n" +
+        "Actions: <Subject 1> walks to the door. <Subject 2> sits down, while at the same moment <Subject 1> waves. She smiles. <Subject 2> sips a drink. It starts from <Picture 1>, exactly as shown."
+
+    @Test
+    fun everyActionIsAskedForByItself() {
+        val asked = Details.question(busy, emptyList(), 8)
+        assertTrue(asked, "The plan has 3 actions, in this order." in asked && "exactly these 9 lines" in asked)
+        assertTrue(asked, "\nACTION 1 | two or three sentences that write out only this, in full: <Subject 1> walks to the door.\n" in asked)
+        assertTrue(asked, "\nACTION 2 | two or three sentences that write out only this, in full: <Subject 2> sits down, while at the same moment <Subject 1> waves. She smiles.\n" in asked)
+        assertTrue(asked, "\nACTION 3 | " in asked && "\nCAMERA | " in asked)
+        assertTrue("\nACTION | four to six sentences" in Details.question("Scene: A beach.", emptyList(), 5))
+    }
+
+    private fun actions(answer: String, prompt: String = busy) =
+        Details.merge(prompt, answer)!!.lines().first { it.startsWith("Actions: ") }.removePrefix("Actions: ")
+
+    @Test
+    fun everyActionKeepsItsPlace() {
+        val first = "It starts from <Picture 1>, exactly as shown. "
+        assertEquals(
+            first + "<Subject 1> stands left. <Subject 1> walks slowly, his hand out. <Subject 2> sits on the chair while <Subject 1> waves. <Subject 2> sips tea.",
+            actions("START | <Subject 1> stands left.\nACTION 1 | He walks slowly, his hand out.\nACTION 2 | <Subject 2> sits on the chair while <Subject 1> waves.\nACTION 3 | <Subject 2> sips tea.")
+        )
+        // Only the first came back
+        assertEquals(
+            first + "<Subject 1> walks to the door and opens it. <Subject 2> sits down, while at the same moment <Subject 1> waves. She smiles. <Subject 2> sips a drink.",
+            actions("ACTION 1 | <Subject 1> walks to the door and opens it.")
+        )
+        // Half of two things at once is missing, and the last line is about the first action again
+        assertEquals(
+            first + "<Subject 1> walks. <Subject 2> sits on a chair. At the same moment, <Subject 1> waves. She smiles. <Subject 2> sips a drink.",
+            actions("ACTION 1 | <Subject 1> walks.\nACTION 2 | <Subject 2> sits on a chair.\nACTION 3 | <Subject 1> walks on to the door.")
+        )
+        // Both are there, but no longer at once
+        assertTrue("All of this happens at the same moment." in actions("ACTION 2 | <Subject 2> sits. <Subject 1> waves."))
+        // One line for all of them
+        assertEquals(
+            first + "<Subject 1> walks to the door. <Subject 2> sits down smiling as <Subject 1> waves. <Subject 2> sips a drink.",
+            actions("ACTION | <Subject 1> walks to the door. <Subject 2> sits down smiling as <Subject 1> waves. <Subject 2> sips a drink.")
+        )
+    }
+
+    @Test
+    fun otherWordsForAnActionAreTrusted() {
+        val plan = "People: <Subject 1> is a man.\nActions: <Subject 1> lacht laut. <Subject 1> tanzt."
+        assertEquals("<Subject 1> laughs. <Subject 1> dances.", actions("ACTION 1 | <Subject 1> laughs.\nACTION 2 | <Subject 1> dances.", plan))
+        val speech = "People: <Subject 1> is a man.\nActions: <Subject 1> nods. <Subject 1> says: <d>Hi. You!</d> <Subject 1> leaves."
+        assertEquals("<Subject 1> nods twice. <Subject 1> says: <d>Hi. You!</d> <Subject 1> leaves quickly.", actions("ACTION 1 | He nods twice.\nACTION 2 | He leaves quickly.", speech))
+    }
+
     @Test
     fun anAnswerWithNothingInItIsNone() {
         assertNull(Details.merge(plan, "I'm sorry, I can't help with that."))

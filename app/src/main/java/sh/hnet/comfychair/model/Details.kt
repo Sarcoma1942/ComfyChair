@@ -11,21 +11,111 @@ object Details {
     /** The folder of ComfyUI's output the words are saved in */
     const val FOLDER = "comfychair_details"
 
-    /** Enough for the 350 to 500 words H3's guide asks for, with room to spare */
-    const val MAX_LENGTH = 1400
+    /** Enough for the 350 to 500 words H3's guide asks for, with room to spare for many actions */
+    const val MAX_LENGTH = 2000
 
     /** The lines asked for, and the section each is for */
     private val LINES = linkedMapOf(
-        "SCENE" to "Scene", "ACTION" to "Actions", "CAMERA" to "Camera", "LIGHT" to "Lighting", "STYLE" to "Style", "SOUND" to "Sound"
+        "SCENE" to "Scene", "START" to "Actions", "ACTION" to "Actions", "CAMERA" to "Camera", "LIGHT" to "Lighting", "STYLE" to "Style", "SOUND" to "Sound"
     )
-    private val line = Regex("^(SCENE|PLACE|ACTIONS?|CAMERA|LIGHT(?:ING)?|STYLE|SOUNDS?)\\s*[|:]\\s*(.*)$", RegexOption.IGNORE_CASE)
+    private val line = Regex("^(SCENE|PLACE|START|ACTIONS?|CAMERA|LIGHT(?:ING)?|STYLE|SOUNDS?)\\s*(\\d*)\\s*[|:]\\s*(.*)$", RegexOption.IGNORE_CASE)
     private val subject = Regex("<Subject \\d+>")
     private val reference = Regex("<(?:Picture|Video|Audio) \\d+>")
 
-    private fun sentences(text: String): List<String> = text.trim().split(Regex("(?<=[.!?])\\s+")).filter { it.isNotBlank() }
+    /** The sentences of [text], a line of speech in one piece. */
+    private fun sentences(text: String): List<String> = text.trim().split(Regex("(?<=[.!?]|</d>)\\s+(?![^<]*</d>)")).filter { it.isNotBlank() }
 
     /** What of [text] is said of a picture, clip or sound, to be kept as it is. */
     private fun fixed(text: String): String = sentences(text).filter { reference.containsMatchIn(it) }.joinToString(" ")
+
+    private const val TOGETHER = ", while at the same moment "
+    private val togetherSaid = Regex("same (?:moment|time)|simultaneous|\\b(?:while|meanwhile|together|both)\\b", RegexOption.IGNORE_CASE)
+    private val goesOn = Regex("^(?:She|He|They|It|Her|His|Their|Its) ")
+    private val pronoun = Regex("^(?:She|He|They|The (?:man|woman|person|boy|girl)) ")
+    private val shot = Regex("^\\[Shot \\d+] (?:At [^,:]{1,20}[,:] )?")
+
+    private fun speaks(text: String) = "<d>" in text
+
+    /**
+     * What happens in the plan, one thing after the other. Each is asked for on a line of its own: given all of them at
+     * once, the model writes about the first and forgets the rest.
+     */
+    private fun steps(actions: String): List<String> {
+        val steps = mutableListOf<String>()
+        sentences(actions).filter { !reference.containsMatchIn(it) }.forEach { sentence ->
+            // "She smiles." says more about the one before
+            val last = steps.lastOrNull()
+            if (last != null && !speaks(last) && !speaks(sentence) && goesOn.containsMatchIn(sentence)) steps[steps.lastIndex] = "$last $sentence"
+            else steps += sentence
+        }
+        return steps
+    }
+
+    private val plainWords = ("the and then his her hers him their them they she with into from for while same moment exactly does other each " +
+        "slowly slow naturally natural back towards toward person this that are has have out one own two very not but its who off down over").split(' ').toSet()
+
+    /** The words that tell one action from another, without their endings. */
+    private fun marks(text: String): Set<String> = Regex("\\p{L}{3,}").findAll(text.replace(subject, " ").lowercase()).map { it.value }
+        .filter { it !in plainWords }.map { it.replace(Regex("(?<=\\p{L}{3})(?:ing|ed|es|s|e)$"), "").take(5) }.toSet()
+
+    private fun shared(a: Set<String>, b: Set<String>): Int = a.count { x -> b.any { it.startsWith(x) || x.startsWith(it) } }
+
+    private fun tags(text: String): Set<String> = subject.findAll(text).map { it.value }.toSet()
+
+    /** [written] for the planned [step], with whatever of it was left out put back; the [others] are the rest of the plan. */
+    private fun complete(step: String, written: String, others: List<String>, alone: Boolean): String {
+        if (written.isBlank()) return step
+        var text = written
+        val who = tags(step)
+        if (who.size == 1 && tags(text).isEmpty()) text = pronoun.replaceFirst(text, "${who.first()} ")
+        val said = marks(text)
+        val parts = step.trimEnd('.').split(TOGETHER)
+        val found = parts.map { shared(marks(it), said) > 0 }
+        if (found.none { it }) {
+            // It wrote about another action once more
+            if (others.any { shared(marks(it), said) > 0 }) return step
+            // Other words for the same, unless somebody is missing
+            return if (alone || tags(text).containsAll(who)) text else "$step $text"
+        }
+        val lost = parts.filterIndexed { i, part ->
+            val hasWords = marks(part).isNotEmpty()
+            (hasWords && !found[i]) || !(alone || tags(text).containsAll(tags(part)))
+        }
+        if (lost.size == parts.size) return "$step $text"
+        lost.forEach { text += " At the same moment, " + it.removePrefix("At the same moment, ") + "." }
+        if ((parts.size > 1 || step.startsWith("At the same moment")) && !togetherSaid.containsMatchIn(text)) text += " All of this happens at the same moment."
+        return text
+    }
+
+    /**
+     * The actions as they are now: every step of [had] in its place.
+     *
+     * @param start How everybody is before anything happens
+     * @param numbered What was written for each step, by its number
+     * @param loose What was written without saying which step it's for
+     */
+    private fun actions(had: String, start: String, numbered: Map<Int, String>, loose: List<String>, alone: Boolean): String {
+        val steps = steps(had)
+        val asked = steps.filterNot(::speaks)
+        val byStep = if (numbered.isEmpty() && loose.size == asked.size) loose.mapIndexed { i, text -> i + 1 to text }.toMap() else numbered
+        val rest = if (byStep === numbered) loose.joinToString(" ") else ""
+        val everything = (byStep.values + rest).joinToString(" ")
+        val result = mutableListOf(fixed(had), start, rest)
+        var number = 0
+        steps.forEach { step ->
+            if (speaks(step)) {
+                result += step
+                return@forEach
+            }
+            val text = byStep[++number].orEmpty()
+            val marks = marks(step)
+            // Several actions may have ended up in one line
+            val elsewhere = text.isBlank() && marks.isNotEmpty() && shared(marks, marks(everything)) * 3 >= marks.size * 2 && tags(everything).containsAll(tags(step))
+            val cut = shot.find(step)?.value.orEmpty()
+            if (!elsewhere) result += cut + complete(step.removePrefix(cut), text, asked.filterIndexed { i, _ -> i != number - 1 }, alone).removePrefix(cut)
+        }
+        return result.filter { it.isNotBlank() }.joinToString(" ")
+    }
 
     /**
      * What the model is asked.
@@ -58,12 +148,28 @@ object Details {
             if (seconds == null) "- It is one frozen moment: describe poses, not movements.\n"
             else "- Everything has to fit into $seconds seconds: describe the planned actions more closely instead of adding new ones.\n"
         )
+        val steps = steps(PromptSections.sections(prompt)["Actions"].orEmpty()).filterNot(::speaks)
+        val each = when (steps.size) {
+            0, 1 -> "four to six sentences"
+            2, 3 -> "two or three sentences"
+            else -> "one or two sentences"
+        }
+        val action = if (steps.isEmpty()) "ACTION | $each: what happens, step by step, with hands, face, eyes and how clothes and hair move"
+        else steps.mapIndexed { i, step -> "ACTION ${i + 1} | $each that write out only this, in full: $step" }.joinToString("\n")
+        if (steps.size > 1) {
+            append("- The plan has ${steps.size} actions${if (seconds == null) "" else ", in this order"}. Every one of them matters as much as the others: give each its own ACTION line, leave none out and don't join them.\n")
+        }
+        if (steps.isNotEmpty()) {
+            append("- In every ACTION line name who does it by their tag, and say what hands, face and eyes do and how clothes and hair move. ")
+            append("Where it says \"at the same moment\", say so too and describe what each of them does.\n")
+        }
         append(
             """
             |
-            |Answer with exactly these six lines and nothing else, about 300 to 400 words in all:
+            |Answer with exactly these ${6 + maxOf(1, steps.size)} lines and nothing else, about ${if (steps.size > 3) "400 to 500" else "300 to 400"} words in all:
             |SCENE | three or four sentences: the place, what is in the foreground and background, the objects and their materials, the weather or time of day
-            |ACTION | six to nine sentences: where each person is in the picture and how they stand, what they wear, then what they do step by step, with hands, face, eyes and how clothes and hair move
+            |START | two or three sentences: where each person is in the picture, how they stand and what they wear, before anything happens
+            |${action.replace("\n", "\n|")}
             |CAMERA | two sentences: the framing and angle, and the camera's movement
             |LIGHT | two sentences: where the light comes from, its colour, the shadows
             |STYLE | one sentence: the kind of picture, its colours and grain
@@ -76,6 +182,10 @@ object Details {
     fun merge(prompt: String, answer: String): String? {
         val written = LinkedHashMap<String, String>()
         var at: String? = null
+        val numbered = sortedMapOf<Int, String>()
+        val loose = mutableListOf<String>()
+        var start = ""
+        var more: ((String) -> Unit)? = null
         for (raw in answer.lines()) {
             val clean = raw.replace("*", "").replace("#", "").trim().trimStart('-', '•', '|', ' ')
             if (clean.isEmpty()) continue
@@ -83,8 +193,21 @@ object Details {
             if (found != null) {
                 val name = found.groupValues[1].uppercase()
                 at = LINES.entries.first { (key, _) -> name.startsWith(key) || (key == "SCENE" && name == "PLACE") }.value
-                written[at] = (written[at].orEmpty() + " " + found.groupValues[2]).trim()
+                val text = found.groupValues[3].trim()
+                val number = found.groupValues[2].toIntOrNull()
+                written[at] = (written[at].orEmpty() + " " + text).trim()
+                more = when {
+                    at != "Actions" -> null
+                    name == "START" -> { extra -> start = "$start $extra".trim() }
+                    number != null -> { extra -> numbered[number] = (numbered[number].orEmpty() + " " + extra).trim() }
+                    else -> {
+                        loose += ""
+                        { extra -> loose[loose.lastIndex] = (loose.last() + " " + extra).trim() }
+                    }
+                }
+                more?.invoke(text)
             } else if (at != null) {
+                more?.invoke(clean)
                 written[at] = (written[at].orEmpty() + " " + clean).trim()
             }
         }
@@ -92,16 +215,18 @@ object Details {
 
         val before = PromptSections.sections(prompt)
         val known = subject.findAll(prompt).map { it.value }.toSet()
+
+        // Made-up people, and pictures it was told to leave alone, go with their sentence; a line of speech is never its to write
+        fun usable(text: String): String = sentences(text.replace(Regex("<d>.*?</d>"), "").replace('|', ' '))
+            .filter { s -> !reference.containsMatchIn(s) && subject.findAll(s).all { it.value in known } }
+            .joinToString(" ").replace(Regex("\\s+"), " ").trim()
+
         val result = PromptSections.ALL.mapNotNull { section ->
             val had = before[section].orEmpty()
-            // Made-up people, and pictures it was told to leave alone, go with their sentence; a line of speech is never its to write
-            val new = sentences(written[section].orEmpty().replace(Regex("<d>.*?</d>"), "").replace('|', ' '))
-                .filter { s -> !reference.containsMatchIn(s) && subject.findAll(s).all { it.value in known } }
-                .joinToString(" ").replace(Regex("\\s+"), " ").trim()
+            val new = usable(written[section].orEmpty())
             val text = when {
                 section !in LINES.values || new.isEmpty() -> had
-                // Someone it forgot still does what they were to do
-                section == "Actions" && !subject.findAll(had).all { it.value in new } -> "$had $new"
+                section == "Actions" -> actions(had, usable(start), numbered.mapValues { usable(it.value) }, loose.map(::usable).filter { it.isNotEmpty() }, known.size == 1)
                 else -> "${fixed(had)} $new"
             }.trim()
             if (text.isEmpty()) null else "$section: $text"
