@@ -486,7 +486,11 @@ fun MainNavHost(
                     CompositionLocalProvider(
                         LocalSnackbarLift provides snackbarLift,
                         LocalTabReselects provides tabReselects,
-                        LocalScreenNavigator provides { route: MainRoute -> navController.navigateToScreen(route) },
+                        LocalScreenNavigator provides { route: MainRoute ->
+                            // Between Still and Video, Edit stays Edit
+                            if (route.outputTab == OutputTab.H3 && currentScreen?.outputTab == OutputTab.H3) setEditing(editing)
+                            navController.navigateToScreen(route)
+                        },
                         LocalOutputTabNavigator provides { tab: OutputTab ->
                             navController.navigateToScreen(
                                 when (tab) {

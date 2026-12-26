@@ -253,7 +253,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             }
             _uiState.update {
                 it.copy(
-                    editMode = prefs.getBoolean(KEY_EDIT_MODE, false), editItem = it.editItem ?: edit,
+                    editMode = chosenEditMode ?: prefs.getBoolean(KEY_EDIT_MODE, false), editItem = it.editItem ?: edit,
                     boardMode = prefs.getBoolean(KEY_BOARD_MODE, true),
                     createBoard = if (it.createBoard == Board()) Board.fromJson(prefs.getString(KEY_CREATE_BOARD, null)) else it.createBoard,
                     editBoard = if (it.editBoard == Board()) Board.fromJson(prefs.getString(KEY_EDIT_BOARD, null)) else it.editBoard
@@ -386,8 +386,12 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /** The prompt tag of the edited image or video, as the model is told about it */
     val editTag: String get() = if (alwaysStill) "<Picture 1>" else "<Video 1>"
 
+    /** Create or Edit as chosen since the app started, which may be before this screen first opened and read what's saved */
+    private var chosenEditMode: Boolean? = null
+
     /** Create or Edit (the H3 tab's switch), remembered */
     fun onEditModeChange(on: Boolean) {
+        chosenEditMode = on
         _uiState.update { it.copy(editMode = on) }
         applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, on)?.apply()
     }
@@ -549,6 +553,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             return
         }
         val old = _uiState.value.editItem
+        chosenEditMode = true
         _uiState.update { it.copy(editItem = item, editMode = true) }
         applicationContext?.getSharedPreferences(prefsName, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_EDIT_MODE, true)?.apply()
         if (old != null && old.file != item.file) old.file.delete()
