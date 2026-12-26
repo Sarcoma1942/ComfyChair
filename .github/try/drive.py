@@ -123,8 +123,10 @@ def restart(): sh(f'am force-stop {PKG}'); start(); tap('Story'); time.sleep(1.5
 def again(): tap('More for this chapter'); tap('Lay out again'); time.sleep(1); shot('again'); tap('Lay out again', last=True); time.sleep(1.5); tap('Stop'); time.sleep(1); shot('stopped'); tap('Carry on'); wait('Film this chapter', 60); shot('laid-out-again')
 def menus(): tap('Your stories'); shot('stories-menu'); tap('New story'); time.sleep(1); shot('new-story'); tap('Create'); tap('Storyboard'); time.sleep(1.5); shot('storyboard'); tap('Storyboard', last=True); shot('boards')
 def single():
+    if not os.path.exists('.github/try/short'): back()
     tap('Story'); time.sleep(1); tap('Paste or type your story*'); sh('input text "Anna%sand%sTom%sfly%sa%skite.%sRex%sbarks."'); time.sleep(1); back(); tap('Read my story'); wait('Drag your people', 40); shot('single-people'); tap('Lay out the scenes'); wait('Make the film', 60); time.sleep(1); shot('single-scenes'); tap('Make the film'); time.sleep(2); shot('single-filming'); wait('Watch the film', 80); shot('single-filmed'); tap('The story'); time.sleep(1); shot('single-text')
-for f in [opened, typed, longfile, file, bad, read, cast, lay, edit, board, recast, chapter, whole, restart, again, menus, single]: step(f)
+ALL = [opened, typed, longfile, file, bad, read, cast, lay, edit, board, recast, chapter, whole, restart, again, menus, single]
+for f in ([opened, single] if os.path.exists('.github/try/short') else ALL): step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-30000:])
 SERVER.kill()

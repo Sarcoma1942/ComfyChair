@@ -282,8 +282,8 @@ object StoryPlan {
         val places = story.places.toMutableList()
         val drafts = mutableListOf<Draft>()
 
-        /** The place of that name, or the first known one of "Doorstep / Kitchen" */
-        fun place(name: String): Card? = (listOf(name) + name.split('/')).firstNotNullOfOrNull { one -> key(one).let { k -> places.firstOrNull { key(it.name) == k } } }
+        /** The place of that name, or the first known one of "Doorstep / Kitchen" or "Kitchen: a small room" */
+        fun place(name: String): Card? = (listOf(name) + name.split('/', ':')).firstNotNullOfOrNull { one -> key(one).let { k -> places.firstOrNull { key(it.name) == k } } }
 
         /** Whether [text] is only the names of [names] */
         fun onlyNames(text: String, names: List<Character>): Boolean = names.isNotEmpty() && names.flatMap { it.names }.sortedByDescending { it.length }
