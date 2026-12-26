@@ -227,12 +227,13 @@ private const val H3_WORDS = 350
  * What the cards come to, as H3 will be told; and the ways to change it by hand.
  *
  * @param words How many words H3 has to picture the scene from, to say when that's few; null where it doesn't matter
+ * @param details Has it filled in, where that can be
  * @param onEdit Starts the user's own version from this one
  * @param onGoOn Goes back to the version they made before; null without one
  * @param onWriteMyself The empty prompt screen, without the cards and what's on them
  */
 @Composable
-fun PromptSheet(prompt: String, words: Int?, onDismiss: () -> Unit, onEdit: () -> Unit, onGoOn: (() -> Unit)?, onWriteMyself: () -> Unit) {
+fun PromptSheet(prompt: String, words: Int?, onDismiss: () -> Unit, details: (@Composable () -> Unit)?, onEdit: () -> Unit, onGoOn: (() -> Unit)?, onWriteMyself: () -> Unit) {
     CardSheetFrame(stringResource(R.string.board_prompt_title), onDismiss) {
         SelectionContainer {
             Text(prompt.ifEmpty { stringResource(R.string.board_prompt_empty) }, style = MaterialTheme.typography.bodyMedium)
@@ -244,6 +245,7 @@ fun PromptSheet(prompt: String, words: Int?, onDismiss: () -> Unit, onEdit: () -
                 color = MaterialTheme.colorScheme.primary
             )
         }
+        details?.invoke()
         if (onGoOn != null) {
             Button(onClick = onGoOn, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.board_own_go_on)) }
             FilledTonalButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.board_own_replace)) }

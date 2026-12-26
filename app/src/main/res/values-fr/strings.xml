@@ -1530,6 +1530,11 @@
     <string name="tray_hint_what">Glisse une action sur une personne ou touche-la</string>
     <string name="tray_hint">Glisse-en un vers le haut ou touche-le</string>
     <string name="board_thin">H3 aime les détails. Essayez : %1$s</string>
+    <string name="details_fill">Compléter les détails</string>
+    <string name="details_writing">Rédaction des détails…</string>
+    <string name="details_stop">Arrêter la rédaction</string>
+    <string name="details_undo">Annuler les détails</string>
+    <string name="details_error">Impossible de rédiger les détails</string>
     <plurals name="board_words">
         <item quantity="one">Environ %1$d mot pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>
         <item quantity="many">Environ %1$d mots pour que H3 imagine la scène. Son guide en conseille 350 à 500 : plus de cartes, ou des textes plus complets, peuvent aider.</item>

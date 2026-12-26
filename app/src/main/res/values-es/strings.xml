@@ -1530,6 +1530,11 @@
     <string name="tray_hint_what">Arrastra una acción a una persona o tócala</string>
     <string name="tray_hint">Arrastra uno hacia arriba o tócalo</string>
     <string name="board_thin">A H3 le gustan los detalles. Prueba: %1$s</string>
+    <string name="details_fill">Completar los detalles</string>
+    <string name="details_writing">Escribiendo los detalles…</string>
+    <string name="details_stop">Dejar de escribir</string>
+    <string name="details_undo">Deshacer los detalles</string>
+    <string name="details_error">No se pudieron escribir los detalles</string>
     <plurals name="board_words">
         <item quantity="one">Unas %1$d palabra para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>
         <item quantity="many">Unas %1$d palabras para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>

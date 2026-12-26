@@ -1569,6 +1569,11 @@
     <string name="tray_hint_what">Przeciągnij czynność na osobę lub jej dotknij</string>
     <string name="tray_hint">Przeciągnij w górę lub dotknij</string>
     <string name="board_thin">H3 lubi szczegóły. Dodaj: %1$s</string>
+    <string name="details_fill">Uzupełnij szczegóły</string>
+    <string name="details_writing">Pisanie szczegółów…</string>
+    <string name="details_stop">Przerwij pisanie</string>
+    <string name="details_undo">Cofnij szczegóły</string>
+    <string name="details_error">Nie udało się napisać szczegółów</string>
     <plurals name="board_words">
         <item quantity="one">Około %1$d słowo opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
         <item quantity="few">Około %1$d słowa opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
