@@ -100,7 +100,7 @@ class StoryPlanTest {
     @Test
     fun aChapterBecomesScenes() {
         val story = story()
-        val plan = StoryPlan.readScenes(story, listOf(scenes, "SCENE | Home\nACTION | Ellie waves | runs in | Biscuit follows her"), { null }, newId)
+        val plan = StoryPlan.readScenes(story, listOf(scenes, "SCENE | Home\nACTION | Ellie waves | runs in | Biscuit follows her"), emptyList(), { null }, newId)
         val film = Storyboard("b", "Film", plan.scenes)
         // Three things are too many for one
         assertEquals(listOf("Dave opens the door", "Dave opens the door", "At the farm", "Home", "Home"), film.scenes.map { it.title })
@@ -129,7 +129,7 @@ class StoryPlanTest {
     fun whoPlaysThemCanChange() {
         val story = story()
         val kate = Card("x", "People", "Kate", kind = CardKind.PERSON, personId = "pk", sex = Sex.FEMALE)
-        val plan = StoryPlan.readScenes(story, listOf(scenes), { null }, newId)
+        val plan = StoryPlan.readScenes(story, listOf(scenes), emptyList(), { null }, newId)
         val film = Storyboard("b", "Film", plan.scenes).recast(story.cast[0].card(kate))
         val board = film.scenes[0].board
         assertEquals("Kate" to "pk", board.people[0].let { it.name to it.personId })
@@ -144,9 +144,18 @@ class StoryPlanTest {
     @Test
     fun somebodyLeftOutIsNotSeen() {
         val story = story().let { s -> s.with(s.cast[2].id) { it.copy(out = true) } }
-        val plan = StoryPlan.readScenes(story, listOf(scenes), { null }, newId)
+        val plan = StoryPlan.readScenes(story, listOf(scenes), emptyList(), { null }, newId)
         assertTrue(plan.scenes.none { s -> s.board.people.any { it.name == "Biscuit" } })
         assertFalse("- Biscuit" in StoryPlan.scenesQuestion(story, "x", ""))
+    }
+
+    @Test
+    fun nobodySaysWhatIsNotInTheStory() {
+        val answer = "SCENE | x\nSAYS | Dave | We'll see, Ellie\nSAYS | Biscuit | Woof\nSAYS | Ellie | He's soaking my bacon!\nSAYS | Dave | Nobody."
+        fun said(text: String) = StoryPlan.readScenes(story(), listOf(answer), listOf(text), { null }, newId).scenes.flatMap { s -> s.board.cards.filter { it.isSpeech }.map { it.text } }
+        assertEquals(listOf("We'll see, Ellie", "Nobody."), said("\"We’ll see Ellie\" he said. He's eating my bacon. \"Nobody\" I said."))
+        // A story without talk leaves it to the model
+        assertEquals(4, said("Dave and Ellie find a dog.").size)
     }
 
     @Test
@@ -154,7 +163,7 @@ class StoryPlanTest {
         assertFalse(StoryPlan.hasScenes("I'm sorry, I can't help with that."))
         assertFalse(StoryPlan.hasScenes("SCENE | one"))
         assertTrue(StoryPlan.hasScenes(scenes))
-        assertTrue(StoryPlan.readScenes(story(), listOf("", "ACTION | Dave | runs"), { null }, newId).scenes.isEmpty())
+        assertTrue(StoryPlan.readScenes(story(), listOf("", "ACTION | Dave | runs"), emptyList(), { null }, newId).scenes.isEmpty())
     }
 
     @Test

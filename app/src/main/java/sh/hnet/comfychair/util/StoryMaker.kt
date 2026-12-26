@@ -195,7 +195,7 @@ object StoryMaker {
         val chapter = story.chapters.firstOrNull { it.id == chapterId } ?: return
         if (!chapter.begun || chapter.parts.any { it.answer == null }) return
         val people = people().associateBy { it.personId }
-        val plan = StoryPlan.readScenes(story, chapter.parts.mapNotNull { it.answer }, { people[it] }, FilmMaker::newId)
+        val plan = StoryPlan.readScenes(story, chapter.parts.mapNotNull { it.answer }, chapter.parts.map { it.text }, { people[it] }, FilmMaker::newId)
         val boardId = FilmMaker.add(name(story, chapter), plan.scenes.ifEmpty { return }, show = false)
         // Only what was found besides is taken over: somebody may have been given a part meanwhile
         change(id) { now ->

@@ -254,9 +254,10 @@ object StoryPlan {
     /**
      * The [answers] about the pieces of a chapter of [story], in order, as its scenes.
      *
+     * @param texts Those pieces: where people talk in one, only what they say there is said
      * @param actor The library's card of a person, by their id
      */
-    fun readScenes(story: Story, answers: List<String>, actor: (String) -> Card?, newId: () -> String): Plan {
+    fun readScenes(story: Story, answers: List<String>, texts: List<String>, actor: (String) -> Card?, newId: () -> String): Plan {
         var cast = story.cast
         val places = story.places.toMutableList()
         val drafts = mutableListOf<Draft>()
@@ -288,7 +289,9 @@ object StoryPlan {
             else Card(newId(), "Actions", Card.nameFor(text), words, plural = if (seen.size > 1) words else "", pair = seen.size == 2, by = seen)
         }
 
-        for (answer in answers) {
+        answers.forEachIndexed { n, answer ->
+            val text = texts.getOrElse(n) { "" }
+            val spoken = if (Regex("[\"“”«»„]").containsMatchIn(text)) pairs(text) else null
             // Each answer begins with a scene, but whoever is new may come first
             var scene: Draft? = null
             for (parts in lines(answer)) {
@@ -323,7 +326,7 @@ object StoryPlan {
                         val words = last.trim('"', '“', '”', '«', '»', '„', ' ')
                         val by = named(parts[1]).take(1).filter { !it.out }.map { it.id }
                         scene.who += by
-                        if (words.any(Char::isLetterOrDigit)) scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
+                        if (words.any(Char::isLetterOrDigit) && (spoken == null || isSaid(words, spoken))) scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
                     }
                     else -> sections[label]?.let { section -> scene?.how?.let { how -> if (how.none { it.section == section }) how += Card(newId(), section, name(parts), if (parts.size > 3) parts.drop(1).joinToString(", ") else last) } }
                 }
@@ -349,6 +352,18 @@ object StoryPlan {
             }
         }
         return Plan(story.copy(cast = cast, places = places), scenes)
+    }
+
+    private fun plain(text: String): List<String> = text.lowercase().replace("’", "").replace("'", "").split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+    /** The words of [text], alone and each with the one after it. */
+    private fun pairs(text: String): Set<String> = plain(text).let { words -> words.toSet() + words.zipWithNext { a, b -> "$a $b" } }
+
+    /** Whether [line] is said in the story, give or take a word, and not made up. */
+    private fun isSaid(line: String, spoken: Set<String>): Boolean {
+        val words = plain(line)
+        val found = if (words.size < 2) words else words.zipWithNext { a, b -> "$a $b" }
+        return found.count { it in spoken } * 2 >= found.size
     }
 
     /** What [character] wears, as a card. */

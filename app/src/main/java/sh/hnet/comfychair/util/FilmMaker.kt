@@ -64,6 +64,8 @@ object FilmMaker {
 
     fun clip(take: SceneTake): File = storage.clip(take.id)
 
+    fun clip(takeId: String): File = storage.clip(takeId)
+
     /** When the clip of the take [id] came in */
     fun clipTime(id: String): Long = storage.clip(id).lastModified()
 
