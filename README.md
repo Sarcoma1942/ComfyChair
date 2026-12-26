@@ -18,6 +18,14 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 114:** **Stories, acted out.** The new **Story** tab turns a story you wrote into a film.
+  - Paste it in, or open a .txt file. Any length: it's split into chapters and small scenes of one or two things each, so H3 never gets more than fits in a clip.
+  - **Who's who** shows everybody it found in the story. Drag people from your library onto the characters they play, or tap one to change how they look or what they wear, or to say two of them are the same person. Whoever has no player is made up from how the story describes them.
+  - **Scenes** lists what will be filmed and how long it gets, before anything is made. Cut a scene in two, join two, remove one, or tap it to change it with cards. Clips are as long as what happens and what's said in them.
+  - Film one chapter, or leave them all running with **Film them all**, then join the chapters into one film.
+  - **Every moment** films everything, **Just the highlights** makes a short version.
+  - Somebody else can take over a part later: only the scenes they're in need making again.
+  - It uses the model that watches your videos, so there's nothing new to download if Watch already works. Your stories are in your backups. "Tell a story" in the storyboard now brings you here.
 - **Build 110:** **Characters with a wardrobe.** People in the Library now hold their outfits, hairstyles and voice. What you pick there is on them when you put them on your cards; tap them on the board to change it just for that video. Describe their voice, or add a recording for H3 to copy the sound of, used whenever they say something. Clothes on your cards can be kept: hold them, then **Keep in their wardrobe**. A clothes or hair card on the board still wins. Surprise me can dress people from their own wardrobes. All of it is in your backups.
 - **Build 108:** **Video viewer: play/pause, mute and loop work,** and the controls are in the thumb's corner.
   - The buttons ignored any tap where the finger shifted even slightly, which is nearly every real tap.

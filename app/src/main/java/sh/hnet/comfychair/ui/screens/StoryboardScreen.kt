@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Movie
@@ -62,6 +63,7 @@ import sh.hnet.comfychair.ui.components.cards.BoardPanel
 import sh.hnet.comfychair.ui.components.cards.SceneActions
 import sh.hnet.comfychair.ui.components.cards.SceneStrip
 import sh.hnet.comfychair.ui.components.cards.TakesSheet
+import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.ui.components.cards.rememberMediaActions
 import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
@@ -88,6 +90,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
         viewModel.restoreSaved(context)
         generationViewModel.getClient()?.let { viewModel.initialize(context, it) }
         viewModel.refreshSettings()
+        viewModel.enterScene()
     }
     ShowMessages(viewModel)
 
@@ -102,6 +105,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     var optionsOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Scene?>(null) }
     var takesOf by remember { mutableStateOf<String?>(null) }
+    val navigate = LocalScreenNavigator.current
 
     val actions = remember(viewModel) {
         SceneActions(
@@ -121,11 +125,11 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
             screen = MainRoute.Storyboard,
             ownerId = StoryboardViewModel.OWNER_ID,
             generationViewModel = generationViewModel,
-            title = { StoryboardMenu(board, boards, viewModel) }
+            title = { StoryboardMenu(board, boards, viewModel, onStory = { navigate(MainRoute.Story) }) }
         )
         if (!typing) {
             SceneStrip(board, state.sceneId, actions)
-            if (scene != null) SceneRow(board, index, scene, onTakes = { takesOf = scene.id })
+            if (scene != null) SceneRow(board, index, scene, onTakes = { takesOf = scene.id }, onStory = { navigate(MainRoute.Story) })
         }
         GenerationPreviewArea {
             Box(Modifier.fillMaxSize().heightIn(min = 150.dp).background(MaterialTheme.colorScheme.surfaceContainer)) {
@@ -165,7 +169,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
 
 /** The storyboard's name, with the others and what can be done with this one behind it. */
 @Composable
-private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewModel: StoryboardViewModel) {
+private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewModel: StoryboardViewModel, onStory: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -186,6 +190,7 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
                 DropdownMenuItem(text = { Text(other.name) }, leadingIcon = { Icon(Icons.Rounded.Movie, contentDescription = null) }, onClick = then { viewModel.openStoryboard(other.id) })
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.story_new)) }, leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) }, onClick = then(viewModel::newStoryboard))
+            DropdownMenuItem(text = { Text(stringResource(R.string.story_tell)) }, leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) }, onClick = then(onStory))
             HorizontalDivider()
             DropdownMenuItem(text = { Text(stringResource(R.string.people_rename)) }, onClick = then { renaming = true })
             if (!board.making && !board.trying && board.takes.isNotEmpty()) {
@@ -213,7 +218,7 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
 
 /** How long the open scene is, how it follows the one before, and why it couldn't be made. */
 @Composable
-private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () -> Unit) {
+private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () -> Unit, onStory: () -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -250,6 +255,12 @@ private fun SceneRow(board: Storyboard, index: Int, scene: Scene, onTakes: () ->
                     onClick = { FilmMaker.changeScene(scene.id) { it.copy(link = if (carriesOn) SceneLink.NEW_SHOT else SceneLink.CARRY_ON) } },
                     label = { Text(stringResource(if (carriesOn) R.string.story_carries_on else R.string.story_new_shot, index), maxLines = 1) },
                     leadingIcon = { Icon(if (carriesOn) Icons.Rounded.Link else Icons.Rounded.ContentCut, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                )
+            } else if (board.scenes.size == 1 && scene.isEmpty) {
+                AssistChip(
+                    onClick = onStory,
+                    label = { Text(stringResource(R.string.story_tell)) },
+                    leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
             } else if (board.scenes.size == 1) {
                 Text(stringResource(R.string.story_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -78,6 +78,8 @@ data class Card(
     val alongside: Boolean = false,
     /** Several people do it one after another, instead of all at once */
     val inTurn: Boolean = false,
+    /** For a person who plays somebody of a story: what they're called there, as the other cards may name them */
+    val roles: List<String> = emptyList(),
     /** What a person has on from their wardrobe ([Wardrobe.outfits]), by its id; null: as in their photos */
     val outfit: String? = null,
     /** The same for their hair ([Wardrobe.hair]) */
@@ -121,6 +123,7 @@ data class Card(
         picture?.let { put("picture", it) }
         if (alongside) put("alongside", true)
         if (inTurn) put("inTurn", true)
+        if (roles.isNotEmpty()) put("roles", JSONArray(roles))
         outfit?.let { put("outfit", it) }
         hair?.let { put("hair", it) }
     }
@@ -148,6 +151,7 @@ data class Card(
                 picture = o.optString("picture").ifEmpty { null },
                 alongside = o.optBoolean("alongside"),
                 inTurn = o.optBoolean("inTurn"),
+                roles = o.optJSONArray("roles")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
                 outfit = o.optString("outfit").ifEmpty { null },
                 hair = o.optString("hair").ifEmpty { null }
             )
@@ -300,7 +304,7 @@ data class Board(
         val board = if (other == null) this else copy(
             cards = cards.filterNot { it.id == other.id }.map { c -> if (other.id in c.by) c.copy(by = (c.by - other.id + cardId).distinct()) else c }
         )
-        return board.copy(cards = board.cards.map { if (it.id == cardId) person.copy(id = cardId) else it })
+        return board.copy(cards = board.cards.map { if (it.id == cardId) person.copy(id = cardId, roles = target.roles) else it })
     }
 
     /**
@@ -423,8 +427,18 @@ object BoardPrompt {
         return if (t.isEmpty() || t.last() in ".!?>") t else "$t."
     }
 
-    /** The words of [card], with the people who do it named. */
+    /** The words of [card], with the people who do it named, and those of a story by who they are here. */
     fun words(card: Card, board: Board, media: Media = Media()): String {
+        val text = said(card, board, media)
+        // Names people say stay as they are
+        if (card.isSpeech || board.people.all { it.roles.isEmpty() }) return text
+        val tags = board.people.flatMapIndexed { i, p -> p.roles.filter { it.length > 1 && it[0].isUpperCase() }.map { it to "<Subject ${i + 1}>" } }.toMap()
+        if (tags.isEmpty()) return text
+        val names = tags.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+        return Regex("(?<![\\p{L}\\d<])(?:the )?($names)(?![\\p{L}\\d])").replace(text) { tags.getValue(it.groupValues[1]) }
+    }
+
+    private fun said(card: Card, board: Board, media: Media): String {
         if (!card.hasDoers) return sentence(card.text)
         val people = board.people
         val doers = board.doersOf(card)
@@ -488,6 +502,8 @@ object BoardPrompt {
                 val place = if (hasClip) "the $noun in ${if (media.edit) media.editTag else "<Video 1>"}" else "a $noun"
                 sentence("<Subject $number> is $place" + (if (description.isEmpty()) "" else " $description"))
             }
+            // A boy, or a sheepdog
+            pictures.isEmpty() && Regex("^an? ", RegexOption.IGNORE_CASE).containsMatchIn(description) -> sentence("<Subject $number> is ${description.replaceFirstChar { it.lowercase() }}")
             pictures.isEmpty() -> sentence("<Subject $number> is a $noun" + (if (description.isEmpty()) "" else ", $description"))
             else -> {
                 val shown = list(pictures.map { "<Picture $it>" })
