@@ -18,6 +18,8 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 128:** **Clothes have their own row.** Under Who on the Create tab, outfits and hairstyles sit in a row of their own beneath the people, and each row scrolls by itself.
+  - With more than six in a row, a magnifying glass shows them all at once and finds one by name. It works for places, actions and the other cards too.
 - **Build 125:** **Every action counts.** Fill in the details now asks for each action on its own and checks that they all came back. One the model leaves out is put back in its place, in the plan's own words.
   - A new action that can go together with the one before it, such as walking and waving, or two people doing different things, starts as **at the same time**. Tap the switch between the cards to change it to **then**. Your choice stays.
   - The switch has arrows on it, so it's easier to spot.

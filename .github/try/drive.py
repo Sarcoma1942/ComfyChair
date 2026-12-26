@@ -339,7 +339,19 @@ def crowd():
     y = mid(a)[1]; sh(f'input swipe 900 {y} 500 {y} 400'); time.sleep(1); shot('clothes-scrolled')
 def find_one():
     tap('Show them all'); time.sleep(1); shot('all-people'); tap('Find by name'); sh('input text "nor"'); time.sleep(2); shot('found'); tap('Nora'); time.sleep(1); shot('nora-on'); find('Remove Nora')
-for f in [clothes_row, crowd, find_one]: step(f)
+def row(y0): return [t for t, b in sorted(nodes(), key=lambda n: n[1][0]) if t and abs(mid(b)[1] - y0) < 40]
+def order():
+    tap('Create'); time.sleep(1); y = mid(find('Casual'))[1]; r = row(y); print('CLOTHES', r); shot('clothes'); assert r[:3] == ['Casual', 'Rain jacket', 'Smart suit'], r
+    tap('What', last=True); shot('actions'); y = mid(find('Big hug'))[1]; r = row(y); print('ACTIONS', r); assert r.index('Big hug') < r.index('Dances') < r.index('Laughs'), r
+    tap('Where', last=True); shot('places'); tap('How', last=True); shot('how')
+def made():
+    tap('What', last=True); y = mid(find('Big hug'))[1]
+    for _ in range(4):
+        if 'New card' in names(): break
+        sh(f'input swipe 900 {y} 300 {y} 300'); time.sleep(1)
+    tap('New card'); time.sleep(1); shot('new'); f = [t for t in names()]; print('SHEET', f); tap('Name'); sh('input text "Jumps"'); time.sleep(1); x = [t for t in names() if t.startswith('What') and t not in ('What', 'What H3 will be told')]; print(x); sh('input keyevent 61'); sh('input text "jumps%sup"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('typed'); tap('Save'); time.sleep(2); shot('saved'); print('AFTER', row(y))
+def lib(): tap('Library'); time.sleep(1); shot('library')
+for f in [order, made, lib]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

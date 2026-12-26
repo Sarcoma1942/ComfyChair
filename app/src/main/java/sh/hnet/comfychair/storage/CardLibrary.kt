@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.NameOrder
 import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.ScreenType
 import sh.hnet.comfychair.util.DebugLogger
@@ -28,7 +29,10 @@ object CardLibrary {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val _cards = MutableStateFlow<List<Card>>(emptyList())
 
-    /** The cards, in the order they're shown: the user's newest first. */
+    /** As they're kept: the user's newest first. Only touched in [scope], one at a time. */
+    private var kept = emptyList<Card>()
+
+    /** The cards, in the order they're shown: by name. */
     val cards: StateFlow<List<Card>> = _cards.asStateFlow()
 
     private var appContext: Context? = null
@@ -50,7 +54,7 @@ object CardLibrary {
                 null
             }
             val cards = saved ?: firstCards(app)
-            _cards.value = cards
+            show(cards)
             if (saved == null) write(app, cards)
         }
     }
@@ -82,9 +86,14 @@ object CardLibrary {
     private fun change(edit: (List<Card>) -> List<Card>) {
         val app = appContext ?: return
         scope.launch {
-            _cards.value = edit(_cards.value)
-            write(app, _cards.value)
+            show(edit(kept))
+            write(app, kept)
         }
+    }
+
+    private fun show(cards: List<Card>) {
+        kept = cards
+        _cards.value = cards.sortedWith(compareBy(NameOrder()) { it.name })
     }
 
     private fun file(context: Context) = File(File(context.filesDir, DIR).apply { mkdirs() }, FILE)
