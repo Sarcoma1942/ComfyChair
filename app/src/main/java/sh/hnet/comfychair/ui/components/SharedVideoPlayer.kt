@@ -255,10 +255,14 @@ object SharedVideoPlayer {
     /** One frame back ([direction] -1) or forward (+1), pausing first; it doesn't wrap past either end. */
     fun stepFrame(direction: Int) {
         val player = exoPlayer ?: return
-        if (player.isPlaying) player.pause()
+        // Always, not only while it plays: one that ended still means to play, and would run on from the frame stepped to
+        player.pause()
         val fps = _state.value.frameRate?.toDouble() ?: DEFAULT_FRAME_RATE
         val duration = _state.value.durationMs ?: return
-        val target = frameStartMs(frameIndexAt(player.currentPosition, fps) + direction, fps).coerceIn(0L, duration)
+        // At the very end the position is past the last frame, which is the one shown
+        val lastFrame = (kotlin.math.ceil(duration * fps / 1000.0).toInt() - 1).coerceAtLeast(0)
+        val shown = frameIndexAt(player.currentPosition, fps).coerceAtMost(lastFrame)
+        val target = frameStartMs(shown + direction, fps).coerceIn(0L, duration)
         seekTo(target, exact = true)
     }
 

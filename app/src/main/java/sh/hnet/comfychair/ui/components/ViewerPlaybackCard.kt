@@ -227,7 +227,8 @@ fun ViewerPlaybackCard(
                         if (dragPosition == null) {
                             onDraggingChange(true)
                             playedBeforeDrag = state.isPlaying
-                            if (state.isPlaying) SharedVideoPlayer.togglePlayback()
+                            // Always: one that ended would play on from where it's let go
+                            SharedVideoPlayer.pause()
                             SharedVideoPlayer.startScrub()
                         }
                         dragPosition = value

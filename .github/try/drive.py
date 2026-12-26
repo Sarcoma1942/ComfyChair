@@ -84,8 +84,8 @@ start(); shot('start'); print(sorted({s for s, _ in nodes() if s}))
 
 from PIL import ImageChops
 def grab(): return Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p').stdout)).convert('RGB')
-def differs(a, b, box): return sum(ImageChops.difference(a.crop(box), b.crop(box)).convert('L').histogram()[40:]) > 30
-PICTURE = (200, 900, 880, 1500)
+def differs(a, b, box, by=40): return sum(ImageChops.difference(a.crop(box), b.crop(box)).convert('L').histogram()[by:]) > 30
+PICTURE = (200, 900, 880, 1500); BAND = (100, 1700, 980, 1900)
 def moving():
     a = grab(); time.sleep(1.3); return differs(a, grab(), PICTURE)
 def finger(b):
@@ -110,8 +110,14 @@ def mute():
 def loop():
     b = W['Loop']; a = grab(); finger(b); c = grab(); check('finger tap loops', differs(a, c, b)); finger(b)
 def frames():
-    for k in ('Previous frame', 'Next frame'):
-        a = grab(); finger(W[k]); time.sleep(.5); check(k, differs(a, grab(), PICTURE))
+    if moving(): finger(W['Play video'])
+    for k in FRAMES:
+        a = grab(); finger(W[k]); time.sleep(.6); c = grab(); check(k, differs(a, c, BAND, 4)); check('  and stays there', not differs(c, grab(), BAND, 4))
+    shot('stepped')
+def ending():
+    if not moving(): finger(W['Play video'])
+    time.sleep(12); shot('ended-again'); frames()
+FRAMES = ('Previous frame', 'Previous frame', 'Next frame')
 def slide():
     b = W['Position']; x, y = mid(b); a = grab(); sh(f'input swipe {b[0]+60} {y} {x} {y} 700'); time.sleep(1); shot('slid'); check('slider moves the picture', differs(a, grab(), PICTURE))
     time.sleep(1); check('still paused after the slider', not moving())
@@ -121,13 +127,18 @@ def turn():
     sh('input swipe 900 1200 150 1200 250'); time.sleep(13); shot('next-video')
     print([(s, b) for s, b in nodes() if s])
 def hide(): sh('input tap 540 1200'); time.sleep(1); shot('hidden'); sh('input tap 540 1200'); time.sleep(1)
-def close(): sh('input swipe 540 1000 540 2000 250'); time.sleep(2); shot('closed'); check('swiping the video down closes it', not any(s in ('Play video', 'Pause video') for s, _ in nodes()))
+def close():
+    for i in range(3):
+        sh('input swipe 540 900 540 1900 600'); time.sleep(2.5); gone = not any(s in ('Play video', 'Pause video') for s, _ in nodes()); check(f'close {i}', gone)
+        if gone: tap('Gallery'); sh('input tap 200 1000'); time.sleep(14)
+    sh('input swipe 540 900 540 1900 600'); time.sleep(2); shot('closed'); check('swiping the video down closes it', not any(s in ('Play video', 'Pause video') for s, _ in nodes()))
 def land():
+    sh('settings put secure immersive_mode_confirmations confirmed')
     sh('input tap 200 1000'); time.sleep(3); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(14); shot('sideways'); sh('settings put system user_rotation 0'); time.sleep(3); back()
 def preview():
-    tap('Create'); tap('What H3 will be told'); tap('Write it myself instead'); tap('Generate'); time.sleep(9); shot('preview')
+    tap('Create'); tap('What H3 will be told'); shot('eye'); tap('Write a new one from scratch'); time.sleep(1); shot('typed'); tap('Generate'); time.sleep(9); shot('preview')
     a = moving(); print([(s, b) for s, b in nodes() if s])
     hit = [b for s, b in nodes() if s in ('Pause video', 'Play video')]
     if hit: finger(hit[0]); check('preview finger tap toggles', moving() != a); shot('preview-toggled')
-for f in [opened, play, clean, mute, loop, frames, slide, slip, hide, turn, close, land, preview]: step(f)
+for f in [opened, close, play, clean, mute, loop, ending, slide, frames, slip, close, hide, turn, close, land, preview]: step(f)
 print(sh('logcat -d -b crash | tail -60')); SERVER.kill()
