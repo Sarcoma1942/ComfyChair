@@ -1529,6 +1529,12 @@
     <string name="tray_hint_who">Arrastra una cara o tócala. Suelta la ropa sobre una cara.</string>
     <string name="tray_hint_what">Arrastra una acción a una persona o tócala</string>
     <string name="tray_hint">Arrastra uno hacia arriba o tócalo</string>
+    <string name="board_thin">A H3 le gustan los detalles. Prueba: %1$s</string>
+    <plurals name="board_words">
+        <item quantity="one">Unas %1$d palabra para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>
+        <item quantity="many">Unas %1$d palabras para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>
+        <item quantity="other">Unas %1$d palabras para que H3 imagine la escena. Su guía recomienda de 350 a 500: más tarjetas, o textos más completos, pueden ayudar.</item>
+    </plurals>
     <string name="board_remove">Quitar %1$s</string>
     <string name="board_take_off">Quitárselo a %1$s</string>
     <string name="board_trash">Suéltalo aquí para tirarlo</string>

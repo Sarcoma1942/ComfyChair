@@ -1463,6 +1463,10 @@
     <string name="tray_hint_who">把脸拖上去或点一下；把衣服拖到脸上。</string>
     <string name="tray_hint_what">把动作拖到人物上，或点一下</string>
     <string name="tray_hint">拖上去，或点一下</string>
+    <string name="board_thin">H3 喜欢更多细节。试试：%1$s</string>
+    <plurals name="board_words">
+        <item quantity="other">H3 目前大约有 %1$d 个词来想象这个场景。官方指南建议 350 到 500 个词，多加几张卡片或写得更详细会有帮助。</item>
+    </plurals>
     <string name="board_remove">移除 %1$s</string>
     <string name="board_take_off">从 %1$s 身上取下</string>
     <string name="board_trash">拖到这里丢掉</string>

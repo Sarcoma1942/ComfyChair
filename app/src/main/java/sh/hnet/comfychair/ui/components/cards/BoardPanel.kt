@@ -74,10 +74,12 @@ import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardRow
 import sh.hnet.comfychair.model.EditStyle
+import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.viewmodel.ReferenceItem
+import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 
@@ -175,13 +177,24 @@ fun BoardPanel(
             Box(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Once a scene is under way: what would help H3 picture it, and a tap to the first of it
+                        val missing = if (state.editMode || board.cards.size < 2) emptyList() else board.missing(
+                            state.references.filter { it.kind == ReferenceKind.IMAGE }.map { board.roleOf(it.id) },
+                            clip = state.references.any { it.kind == ReferenceKind.VIDEO },
+                            sound = still || state.references.any { it.kind == ReferenceKind.AUDIO }
+                        )
                         Text(
-                            stringResource(RowLook.of(tab).trayHint),
+                            if (missing.isEmpty()) stringResource(RowLook.of(tab).trayHint)
+                            else stringResource(R.string.board_thin, missing.take(2).map { stringResource(sectionLabel(it)) }.joinToString(", ")),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (missing.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(start = 4.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = missing.isNotEmpty(), role = Role.Button) { tab = CardRow.of(missing.first()) }
+                                .padding(4.dp)
                         )
                         Tool(Icons.Rounded.Undo, R.string.board_undo, enabled = if (state.editMode) state.canUndoEdit else state.canUndoCreate, onClick = viewModel::undoBoard)
                         Tool(Icons.Rounded.DeleteSweep, R.string.button_h3_clear_all) { confirmClear = true }
@@ -282,6 +295,7 @@ fun BoardPanel(
         val prompt = remember(state) { viewModel.boardJob(state).prompt }
         PromptSheet(
             prompt,
+            words = if (state.editMode || still) null else remember(prompt) { PromptSections.detailWords(prompt) },
             onDismiss = { promptOpen = false },
             onEdit = {
                 promptOpen = false

@@ -1568,6 +1568,13 @@
     <string name="tray_hint_who">Przeciągnij twarz w górę lub jej dotknij. Upuść ubranie na twarz.</string>
     <string name="tray_hint_what">Przeciągnij czynność na osobę lub jej dotknij</string>
     <string name="tray_hint">Przeciągnij w górę lub dotknij</string>
+    <string name="board_thin">H3 lubi szczegóły. Dodaj: %1$s</string>
+    <plurals name="board_words">
+        <item quantity="one">Około %1$d słowo opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
+        <item quantity="few">Około %1$d słowa opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
+        <item quantity="many">Około %1$d słów opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
+        <item quantity="other">Około %1$d słowa opisu sceny dla H3. Przewodnik zaleca od 350 do 500, więc więcej kart lub pełniejsze opisy mogą pomóc.</item>
+    </plurals>
     <string name="board_remove">Usuń: %1$s</string>
     <string name="board_take_off">Zabierz: %1$s</string>
     <string name="board_trash">Upuść tutaj, aby wyrzucić</string>

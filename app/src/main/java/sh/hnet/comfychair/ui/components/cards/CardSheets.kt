@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
@@ -219,18 +220,29 @@ fun BoardPersonSheet(
     }
 }
 
+/** The words MiniMax's guide wants at least for a new scene. */
+private const val H3_WORDS = 350
+
 /**
  * What the cards come to, as H3 will be told; and the ways to change it by hand.
  *
+ * @param words How many words H3 has to picture the scene from, to say when that's few; null where it doesn't matter
  * @param onEdit Starts the user's own version from this one
  * @param onGoOn Goes back to the version they made before; null without one
  * @param onWriteMyself The empty prompt screen, without the cards and what's on them
  */
 @Composable
-fun PromptSheet(prompt: String, onDismiss: () -> Unit, onEdit: () -> Unit, onGoOn: (() -> Unit)?, onWriteMyself: () -> Unit) {
+fun PromptSheet(prompt: String, words: Int?, onDismiss: () -> Unit, onEdit: () -> Unit, onGoOn: (() -> Unit)?, onWriteMyself: () -> Unit) {
     CardSheetFrame(stringResource(R.string.board_prompt_title), onDismiss) {
         SelectionContainer {
             Text(prompt.ifEmpty { stringResource(R.string.board_prompt_empty) }, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (words != null && words in 1 until H3_WORDS) {
+            Text(
+                pluralStringResource(R.plurals.board_words, words, words),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
         if (onGoOn != null) {
             Button(onClick = onGoOn, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.board_own_go_on)) }

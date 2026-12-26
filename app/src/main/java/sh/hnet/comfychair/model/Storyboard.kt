@@ -258,18 +258,7 @@ object FilmGraph {
      * [prompt] (in H3's layout) told that its shot goes on from the one before, whose picture it has as <Picture
      * [picture]>, if there was a place for it.
      */
-    fun carryOnPrompt(prompt: String, picture: Int?): String {
-        val kept = "carries straight on without a cut, with the same people, clothes, place and light."
-        val words = if (picture == null) "This shot goes on from the moment before and $kept"
-        else "<Picture $picture> is the first frame of this shot, which $kept"
-        val shot = "[Shot 1]"
-        val heading = "detailed_description:"
-        return when {
-            shot in prompt -> prompt.replaceFirst(shot, "$shot $words")
-            heading in prompt -> prompt.replaceFirst(heading, "$heading\n$shot $words")
-            else -> "$words $prompt".trim()
-        }
-    }
+    fun carryOnPrompt(prompt: String, picture: Int?): String = H3Layout.carryOn(prompt, picture)
 
     /**
      * A scene as it goes into the job.

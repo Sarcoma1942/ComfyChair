@@ -171,7 +171,7 @@ class StoryboardTest {
     fun h3IsToldThatItCarriesOn() {
         val prompt = PromptSections.forModel("People: <Subject 1> is a woman.\nActions: She waves.")
         assertTrue("[Shot 1] <Picture 3> is the first frame of this shot" in FilmGraph.carryOnPrompt(prompt, 3))
-        assertTrue(FilmGraph.carryOnPrompt(prompt, null).contains("light. She waves."))
+        assertTrue(FilmGraph.carryOnPrompt(prompt, null).contains("light. The person in this shot is <Subject 1>, the woman. She waves."))
         assertTrue("detailed_description:\n[Shot 1] This shot goes on" in FilmGraph.carryOnPrompt(PromptSections.forModel("People: <Subject 1> is a woman."), null))
         assertTrue(FilmGraph.carryOnPrompt("She waves.", null).endsWith("light. She waves."))
     }

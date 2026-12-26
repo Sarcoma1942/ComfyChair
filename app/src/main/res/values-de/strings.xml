@@ -1494,6 +1494,11 @@
     <string name="tray_hint_who">Zieh ein Gesicht hoch oder tippe es an. Leg Kleidung auf ein Gesicht.</string>
     <string name="tray_hint_what">Zieh eine Aktion auf eine Person oder tippe sie an</string>
     <string name="tray_hint">Zieh eins hoch oder tippe es an</string>
+    <string name="board_thin">H3 mag mehr Details. Tipp: %1$s</string>
+    <plurals name="board_words">
+        <item quantity="one">Etwa %1$d Wort, aus dem sich H3 die Szene vorstellt. Der Leitfaden empfiehlt 350 bis 500: Mehr Karten oder ausführlichere Texte darauf können helfen.</item>
+        <item quantity="other">Etwa %1$d Wörter, aus denen sich H3 die Szene vorstellt. Der Leitfaden empfiehlt 350 bis 500: Mehr Karten oder ausführlichere Texte darauf können helfen.</item>
+    </plurals>
     <string name="board_remove">%1$s entfernen</string>
     <string name="board_take_off">Von %1$s wegnehmen</string>
     <string name="board_trash">Zum Wegwerfen hier loslassen</string>
