@@ -62,7 +62,7 @@ internal object Aim {
     }
 
     /** Somebody by their tag where whoever does it is already */
-    val doerTwice = Regex("^\\{S\\} (?=<Subject \\d+> )")
+    val doerTwice = Regex("^\\{S\\} <Subject \\d+> ")
     private val tag = Regex("<Subject (\\d+)>")
 
     /** The people of [board] the words of [card] name, in order. */

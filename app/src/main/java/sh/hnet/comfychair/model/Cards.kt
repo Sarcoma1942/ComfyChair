@@ -494,7 +494,7 @@ object BoardPrompt {
         if (card.isSpeech) return said(card, board, media)
         val names = Aim.names(board, card.section)
         // Whoever does it may be named in the words as well: "Bob waves"
-        fun named(text: String) = Aim.named(text, names).replace(Aim.doerTwice, "")
+        fun named(text: String) = Aim.named(text, names).replace(Aim.doerTwice, "${Card.SUBJECT} ")
         val by = board.doersOf(card).map { it.id }
         return said(card.copy(text = named(card.text), plural = named(card.plural), by = by, to = board.targetsOf(card).map { it.id }), board, media)
     }
