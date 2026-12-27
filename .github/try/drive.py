@@ -379,7 +379,30 @@ def person():
     tap('Library'); tap('Anna'); time.sleep(1); shot('anna'); d = [t for t in names() if 'hair' in t or 'description' in t]; print('DESC', d); tap(d[0]); time.sleep(1); shot('describe'); print('DIALOG', names())
     if 'with red hair' not in names(): pass
     tap('Polish my description'); wait('Back to my words', 40); time.sleep(1); shot('person-polished'); print('PERSON', names()); tap('OK'); time.sleep(1); shot('person-saved'); assert any('copper red' in t for t in names()); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASK', q[-1][:2600])
-for f in [seconds, polishes, sends, person]: step(f)
+def styles():
+    tap('Create'); time.sleep(1); tap('How', last=True); time.sleep(1); shot('how'); n = names(); print('TRAY', n); find('80s VHS')
+    y = mid(find('80s VHS'))[1]; sh(f'input swipe 900 {y} 300 {y} 400'); time.sleep(1); shot('styles-scrolled')
+def older():
+    j = json.loads(sh(f'cat /data/data/{PKG}/files/cards/cards.json')); print('READY', j.get('ready'), len(j['cards'])); new = ('Claymation', 'Comic book', 'Watercolour', 'Film noir', 'Puppets')
+    j.pop('ready', None); j['cards'] = [dict(id='mine', section='Style', name='My gloomy look', text='Gloomy.')] + [c for c in j['cards'] if c['name'] not in new]
+    put('files/cards/cards.json', json.dumps(j).encode()); sh(f'am force-stop {PKG}'); start(); tap('Create'); time.sleep(2); k = json.loads(sh(f'cat /data/data/{PKG}/files/cards/cards.json')); print('AFTER', k.get('ready'), [c['name'] for c in k['cards'] if c['section'] == 'Style']); assert k['ready'] == 1 and k['cards'][0]['id'] == 'mine' and all(any(c['name'] == x for c in k['cards']) for x in new)
+def sheet():
+    tap('How', last=True); time.sleep(1); tools = [b for t, b in nodes() if t == 'Show them all']; print('TOOLS', tools); x, y = mid(tools[-1]); sh(f'input tap {x} {y}'); time.sleep(1.5); shot('all-styles'); tap('Claymation'); time.sleep(1); shot('clay-on'); tap('Who', last=True); tap('Anna', last=True); time.sleep(1); shot('board'); t = told(); shot('told'); print('TOLD', t[:2500]); back(); assert 'claymation' in t and 'redrawn in the style' in t, t
+def sends():
+    tap('Generate'); time.sleep(8); l = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')][-1]; print('SENT', l[:2500]); assert 'recognisable by the same face' in l and 'fully_preserved' not in l
+def makes():
+    tap('How', last=True); time.sleep(1); y = mid([b for t, b in nodes() if t == 'Show them all'][-1])[1]
+    for _ in range(12):
+        if 'New style' in names(): break
+        sh(f'input swipe 950 {y} 150 {y} 250'); time.sleep(.6)
+    tap('New style'); time.sleep(1); shot('new-style'); back()
+def shelf():
+    tap('Library'); time.sleep(1)
+    for _ in range(6):
+        if 'Styles' in names() and 'Watercolour' in names(): break
+        sh('input swipe 540 1900 540 900 300'); time.sleep(1)
+    shot('library'); find('Styles')
+for f in [styles, older, sheet, sends, makes, shelf]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

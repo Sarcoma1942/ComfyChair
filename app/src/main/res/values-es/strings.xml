@@ -1628,6 +1628,7 @@
     <string name="card_remove">Quitar</string>
     <string name="card_new">Nueva tarjeta</string>
     <string name="card_new_clothes">Nuevo conjunto</string>
+    <string name="card_new_style">Nuevo estilo</string>
     <string name="card_change">Cambiar</string>
     <string name="card_change_here">Cambiarlo solo aquí</string>
     <string name="section_people">Ropa</string>
@@ -1660,7 +1661,8 @@
     <string name="shelf_people">Personas y conjuntos</string>
     <string name="shelf_places">Lugares</string>
     <string name="shelf_actions">Acciones</string>
-    <string name="shelf_how">Cámara, luz y estilo</string>
+    <string name="shelf_how">Cámara y luz</string>
+    <string name="shelf_styles">Estilos</string>
     <string name="shelf_sounds">Sonidos, música y voz</string>
     <string name="watch_title">Mira vídeos por mí</string>
     <string name="watch_hint">Añade vídeos o GIF y tu PC anotará lo que ocurre, en tarjetas que puedes cambiar y usar. Ponlos todos en marcha y déjalo de noche si quieres.</string>

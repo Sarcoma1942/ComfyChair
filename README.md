@@ -18,6 +18,10 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 136:** **Polish my description.** Type a rough description on a new card (or an old one) and tap **Polish my description**: the vision model turns it into a good one, made for that kind of card. Read it, change it, have it written again, or go back to your own words before saving.
+  - Works for places, actions, clothes, camera, light, style, sounds and speech, and for the description of a person in your library, where the model looks at their photos too.
+  - **Cards are in alphabetical order** everywhere you pick them, and a new card scrolls into view.
+  - **Video length is in seconds.** Pick 10 seconds and the app works out the frames, the closest number the model can make.
 - **Build 128:** **Clothes have their own row.** Under Who on the Create tab, outfits and hairstyles sit in a row of their own beneath the people, and each row scrolls by itself.
   - With more than six in a row, a magnifying glass shows them all at once and finds one by name. It works for places, actions and the other cards too.
 - **Build 125:** **Every action counts.** Fill in the details now asks for each action on its own and checks that they all came back. One the model leaves out is put back in its place, in the plan's own words.
