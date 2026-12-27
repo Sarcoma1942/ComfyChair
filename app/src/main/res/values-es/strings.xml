@@ -1623,6 +1623,13 @@
     <string name="card_words_say">Qué dicen</string>
     <string name="card_words_person">Cómo son (en inglés), empezando por: with</string>
     <string name="card_who_does_it">Quién lo hace</string>
+    <string name="card_who_to">¿A quién?</string>
+    <string name="card_to_nobody">A nadie</string>
+    <string name="card_to_someone">A otra persona</string>
+    <string name="card_words_do_to">Qué hacen (en inglés), por ejemplo: pats someone on the back</string>
+    <string name="card_to_hint">Escribe «someone» donde va esa persona, o su nombre. La aplicación pone a la persona correcta.</string>
+    <string name="card_people_hint">Elige a alguien y la tarjeta irá también directamente al tablero.</string>
+    <string name="card_done_to">a %1$s</string>
     <string name="card_save">Guardar</string>
     <string name="card_keep">Guardar también en mi biblioteca</string>
     <string name="card_remove">Quitar</string>
@@ -1889,4 +1896,11 @@
         <item quantity="many">Crear %1$d escenas</item>
         <item quantity="other">Crear %1$d escenas</item>
     </plurals>
+    <string name="find_cards">Buscar por tarjetas</string>
+    <string name="find_cards_all">Mostrar todo de nuevo</string>
+    <string name="find_cards_together">Elige dos personas para ver dónde aparecen juntas.</string>
+    <string name="find_cards_none">Aún no hay nada hecho con estas tarjetas.</string>
+    <string name="find_cards_reading">Revisando archivos antiguos: quedan %1$d</string>
+    <string name="find_cards_sorted">%1$d de %2$d se pueden encontrar por sus tarjetas</string>
+    <string name="find_cards_show">Mostrar %1$d</string>
 </resources>

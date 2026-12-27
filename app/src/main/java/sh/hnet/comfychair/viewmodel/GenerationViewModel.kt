@@ -832,6 +832,7 @@ class GenerationViewModel : ViewModel() {
         val done: (Boolean) -> Unit = { success -> mainHandler.post { onResult(success) } }
         client.fetchQueue { json ->
             val prompt = json?.let { QueueSnapshot.pendingPrompt(it, promptId) } ?: return@fetchQueue done(false)
+            val fileInfo = QueueSnapshot.pendingFileInfo(json, promptId)
             // As tracked now: a queue poll while the job is off the server may drop it, so it can be tracked again
             val job = JobRegistry.queueState.value.ownJobs[promptId] ?: return@fetchQueue done(false)
             val description = JobRegistry.description(promptId)
@@ -843,7 +844,7 @@ class GenerationViewModel : ViewModel() {
                         // Started (or stayed) before it could be removed: nothing to resubmit
                         return@fetchQueue done(false)
                     }
-                    client.resubmitPrompt(prompt, promptId, front = true) { success, newId ->
+                    client.resubmitPrompt(prompt, fileInfo, promptId, front = true) { success, newId ->
                         if (success && newId != null) {
                             // Followed under the id the server gave it (often the same), tracked again if dropped
                             JobRegistry.followMovedJob(job, newId, description)

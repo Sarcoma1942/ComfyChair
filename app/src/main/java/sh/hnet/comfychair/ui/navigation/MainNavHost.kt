@@ -189,7 +189,7 @@ fun MainNavHost(
                         context, generationViewModel,
                         image = (media as? SourceMedia.Image)?.bitmap,
                         video = (media as? SourceMedia.Video)?.bytes,
-                        op = op, toFilm = toFilm
+                        op = op, toFilm = toFilm, made = media.made
                     )
                     AppErrors.notify(context, if (ok) R.string.msg_process_queued else R.string.error_process_failed)
                 }

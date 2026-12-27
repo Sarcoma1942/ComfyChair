@@ -635,12 +635,13 @@ class MediaViewerViewModel : ViewModel() {
      */
     suspend fun currentSourceMedia(): SourceMedia? {
         val state = _uiState.value
-        if (!state.showsVideo()) return currentImage()?.let { SourceMedia.Image(it) }
+        val made = state.currentItem?.let { sh.hnet.comfychair.storage.GalleryTags.of(it.promptId, it.filename) }
+        if (!state.showsVideo()) return currentImage()?.let { SourceMedia.Image(it, made) }
         val context = applicationContext ?: return null
-        state.currentVideoUri?.let { return readShownVideo(context, it) }
+        state.currentVideoUri?.let { uri -> return readShownVideo(context, uri).let { if (it is SourceMedia.Video) SourceMedia.Video(it.bytes, made) else it } }
         val item = state.currentItem ?: return null
         if (state.mode != ViewerMode.GALLERY) return null
-        return MediaCache.fetchVideoBytes(item.toCacheKey(), item.subfolder, item.type)?.let { SourceMedia.Video(it) }
+        return MediaCache.fetchVideoBytes(item.toCacheKey(), item.subfolder, item.type)?.let { SourceMedia.Video(it, made) }
     }
 
     /** The frame of the video shown at [positionMs] (Use as source with this frame); null for an image or unreadable. */

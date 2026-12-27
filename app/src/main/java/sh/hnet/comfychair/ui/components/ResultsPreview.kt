@@ -94,6 +94,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
 import sh.hnet.comfychair.cache.ResultThumbnails
+import sh.hnet.comfychair.model.MadeWith
 import sh.hnet.comfychair.util.GenerationOutput
 import sh.hnet.comfychair.util.VideoFrames
 import sh.hnet.comfychair.viewmodel.MediaViewerItem
@@ -579,8 +580,11 @@ enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERE
 
 /** A medium sent to a generation screen as its source, held in RAM. */
 sealed interface SourceMedia {
-    class Image(val bitmap: Bitmap) : SourceMedia
-    class Video(val bytes: ByteArray) : SourceMedia
+    /** The cards it was made with, where they're known */
+    val made: MadeWith? get() = null
+
+    class Image(val bitmap: Bitmap, override val made: MadeWith? = null) : SourceMedia
+    class Video(val bytes: ByteArray, override val made: MadeWith? = null) : SourceMedia
 
     /** A video larger than a source may be ([VideoToVideoViewModel.MAX_SOURCE_BYTES]), not read whole. */
     data object TooLargeVideo : SourceMedia

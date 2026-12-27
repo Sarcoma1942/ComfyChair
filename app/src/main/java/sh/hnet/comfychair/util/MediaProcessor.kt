@@ -16,6 +16,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.MadeWith
+import sh.hnet.comfychair.model.Tagged
 import sh.hnet.comfychair.queue.JobDescription
 import sh.hnet.comfychair.queue.JobRegistry
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
@@ -94,7 +96,7 @@ object MediaProcessor {
 
     /**
      * Uploads the [image] or [video], queues the job and returns whether it was queued; [toFilm]: a clip's result is
-     * handed to [readyForFilm] when the job is done.
+     * handed to [readyForFilm] when the job is done. [made]: the cards the picture or clip was made with.
      */
     suspend fun submit(
         context: Context,
@@ -102,7 +104,8 @@ object MediaProcessor {
         image: Bitmap?,
         video: ByteArray?,
         op: Op,
-        toFilm: Boolean
+        toFilm: Boolean,
+        made: MadeWith? = null
     ): Boolean {
         val client = ConnectionManager.clientOrNull ?: return false
         val uploaded = if (video != null) {
@@ -112,7 +115,9 @@ object MediaProcessor {
             SourceUploads.bytes(client, "process", bytes, "png", "image/png")
         }
         val name = uploaded.filename ?: return false
-        val workflow = if (video != null) videoWorkflow(client, name, op) else imageWorkflow(client, name, op)
+        val nodes = if (video != null) videoWorkflow(client, name, op) else imageWorkflow(client, name, op)
+        // The Gallery finds it by the same cards as what it's made of
+        val workflow = Tagged.attach(JSONObject().put("nodes", JSONObject(nodes)).toString(), Tagged(made ?: MadeWith()))
         val promptId = suspendCancellableCoroutine<String?> { c ->
             generationViewModel.startGeneration(workflow, OWNER_ID, if (video != null) ContentType.VIDEO else ContentType.IMAGE) { ok, id, _ ->
                 if (c.isActive) c.resume(if (ok) id else null)

@@ -98,8 +98,9 @@ data class Surprise(
                     picked += card
                     keys += card.id
                     // What's done is done by all of them; a line is said by one
-                    val by = if (!card.hasDoers) emptyList() else cast.map { it.id }.take(if (card.isSpeech) 1 else if (card.pair) 2 else cast.size)
-                    added += card.copy(id = newId(), by = by)
+                    val by = if (!card.hasDoers) emptyList() else cast.map { it.id }.take(if (card.isSpeech || card.aimed) 1 else if (card.pair) 2 else cast.size)
+                    val to = if (card.aimed && card.canAim) listOfNotNull(cast.getOrNull(1)?.id) else emptyList()
+                    added += card.copy(id = newId(), by = by, to = to)
                 }
             }
             if (seen.add(keys)) mixes += Mix(board.copy(cards = cast + kept + added, own = null), picked.map { it.name })

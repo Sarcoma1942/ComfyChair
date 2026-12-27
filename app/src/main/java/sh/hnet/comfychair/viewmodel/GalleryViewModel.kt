@@ -5,18 +5,25 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
+import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.CardFilter
 import sh.hnet.comfychair.repository.GalleryRepository
+import sh.hnet.comfychair.storage.AppSettings
+import sh.hnet.comfychair.storage.GalleryTags
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.MediaExport
 
@@ -50,6 +57,12 @@ data class GalleryUiState(
     val filter: GalleryFilter = GalleryFilter.ALL,
     val query: String = "",
     val favourites: Set<String> = emptySet(),
+    /** The cards it's narrowed down to, and what else there is to pick */
+    val cards: CardFilter = CardFilter(),
+    val choices: CardFilter.Choices = CardFilter.Choices(emptyMap(), emptyList(), emptyMap()),
+    /** How many items there are whatever their cards, and how many of them have cards to go by */
+    val shownBefore: Int = 0,
+    val sortedCount: Int = 0,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val selectedItems: Set<String> = emptySet(), // Set of "${promptId}_${filename}" keys
@@ -85,6 +98,21 @@ class GalleryViewModel : ViewModel() {
     // Search and filter
     private val _filter = MutableStateFlow(GalleryFilter.ALL)
     private val _query = MutableStateFlow("")
+
+    private val _cards = MutableStateFlow(CardFilter())
+
+    /** How many older files are still to be looked at for their cards */
+    val unread: StateFlow<Int> = GalleryTags.unread
+
+    fun onCardsChange(cards: CardFilter) { _cards.value = cards }
+
+    /** Looks into files whose cards aren't known, for as long as the Gallery is open. */
+    suspend fun readFiles(context: Context) = repository.galleryItems.collectLatest { items ->
+        val serverId = ConnectionManager.currentServerId ?: return@collectLatest
+        GalleryTags.ensureLoaded(context, serverId)
+        val client = ConnectionManager.clientOrNull ?: return@collectLatest
+        if (!AppSettings.isOfflineMode(context)) GalleryTags.readFiles(context, serverId, client, items)
+    }
 
     fun onFilterChange(filter: GalleryFilter) { _filter.value = filter }
     fun onQueryChange(query: String) { _query.value = query }
@@ -142,7 +170,16 @@ class GalleryViewModel : ViewModel() {
                         item.filename.contains(q, ignoreCase = true))
                 }
                 state.copy(items = shown, totalCount = state.items.size, filter = filter, query = query, favourites = favourites)
-            }.collect { state ->
+            }.combine(combine(_cards, GalleryTags.made, ::Pair)) { state, (cards, made) ->
+                val madeWith = state.items.associateWith { made[it.promptId]?.of(it.filename) }
+                state.copy(
+                    items = if (cards.isEmpty) state.items else state.items.filter { cards.matches(madeWith[it]) },
+                    cards = cards,
+                    shownBefore = state.items.size,
+                    choices = cards.choices(madeWith.values.filterNotNull()),
+                    sortedCount = madeWith.values.count { it != null }
+                )
+            }.flowOn(Dispatchers.Default).collect { state ->
                 _uiState.value = state
             }
         }

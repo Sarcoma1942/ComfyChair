@@ -31,12 +31,14 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import sh.hnet.comfychair.connection.CertificateIssue
 import sh.hnet.comfychair.connection.ConnectionFailure
 import sh.hnet.comfychair.connection.PendingCertificate
 import sh.hnet.comfychair.connection.ServerTrust
 import sh.hnet.comfychair.connection.ServerTrustStore
 import sh.hnet.comfychair.model.AuthCredentials
+import sh.hnet.comfychair.model.Tagged
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.NodeErrors
 import sh.hnet.comfychair.util.Obfuscator
@@ -967,6 +969,8 @@ class ComfyUIClient(
             if (front) {
                 put("front", true)
             }
+            // The cards it's made with, which the server writes into the files
+            Tagged.forFiles(workflowObject)?.let { put("extra_data", JSONObject().put("extra_pnginfo", it)) }
         }
 
         val requestBody = promptRequest.toString()
@@ -1535,9 +1539,11 @@ class ComfyUIClient(
      * Servers that don't accept a client-chosen id assign a new one, which is passed to [callback].
      *
      * @param prompt The workflow as /queue lists it (API format)
+     * @param fileInfo What the server was to write into its files, as /queue lists it
      */
     fun resubmitPrompt(
         prompt: JSONObject,
+        fileInfo: JSONObject?,
         promptId: String,
         front: Boolean,
         callback: (success: Boolean, promptId: String?) -> Unit
@@ -1551,6 +1557,7 @@ class ComfyUIClient(
             put("client_id", clientId)
             put("prompt_id", promptId)
             if (front) put("front", true)
+            fileInfo?.let { put("extra_data", JSONObject().put("extra_pnginfo", it)) }
         }.toString().toRequestBody("application/json".toMediaType())
         val request = Request.Builder().url("$baseUrl/prompt").post(requestBody).build()
         httpClient.newCall(request).enqueue(object : okhttp3.Callback {
@@ -1873,6 +1880,48 @@ class ComfyUIClient(
                         }
                     }
                     if (continuation.isActive) continuation.resume(result)
+                }
+            })
+        }
+    }
+
+    /**
+     * A part of a file of the server: [length] bytes from [from] on, fewer (or none) at its end or when there's no such
+     * file; null when it couldn't be fetched.
+     */
+    suspend fun fetchPart(filename: String, subfolder: String, type: String, from: Long, length: Int): ByteArray? {
+        val url = getBaseUrl()?.toHttpUrlOrNull()?.newBuilder()?.addPathSegment("view")?.addQueryParameter("filename", filename)
+            ?.addQueryParameter("subfolder", subfolder)?.addQueryParameter("type", type)?.build() ?: return null
+        val call = httpClient.newCall(Request.Builder().url(url).header("Range", "bytes=$from-${from + length - 1}").get().build())
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: IOException) {
+                    if (continuation.isActive) continuation.resume(null)
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: Response) {
+                    val bytes = try {
+                        response.use {
+                            when {
+                                // Past the end, or gone
+                                response.code == 416 || response.code == 404 -> ByteArray(0)
+                                !response.isSuccessful -> null
+                                else -> {
+                                    val source = response.body.source()
+                                    // A server that doesn't do parts sends it all
+                                    if (response.code != 206 && from > 0) source.skip(from)
+                                    source.request(length.toLong())
+                                    source.readByteArray(minOf(source.buffer.size, length.toLong()))
+                                }
+                            }
+                        }
+                    } catch (_: java.io.EOFException) {
+                        ByteArray(0)
+                    } catch (_: IOException) {
+                        null
+                    }
+                    if (continuation.isActive) continuation.resume(bytes)
                 }
             })
         }

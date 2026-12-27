@@ -402,7 +402,28 @@ def shelf():
         if 'Styles' in names() and 'Watercolour' in names(): break
         sh('input swipe 540 1900 540 900 300'); time.sleep(1)
     shot('library'); find('Styles')
-for f in [styles, older, sheet, sends, makes, shelf]: step(f)
+def lib_json(): return json.loads(sh(f'cat /data/data/{PKG}/files/cards/cards.json'))
+def later():
+    tap('Create'); time.sleep(1); j = lib_json(); print('READY', j.get('ready'), len(j['cards'])); assert j['ready'] == 2 and any(c['name'] == 'Pat on the back' and c.get('aimed') for c in j['cards'])
+    j['ready'] = 1; j['cards'] = [c for c in j['cards'] if not c.get('aimed')]; put('files/cards/cards.json', json.dumps(j).encode()); sh(f'am force-stop {PKG}'); start(); tap('Create'); time.sleep(2); k = lib_json(); print('AFTER', k['ready'], len(k['cards'])); assert k['ready'] == 2 and len(k['cards']) == len(j['cards']) + 7
+def pat():
+    tap('Who', last=True); tap('Anna', last=True); tap('Ben', last=True); tap('What', last=True); time.sleep(1); tools = [b for t, b in nodes() if t == 'Show them all']; x, y = mid(tools[-1]); sh(f'input tap {x} {y}'); time.sleep(1.5); shot('all-actions'); tap('Pat on the back'); time.sleep(1); shot('pat-on')
+    t = told(); shot('told'); print('TOLD', t[:1800]); back(); assert 'Subject 1&gt; gives &lt;Subject 2&gt; a friendly pat' in t or 'Subject 1> gives <Subject 2> a friendly pat' in t, t
+def swaps():
+    tap('Pat on the back*'); time.sleep(1); shot('pat-sheet'); print('SHEET', names()); b = [b for t, b in nodes() if t.startswith('Ben')]; a = [b for t, b in nodes() if t.startswith('Anna')]; print(a, b)
+    y0 = find('Who does it')[1]; y1 = find('Who to?')[1]; does = lambda L: [q for q in L if y0 < mid(q)[1] < y1][0]; to = lambda L: [q for q in L if mid(q)[1] > y1][0]
+    x, y = mid(does(b)); sh(f'input tap {x} {y}'); time.sleep(1); x, y = mid(does([b for t, b in nodes() if t.startswith('Anna')])); sh(f'input tap {x} {y}'); time.sleep(1); shot('swapped'); tap('Save'); time.sleep(1); shot('ben-pats'); t = told(); back(); print('TOLD', t[:1800]); assert 'Subject 2&gt; gives &lt;Subject 1&gt;' in t or 'Subject 2> gives <Subject 1>' in t, t
+def new_one():
+    y = mid([b for t, b in nodes() if t == 'Show them all'][-1])[1]
+    for _ in range(12):
+        if 'New card' in names(): break
+        sh(f'input swipe 950 {y + 60} 150 {y + 60} 250'); time.sleep(.6)
+    tap('New card'); time.sleep(1); shot('new'); print('SHEET', names()); tap('What they do*'); sh('input text "tickles%ssomeone"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('typed'); tap('Someone else'); time.sleep(1); shot('someone')
+    y1 = find('Who to?')[1]; x, y = mid([b for t, b in nodes() if t.startswith('Anna') and mid(b)[1] > y1][0]); sh(f'input tap {x} {y}'); time.sleep(1); shot('to-anna'); tap('Save'); time.sleep(2); shot('new-on-board')
+    c = [c for c in lib_json()['cards'] if 'tickles' in c['text']]; print('CARD', c); assert c and c[0]['aimed'] and 'to' not in c[0]; t = told(); back(); print('TOLD', t[:1800]); assert 'Subject 2&gt; tickles &lt;Subject 1&gt;' in t or 'Subject 2> tickles <Subject 1>' in t, t
+def speaks_to():
+    tap('Sounds', last=True); time.sleep(1); tools = [b for t, b in nodes() if t == 'Show them all']; x, y = mid(tools[-1]); sh(f'input tap {x} {y}'); time.sleep(1.5); tap('Says hello'); time.sleep(1); tap('Says hello*'); time.sleep(1); shot('says-sheet'); y1 = find('Who to?')[1]; x, y = mid([b for t, b in nodes() if t.startswith('Ben') and mid(b)[1] > y1][0]); sh(f'input tap {x} {y}'); time.sleep(1); tap('Save'); time.sleep(1); shot('says-to'); tap('Generate'); time.sleep(8); l = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')][-1]; print('SENT', l[:3500]); assert '(S1) says to <Subject 2>' in l and '<Subject 2> tickles <Subject 1>' in l, l
+for f in [later, pat, swaps, new_one, speaks_to]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

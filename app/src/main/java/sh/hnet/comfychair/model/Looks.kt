@@ -19,7 +19,7 @@ object Looks {
     /** Name and words of the styles the library has ready. The kind of picture comes first, as H3's guide wants it. */
     val READY_MADE: List<Pair<String, String>> = listOf(
         "Hand-drawn cartoon" to "The video is a 2D-animated, hand-drawn cartoon, with bold ink outlines, flat bright colours, expressive faces and softly painted backgrounds.",
-        "Saturday morning cartoon" to "The video is a 2D-animated 1980s Saturday morning cartoon, with thick black outlines, simple cel shading, strong primary colours and static painted backgrounds.",
+        "Saturday cartoon" to "The video is a 2D-animated 1980s Saturday morning cartoon, with thick black outlines, simple cel shading, strong primary colours and static painted backgrounds.",
         "Comic book" to "The video is a 2D-animated comic book come to life, with heavy black ink lines, printed halftone dots, dramatic flat shadows and saturated colours.",
         "Pencil sketch" to "The video is a 2D-animated pencil sketch on white paper, with loose graphite lines, soft cross-hatched shading, visible paper grain and no colour.",
         "Storybook" to "The video is a 2D-animated children's storybook illustration, with gentle ink lines, soft gouache colours, rounded shapes and cosy textured paper.",

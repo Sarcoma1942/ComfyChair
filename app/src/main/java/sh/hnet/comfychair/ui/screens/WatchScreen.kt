@@ -394,7 +394,8 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
                 VideoWatcher.saveNotes(item.id, version, cards.filterNot { it.id == card.id })
             }),
             doers = cards.filter { it.isPerson },
-            chosenDoers = cards.filter { it.isPerson && it.id in card.by }
+            chosenDoers = cards.filter { it.isPerson && it.id in card.by },
+            chosenTargets = cards.filter { it.isPerson && it.id in card.to }
         )
     }
     if (confirmDelete) {

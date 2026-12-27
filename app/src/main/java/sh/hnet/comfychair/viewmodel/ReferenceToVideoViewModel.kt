@@ -26,11 +26,13 @@ import sh.hnet.comfychair.cache.MediaStateHolder
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.BoardPrompt
+import sh.hnet.comfychair.model.MadeWith
 import sh.hnet.comfychair.model.Moments
 import sh.hnet.comfychair.model.OwnPrompt
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.ClipLength
 import sh.hnet.comfychair.model.EditStyle
+import sh.hnet.comfychair.model.Tagged
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 import sh.hnet.comfychair.util.DebugLogger
@@ -1401,9 +1403,18 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             WorkflowManager.prepareWorkflow(
                 p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
             )?.let { json -> if (state.stillMode) stillWorkflow(json) else json }
+                ?.let { json -> if (cards != null) Tagged.attach(json, Tagged(madeWith(state))) else json }
         } finally {
             _uiState.update { it.copy(isUploading = false) }
         }
+    }
+
+    /** The cards of [state], for the Gallery to sort what's made by. */
+    protected fun madeWith(state: ReferenceToVideoUiState): MadeWith {
+        val board = state.board
+        return MadeWith.of(board, board.people.mapNotNull { card ->
+            state.people.firstOrNull { it.id == card.personId }?.let { card.id to it.wardrobe }
+        }.toMap())
     }
 
     /**

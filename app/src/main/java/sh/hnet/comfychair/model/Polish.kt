@@ -46,12 +46,16 @@ object Polish {
      *
      * @param section The prompt section the words are for, or [PERSON]
      * @param seen Whether pictures of the person go along
+     * @param aimed Whether it's something done to somebody else
      */
-    fun question(section: String, name: String, rough: String, seen: Boolean = false): String = buildString {
+    fun question(section: String, name: String, rough: String, seen: Boolean = false, aimed: Boolean = false): String = buildString {
         append("Someone jotted down a rough description for a video generator. Turn it into an excellent one: vivid, precise and easy to picture.\n")
         if (name.isNotBlank()) append("Called: ${name.trim()}\n")
         append("Rough description: ${rough.trim()}\n\n")
         append("${form(section, rough.trim())}\n")
+        if (section == "Actions" && (aimed || Regex("\\bsome(?:one|body)\\b", RegexOption.IGNORE_CASE).containsMatchIn(rough))) {
+            append("It is done to a second person. Speak of them as someone, exactly that word, the first time; if the rough one calls them by a name, keep the name.\n")
+        }
         if (seen) append("The pictures show this person. Where the rough description says nothing, say only what can be seen in them.\n")
         append("Keep everything the rough description says, and never contradict it. Add only details that naturally go with it. Mend spelling mistakes. ")
         append("Name things that can be seen or heard, not feelings or opinions, and never use words such as beautiful, stunning or perfect.")

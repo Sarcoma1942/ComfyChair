@@ -65,5 +65,12 @@ data class QueueSnapshot(
             }
             return null
         }
+
+        /** What the server is to write into the files of a waiting job, beside its workflow; null for nothing. */
+        fun pendingFileInfo(queueJson: JSONObject, promptId: String): JSONObject? {
+            val pending = queueJson.optJSONArray("queue_pending") ?: return null
+            return (0 until pending.length()).mapNotNull { pending.optJSONArray(it) }.firstOrNull { it.optString(1) == promptId }
+                ?.optJSONObject(3)?.optJSONObject("extra_pnginfo")
+        }
     }
 }

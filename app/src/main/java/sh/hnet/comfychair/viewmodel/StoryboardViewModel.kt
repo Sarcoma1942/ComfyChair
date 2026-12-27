@@ -21,10 +21,12 @@ import sh.hnet.comfychair.WorkflowManager
 import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.FilmGraph
+import sh.hnet.comfychair.model.MadeWith
 import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTake
 import sh.hnet.comfychair.model.Storyboard
+import sh.hnet.comfychair.model.Tagged
 import sh.hnet.comfychair.storage.StoryboardStorage
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.DebugLogger
@@ -281,6 +283,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
      * even if one is set, as takes of the same seed would all be the same.
      */
     private suspend fun job(context: Context, client: ComfyUIClient, board: Storyboard, group: List<Int>, takes: Map<Int, SceneTake>, anySeed: Boolean = false): String? {
+        val made = LinkedHashMap<String, MadeWith>()
         val parts = group.map { i ->
             val scene = board.scenes[i]
             val carriesOn = board.carriesOn(i)
@@ -293,6 +296,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 references = withContext(Dispatchers.IO) { itemsFromJson(context, scene.references.toString()) }
             )
             val cards = boardJob(state)
+            made[FilmGraph.CLIP_PREFIX + takes.getValue(i).id] = madeWith(state)
             val uploaded = uploadReferences(client, context, cards.references) ?: return null
             val images = cards.references.count { it.kind == ReferenceKind.IMAGE }
             // The picture it starts from, where H3 can see it, if a place is left
@@ -309,6 +313,6 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
             ) ?: return null
             FilmGraph.Part(takes.getValue(i).id, workflow, frames, carriesOn, clip, images, showStart)
         }
-        return FilmGraph.build(parts)
+        return FilmGraph.build(parts)?.let { Tagged.attach(it, Tagged.of(made)) }
     }
 }

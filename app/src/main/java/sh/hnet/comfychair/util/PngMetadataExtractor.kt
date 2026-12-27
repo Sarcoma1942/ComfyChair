@@ -87,6 +87,40 @@ object PngMetadataExtractor {
         return if (width > 0 && height > 0) width to height else null
     }
 
+    /** Every text of a PNG by its keyword, as far as [bytes] go. */
+    fun extractTexts(bytes: ByteArray): Map<String, String> {
+        val texts = LinkedHashMap<String, String>()
+        chunks(bytes) { type, start, length ->
+            val text = if (start.toLong() + length > bytes.size) null else when (type) {
+                "tEXt" -> parseTextChunk(bytes, start, length)
+                "zTXt" -> parseCompressedTextChunk(bytes, start, length)
+                "iTXt" -> parseInternationalTextChunk(bytes, start, length)
+                else -> null
+            }
+            if (text != null) texts[text.first] = text.second
+        }
+        return texts
+    }
+
+    /** Whether [bytes], the first of a file, go on to the picture itself, after its texts; so does anything but a PNG. */
+    fun reachesPicture(bytes: ByteArray): Boolean {
+        var reached = !hasSignature(bytes)
+        chunks(bytes) { type, _, _ -> if (type == "IDAT") reached = true }
+        return reached
+    }
+
+    private inline fun chunks(bytes: ByteArray, each: (type: String, start: Int, length: Int) -> Unit) {
+        if (!hasSignature(bytes)) return
+        var offset = 8L
+        while (offset + 8 <= bytes.size) {
+            val at = offset.toInt()
+            val length = ByteBuffer.wrap(bytes, at, 4).int
+            if (length < 0) return
+            each(String(bytes, at + 4, 4, Charsets.US_ASCII), at + 8, length)
+            offset += 12L + length
+        }
+    }
+
     private fun hasSignature(bytes: ByteArray): Boolean =
         bytes.size >= PNG_SIGNATURE.size && PNG_SIGNATURE.indices.all { bytes[it] == PNG_SIGNATURE[it] }
 

@@ -70,14 +70,14 @@ class LooksTest {
         val old = Card.READY_MADE.filter { it.name !in Looks.READY_MADE.map { l -> l.first } && it.name != "Says hello" }
             .map { if (it.name == "Anime") it.copy(text = "Anime style with clean lines and vibrant colours, not realistic.") else it }
         val mine = listOf(Card("1", "Style", "claymation", "My own clay."), Card("2", "Actions", "Puppets", "{S} plays with puppets."))
-        val now = Card.withStyles(mine + old)
+        val now = Card.withLater(mine + old, 0)
         assertEquals(mine, now.take(2))
         assertEquals(1, now.count { it.name.equals("Claymation", ignoreCase = true) })
         assertEquals(2, now.count { it.name == "Puppets" })
         assertEquals(ready("Anime"), now.first { it.name == "Anime" })
         // Ones that were removed stay away
         assertTrue(now.none { it.name == "Says hello" })
-        val changed = Card.withStyles(listOf(ready("Anime").copy(text = "Anime, but darker.")))
+        val changed = Card.withLater(listOf(ready("Anime").copy(text = "Anime, but darker.")), 0)
         assertEquals("Anime, but darker.", changed.first().text)
     }
 
