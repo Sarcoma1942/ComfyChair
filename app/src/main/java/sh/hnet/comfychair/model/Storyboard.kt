@@ -358,6 +358,29 @@ object FilmGraph {
         return JSONObject().put("nodes", all).toString()
     }
 
+    /**
+     * [workflow] with its picture number [picture] (from 1) held as the very first frame of the video by Add Guide, and
+     * not only shown to H3 as something to go by. The picture is cut to the video's shape. Null when the workflow has
+     * no such picture or isn't one this works with.
+     */
+    fun startFrom(workflow: String, picture: Int): String? {
+        val root = JSONObject(workflow)
+        val nodes = root.optJSONObject("nodes") ?: root
+        val scene = nodes.ids().firstOrNull { nodes.type(it) == SCENE_NODE } ?: return null
+        val inputs = nodes.getJSONObject(scene).optJSONObject("inputs") ?: return null
+        val image = inputs.optJSONArray("ref_images.ref_image_${picture - 1}") ?: return null
+        val vae = inputs.opt("vae") ?: return null
+        val width = inputs.opt("width") ?: return null
+        val height = inputs.opt("height") ?: return null
+        relink(nodes, scene, 0, link("start_guide", 0))
+        nodes.put("start_frame", node("ImageScale", JSONObject()
+            .put("image", image).put("upscale_method", "lanczos").put("width", width).put("height", height).put("crop", "center")))
+        nodes.put("start_guide", node(GUIDE_NODE, JSONObject()
+            .put("positive", link(scene, 0)).put("latent", link(scene, 1)).put("vae", vae)
+            .put("image", link("start_frame", 0)).put("frame_idx", 0)))
+        return root.toString()
+    }
+
     private const val TAIL_IMAGES = "scene_end_images"
     private const val TAIL_SOUND = "scene_end_sound"
 

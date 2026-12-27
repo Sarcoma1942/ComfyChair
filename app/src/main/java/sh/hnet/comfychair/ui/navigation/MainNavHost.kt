@@ -169,12 +169,14 @@ fun MainNavHost(
     UpdatePrompt()
 
     var pendingFilmClip by remember { mutableStateOf<ByteArray?>(null) }
-    pendingFilmClip?.let { clip ->
-        FilmsSheet(onDismiss = { pendingFilmClip = null }, pendingClip = clip)
-    }
+    // Set with it: only what's before this (ms) goes into the film, as the next clip is made from there
+    var pendingFilmEnd by remember { mutableStateOf<Long?>(null) }
     // A processed clip asked to go on to a film: the film picker once it's done
     LaunchedEffect(Unit) {
-        sh.hnet.comfychair.util.MediaProcessor.readyForFilm.collect { pendingFilmClip = it }
+        sh.hnet.comfychair.util.MediaProcessor.readyForFilm.collect {
+            pendingFilmEnd = null
+            pendingFilmClip = it
+        }
     }
     // Upscale / smooth: what to do with the picture or clip sent here
     var pendingProcess by remember { mutableStateOf<SourceMedia?>(null) }
@@ -227,6 +229,7 @@ fun MainNavHost(
             }
             if (target == SourceTarget.FILM) {
                 val video = media as? SourceMedia.Video ?: return@launch
+                pendingFilmEnd = null
                 pendingFilmClip = video.bytes
                 return@launch
             }
@@ -257,19 +260,20 @@ fun MainNavHost(
                     MainRoute.VideoToVideo
                 }
                 SourceTarget.IMAGE_TO_IMAGE, SourceTarget.IMAGE_TO_VIDEO, SourceTarget.REFERENCE_TO_VIDEO,
-                SourceTarget.H3_STILL, SourceTarget.H3_EDIT_IMAGE -> {
+                SourceTarget.CARRY_ON, SourceTarget.H3_STILL, SourceTarget.H3_EDIT_IMAGE -> {
                     val bitmap = when (media) {
                         is SourceMedia.Image -> media.bitmap
                         is SourceMedia.Video -> withContext(Dispatchers.IO) { VideoFrames.lastFrame(media.bytes) }
+                        is SourceMedia.Stopped -> media.frame
                         SourceMedia.TooLargeVideo -> null
                     }
                     if (bitmap == null) {
                         AppErrors.report(context, R.string.error_last_frame_unreadable)
                         return@launch
                     }
-                    if (target == SourceTarget.REFERENCE_TO_VIDEO) {
+                    if (target == SourceTarget.REFERENCE_TO_VIDEO || target == SourceTarget.CARRY_ON) {
                         referenceToVideoViewModel.onEditModeChange(false)
-                        referenceToVideoViewModel.addBitmapReference(context, bitmap)
+                        referenceToVideoViewModel.addBitmapReference(context, bitmap, start = target == SourceTarget.CARRY_ON)
                         MainRoute.ReferenceToVideo
                     } else if (target == SourceTarget.H3_STILL) {
                         stillImageViewModel.onEditModeChange(false)
@@ -288,7 +292,16 @@ fun MainNavHost(
                 }
             }
             navController.navigateToScreen(route)
+            // Animate from here: what the clip has up to there, for a film to go on with the new one
+            if (media is SourceMedia.Stopped && media.endMs > 0) {
+                pendingFilmEnd = media.endMs
+                pendingFilmClip = media.video
+            }
         }
+    }
+
+    pendingFilmClip?.let { clip ->
+        FilmsSheet(onDismiss = { pendingFilmClip = null }, onUseAsSource = useAsSource, pendingClip = clip, pendingEndMs = pendingFilmEnd)
     }
 
     // Reuse on an output's details: its recipe goes back to the H3 section that made it
@@ -581,7 +594,8 @@ fun MainNavHost(
                                 composable(MainRoute.Gallery.route) {
                                     GalleryScreen(
                                         generationViewModel = generationViewModel,
-                                        galleryViewModel = galleryViewModel
+                                        galleryViewModel = galleryViewModel,
+                                        onUseAsSource = useAsSource
                                     )
                                 }
 

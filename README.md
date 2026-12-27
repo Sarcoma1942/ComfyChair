@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 157:** **Films, and carrying on from any frame.** Films has its own button in the Gallery, bottom right.
+  - **Add clips** inside a film: tick as many videos from the gallery as you like, or pick them from the phone. Tap a clip to watch it, **hold it to carry on from where it ends** on the Create tab, with all your cards.
+  - **Animate from here:** pause a video on any frame and tap it. That frame starts the next clip, and the part before it can go straight into a film with the rest cut off. The original video isn't touched, and **Use it all** in the film takes the cut back.
+  - **Start from this picture is a real first frame now.** H3 gets the picture fixed in place as frame one, and is told so in its own words. Before, it was only mentioned in the prompt, and not even that if you had edited the prompt first. The clip takes the picture's shape too.
+  - "Animate from here" and "Animate from the last frame" replace the older entries that did nearly the same.
 - **Build 151:** **Find things in the Gallery by their cards.** Tap **Find by cards**, bottom left in the Gallery: pick female or male, then people by name, and what they wear, where they are, what they do, the camera, light, style and sounds. Each shows how many there are.
   - Pick two people to see only what they're in together, or add a place to narrow it further. The button then says what you picked, and the ✕ beside it shows everything again.
   - Every new picture and video carries its cards inside the file, so they're still known after a reinstall or on another phone. When you share a file, those names go along with it.

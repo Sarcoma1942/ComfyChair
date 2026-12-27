@@ -653,6 +653,14 @@ class MediaViewerViewModel : ViewModel() {
         }
     }
 
+    /** The video stopped at [positionMs], to go on from there with a new one; just the frame when the video is too big to keep. */
+    suspend fun stoppedVideo(positionMs: Long, frameRate: Float?): SourceMedia? {
+        val frame = currentFrame(positionMs, frameRate) ?: return null
+        val video = currentSourceMedia() as? SourceMedia.Video ?: return SourceMedia.Image(frame)
+        val start = frameRate?.toDouble()?.let { fps -> SharedVideoPlayer.frameStartMs(SharedVideoPlayer.frameIndexAt(positionMs, fps), fps) } ?: positionMs
+        return SourceMedia.Stopped(video.bytes, frame, start)
+    }
+
     override fun onCleared() {
         commitPendingDeletion()
         super.onCleared()

@@ -338,6 +338,29 @@ internal object H3Layout {
         return head + if (FIRST_SHOT in rest) rest.replaceFirst(FIRST_SHOT, "$FIRST_SHOT $words") else rest.replaceFirst("\n", "\n$FIRST_SHOT $words ").replace("$words \n", "$words\n")
     }
 
+    /** What says that the shot starts from <Picture [picture]>, in a prompt in sections or any other. */
+    fun startsFrom(picture: Int): String = "It starts from <Picture $picture>, exactly as shown."
+
+    /** [prompt] without the picture it starts from, for another to be named. */
+    fun withoutStart(prompt: String): String = startSaid.replace(prompt, "").trimEnd()
+
+    /**
+     * [prompt], as the user has it, made to start from <Picture [picture]>: said in it if it isn't yet, and the picture
+     * no longer named as the place, a thing or the look.
+     */
+    fun startingFrom(prompt: String, picture: Int): String {
+        if (firstFrame(prompt) == picture) return prompt
+        val rest = PARTS.fold(withoutStart(prompt)) { all, part ->
+            part.said.replace(all) { if (it.groupValues[1] == "<Picture $picture>") "" else it.value }
+        }
+        return PromptSections.add(rest, startsFrom(picture), "Actions".takeIf { rest.isBlank() || PromptSections.isSectioned(rest) })
+    }
+
+    /** The number of the picture [prompt] starts from, as it's sent; null when it starts from none. */
+    fun firstFrame(prompt: String): Int? =
+        (Regex("<Picture (\\d+)> " + Regex.escape(FIRST_FRAME)).find(prompt) ?: Regex("It starts from <Picture (\\d+)>, exactly as shown\\.").find(prompt))
+            ?.groupValues?.get(1)?.toIntOrNull()
+
     /** How many words describe the shots, which H3's guide wants 350 to 500 of for something new. */
     fun detailWords(laidOut: String): Int =
         laidOut.substringAfter("$DETAIL:", "").substringBefore("\n\n$SOUNDSCAPE").split(Regex("\\s+")).count { word -> word.any(Char::isLetter) }

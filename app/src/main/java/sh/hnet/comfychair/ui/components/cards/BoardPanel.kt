@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
@@ -98,8 +97,7 @@ import sh.hnet.comfychair.util.TextWriter
 class EditActions(
     val onChoose: () -> Unit,
     val onOpen: (ReferenceItem) -> Unit,
-    val onCrop: (ReferenceItem) -> Unit,
-    val onFilms: () -> Unit
+    val onCrop: (ReferenceItem) -> Unit
 )
 
 /**
@@ -237,9 +235,7 @@ fun BoardPanel(
                         )
                         Tool(Icons.Rounded.Undo, R.string.board_undo, enabled = if (state.editMode) state.canUndoEdit else state.canUndoCreate, onClick = viewModel::undoBoard)
                         Tool(Icons.Rounded.DeleteSweep, R.string.button_h3_clear_all) { confirmClear = true }
-                        if (state.editMode) {
-                            if (!still && edit != null) Tool(Icons.Rounded.Movie, R.string.button_films, onClick = edit.onFilms)
-                        } else if (onSets != null) {
+                        if (!state.editMode && onSets != null) {
                             Tool(Icons.Rounded.Bookmarks, R.string.sets_title, onClick = onSets)
                         }
                         Tool(Icons.Rounded.Visibility, R.string.board_prompt_title) { promptOpen = true }

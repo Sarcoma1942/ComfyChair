@@ -270,7 +270,7 @@ private fun SourceSheetHeader(video: Boolean, serverName: String?, listing: List
 }
 
 @Composable
-private fun DeviceTile(label: Int, icon: ImageVector, onClick: () -> Unit) {
+internal fun DeviceTile(label: Int, icon: ImageVector, onClick: () -> Unit) {
     Column(
         Modifier
             .aspectRatio(1f)

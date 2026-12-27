@@ -1,6 +1,8 @@
 package sh.hnet.comfychair.util
 
 import android.content.Context
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -9,12 +11,14 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.VideoEncoderSettings
 import java.io.File
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
@@ -47,15 +51,17 @@ object FilmJoiner {
 
     /**
      * Join [clips] of film [filmId] and save the result to the gallery; tells the user how it went. The joined file is
-     * kept at [output] to watch. Ignored while another join runs.
+     * kept at [output] to watch. A clip in [ends] is joined only up to there (ms). Ignored while another join runs.
      */
-    fun start(context: Context, filmId: String, clips: List<File>, output: File, onDone: (Boolean) -> Unit = {}) {
+    fun start(context: Context, filmId: String, clips: List<File>, output: File, ends: Map<File, Long> = emptyMap(), onDone: (Boolean) -> Unit = {}) {
         if (_current.value != null || clips.isEmpty()) return
         val app = context.applicationContext
         _current.value = Progress(filmId, -1f)
         scope.launch {
             // As they are first; if their formats don't match, re-encoded
-            val ok = join(app, clips, output, transmux = true) || join(app, clips, output, transmux = false)
+            // A cut can only be made on the exact frame by re-encoding
+            val alike = ends.isEmpty() && withContext(Dispatchers.IO) { clips.map(::tracks).distinct().size == 1 }
+            val ok = (alike && join(app, clips, output, transmux = true)) || join(app, clips, output, transmux = false, ends)
             val saved = ok && MediaExport.saveVideo(app, Uri.fromFile(output), "ComfyChair-film")
             _current.value = null
             Toast.makeText(
@@ -71,11 +77,49 @@ object FilmJoiner {
         }
     }
 
+    /** [clip] up to [endMs] as a file of its own at [output], to watch. */
+    suspend fun cut(context: Context, clip: File, endMs: Long, output: File): Boolean =
+        join(context.applicationContext, listOf(clip), output, transmux = false, mapOf(clip to endMs))
+
+    /** Bits per second for the re-encoded film, plenty for its size so that nothing is seen of it. */
+    private fun bitrate(clips: List<File>): Int = clips.maxOf { clip ->
+        tracks(clip)?.maxOfOrNull { track -> ((track[1] as? Int) ?: 0).toLong() * ((track[2] as? Int) ?: 0) } ?: 0L
+    }.let { pixels -> (pixels * 12).coerceIn(8_000_000L, 50_000_000L).toInt() }
+
+    /**
+     * What has to be the same for clips to be joined as they are: each track's kind, size and decoder settings. A file
+     * has one set of these, so a clip with others (another encoder's, as a phone's own video) would come out garbled.
+     */
+    private fun tracks(clip: File): List<List<Any?>>? {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(clip.path)
+            (0 until extractor.trackCount).map { track ->
+                val format = extractor.getTrackFormat(track)
+                fun number(key: String) = if (format.containsKey(key)) runCatching { format.getInteger(key) }.getOrNull() else null
+                fun settings(key: String) = format.getByteBuffer(key)?.duplicate()?.let { data -> List(data.remaining()) { data.get() } }
+                listOf(
+                    format.getString(MediaFormat.KEY_MIME), number(MediaFormat.KEY_WIDTH), number(MediaFormat.KEY_HEIGHT), number(MediaFormat.KEY_ROTATION),
+                    number(MediaFormat.KEY_SAMPLE_RATE), number(MediaFormat.KEY_CHANNEL_COUNT), settings("csd-0"), settings("csd-1")
+                )
+            }.sortedBy { it.first().toString() }
+        } catch (_: Exception) {
+            null
+        } finally {
+            extractor.release()
+        }
+    }
+
     @OptIn(UnstableApi::class)
-    private suspend fun join(context: Context, clips: List<File>, output: File, transmux: Boolean): Boolean =
+    private suspend fun join(context: Context, clips: List<File>, output: File, transmux: Boolean, ends: Map<File, Long> = emptyMap()): Boolean =
         withContext(Dispatchers.Main) {
             output.delete()
-            val items = clips.map { EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build() }
+            val items = clips.map { clip ->
+                val item = MediaItem.Builder().setUri(Uri.fromFile(clip))
+                ends[clip]?.let { item.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(it).build()) }
+                EditedMediaItem.Builder(item.build()).build()
+            }
+            val bitrate = if (transmux) 0 else withContext(Dispatchers.IO) { bitrate(clips) }
             val sequence = if (transmux) {
                 EditedMediaItemSequence.Builder(items).build()
             } else {
@@ -99,6 +143,13 @@ object FilmJoiner {
             try {
                 suspendCancellableCoroutine { continuation ->
                     val created = Transformer.Builder(context)
+                        .apply {
+                            if (!transmux) setEncoderFactory(
+                                DefaultEncoderFactory.Builder(context)
+                                    .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate).build())
+                                    .build()
+                            )
+                        }
                         .addListener(object : Transformer.Listener {
                             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                                 if (continuation.isActive) continuation.resume(true)

@@ -24,10 +24,16 @@ import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.WorkflowType
 import sh.hnet.comfychair.cache.MediaStateHolder
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.H3Layout
+import sh.hnet.comfychair.model.FilmGraph
+import sh.hnet.comfychair.model.PromptSections
+import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.BoardPrompt
 import sh.hnet.comfychair.model.MadeWith
 import sh.hnet.comfychair.model.Moments
+import sh.hnet.comfychair.model.PictureRole
 import sh.hnet.comfychair.model.OwnPrompt
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.ClipLength
@@ -172,6 +178,9 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         const val OWNER_ID = "REFERENCE_TO_VIDEO"
 
         const val MAX_IMAGES = 9
+
+        /** How far two shapes may be apart and still count as the same (sizes are rounded to 32) */
+        private const val SAME_SHAPE = 0.05
         const val MAX_VIDEOS = 3
         const val MAX_AUDIOS = 3
 
@@ -404,7 +413,20 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     private val editUndo = ArrayDeque<Board>()
 
     /** Cards, or the prompt written by hand (each keeps its own content). */
-    open fun onBoardModeChange(on: Boolean) = _uiState.update { it.copy(boardMode = on) }
+    open fun onBoardModeChange(on: Boolean) {
+        _uiState.update { it.copy(boardMode = on) }
+        val state = _uiState.value
+        if (on || state.editMode || state.stillMode) return
+        // The picture chosen on the cards to start from is still the start when the prompt is written by hand
+        state.references.firstOrNull { it.kind == ReferenceKind.IMAGE && state.createBoard.pictureRoles[it.id] == PictureRole.START }?.let { sayStart(it.id) }
+    }
+
+    /** The prompt written by hand says itself which picture it starts from. */
+    private fun sayStart(id: String) {
+        val state = _uiState.value
+        val number = state.references.filter { it.kind == ReferenceKind.IMAGE }.indexOfFirst { it.id == id } + 1
+        if (number > 0) onPositivePromptChange(H3Layout.startingFrom(state.params.positivePrompt, number))
+    }
 
     /** Changes the cards of the section shown; [undoable] steps can be taken back. */
     fun changeBoard(undoable: Boolean = true, change: (Board) -> Board) {
@@ -1150,8 +1172,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /**
      * An image sent from a result or the viewer (an image, or a frame of a video) as a reference image. Stored like a
      * device pick, so it's uploaded when generating.
+     *
+     * @param start The new video starts from it: a clip's last frame, to carry on from
      */
-    fun addBitmapReference(context: Context, bitmap: Bitmap) {
+    fun addBitmapReference(context: Context, bitmap: Bitmap, start: Boolean = false) {
         limitMessage(ReferenceKind.IMAGE)?.let { message ->
             viewModelScope.launch { _events.emit(GenerationScreenEvent.ShowToast(message)) }
             return
@@ -1177,7 +1201,25 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                 return@launch
             }
             appendReferences(listOf(item))
+            if (start) withContext(Dispatchers.Main) { startFrom(item.id, bitmap.width, bitmap.height) }
         }
+    }
+
+    /** Create's video starts from this picture, in place of the one it started from before, and has its shape. */
+    private fun startFrom(id: String, width: Int, height: Int) {
+        val roles = _uiState.value.createBoard.pictureRoles
+        _uiState.value.references.filter { it.id != id && roles[it.id] == PictureRole.START }.forEach { removeReference(it.id) }
+        changeBoard(undoable = false) { it.copy(pictureRoles = it.pictureRoles + (id to PictureRole.START)) }
+        val state = _uiState.value
+        if (!state.boardMode) sayStart(id)
+        // As big as before, in the frame's shape; left alone when it has it already
+        val w = state.params.width.toIntOrNull() ?: return
+        val h = state.params.height.toIntOrNull() ?: return
+        val shape = width.toDouble() / height
+        if (w <= 0 || h <= 0 || kotlin.math.abs(w.toDouble() / h / shape - 1) < SAME_SHAPE) return
+        fun side(length: Double) = ((length / 32).roundToInt() * 32).coerceIn(32, 4096).toString()
+        onWidthChange(side(kotlin.math.sqrt(w.toDouble() * h * shape)))
+        onHeightChange(side(kotlin.math.sqrt(w.toDouble() * h / shape)))
     }
 
     /**
@@ -1365,7 +1407,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
         // Cards: the prompt they come to, with the photos of the people on them
         val cards = if (state.boardMode) boardJob(state) else null
-        val stillParams = if (cards != null) written.copy(positivePrompt = cards.prompt) else written
+        val stillParams = if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written
         // Edit: the one image or video, named in the prompt so the model works from it
         // A prompt written in sections goes as H3's reference layout (Edit's tag among the subjects)
         val p = if (sh.hnet.comfychair.model.PromptSections.isSectioned(stillParams.positivePrompt)) {
@@ -1402,7 +1444,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             val uploaded = uploadReferences(client, context, references) ?: return null
             WorkflowManager.prepareWorkflow(
                 p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
-            )?.let { json -> if (state.stillMode) stillWorkflow(json) else json }
+            )?.let { json -> if (state.stillMode) stillWorkflow(json) else if (state.editMode) json else heldStart(client, json, p.positivePrompt) }
                 ?.let { json -> if (cards != null) Tagged.attach(json, Tagged(madeWith(state))) else json }
         } finally {
             _uiState.update { it.copy(isUploading = false) }
@@ -1415,6 +1457,36 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         return MadeWith.of(board, board.people.mapNotNull { card ->
             state.people.firstOrNull { it.id == card.personId }?.let { card.id to it.wardrobe }
         }.toMap())
+    }
+
+    /**
+     * The prompt of [cards] with the picture it starts from, whatever the prompt was when that was chosen: one the user
+     * has edited, or with its details filled in, stays as it is when a picture's use is changed.
+     */
+    private fun startSaid(state: ReferenceToVideoUiState, cards: BoardJob): String {
+        fun number(id: String) = cards.tags[id]?.lastOrNull()?.filter(Char::isDigit)?.toIntOrNull()
+        val roles = state.board.pictureRoles
+        val pictures = state.references.filter { it.kind == ReferenceKind.IMAGE }
+        pictures.firstOrNull { roles[it.id] == PictureRole.START }?.let { start ->
+            return number(start.id)?.let { H3Layout.startingFrom(cards.prompt, it) } ?: cards.prompt
+        }
+        // Said of a picture that has been given another use since
+        val said = H3Layout.firstFrame(cards.prompt) ?: return cards.prompt
+        return if (pictures.any { number(it.id) == said && it.id in roles }) H3Layout.withoutStart(cards.prompt) else cards.prompt
+    }
+
+    /**
+     * The video in [json] made to begin with the very picture its [prompt] says it starts from. A server without the
+     * node for it is only told about the picture.
+     */
+    private suspend fun heldStart(client: ComfyUIClient, json: String, prompt: String): String {
+        val picture = H3Layout.firstFrame(prompt) ?: return json
+        when (FilmMaker.canCarryOn(client)) {
+            true -> return FilmGraph.startFrom(json, picture) ?: json
+            false -> _events.emit(GenerationScreenEvent.ShowToast(R.string.msg_start_not_held))
+            null -> Unit
+        }
+        return json
     }
 
     /**

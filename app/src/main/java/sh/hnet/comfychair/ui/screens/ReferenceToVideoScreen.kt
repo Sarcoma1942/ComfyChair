@@ -212,7 +212,7 @@ fun ReferenceToVideoScreen(
         )
     }
     if (showFilms) {
-        FilmsSheet(onDismiss = { showFilms = false })
+        FilmsSheet(onDismiss = { showFilms = false }, onUseAsSource = onUseAsSource)
     }
     if (showPeople) {
         PeopleSheet(
@@ -308,8 +308,7 @@ fun ReferenceToVideoScreen(
                                 edit = EditActions(
                                     onChoose = { editPicker.open() },
                                     onOpen = { boardPreview = it },
-                                    onCrop = ::cropErase,
-                                    onFilms = { showFilms = true }
+                                    onCrop = ::cropErase
                                 ),
                                 onSets = { showSets = true },
                                 onSurprise = { mixes ->
@@ -344,7 +343,7 @@ fun ReferenceToVideoScreen(
                                                 if (frame == null) {
                                                     Toast.makeText(context, R.string.error_last_frame_unreadable, Toast.LENGTH_SHORT).show()
                                                 } else {
-                                                    referenceToVideoViewModel.addBitmapReference(context, frame)
+                                                    referenceToVideoViewModel.addBitmapReference(context, frame, start = true)
                                                     referenceToVideoViewModel.onEditModeChange(false)
                                                 }
                                             }

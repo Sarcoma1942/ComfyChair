@@ -195,6 +195,42 @@ class StoryboardTest {
     }
 
     @Test
+    fun aVideoIsHeldToThePictureItStartsFrom() {
+        val sent = PromptSections.forModel("Scene: The setting is the place shown in <Picture 1>, kept as it looks there.\nActions: She waves. It starts from <Picture 2>, exactly as shown.")
+        assertEquals(2, H3Layout.firstFrame(sent))
+        assertEquals(3, H3Layout.firstFrame("A walk. " + H3Layout.startsFrom(3)))
+        assertNull(H3Layout.firstFrame(PromptSections.forModel("Actions: She waves at <Picture 1>.")))
+        assertEquals("A walk.", H3Layout.withoutStart("A walk. " + H3Layout.startsFrom(3)))
+
+        val root = JSONObject(workflow(sent, 124))
+        val scene = root.getJSONObject("nodes").getJSONObject("7").getJSONObject("inputs")
+        scene.put("ref_images.ref_image_0", JSONArray("[\"r2v_image_0\", 0]")).put("ref_images.ref_image_1", JSONArray("[\"r2v_image_1\", 0]"))
+        val nodes = JSONObject(FilmGraph.startFrom(root.toString(), 2)!!).getJSONObject("nodes")
+        assertEquals("r2v_image_1", nodes.from("start_frame", "image"))
+        assertEquals("52", nodes.from("start_frame", "width"))
+        assertEquals("start_frame", nodes.from("start_guide", "image"))
+        assertEquals("7", nodes.from("start_guide", "positive"))
+        assertEquals("start_guide", nodes.from("21", "conditioning"))
+        assertEquals("7", nodes.from("24", "latent_image"))
+        assertEquals("r2v_image_1", nodes.from("7", "ref_images.ref_image_1"))
+        assertNull(FilmGraph.startFrom(root.toString(), 3))
+    }
+
+    @Test
+    fun anEditedPromptIsToldWhatItStartsFrom() {
+        val edited = "Scene: The setting is the place shown in <Picture 2>, kept as it looks there. A park.\nActions: She waves."
+        val said = H3Layout.startingFrom(edited, 2)
+        assertEquals(2, H3Layout.firstFrame(said))
+        assertFalse("the place shown in" in said)
+        assertTrue(said, "A park." in said && "She waves." in said)
+        assertEquals(said, H3Layout.startingFrom(said, 2))
+        assertEquals(1, H3Layout.firstFrame(H3Layout.startingFrom(said, 1)))
+        val sent = PromptSections.forModel(said)
+        assertTrue(sent, "<Picture 2> is the first frame of [Shot 1]." in sent)
+        assertEquals(1, H3Layout.firstFrame(H3Layout.startingFrom("She waves", 1)))
+    }
+
+    @Test
     fun aClipStillBeingWrittenIsLeftWhereItIs() {
         fun box(type: String, size: Int, length: Int = size) = byteArrayOf((size shr 24).toByte(), (size shr 16).toByte(), (size shr 8).toByte(), size.toByte()) + type.toByteArray() + ByteArray(length - 8)
         val whole = box("ftyp", 24) + box("mdat", 300) + box("moov", 40)

@@ -546,7 +546,9 @@ fun MediaViewerScreen(
                     onUseAsSource = { target, currentFrame ->
                         scope.launch {
                             // Read before closing: the viewer's state is cleared on close
-                            val media = if (currentFrame) {
+                            val media = if (currentFrame && target == SourceTarget.CARRY_ON) {
+                                viewModel.stoppedVideo(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
+                            } else if (currentFrame) {
                                 // The frame on screen (playback paused when the menu opened)
                                 viewModel.currentFrame(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
                                     ?.let { SourceMedia.Image(it) }
@@ -590,6 +592,19 @@ fun MediaViewerScreen(
                     onDraggingChange = { seeking = it },
                     actionsShown = videoActions,
                     onActions = { videoActions = !videoActions },
+                    // The next clip starts from the frame it's stopped on; what comes after that frame is left out
+                    onAnimate = {
+                        SharedVideoPlayer.pause()
+                        scope.launch {
+                            val stopped = viewModel.stoppedVideo(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
+                            if (stopped == null) {
+                                AppErrors.report(context, R.string.error_frame_unreadable)
+                            } else {
+                                onUseAsSource(SourceTarget.CARRY_ON, stopped)
+                                onClose()
+                            }
+                        }
+                    },
                     modifier = Modifier.keepFromDismiss(dismiss)
                 )
             }
@@ -687,10 +702,8 @@ private fun MediaViewerFloatingToolbar(
                             SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, ImageVector.vectorResource(R.drawable.ic_edit), currentFrame = true),
                             SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, ImageVector.vectorResource(R.drawable.ic_movie_filter)),
                             SourceChoice(SourceTarget.H3_EDIT_VIDEO, R.string.button_edit_in_h3, ImageVector.vectorResource(R.drawable.ic_movie_filter)),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_this_frame, ImageVector.vectorResource(R.drawable.ic_animation), currentFrame = true),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_last_frame, ImageVector.vectorResource(R.drawable.ic_animation)),
-                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_this_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate), currentFrame = true),
-                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_last_frame_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
+                            SourceChoice(SourceTarget.CARRY_ON, R.string.button_carry_on_this_frame, ImageVector.vectorResource(R.drawable.ic_animation), currentFrame = true),
+                            SourceChoice(SourceTarget.CARRY_ON, R.string.button_carry_on_last_frame, ImageVector.vectorResource(R.drawable.ic_animation)),
                             SourceChoice(SourceTarget.PROCESS, R.string.button_process, ImageVector.vectorResource(R.drawable.ic_auto_awesome)),
                             SourceChoice(SourceTarget.WATCH, R.string.watch_add_to, ImageVector.vectorResource(R.drawable.ic_visibility)),
                             SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, ImageVector.vectorResource(R.drawable.ic_movie))

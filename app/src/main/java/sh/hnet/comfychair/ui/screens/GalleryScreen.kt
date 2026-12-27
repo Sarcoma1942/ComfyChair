@@ -37,9 +37,11 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
@@ -105,10 +107,12 @@ import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.ui.components.LocalAppSnackbarHostState
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
+import sh.hnet.comfychair.ui.components.UseAsSource
 import sh.hnet.comfychair.ui.components.cards.FindByCardsButton
 import sh.hnet.comfychair.ui.components.cards.FindByCardsSheet
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.formatPlaybackTime
+import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 import sh.hnet.comfychair.ui.components.mediaOrigin
 import sh.hnet.comfychair.ui.components.mediaOriginKey
 import sh.hnet.comfychair.ui.components.shared.LocalSnackbarLift
@@ -137,6 +141,7 @@ import sh.hnet.comfychair.viewmodel.MediaViewerItem
 fun GalleryScreen(
     generationViewModel: GenerationViewModel,
     galleryViewModel: GalleryViewModel,
+    onUseAsSource: UseAsSource,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -262,6 +267,7 @@ fun GalleryScreen(
     var step by remember { mutableStateOf(AppSettings.getGalleryStep(context)) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var confirmDelete by remember { mutableStateOf(false) }
+    var showFilms by remember { mutableStateOf(false) }
     var showCards by remember { mutableStateOf(false) }
     // The cards of older files, read from the files themselves while the Gallery is on screen
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -387,7 +393,7 @@ fun GalleryScreen(
                         gridColumns = columns
                         tilePx = cellPx
                     }
-                    // Room under the last row for what floats over it: the cards' button, or the selection toolbar
+                    // Room under the last row for what floats over it: Films and the cards' button, or the selection toolbar
                     val bottomPadding = 96.dp
 
                     // The pinch between steps (as the family's Gallery): past a threshold the step changes, every tile
@@ -599,6 +605,23 @@ fun GalleryScreen(
             }
         }
 
+        // The films, in the corner the thumb reaches; it makes way for the selection's actions
+        AnimatedVisibility(
+            visible = !uiState.isSelectionMode,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomEnd).mainActionPlace(systemBar = false)
+        ) {
+            ExtendedFloatingActionButton(
+                onClick = { showFilms = true },
+                // Down to its icon on a narrow screen while the cards' button beside it names what's picked
+                expanded = uiState.cards.isEmpty || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 400,
+                // The button keeps its text from screen readers: the icon says it
+                icon = { Icon(androidx.compose.material.icons.Icons.Rounded.Movie, contentDescription = stringResource(R.string.button_films)) },
+                text = { Text(stringResource(R.string.button_films)) }
+            )
+        }
+
         // Finding by cards, where the thumb reaches; it makes way for the selection's actions
         AnimatedVisibility(
             visible = !uiState.isSelectionMode && (uiState.totalCount > 0 || !uiState.cards.isEmpty),
@@ -656,6 +679,7 @@ fun GalleryScreen(
         }
     }
 
+    if (showFilms) FilmsSheet(onDismiss = { showFilms = false }, onUseAsSource = onUseAsSource)
     if (showCards) {
         val unread by galleryViewModel.unread.collectAsState()
         FindByCardsSheet(
