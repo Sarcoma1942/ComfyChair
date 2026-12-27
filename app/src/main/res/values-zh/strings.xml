@@ -1807,4 +1807,11 @@
     <plurals name="story_make_rest">
         <item quantity="other">生成 %1$d 个场景</item>
     </plurals>
+    <string name="find_cards">按卡片查找</string>
+    <string name="find_cards_all">重新显示全部</string>
+    <string name="find_cards_together">选择两个人，查看他们同时出现的作品。</string>
+    <string name="find_cards_none">还没有用这些卡片制作的内容。</string>
+    <string name="find_cards_reading">正在查看较早的文件：还剩 %1$d 个</string>
+    <string name="find_cards_sorted">%2$d 个中有 %1$d 个可以按卡片找到</string>
+    <string name="find_cards_show">显示 %1$d 个</string>
 </resources>

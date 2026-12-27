@@ -247,6 +247,7 @@ class GalleryRepository private constructor() {
             if (context != null && serverId != null) {
                 withContext(Dispatchers.IO) {
                     runCatching { sh.hnet.comfychair.storage.GalleryIndex.indexHistory(context, serverId, historyJson) }
+                    runCatching { sh.hnet.comfychair.storage.GalleryTags.indexHistory(context, serverId, historyJson) }
                 }
             }
 

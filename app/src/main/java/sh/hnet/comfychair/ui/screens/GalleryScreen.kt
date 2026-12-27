@@ -89,6 +89,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
@@ -98,10 +100,13 @@ import sh.hnet.comfychair.cache.ActiveView
 import sh.hnet.comfychair.cache.GalleryThumbnails
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.Thumb
+import sh.hnet.comfychair.model.CardFilter
 import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.ui.components.LocalAppSnackbarHostState
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
+import sh.hnet.comfychair.ui.components.cards.FindByCardsButton
+import sh.hnet.comfychair.ui.components.cards.FindByCardsSheet
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.formatPlaybackTime
 import sh.hnet.comfychair.ui.components.mediaOrigin
@@ -112,6 +117,7 @@ import sh.hnet.comfychair.ui.components.shared.SelectableFrame
 import sh.hnet.comfychair.ui.components.shared.SelectionState
 import sh.hnet.comfychair.ui.components.shared.TileMark
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
+import sh.hnet.comfychair.ui.components.shared.mainActionPlace
 import sh.hnet.comfychair.ui.navigation.LocalTabReselects
 import sh.hnet.comfychair.ui.navigation.expandAnimated
 import sh.hnet.comfychair.util.AppErrors
@@ -256,6 +262,12 @@ fun GalleryScreen(
     var step by remember { mutableStateOf(AppSettings.getGalleryStep(context)) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var confirmDelete by remember { mutableStateOf(false) }
+    var showCards by remember { mutableStateOf(false) }
+    // The cards of older files, read from the files themselves while the Gallery is on screen
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(connectionStatus, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { galleryViewModel.readFiles(context) }
+    }
     // Gallery tapped again: back to the top of the grid, as when first opened
     val reselects = LocalTabReselects.current
     LaunchedEffect(reselects) {
@@ -375,7 +387,8 @@ fun GalleryScreen(
                         gridColumns = columns
                         tilePx = cellPx
                     }
-                    val bottomPadding = if (uiState.isSelectionMode) 96.dp else 12.dp
+                    // Room under the last row for what floats over it: the cards' button, or the selection toolbar
+                    val bottomPadding = 96.dp
 
                     // The pinch between steps (as the family's Gallery): past a threshold the step changes, every tile
                     // visible in either step moving from its place in one to its place in the other in a layer over
@@ -450,7 +463,6 @@ fun GalleryScreen(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(columns),
                         state = gridState,
-                        // Room under the last row for the selection toolbar
                         contentPadding = PaddingValues(bottom = bottomPadding),
                         // Edge to edge with 2 dp between the tiles, as the family's Gallery
                         horizontalArrangement = Arrangement.spacedBy(TILE_GAP),
@@ -587,6 +599,21 @@ fun GalleryScreen(
             }
         }
 
+        // Finding by cards, where the thumb reaches; it makes way for the selection's actions
+        AnimatedVisibility(
+            visible = !uiState.isSelectionMode && (uiState.totalCount > 0 || !uiState.cards.isEmpty),
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomStart).mainActionPlace(systemBar = false)
+        ) {
+            FindByCardsButton(
+                filter = uiState.cards,
+                choices = uiState.choices,
+                onOpen = { showCards = true },
+                onClear = { galleryViewModel.onCardsChange(CardFilter()) }
+            )
+        }
+
         // Selection actions, where the navigation bar was: Delete apart from Save and Share; above a showing snackbar
         // (the family's decision of 28 Nov 2026), which stands where the navigation bar was too
         val lift by animateDpAsState(LocalSnackbarLift.current, MaterialTheme.motionScheme.defaultSpatialSpec())
@@ -627,6 +654,20 @@ fun GalleryScreen(
                 )
             }
         }
+    }
+
+    if (showCards) {
+        val unread by galleryViewModel.unread.collectAsState()
+        FindByCardsSheet(
+            filter = uiState.cards,
+            choices = uiState.choices,
+            found = uiState.items.size,
+            sorted = uiState.sortedCount,
+            total = uiState.shownBefore,
+            unread = unread,
+            onChange = galleryViewModel::onCardsChange,
+            onDismiss = { showCards = false }
+        )
     }
 
     if (confirmDelete) {

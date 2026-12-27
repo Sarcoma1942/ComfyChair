@@ -1883,4 +1883,11 @@
         <item quantity="one">Make %1$d scene</item>
         <item quantity="other">Make %1$d scenes</item>
     </plurals>
+    <string name="find_cards">Find by cards</string>
+    <string name="find_cards_all">Show everything again</string>
+    <string name="find_cards_together">Pick two people to see what they\'re in together.</string>
+    <string name="find_cards_none">Nothing made with these cards yet.</string>
+    <string name="find_cards_reading">Looking through older files: %1$d to go</string>
+    <string name="find_cards_sorted">%1$d of %2$d can be found by their cards</string>
+    <string name="find_cards_show">Show %1$d</string>
 </resources>

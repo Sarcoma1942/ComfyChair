@@ -1889,4 +1889,11 @@
         <item quantity="many">Créer %1$d scènes</item>
         <item quantity="other">Créer %1$d scènes</item>
     </plurals>
+    <string name="find_cards">Chercher par cartes</string>
+    <string name="find_cards_all">Tout afficher à nouveau</string>
+    <string name="find_cards_together">Choisis deux personnes pour voir où elles sont ensemble.</string>
+    <string name="find_cards_none">Rien n\'a encore été fait avec ces cartes.</string>
+    <string name="find_cards_reading">Examen des anciens fichiers : encore %1$d</string>
+    <string name="find_cards_sorted">%1$d sur %2$d peuvent être trouvés par leurs cartes</string>
+    <string name="find_cards_show">Afficher %1$d</string>
 </resources>

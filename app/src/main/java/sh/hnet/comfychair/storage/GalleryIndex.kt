@@ -61,8 +61,15 @@ object GalleryIndex {
             val prompt = MetadataParser.parseWorkflowJson(workflow.toString())?.positivePrompt.orEmpty()
             found[promptId] = prompt
         }
+        addPrompts(context, serverId, found)
+    }
+
+    /** Keeps the prompts [found], by their jobs' ids. */
+    @Synchronized
+    fun addPrompts(context: Context, serverId: String, found: Map<String, String>) {
         if (found.isEmpty()) return
-        _prompts.value = known + found
+        ensureLoaded(context, serverId)
+        _prompts.value = _prompts.value + found
         try {
             file(context, serverId, "prompts").writeText(JSONObject(_prompts.value as Map<*, *>).toString())
         } catch (e: Exception) {

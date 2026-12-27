@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
+import sh.hnet.comfychair.storage.GalleryTags
 import sh.hnet.comfychair.ui.components.MetadataBottomSheet
 import sh.hnet.comfychair.ui.components.SourceMedia
 import sh.hnet.comfychair.ui.components.SourceTarget
@@ -171,7 +172,7 @@ fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> Source
 
 /** Send actions for a result of either kind. */
 fun resultSendActions(onUseAsSource: UseAsSource, output: GenerationOutput, loadImage: suspend () -> Bitmap?): List<ResultSendAction> =
-    if (output.isVideo) videoSendActions(onUseAsSource) { loadResultVideo(output)?.let { SourceMedia.Video(it) } }
+    if (output.isVideo) videoSendActions(onUseAsSource) { loadResultVideo(output)?.let { SourceMedia.Video(it, GalleryTags.of(output.promptId, output.filename)) } }
     else imageSendActions(onUseAsSource, loadImage)
 
 /**

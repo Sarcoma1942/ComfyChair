@@ -1889,4 +1889,11 @@
         <item quantity="many">Crear %1$d escenas</item>
         <item quantity="other">Crear %1$d escenas</item>
     </plurals>
+    <string name="find_cards">Buscar por tarjetas</string>
+    <string name="find_cards_all">Mostrar todo de nuevo</string>
+    <string name="find_cards_together">Elige dos personas para ver dónde aparecen juntas.</string>
+    <string name="find_cards_none">Aún no hay nada hecho con estas tarjetas.</string>
+    <string name="find_cards_reading">Revisando archivos antiguos: quedan %1$d</string>
+    <string name="find_cards_sorted">%1$d de %2$d se pueden encontrar por sus tarjetas</string>
+    <string name="find_cards_show">Mostrar %1$d</string>
 </resources>

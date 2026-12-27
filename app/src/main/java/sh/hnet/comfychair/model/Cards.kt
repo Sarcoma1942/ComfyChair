@@ -431,8 +431,8 @@ object BoardPrompt {
     private fun speakers(board: Board): List<Card> = board.cards.filter { it.isSpeech }.flatMap(board::doersOf).distinct()
 
     /** What [person] has on from their wardrobe, as far as no card on the board says otherwise. */
-    private fun worn(person: Card, board: Board, media: Media): List<Card> {
-        val wardrobe = media.wardrobes[person.id] ?: return emptyList()
+    internal fun worn(person: Card, board: Board, wardrobe: Wardrobe?): List<Card> {
+        if (wardrobe == null) return emptyList()
         val given = board.of(person).filter { it.section == "People" }
         return listOfNotNull(
             wardrobe.outfit(person.outfit)?.takeIf { given.all { card -> card.isHair } },
@@ -530,7 +530,7 @@ object BoardPrompt {
                 val shown = list(pictures.map { "<Picture $it>" })
                 val same = if (pictures.size > 1) ", the same person in each" else ""
                 // Other hair, from a card or their wardrobe, isn't argued with
-                val newHair = (board.of(card) + worn(card, board, media)).any { it.isHair || it.id == card.hair }
+                val newHair = (board.of(card) + worn(card, board, media.wardrobes[card.id])).any { it.isHair || it.id == card.hair }
                 val kept = if (newHair) "face and build" else "face, hair and build"
                 sentence("<Subject $number> is the $noun shown in $shown$same, with the same $kept" +
                     (if (description.isEmpty()) "" else ", $description"))
@@ -557,7 +557,7 @@ object BoardPrompt {
             add("People", "<Audio $number> is the voice-timbre reference for <Subject ${i + 1}>" + (speakers.indexOf(card).takeIf { it >= 0 }?.let { " (S${it + 1})" } ?: "") + ".")
         }
         people.forEachIndexed { i, card ->
-            worn(card, board, media).forEach { add("People", sentence(it.text.replace(Card.SUBJECT, "<Subject ${i + 1}>").replace(Card.HIS, card.sex.his))) }
+            worn(card, board, media.wardrobes[card.id]).forEach { add("People", sentence(it.text.replace(Card.SUBJECT, "<Subject ${i + 1}>").replace(Card.HIS, card.sex.his))) }
         }
 
         // A whole new look can't go with keeping everything as it is

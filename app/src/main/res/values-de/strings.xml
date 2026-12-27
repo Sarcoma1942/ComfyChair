@@ -1848,4 +1848,11 @@
         <item quantity="one">%1$d Szene erstellen</item>
         <item quantity="other">%1$d Szenen erstellen</item>
     </plurals>
+    <string name="find_cards">Nach Karten suchen</string>
+    <string name="find_cards_all">Wieder alles anzeigen</string>
+    <string name="find_cards_together">Wähle zwei Personen, um zu sehen, wo sie zusammen vorkommen.</string>
+    <string name="find_cards_none">Mit solchen Karten wurde noch nichts erstellt.</string>
+    <string name="find_cards_reading">Ältere Dateien werden durchgesehen: noch %1$d</string>
+    <string name="find_cards_sorted">%1$d von %2$d lassen sich über ihre Karten finden</string>
+    <string name="find_cards_show">%1$d anzeigen</string>
 </resources>

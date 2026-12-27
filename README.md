@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 151:** **Find things in the Gallery by their cards.** Tap **Find by cards**, bottom left in the Gallery: pick female or male, then people by name, and what they wear, where they are, what they do, the camera, light, style and sounds. Each shows how many there are.
+  - Pick two people to see only what they're in together, or add a place to narrow it further. The button then says what you picked, and the ✕ beside it shows everything again.
+  - Every new picture and video carries its cards inside the file, so they're still known after a reinstall or on another phone. When you share a file, those names go along with it.
+  - Older files are recognised where possible, from your people's photos and the words in the prompt. That happens while the Gallery is open, and the sheet says how many can be found.
+  - Rename somebody in your library and the Gallery follows. It's all in the backup too.
+  - Fixed: **Upscale / smooth** sent an empty job to the server. What it makes now keeps the cards of the original.
 - **Build 146:** **Style cards.** Turn a whole video into a hand-drawn cartoon, Saturday cartoon, comic book, pencil sketch, storybook, watercolour, oil painting, 3D animated film, claymation, paper cut-out, puppets, pixel art, film noir, silent movie, 80s VHS or old Technicolor. They're under How on the Create and Edit tabs, in a row and a colour of their own, and you can make more with **New style**. Your library gets them by itself and keeps everything you made or changed.
   - With a drawn, painted or animated style, H3 is told to redraw the people and places from your photos so they stay recognisable, instead of keeping them exactly as photographed. That works for your own style cards too.
   - A clip or picture on the Edit tab is remade in the new style with the same people and movement, instead of being kept exactly as it is.
