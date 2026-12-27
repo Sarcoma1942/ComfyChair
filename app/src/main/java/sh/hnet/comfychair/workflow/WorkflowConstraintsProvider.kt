@@ -45,6 +45,9 @@ object WorkflowConstraintsProvider {
         "stop_at_clip_layer" to NumericConstraints(-24f, -1f, 1f, 0)
     )
 
+    // MiniMax H3's own lengths (5, 22, 39...), for as long as the server hasn't told
+    private val H3_LENGTH = NumericConstraints(5f, 16384f, 17f, 0)
+
     // Decimal places by field type (presentation concern, not from server)
     private val DECIMAL_PLACES = mapOf(
         "steps" to 0,
@@ -70,15 +73,15 @@ object WorkflowConstraintsProvider {
      * @return NumericConstraints with min/max/step from the mapped node, or fallback defaults
      */
     fun getConstraints(fieldKey: String, workflowName: String): NumericConstraints {
-        val fallback = FALLBACK_CONSTRAINTS[fieldKey]
+        val workflow = WorkflowManager.getWorkflowByName(workflowName)
+        val fallback = H3_LENGTH.takeIf { fieldKey == "length" && workflow?.jsonContent?.contains("\"MiniMaxH3") == true }
+            ?: FALLBACK_CONSTRAINTS[fieldKey]
             ?: NumericConstraints(0f, Float.MAX_VALUE, 1f, 0)
         val decimalPlaces = DECIMAL_PLACES[fieldKey] ?: 0
         val fallbackWithDecimals = fallback.copy(decimalPlaces = decimalPlaces)
 
         DebugLogger.d(TAG, "Looking up constraints: field='$fieldKey', workflow=${Obfuscator.workflowName(workflowName)}")
 
-        // Get workflow JSON
-        val workflow = WorkflowManager.getWorkflowByName(workflowName)
         if (workflow == null) {
             DebugLogger.d(TAG, "  -> Workflow not found, using fallback")
             return fallbackWithDecimals
@@ -165,7 +168,8 @@ object WorkflowConstraintsProvider {
      */
     @Composable
     fun rememberConstraints(fieldKey: String, workflowName: String): NumericConstraints {
-        return remember(fieldKey, workflowName) {
+        // What the server says comes in after connecting
+        return remember(fieldKey, workflowName, ConnectionManager.nodeTypeRegistry.isPopulated()) {
             getConstraints(fieldKey, workflowName)
         }
     }

@@ -364,7 +364,20 @@ def sends():
     tap('Anna', last=True); tap('What', last=True); tap('Big hug'); tap('Generate'); time.sleep(8); shot('sent'); l = sent(); print('SENT', l[:1500]); assert '[243]' in l, l
 def options():
     tap('All options'); time.sleep(2); shot('options'); print('SHEET', names())
-for f in [seconds, typed, sends, options]: step(f)
+def polishes():
+    tap('Create'); tap('What', last=True); y = mid(find('Big hug'))[1]
+    for _ in range(5):
+        if 'New card' in names(): break
+        sh(f'input swipe 900 {y} 300 {y} 300'); time.sleep(1)
+    tap('New card'); time.sleep(1); shot('new'); tap('What they do*'); sh('input text "danses%slike%scrazy"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('rough')
+    tap('Polish my description'); time.sleep(1.5); shot('writing'); wait('Back to my words', 40); time.sleep(1); shot('polished'); n = names(); print('POLISHED', n); assert any(t.startswith('dance') and 'both arms flung wide' in t for t in n) and 'Wild dancing' in n, n
+    tap('Back to my words'); shot('mine'); assert 'danses like crazy' in names(), names(); tap('Use the new words'); shot('new-again'); find('Write it again'); tap('Write it again'); time.sleep(14); shot('again'); find('Back to my words'); tap('Save'); time.sleep(2); shot('saved'); c = [c for c in cards() if c['name'] == 'Wild dancing']; print('CARD', c); assert c
+    q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; [print('ASK', x[:2600]) for x in q]; assert len(q) == 2 and all('danses like crazy' in x for x in q)
+def person():
+    tap('Library'); tap('Anna'); time.sleep(1); shot('anna'); d = [t for t in names() if 'hair' in t or 'description' in t]; print('DESC', d); tap(d[0]); time.sleep(1); shot('describe'); print('DIALOG', names())
+    if 'with red hair' not in names(): pass
+    tap('Polish my description'); wait('Back to my words', 40); time.sleep(1); shot('person-polished'); print('PERSON', names()); tap('OK'); time.sleep(1); shot('person-saved'); assert any('copper red' in t for t in names()); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASK', q[-1][:2600])
+for f in [seconds, typed, sends, polishes, person]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

@@ -1502,6 +1502,11 @@
     <string name="details_fill">Details ausschreiben</string>
     <string name="details_writing">Details werden geschrieben…</string>
     <string name="details_stop">Schreiben abbrechen</string>
+    <string name="polish_button">Beschreibung aufpolieren</string>
+    <string name="polish_writing">Eine bessere wird geschrieben…</string>
+    <string name="polish_again">Noch einmal schreiben</string>
+    <string name="polish_mine">Zurück zu meinen Worten</string>
+    <string name="polish_new">Die neuen Worte nehmen</string>
     <string name="details_undo">Details rückgängig</string>
     <string name="details_error">Die Details konnten nicht geschrieben werden</string>
     <string name="wardrobe_outfits">Outfits</string>

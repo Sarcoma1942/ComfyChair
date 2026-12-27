@@ -1537,6 +1537,11 @@
     <string name="details_fill">Completar los detalles</string>
     <string name="details_writing">Escribiendo los detalles…</string>
     <string name="details_stop">Dejar de escribir</string>
+    <string name="polish_button">Pulir mi descripción</string>
+    <string name="polish_writing">Escribiendo una mejor…</string>
+    <string name="polish_again">Escribirla otra vez</string>
+    <string name="polish_mine">Volver a mis palabras</string>
+    <string name="polish_new">Usar las nuevas palabras</string>
     <string name="details_undo">Deshacer los detalles</string>
     <string name="details_error">No se pudieron escribir los detalles</string>
     <string name="wardrobe_outfits">Conjuntos</string>

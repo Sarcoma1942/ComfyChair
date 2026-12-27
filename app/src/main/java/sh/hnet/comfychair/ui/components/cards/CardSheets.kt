@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardRow
+import sh.hnet.comfychair.model.Polish
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.generation.SexChoice
@@ -139,6 +140,10 @@ fun CardSheet(
                 }))
             },
             modifier = Modifier.fillMaxWidth()
+        )
+        PolishWords(
+            card.id, if (card.isPerson) Polish.PERSON else section, name, words, onWords = { words = it },
+            onName = { if (name.isBlank() && !card.isPerson) name = it }
         )
         if (card.hasDoers && doers.isNotEmpty()) {
             Text(stringResource(R.string.card_who_does_it), style = MaterialTheme.typography.titleSmall)

@@ -1471,6 +1471,11 @@
     <string name="details_fill">补充细节</string>
     <string name="details_writing">正在撰写细节…</string>
     <string name="details_stop">停止撰写</string>
+    <string name="polish_button">润色我的描述</string>
+    <string name="polish_writing">正在写更好的描述…</string>
+    <string name="polish_again">再写一次</string>
+    <string name="polish_mine">恢复我的原文</string>
+    <string name="polish_new">使用新的描述</string>
     <string name="details_undo">撤销细节</string>
     <string name="details_error">无法撰写细节</string>
     <string name="wardrobe_outfits">服装</string>
