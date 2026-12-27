@@ -159,6 +159,9 @@ object Details {
             2, 3 -> "two or three sentences"
             else -> "one or two sentences"
         }
+        if (Looks.redraws(PromptSections.sections(prompt)["Style"].orEmpty())) {
+            append("- The whole video is made in the style of the plan, though the pictures are photographs: describe people, place and light as they look in that style, and call nothing realistic or photographic.\n")
+        }
         val action = if (steps.isEmpty()) "ACTION | $each: what happens, step by step, with hands, face, eyes and how clothes and hair move"
         else steps.mapIndexed { i, step ->
             val atOnce = step.split(TOGETHER).size
@@ -234,6 +237,8 @@ object Details {
             val had = before[section].orEmpty()
             val new = usable(written[section].orEmpty())
             val text = when {
+                // The model would sooner describe the photos it saw
+                section == "Style" && Looks.redraws(had) -> had
                 section !in LINES.values || new.isEmpty() -> had
                 section == "Actions" -> actions(had, usable(start), numbered.mapValues { usable(it.value) }, loose.map(::usable).filter { it.isNotEmpty() }, known.size == 1)
                 else -> "${fixed(had)} $new"

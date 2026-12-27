@@ -18,6 +18,10 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 146:** **Style cards.** Turn a whole video into a hand-drawn cartoon, Saturday cartoon, comic book, pencil sketch, storybook, watercolour, oil painting, 3D animated film, claymation, paper cut-out, puppets, pixel art, film noir, silent movie, 80s VHS or old Technicolor. They're under How on the Create and Edit tabs, in a row and a colour of their own, and you can make more with **New style**. Your library gets them by itself and keeps everything you made or changed.
+  - With a drawn, painted or animated style, H3 is told to redraw the people and places from your photos so they stay recognisable, instead of keeping them exactly as photographed. That works for your own style cards too.
+  - A clip or picture on the Edit tab is remade in the new style with the same people and movement, instead of being kept exactly as it is.
+  - Fill in the details keeps the style you picked.
 - **Build 136:** **Polish my description.** Type a rough description on a new card (or an old one) and tap **Polish my description**: the vision model turns it into a good one, made for that kind of card. Read it, change it, have it written again, or go back to your own words before saving.
   - Works for places, actions, clothes, camera, light, style, sounds and speech, and for the description of a person in your library, where the model looks at their photos too.
   - **Cards are in alphabetical order** everywhere you pick them, and a new card scrolls into view.

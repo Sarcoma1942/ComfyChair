@@ -1627,6 +1627,7 @@
     <string name="card_remove">Remove</string>
     <string name="card_new">New card</string>
     <string name="card_new_clothes">New outfit</string>
+    <string name="card_new_style">New style</string>
     <string name="card_change">Change it</string>
     <string name="card_change_here">Change it here only</string>
     <string name="section_people">Clothes</string>
@@ -1659,7 +1660,8 @@
     <string name="shelf_people">People and outfits</string>
     <string name="shelf_places">Places</string>
     <string name="shelf_actions">Actions</string>
-    <string name="shelf_how">Camera, light and style</string>
+    <string name="shelf_how">Camera and light</string>
+    <string name="shelf_styles">Styles</string>
     <string name="shelf_sounds">Sounds, music and speech</string>
     <string name="watch_title">Watch videos for me</string>
     <string name="watch_hint">Add videos or GIFs and your PC writes down what happens, as cards you can change and use. Start them all and leave it overnight if you like.</string>

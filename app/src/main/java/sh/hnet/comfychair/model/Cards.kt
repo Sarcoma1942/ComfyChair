@@ -189,6 +189,9 @@ data class Card(
             return Card(id, section, name, text)
         }
 
+        private const val OLD_ANIME = "Anime style with clean lines and vibrant colours, not realistic."
+        private const val ANIME = "The video is 2D-animated anime, with clean fine lines, cel shading, large expressive eyes, vibrant colours and detailed painted backgrounds."
+
         private fun words(section: String, name: String, text: String, plural: String = "", pair: Boolean = false) =
             Card("ready_" + name.lowercase().replace(Regex("[^a-z0-9]+"), "_"), section, name, text, plural, pair)
 
@@ -223,7 +226,7 @@ data class Card(
             words("Style", "Cinematic", "Cinematic look with a shallow depth of field and fine film grain."),
             words("Style", "Phone video", "Realistic, like a casual handheld phone video."),
             words("Style", "Slow motion", "Shown in smooth slow motion."),
-            words("Style", "Anime", "Anime style with clean lines and vibrant colours, not realistic."),
+            words("Style", "Anime", ANIME),
             words("Sound", "Rain", "Steady rain pattering on the ground and the windows."),
             words("Sound", "City noise", "Distant traffic, footsteps on wet pavement and muffled chatter."),
             words("Sound", "Ocean waves", "Waves washing onto the shore and seagulls calling in the distance."),
@@ -231,7 +234,16 @@ data class Card(
             words("Music", "Soft piano", "Soft, gentle piano melody."),
             words("Music", "Upbeat pop", "Upbeat modern pop with a light beat."),
             words("Dialogue", "Says hello", "Hey, it's so good to see you.")
-        )
+        ) + Looks.READY_MADE.map { (name, text) -> words("Style", name, text) }
+
+        /** [cards] of a library from before there were whole styles, with those added; what the user made of it stays. */
+        fun withStyles(cards: List<Card>): List<Card> {
+            val had = cards.filter { it.section == "Style" }.mapTo(HashSet()) { it.name.trim().lowercase() }
+            val ids = cards.mapTo(HashSet()) { it.id }
+            val styles = Looks.READY_MADE.mapTo(HashSet()) { it.first }
+            return cards.map { if (it.text == OLD_ANIME) it.copy(text = ANIME) else it } +
+                READY_MADE.filter { it.section == "Style" && it.name in styles && it.name.lowercase() !in had && it.id !in ids }
+        }
     }
 }
 
@@ -548,11 +560,17 @@ object BoardPrompt {
             worn(card, board, media).forEach { add("People", sentence(it.text.replace(Card.SUBJECT, "<Subject ${i + 1}>").replace(Card.HIS, card.sex.his))) }
         }
 
+        // A whole new look can't go with keeping everything as it is
+        val styles = board.cards.filter { it.kind == CardKind.WORDS && it.section == "Style" }
+        val redrawn = Looks.redraws(styles.joinToString(" ") { it.text })
         when {
             smooth -> add("Actions", "$clip is broken-up pieces of one scene. Recreate it as one smooth, unbroken moment, in the same order, with natural movement filling the gaps.")
-            carryOn -> add("Actions", "Continue $clip smoothly from its last moment, with the same people, place and look, apart from these changes.")
+            carryOn -> add("Actions", "Continue $clip smoothly from its last moment, " +
+                (if (redrawn) "with the same people and place, now in the new style" else "with the same people, place and look") + ", apart from these changes.")
+            media.edit && redrawn -> add("Actions", "Remake $clip entirely in the new style, with the same people, " +
+                (if (editsVideo) "movement and timing" else "poses and composition") + ", apart from these changes.")
             media.edit -> add("Actions", "Keep $clip exactly as it is, " +
-                (if (editsVideo) "with the same movement and timing, " else "") + "apart from these changes.")
+                (if (editsVideo) "with the same movement and timing, " else "") + "apart from " + (if (styles.isEmpty()) "" else "its new look and ") + "these changes.")
         }
         if (media.edit) {
             // People of the library take the places of those in it; two of a kind are told apart by their order

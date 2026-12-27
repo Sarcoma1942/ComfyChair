@@ -1556,6 +1556,7 @@
     <string name="card_remove">移除</string>
     <string name="card_new">新建卡片</string>
     <string name="card_new_clothes">新建服装</string>
+    <string name="card_new_style">新建风格</string>
     <string name="card_change">修改</string>
     <string name="card_change_here">仅在此处修改</string>
     <string name="section_people">服装</string>
@@ -1588,7 +1589,8 @@
     <string name="shelf_people">人物与服装</string>
     <string name="shelf_places">地点</string>
     <string name="shelf_actions">动作</string>
-    <string name="shelf_how">镜头、光线与风格</string>
+    <string name="shelf_how">镜头与光线</string>
+    <string name="shelf_styles">风格</string>
     <string name="shelf_sounds">音效、音乐与对白</string>
     <string name="watch_title">替我看视频</string>
     <string name="watch_hint">添加视频或 GIF，电脑会把发生的事写成可修改、可使用的卡片。可以全部开始并整夜运行。</string>

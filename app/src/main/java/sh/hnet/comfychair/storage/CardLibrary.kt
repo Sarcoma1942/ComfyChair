@@ -26,6 +26,10 @@ object CardLibrary {
     const val DIR = "cards"
     private const val FILE = "cards.json"
 
+    /** Which ready-made cards a library has been given, so those the user removes stay away */
+    private const val READY = "ready"
+    private const val STYLES = 1
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val _cards = MutableStateFlow<List<Card>>(emptyList())
 
@@ -45,8 +49,11 @@ object CardLibrary {
         appContext = app
         scope.launch {
             val file = file(app)
+            var old = false
             val saved = if (!file.exists()) null else try {
-                Card.listFromJson(JSONObject(file.readText()).getJSONArray("cards"))
+                val json = JSONObject(file.readText())
+                old = json.optInt(READY) < STYLES
+                Card.listFromJson(json.getJSONArray("cards")).let { if (old) Card.withStyles(it) else it }
             } catch (e: Exception) {
                 DebugLogger.w("CardLibrary", "Cards not read: ${e.javaClass.simpleName}")
                 // Kept aside rather than written over
@@ -55,7 +62,7 @@ object CardLibrary {
             }
             val cards = saved ?: firstCards(app)
             show(cards)
-            if (saved == null) write(app, cards)
+            if (saved == null || old) write(app, cards)
         }
     }
 
@@ -102,7 +109,7 @@ object CardLibrary {
         try {
             val file = file(context)
             val temp = File(file.parentFile, "$FILE.tmp")
-            temp.writeText(JSONObject().put("cards", Card.listToJson(cards)).toString())
+            temp.writeText(JSONObject().put(READY, STYLES).put("cards", Card.listToJson(cards)).toString())
             temp.renameTo(file)
         } catch (e: Exception) {
             DebugLogger.w("CardLibrary", "Cards not saved: ${e.javaClass.simpleName}")

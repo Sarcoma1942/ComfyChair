@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Female
 import androidx.compose.material.icons.rounded.Male
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Videocam
@@ -75,6 +76,14 @@ enum class RowLook(
     companion object {
         fun of(row: CardRow): RowLook = entries.first { it.row == row }
     }
+}
+
+/** Whole styles have a colour of their own within the How row, so they stand out from camera and light. */
+object StyleLook {
+    val icon = Icons.Rounded.Palette
+    val color = Color(0xFF6FDDE0)
+    val tone = Color(0xFF00686D)
+    val ink = Color(0xFFD5FBFC)
 }
 
 /** A person's colours: blue for a man, pink for a woman, the Who row's own when it isn't said. */
@@ -172,8 +181,9 @@ fun CardChip(
 ) {
     val look = RowLook.of(card.row)
     val colors = PersonColors.of(card.sex)
-    val tone = if (card.isPerson) colors.tone else look.tone
-    val ink = if (card.isPerson) colors.ink else look.ink
+    val isStyle = card.section == "Style"
+    val tone = if (card.isPerson) colors.tone else if (isStyle) StyleLook.tone else look.tone
+    val ink = if (card.isPerson) colors.ink else if (isStyle) StyleLook.ink else look.ink
     val shape = RoundedCornerShape(if (card.isPerson) 24.dp else 12.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -186,10 +196,11 @@ fun CardChip(
         if (card.isPerson) {
             Face(card.personId, card.sex, people, 32.dp, Modifier.padding(start = 4.dp))
         }
+        if (isStyle && card.picture == null) Icon(StyleLook.icon, contentDescription = null, tint = StyleLook.color, modifier = Modifier.padding(start = 10.dp).size(18.dp))
         CardPicture(card, 32.dp, Modifier.padding(start = 4.dp).clip(RoundedCornerShape(8.dp)))
         // A person with what they have on from their wardrobe
         val worn = people.firstOrNull { it.id == card.personId }?.wardrobe?.let { listOfNotNull(it.outfit(card.outfit), it.hairstyle(card.hair)) }.orEmpty()
-        Column(Modifier.padding(start = if (card.isPerson) 8.dp else 12.dp, end = 4.dp).widthIn(max = 150.dp)) {
+        Column(Modifier.padding(start = if (card.isPerson) 8.dp else if (isStyle) 6.dp else 12.dp, end = 4.dp).widthIn(max = 150.dp)) {
             Text(card.name, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (worn.isNotEmpty()) {
                 Text(worn.joinToString(", ") { it.name }, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

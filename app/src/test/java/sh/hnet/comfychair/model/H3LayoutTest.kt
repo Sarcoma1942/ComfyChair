@@ -100,11 +100,11 @@ class H3LayoutTest {
     fun shotsWrittenByHandKeepTheirPlaces() {
         val sent = PromptSections.forModel(
             "People: <Subject 1> is the man in <Picture 1>. <Subject 2> is the woman in <Picture 2>.\n" +
-                "Actions: [Shot 1] <Subject 1> looks up. [Shot 2] At 00:03.000, the camera cuts to <Subject 2>.\nStyle: Anime style.\nDialogue: (S1) She says: <d>[English] Hi.</d>"
+                "Actions: [Shot 1] <Subject 1> looks up. [Shot 2] At 00:03.000, the camera cuts to <Subject 2>.\nStyle: Grainy film.\nDialogue: (S1) She says: <d>[English] Hi.</d>"
         )
         assertTrue(sent, "<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved" in sent)
         assertTrue(sent, "\n[Shot 2] At 00:03.000, the camera cuts to <Subject 2>. She (S1) says" in sent)
-        assertTrue(sent, "detailed_description:\nAnime style.\n[Shot 1] The people in this shot" in sent)
+        assertTrue(sent, "detailed_description:\nGrainy film.\n[Shot 1] The people in this shot" in sent)
     }
 
     @Test

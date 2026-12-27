@@ -249,7 +249,8 @@ fun BoardPanel(
                         tab, state, library, drag, ::drop,
                         onPlace = { place(it.forBoard()) },
                         onNew = { if (tab == CardRow.WHO) personOpen = listOf(null) else creating = newCard(tab) },
-                        onNewClothes = { creating = newCard(CardRow.WHO) }
+                        onNewClothes = { creating = newCard(CardRow.WHO) },
+                        onNewStyle = { creating = newStyle() }
                     )
                 }
                 if (drag.held?.added == true) {
@@ -560,7 +561,8 @@ fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
 
 /**
  * The cards of the row [tab] to drag up or tap. For Who the library's faces, and under them what there is to wear, each
- * scrolling by itself so nobody has to get past all the people to dress them. Long rows can be looked through at once.
+ * scrolling by itself so nobody has to get past all the people to dress them. For How the styles are under camera and
+ * light in the same way. Long rows can be looked through at once.
  */
 @Composable
 private fun Tray(
@@ -571,9 +573,11 @@ private fun Tray(
     onDrop: () -> Unit,
     onPlace: (Card) -> Unit,
     onNew: () -> Unit,
-    onNewClothes: () -> Unit
+    onNewClothes: () -> Unit,
+    onNewStyle: () -> Unit
 ) {
-    val cards = library.filter { it.row == tab }
+    val cards = library.filter { it.row == tab && it.section != "Style" }
+    val styles = library.filter { it.row == tab && it.section == "Style" }
     val faces = if (tab == CardRow.WHO) state.people.map { it.card(it.id) } else emptyList()
     // The list being looked through as a whole
     var all by remember(tab) { mutableStateOf<TrayList?>(null) }
@@ -581,10 +585,7 @@ private fun Tray(
         if (tab == CardRow.WHO) TrayRow(tab, faces, 64.dp, onAll = { all = TrayList.FACES }, last = { NewButton(R.string.people_new, onNew) }) { card ->
             TrayFace(card, state, Modifier.clickable { onPlace(card) }.dragSource(drag, Held(card), upwards = true, onDrop = onDrop))
         }
-        TrayRow(
-            tab, cards, if (tab == CardRow.WHO) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
-            last = { if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew) }
-        ) { card ->
+        val chip: @Composable (Card) -> Unit = { card ->
             CardChip(
                 card, state.people,
                 modifier = Modifier
@@ -593,16 +594,23 @@ private fun Tray(
                     .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
             )
         }
+        TrayRow(
+            tab, cards, if (tab == CardRow.WHO || tab == CardRow.HOW) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
+            last = { if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew) }, one = chip
+        )
+        if (tab == CardRow.HOW) {
+            TrayRow(tab, styles, 40.dp, onAll = { all = TrayList.STYLES }, last = { NewButton(R.string.card_new_style, onNewStyle) }, one = chip)
+        }
     }
     all?.let { list ->
-        TraySheet(if (list == TrayList.FACES) faces else cards, state, onDismiss = { all = null }) { card ->
+        TraySheet(when (list) { TrayList.FACES -> faces; TrayList.CARDS -> cards; TrayList.STYLES -> styles }, state, onDismiss = { all = null }) { card ->
             all = null
             onPlace(card)
         }
     }
 }
 
-private enum class TrayList { FACES, CARDS }
+private enum class TrayList { FACES, CARDS, STYLES }
 
 /** More than fit beside each other, so there's a way to see them all */
 private const val MANY = 6

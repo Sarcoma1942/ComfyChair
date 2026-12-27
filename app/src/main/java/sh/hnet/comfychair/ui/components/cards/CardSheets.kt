@@ -56,6 +56,9 @@ import sh.hnet.comfychair.ui.components.generation.rememberPhoto
 fun newCard(row: CardRow): Card =
     Card(CardLibrary.newId(), row.mainSection, "", if (row == CardRow.WHO || row == CardRow.WHAT) "${Card.SUBJECT} " else "")
 
+/** A new, empty card for a whole style. */
+fun newStyle(): Card = newCard(CardRow.HOW).copy(section = "Style")
+
 /** A copy of [card] for a board. */
 fun Card.forBoard(): Card = copy(id = CardLibrary.newId())
 

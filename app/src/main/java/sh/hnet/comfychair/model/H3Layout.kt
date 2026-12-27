@@ -22,20 +22,30 @@ internal object H3Layout {
     private const val SUBJECTS = "<Subject \\d+>(?:(?:, | and )<Subject \\d+>)*"
     private val heading = Regex("(?m)^($DEFINITIONS|$SUMMARY|$RETENTION|$DETAIL|$SOUNDSCAPE|$MUSIC):[ \\t]*")
 
+    /** How things from photos appear in a drawn, painted or modelled video. Told to stay as they are, they'd fight its style. */
+    private const val IN_STYLE = "redrawn in the style of the video"
+    private const val ALL_IN_STYLE = "Everyone and everything in it is made in this style, the people from photographs too; nothing looks photographic."
+
     /** Something a picture is for, as the sections say it, and as H3 is told once it's a subject of its own. */
-    private class Part(val said: Regex, val definition: String, val told: String, val back: Regex, val original: String, val kept: String)
+    private class Part(
+        val said: Regex, val definition: String, val told: String, val back: Regex, val original: String, val kept: String,
+        /** [told] and [kept] when the video is drawn or made by hand */
+        val redrawn: String = told, val keptRedrawn: String = kept
+    )
 
     private val PLACE = Part(
         Regex("The setting is the place shown in (<Picture \\d+>)(?:, kept as it looks there)?\\."),
         "is the place shown in %s.", "The setting is %s, looking exactly as it does in %s.",
-        Regex("The setting is <Subject \\d+>, looking exactly as it does in (<Picture \\d+>)\\."),
-        "The setting is the place shown in %s, kept as it looks there.", "the place and everything in it are retained."
+        Regex("The setting is <Subject \\d+>, (?:looking exactly as it does in|the place of) (<Picture \\d+>)(?:, $IN_STYLE)?\\."),
+        "The setting is the place shown in %s, kept as it looks there.", "the place and everything in it are retained.",
+        "The setting is %s, the place of %s, $IN_STYLE.", "the place and what is in it stay recognisable, $IN_STYLE."
     )
     private val THING = Part(
         Regex("The object shown in (<Picture \\d+>) appears, looking exactly as it does there\\."),
         "is the object shown in %s.", "%s, the object shown in %s, appears, looking exactly as it does there.",
-        Regex("<Subject \\d+>, the object shown in (<Picture \\d+>), appears, looking exactly as it does there\\."),
-        "The object shown in %s appears, looking exactly as it does there.", "its shape, colours and details are retained."
+        Regex("<Subject \\d+>, the object shown in (<Picture \\d+>), appears, (?:looking exactly as it does there|$IN_STYLE)\\."),
+        "The object shown in %s appears, looking exactly as it does there.", "its shape, colours and details are retained.",
+        "%s, the object shown in %s, appears, $IN_STYLE.", "its shape and colours stay recognisable, $IN_STYLE."
     )
     private val LOOK = Part(
         Regex("The colours, light and style follow (<Picture \\d+>)\\."),
@@ -56,13 +66,19 @@ internal object H3Layout {
     private const val KEPT_EDIT = "everything is retained apart from the changes described."
     private const val KEPT_SMOOTH = "the scene, its people and the order of events are retained, with the gaps between the pieces filled in."
     private const val KEPT_CONTINUED = "its people, place and look carry on from its last moment."
+    private const val KEPT_DRAWN = "recognisable by the same face, hair and build, $IN_STYLE."
+    private const val KEPT_DRAWN_FACE = "recognisable by the same face and build, with the new look described, $IN_STYLE."
+    private const val KEPT_DRAWN_OTHER = "the referenced appearance stays recognisable, $IN_STYLE."
+    private const val KEPT_REMADE = "its people, composition and what happens are retained, everything $IN_STYLE."
+    private const val KEPT_CONTINUED_DRAWN = "its people and place carry on from its last moment, $IN_STYLE."
     private const val KEPT_FRAME = "its composition, people and place are retained."
     private const val KEPT_MOVEMENT = "its movement and scene are followed."
     private const val KEPT_SOUND = "the new sound follows it without copying the original signal."
     private const val KEPT_VOICE = "its vocal timbre guides the dialogue without copying the original signal."
     private val KEPT = listOf(
-        KEPT_PERSON, KEPT_FACE, KEPT_OTHER, KEPT_CHANGED, KEPT_EDIT, KEPT_SMOOTH, KEPT_CONTINUED, KEPT_FRAME, KEPT_MOVEMENT, KEPT_SOUND, KEPT_VOICE
-    ) + PARTS.map { it.kept }
+        KEPT_PERSON, KEPT_FACE, KEPT_OTHER, KEPT_CHANGED, KEPT_EDIT, KEPT_SMOOTH, KEPT_CONTINUED, KEPT_FRAME, KEPT_MOVEMENT, KEPT_SOUND, KEPT_VOICE,
+        KEPT_DRAWN, KEPT_DRAWN_FACE, KEPT_DRAWN_OTHER, KEPT_REMADE, KEPT_CONTINUED_DRAWN
+    ) + PARTS.flatMap { listOf(it.kept, it.keptRedrawn) }
 
     private const val EDITED = "is the source video for the target video edit."
     private const val CONTINUED = "is the source video that the target video continues from."
@@ -77,7 +93,7 @@ internal object H3Layout {
     private const val PLAIN_SOUND = "The natural sounds of the scene and its movement."
 
     /** The picture or clip the cards of Edit speak of. */
-    private val editSaid = Regex("(?:Keep|Continue) (<(?:Video|Picture) \\d+>) (?:exactly as it is|smoothly from its last moment)|(<Video \\d+>) is broken-up pieces of one scene")
+    private val editSaid = Regex("(?:Keep|Continue|Remake) (<(?:Video|Picture) \\d+>) (?:exactly as it is|smoothly from its last moment|entirely in the new style)|(<Video \\d+>) is broken-up pieces of one scene")
 
     private val personDefinition = Regex(
         "^(<Subject \\d+>) is (?:the|an?) (man\\b|woman\\b|person\\b|(?<!the )[a-z][a-z' -]*?(?= with | of | in |[,.]|$))(?: (?:shown )?in $TAG(?:(?:, | and )$TAG)*)?" +
@@ -123,6 +139,7 @@ internal object H3Layout {
         val definitions = written.toMutableList()
         val retention = mutableListOf<Pair<String, String>>()
         val kinds = linkedSetOf<String>()
+        val redrawn = Looks.redraws(text("Style"))
 
         // The picture or clip that is changed or carried on
         val source = edited ?: editSaid.find(everything)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } } ?: sourceDefinition.find(everything)?.groupValues?.get(1)
@@ -134,10 +151,11 @@ internal object H3Layout {
             }
             kinds += if (ofPicture) "keyframe completion" else if (goesOn) "video continuation" else "video editing"
             retention += source to when {
-                ofPicture -> "($FIRST_SHOT keyframe): partially_preserved - $KEPT_EDIT"
+                ofPicture -> "($FIRST_SHOT keyframe): partially_preserved - " + if (redrawn) KEPT_REMADE else KEPT_EDIT
+                goesOn && redrawn -> "(source video): partially_preserved - $KEPT_CONTINUED_DRAWN"
                 goesOn -> "(source video): fully_preserved - $KEPT_CONTINUED"
                 "$source is broken-up pieces" in everything -> "(source video): partially_preserved - $KEPT_SMOOTH"
-                else -> "(source video): partially_preserved - $KEPT_EDIT"
+                else -> "(source video): partially_preserved - " + if (redrawn) KEPT_REMADE else KEPT_EDIT
             }
         }
 
@@ -150,7 +168,7 @@ internal object H3Layout {
                     val subject = "<Subject ${next++}>"
                     partOf[subject] = part
                     definitions += "$subject " + part.definition.format(match.groupValues[1])
-                    part.told.format(subject, match.groupValues[1])
+                    (if (redrawn) part.redrawn else part.told).format(subject, match.groupValues[1])
                 }
             }
         }
@@ -173,7 +191,10 @@ internal object H3Layout {
         // What Edit is to do comes before the changes themselves
         val body = (if (source == null) intro + action + rest else listOf(action) + intro + rest).fold("") { all, one -> joined(all, one) }
         val shots = if (body.isEmpty() && !opening) "" else "$FIRST_SHOT $body".trim().replace(Regex("\\s+(?=\\[Shot \\d+\\] At )"), "\n")
-        val style = text("Style").ifEmpty { if (source == null) "" else keptStyle(source) }
+        val style = text("Style").ifEmpty { if (source == null) "" else keptStyle(source) }.let {
+            // Without anything from a photo or clip there's nothing to argue with
+            if (redrawn && Regex("<(?:Picture|Video) \\d+>").containsMatchIn(everything)) joined(it, ALL_IN_STYLE) else it
+        }
 
         // What is kept of everything that comes from a picture, a clip or a sound
         val byShot = shots.split(Regex("(?=\\[Shot \\d+\\] )")).filter { it.startsWith("[Shot") }
@@ -186,7 +207,9 @@ internal object H3Layout {
             val changed = "with the same face and build" in definition ||
                 Regex("(?:^|[.!?>\\]] |, | and )$tag(?:(?:, | and )<Subject \\d+>)* (?:wears?|is wearing|are wearing|has|have) ").containsMatchIn(shots)
             retention += tag to "(appears in ${seen.joinToString(", ")}): " + when {
+                part != null && redrawn && part.keptRedrawn != part.kept -> "partially_preserved - ${part.keptRedrawn}"
                 part != null -> "fully_preserved - ${part.kept}"
+                redrawn -> "partially_preserved - " + if (!isPerson) KEPT_DRAWN_OTHER else if (changed) KEPT_DRAWN_FACE else KEPT_DRAWN
                 changed -> "partially_preserved - " + if (isPerson) KEPT_FACE else KEPT_CHANGED
                 else -> "fully_preserved - " + if (isPerson) KEPT_PERSON else KEPT_OTHER
             }
@@ -253,7 +276,7 @@ internal object H3Layout {
         if (fields[RETENTION].orEmpty().lines().any { line -> line.isNotBlank() && KEPT.none { line.trim().endsWith(" - $it") } }) return null
 
         val detail = fields[DETAIL].orEmpty()
-        val style = if (FIRST_SHOT in detail) detail.substringBefore(FIRST_SHOT).trim() else ""
+        val style = if (FIRST_SHOT in detail) detail.substringBefore(FIRST_SHOT).replace(ALL_IN_STYLE, "").trim() else ""
         var body = (if (FIRST_SHOT in detail) detail.substringAfter(FIRST_SHOT) else detail).replace(Regex("\\s*\\n\\s*"), " ").trim()
         val saysSource = editSaid.containsMatchIn(body)
         val added = PARTS.map { Regex("<Subject \\d+> " + it.definition.split("%s").joinToString("<Picture \\d+>") { t -> Regex.escape(t) }) } +
