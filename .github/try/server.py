@@ -78,6 +78,7 @@ ASKED = {}
 async def prompt(r):
     b = await r.json(); q = ' '.join(str(d['inputs'].get('prompt')) for d in b['prompt'].values() if d['class_type'] == 'TextGenerateV2'); [ASKED.__setitem__(d['inputs']['filename_prefix'].split('/')[-1], q) for d in b['prompt'].values() if d['class_type'] == 'SaveText']; [print('ASKED', json.dumps(d['inputs'])[:6000], flush=True) for d in b['prompt'].values() if d['class_type'] == 'TextGenerateV2']; pid = str(uuid.uuid4()); g = b['prompt']; pending.append(pid)
     print('AUDIO', [(k, d['inputs']) for k, d in g.items() if d['class_type'] == 'LoadAudio'], [(k, v) for d in g.values() for k, v in d['inputs'].items() if 'ref_audio' in k], flush=True)
+    print('LENGTH', [d['inputs'].get('length') for d in g.values() if d['class_type'] == 'MiniMaxH3ReferenceToVideo'], flush=True)
     print('JOB', json.dumps([v for d in g.values() for v in d['inputs'].values() if isinstance(v, str) and 'subject_definitions' in v]), flush=True)
     asyncio.create_task(finish(pid, g))
     return web.json_response(dict(prompt_id=pid, number=1, node_errors={}))
