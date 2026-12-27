@@ -47,8 +47,10 @@ import sh.hnet.comfychair.ui.components.LoraChainEditor
 import sh.hnet.comfychair.ui.components.generation.WorkflowRow
 import sh.hnet.comfychair.ui.components.settings.groupShapes
 import sh.hnet.comfychair.ui.components.shared.ChoiceRow
+import sh.hnet.comfychair.ui.components.shared.ClipLengthField
 import sh.hnet.comfychair.ui.components.shared.ConstrainedNumberField
 import sh.hnet.comfychair.ui.components.shared.NumberParameter
+import sh.hnet.comfychair.ui.components.shared.rememberClipLength
 import sh.hnet.comfychair.ui.components.shared.SeedRow
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.ui.components.shared.segmentedItemShape
@@ -395,7 +397,13 @@ private fun Field(
         }
         OptionField.WIDTH -> number(NumberParameter.WIDTH, params.width)()
         OptionField.HEIGHT -> number(NumberParameter.HEIGHT, params.height)()
-        OptionField.LENGTH -> number(NumberParameter.LENGTH, params.length)()
+        OptionField.LENGTH -> params.length?.let {
+            ClipLengthField(
+                rememberClipLength(workflowName, params.fps?.takeIf { fps -> fps.isVisible }?.value),
+                workflowName, it.value, it.onValueChange, it.error, modifier,
+                label = fieldLabel(field, R.string.label_length_seconds)
+            )
+        }
         OptionField.FPS -> number(NumberParameter.FPS, params.fps)()
         OptionField.STEPS -> number(NumberParameter.STEPS, params.steps)()
         OptionField.MEGAPIXELS -> number(NumberParameter.MEGAPIXELS, params.megapixels)()

@@ -253,6 +253,10 @@
     <string name="label_highnoise_lora">LoRA bruit haut</string>
     <string name="label_lownoise_lora">LoRA bruit bas</string>
     <string name="label_length">Durée</string>
+    <string name="label_length_seconds">Durée (secondes)</string>
+    <string name="label_seconds_value">%1$s secondes</string>
+    <string name="hint_length_seconds">Secondes. La durée la plus proche que ce modèle peut créer est utilisée.</string>
+    <string name="error_length_seconds">Choisissez entre 1 et %1$d secondes</string>
 
     <!-- Image-to-image fragment strings -->
     <string name="label_megapixels">Mégapixels</string>
@@ -1533,6 +1537,11 @@
     <string name="details_fill">Compléter les détails</string>
     <string name="details_writing">Rédaction des détails…</string>
     <string name="details_stop">Arrêter la rédaction</string>
+    <string name="polish_button">Peaufiner ma description</string>
+    <string name="polish_writing">Rédaction d\'une meilleure…</string>
+    <string name="polish_again">Réécrire encore</string>
+    <string name="polish_mine">Revenir à mes mots</string>
+    <string name="polish_new">Prendre les nouveaux mots</string>
     <string name="details_undo">Annuler les détails</string>
     <string name="details_error">Impossible de rédiger les détails</string>
     <string name="wardrobe_outfits">Tenues</string>

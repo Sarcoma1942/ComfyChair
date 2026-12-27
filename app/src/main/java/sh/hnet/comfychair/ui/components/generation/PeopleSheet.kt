@@ -2,7 +2,6 @@ package sh.hnet.comfychair.ui.components.generation
 
 import android.graphics.BitmapFactory
 import android.widget.Toast
-import sh.hnet.comfychair.viewmodel.SourceUploads
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -29,8 +28,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
@@ -81,11 +82,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Polish
 import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.cards.PersonColors
+import sh.hnet.comfychair.ui.components.cards.PolishWords
 import sh.hnet.comfychair.ui.components.cards.SexSymbol
 import sh.hnet.comfychair.ui.components.cards.WardrobeEditor
+import sh.hnet.comfychair.viewmodel.SourceUploads
 
 /**
  * The People library sheet of Reference to Video: the saved people, each with their reference photos. Tapping a
@@ -463,7 +467,13 @@ private fun PersonEditor(
             title = R.string.people_description_title,
             label = R.string.people_description_label,
             allowBlank = true,
-            singleLine = false
+            singleLine = false,
+            below = { words, change ->
+                PolishWords(
+                    person.id, Polish.PERSON, person.name, words, onWords = change,
+                    pictures = person.photos.take(3).map { storage.photoFile(person, it) }
+                )
+            }
         )
     }
     if (renaming) {
@@ -596,20 +606,26 @@ private fun NameDialog(
     title: Int = R.string.people_name_title,
     label: Int = R.string.people_name_label,
     allowBlank: Boolean = false,
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    /** Under the field, with what's in it and the way to change that */
+    below: (@Composable (String, (String) -> Unit) -> Unit)? = null
 ) {
     var name by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = singleLine,
-                label = { Text(stringResource(label)) },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = singleLine,
+                    label = { Text(stringResource(label)) },
+                    // A label of two lines rises above the field, and would be cut off by the scrolling
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                )
+                below?.invoke(name) { name = it }
+            }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(name) }, enabled = allowBlank || name.isNotBlank()) {

@@ -42,8 +42,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
+import sh.hnet.comfychair.ui.components.shared.ClipLengthField
 import sh.hnet.comfychair.ui.components.shared.ConstrainedNumberField
 import sh.hnet.comfychair.ui.components.shared.NumberParameter
+import sh.hnet.comfychair.ui.components.shared.clipLengthLabel
+import sh.hnet.comfychair.ui.components.shared.rememberClipLength
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.viewmodel.base.BaseGenerationViewModel
 
@@ -114,13 +117,13 @@ fun ParameterChips(state: CommonGenerationState, viewModel: BaseGenerationViewMo
         }
     }
     if (caps.hasLength) {
-        val length = state.length.toIntOrNull()
+        val length = rememberClipLength(workflowName, state.fps.takeIf { caps.hasFrameRate })
         ParameterChip(
             title = stringResource(R.string.label_length),
-            label = length?.let { pluralStringResource(R.plurals.label_frames_count, it, it) } ?: state.length,
+            label = clipLengthLabel(length, state.length),
             isError = state.lengthError != null
         ) {
-            ConstrainedNumberField(NumberParameter.LENGTH, workflowName, state.length, viewModel::onLengthChange, state.lengthError)
+            ClipLengthField(length, workflowName, state.length, viewModel::onLengthChange, state.lengthError)
         }
     }
     if (caps.hasScaleBy) {

@@ -610,10 +610,19 @@ private const val MANY = 6
 /** One row of the tray, with a button to see [cards] all at once in front when there are many. */
 @Composable
 private fun TrayRow(tab: CardRow, cards: List<Card>, height: Dp, onAll: () -> Unit, last: @Composable () -> Unit, one: @Composable (Card) -> Unit) {
+    val scroll = key(tab) { rememberLazyListState() }
+    // One that's just been made may belong anywhere in the row: it's brought into sight
+    var known by remember(tab) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(tab, cards) {
+        val made = cards.indices.filter { cards[it].id !in known }
+        val first = known.isEmpty()
+        known = cards.mapTo(HashSet()) { it.id }
+        if (!first && made.size == 1) scroll.animateScrollToItem(made[0])
+    }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(height)) {
         if (cards.size > MANY) Tool(Icons.Rounded.Search, R.string.tray_all, onClick = onAll)
         LazyRow(
-            state = key(tab) { rememberLazyListState() },
+            state = scroll,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)

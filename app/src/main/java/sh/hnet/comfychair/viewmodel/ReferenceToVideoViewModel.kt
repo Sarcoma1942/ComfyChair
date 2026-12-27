@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.util.UUID
 import kotlin.coroutines.suspendCoroutine
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -28,6 +29,7 @@ import sh.hnet.comfychair.model.BoardPrompt
 import sh.hnet.comfychair.model.Moments
 import sh.hnet.comfychair.model.OwnPrompt
 import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.ClipLength
 import sh.hnet.comfychair.model.EditStyle
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
@@ -430,7 +432,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     fun detailsKey(state: ReferenceToVideoUiState): String = "$ownerId/${state.sceneId.orEmpty()}"
 
     /** How long the video is that the cards are for, in seconds. */
-    protected open fun shotSeconds(state: ReferenceToVideoUiState): Int = ((state.params.length.toIntOrNull() ?: 0) / 24).coerceAtLeast(1)
+    protected open fun shotSeconds(state: ReferenceToVideoUiState): Int = ((state.params.length.toIntOrNull() ?: 0) / ClipLength.H3_FPS.toDouble()).roundToInt().coerceAtLeast(1)
 
     /** Has the prompt, as the cards or the user have it now, written out in full; [useDetails] takes it from there. */
     fun fillInDetails() {

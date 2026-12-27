@@ -459,6 +459,10 @@
     <string name="label_highnoise_lora">High Noise LoRA</string>
     <string name="label_lownoise_lora">Low Noise LoRA</string>
     <string name="label_length">Length</string>
+    <string name="label_length_seconds">Length (seconds)</string>
+    <string name="label_seconds_value">%1$s seconds</string>
+    <string name="hint_length_seconds">Seconds. You get the closest length this model can make.</string>
+    <string name="error_length_seconds">Pick between 1 and %1$d seconds</string>
     <string name="label_fps" translatable="false">FPS</string>
 
     <!-- LoRA chain editor strings -->
@@ -1533,6 +1537,11 @@
     <string name="details_fill">Fill in the details</string>
     <string name="details_writing">Writing the details…</string>
     <string name="details_stop">Stop writing</string>
+    <string name="polish_button">Polish my description</string>
+    <string name="polish_writing">Writing a better one…</string>
+    <string name="polish_again">Write it again</string>
+    <string name="polish_mine">Back to my words</string>
+    <string name="polish_new">Use the new words</string>
     <string name="details_undo">Undo the details</string>
     <string name="details_error">The details couldn\'t be written</string>
     <string name="wardrobe_outfits">Outfits</string>

@@ -265,6 +265,10 @@
     <string name="label_highnoise_lora">High Noise LoRA</string>
     <string name="label_lownoise_lora">Low Noise LoRA</string>
     <string name="label_length">Länge</string>
+    <string name="label_length_seconds">Länge (Sekunden)</string>
+    <string name="label_seconds_value">%1$s Sekunden</string>
+    <string name="hint_length_seconds">Sekunden. Es wird die nächstliegende Länge, die dieses Modell erzeugen kann.</string>
+    <string name="error_length_seconds">Wähle zwischen 1 und %1$d Sekunden</string>
 
     <!-- Image-to-image fragment strings -->
     <string name="label_megapixels">Megapixel</string>
@@ -1498,6 +1502,11 @@
     <string name="details_fill">Details ausschreiben</string>
     <string name="details_writing">Details werden geschrieben…</string>
     <string name="details_stop">Schreiben abbrechen</string>
+    <string name="polish_button">Beschreibung aufpolieren</string>
+    <string name="polish_writing">Eine bessere wird geschrieben…</string>
+    <string name="polish_again">Noch einmal schreiben</string>
+    <string name="polish_mine">Zurück zu meinen Worten</string>
+    <string name="polish_new">Die neuen Worte nehmen</string>
     <string name="details_undo">Details rückgängig</string>
     <string name="details_error">Die Details konnten nicht geschrieben werden</string>
     <string name="wardrobe_outfits">Outfits</string>

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
+import sh.hnet.comfychair.model.NameOrder
 import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.model.Wardrobe
 
@@ -58,7 +59,7 @@ class PeopleStorage(context: Context) {
                     photos = if (photos == null) emptyList() else (0 until photos.length()).map { photos.optString(it) }
                         .filter { it.isNotEmpty() && File(folder(o.optString("id")), it).exists() }
                 )
-            }.sortedBy { it.name.lowercase() }
+            }.sortedWith(compareBy(NameOrder()) { it.name })
         } catch (_: Exception) {
             emptyList()
         }
