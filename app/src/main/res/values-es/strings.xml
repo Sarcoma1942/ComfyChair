@@ -253,6 +253,10 @@
     <string name="label_highnoise_lora">LoRA de ruido alto</string>
     <string name="label_lownoise_lora">LoRA de ruido bajo</string>
     <string name="label_length">Duración</string>
+    <string name="label_length_seconds">Duración (segundos)</string>
+    <string name="label_seconds_value">%1$s segundos</string>
+    <string name="hint_length_seconds">Segundos. Se usa la duración más cercana que este modelo puede crear.</string>
+    <string name="error_length_seconds">Elige entre 1 y %1$d segundos</string>
 
     <!-- Image-to-image fragment strings -->
     <string name="label_megapixels">Megapíxeles</string>

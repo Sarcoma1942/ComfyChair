@@ -21,6 +21,7 @@ info['CLIPLoader']['input']['required']['clip_name'][0].append('qwen3.5_9b_w4a8_
 info['LoadVideo'] = dict(input=dict(required=dict(file=[['one.mp4', 'two.mp4', 'three.mp4'], {}]), optional={}), output=['VIDEO'], name='LoadVideo')
 info['TextGenerateV2'] = dict(input=dict(required=dict(clip=['CLIP'], prompt=['STRING', {}]), optional={"videos": ['COMFY_AUTOGROW_V3', {}]}), output=['STRING'], name='TextGenerateV2')
 info['MiniMaxH3AddGuide'] = dict(input=dict(required=dict(positive=['CONDITIONING'], latent=['LATENT'], frame_idx=['INT', {}]), optional={}), output=['CONDITIONING'], name='MiniMaxH3AddGuide')
+info['MiniMaxH3ReferenceToVideo']['input']['required']['length'] = ['INT', dict(default=124, min=5, max=16384, step=17)]
 NOTES = """PERSON | woman | Woman in red | with a red coat and long dark hair
 PERSON | man | Man in hat | with a grey hat
 PLACE | Train platform | A foggy train platform at night

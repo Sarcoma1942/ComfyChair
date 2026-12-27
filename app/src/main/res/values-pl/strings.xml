@@ -257,6 +257,10 @@
     <string name="label_highnoise_lora">LoRA wysokiego szumu</string>
     <string name="label_lownoise_lora">LoRA niskiego szumu</string>
     <string name="label_length">Długość</string>
+    <string name="label_length_seconds">Długość (sekundy)</string>
+    <string name="label_seconds_value">%1$s sekundy</string>
+    <string name="hint_length_seconds">Sekundy. Powstanie najbliższa długość, jaką ten model potrafi stworzyć.</string>
+    <string name="error_length_seconds">Wybierz od 1 do %1$d sekund</string>
 
     <!-- Image-to-image fragment strings -->
     <string name="label_megapixels">Megapiksele</string>

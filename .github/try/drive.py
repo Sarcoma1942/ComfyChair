@@ -351,7 +351,19 @@ def made():
         sh(f'input swipe 900 {y} 300 {y} 300'); time.sleep(1)
     tap('New card'); time.sleep(1); shot('new'); f = [t for t in names()]; print('SHEET', f); tap('Name'); sh('input text "Jumps"'); time.sleep(1); x = [t for t in names() if t.startswith('What') and t not in ('What', 'What H3 will be told')]; print(x); sh('input keyevent 61'); sh('input text "jumps%sup"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('typed'); tap('Save'); time.sleep(2); shot('saved'); print('AFTER', row(y))
 def lib(): tap('Library'); time.sleep(1); shot('library')
-for f in [order, made, lib]: step(f)
+def sent(): return [l for l in open('/tmp/server.log').read().splitlines() if 'MiniMaxH3ReferenceToVideo' in l and '"length"' in l][-1]
+def seconds():
+    tap('Create'); time.sleep(1); shot('start'); print('CHIPS', names()); tap('5 seconds'); time.sleep(1); shot('length'); print('POPUP', names())
+    for _ in range(5): tap('Increase'); time.sleep(0.5)
+    time.sleep(1); shot('ten'); print('TEN', names()); assert '10 seconds' in names() or '10' in names(), names(); back(); time.sleep(1); shot('chip-ten'); find('10 seconds')
+def typed():
+    tap('10 seconds'); time.sleep(1); tap('10'); sh('input keyevent KEYCODE_MOVE_END'); [sh('input keyevent 67') for _ in range(2)]; time.sleep(1); shot('empty'); sh('input text "7.5"'); time.sleep(1); shot('seven-half'); print('TYPED', names())
+    [sh('input keyevent 67') for _ in range(3)]; sh('input text "10"'); time.sleep(1); shot('typed-ten'); sh('input keyevent 111'); back() if '10 seconds' not in names() else None; time.sleep(1); shot('closed'); find('10 seconds')
+def sends():
+    tap('Anna', last=True); tap('What', last=True); tap('Big hug'); tap('Generate'); time.sleep(8); shot('sent'); l = sent(); print('SENT', l[:1500]); assert '"length": 243' in l, l
+def options():
+    print('OPT', names()); tap('*ptions*') if any('ptions' in t for t in names()) else None; time.sleep(1); shot('options'); print('SHEET', names())
+for f in [seconds, typed, sends, options]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

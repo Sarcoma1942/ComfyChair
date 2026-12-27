@@ -245,6 +245,10 @@
     <string name="label_highnoise_lora">高噪声 LoRA</string>
     <string name="label_lownoise_lora">低噪声 LoRA</string>
     <string name="label_length">时长</string>
+    <string name="label_length_seconds">时长（秒）</string>
+    <string name="label_seconds_value">%1$s 秒</string>
+    <string name="hint_length_seconds">单位为秒，将采用此模型能生成的最接近时长。</string>
+    <string name="error_length_seconds">请选择 1 到 %1$d 秒</string>
 
     <!-- Image-to-image fragment strings -->
     <string name="label_megapixels">百万像素</string>

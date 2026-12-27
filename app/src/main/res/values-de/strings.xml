@@ -265,6 +265,10 @@
     <string name="label_highnoise_lora">High Noise LoRA</string>
     <string name="label_lownoise_lora">Low Noise LoRA</string>
     <string name="label_length">Länge</string>
+    <string name="label_length_seconds">Länge (Sekunden)</string>
+    <string name="label_seconds_value">%1$s Sekunden</string>
+    <string name="hint_length_seconds">Sekunden. Es wird die nächstliegende Länge, die dieses Modell erzeugen kann.</string>
+    <string name="error_length_seconds">Wähle zwischen 1 und %1$d Sekunden</string>
 
     <!-- Image-to-image fragment strings -->
     <string name="label_megapixels">Megapixel</string>

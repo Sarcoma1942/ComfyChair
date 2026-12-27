@@ -459,6 +459,10 @@
     <string name="label_highnoise_lora">High Noise LoRA</string>
     <string name="label_lownoise_lora">Low Noise LoRA</string>
     <string name="label_length">Length</string>
+    <string name="label_length_seconds">Length (seconds)</string>
+    <string name="label_seconds_value">%1$s seconds</string>
+    <string name="hint_length_seconds">Seconds. You get the closest length this model can make.</string>
+    <string name="error_length_seconds">Pick between 1 and %1$d seconds</string>
     <string name="label_fps" translatable="false">FPS</string>
 
     <!-- LoRA chain editor strings -->
