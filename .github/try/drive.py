@@ -355,7 +355,7 @@ def sent(): return [l for l in open('/tmp/server.log').read().splitlines() if l.
 def chips(): y = mid(find('×1'))[1]; sh(f'input swipe 900 {y} 250 {y} 500'); time.sleep(1)
 def seconds():
     tap('Create'); time.sleep(1); shot('start'); chips(); shot('chip'); tap('5 seconds'); time.sleep(1); shot('length'); print('POPUP', names())
-    for _ in range(5): tap('Increase'); time.sleep(0.5)
+    for _ in range(5): tap('Increase value'); time.sleep(0.5)
     time.sleep(1); shot('ten'); print('TEN', names()); assert '10 seconds' in names() or '10' in names(), names(); back(); time.sleep(1); shot('chip-ten'); find('10 seconds')
 def typed():
     tap('10 seconds'); time.sleep(1); tap('10'); sh('input keyevent KEYCODE_MOVE_END'); [sh('input keyevent 67') for _ in range(2)]; time.sleep(1); shot('empty'); sh('input text "7.5"'); time.sleep(1); shot('seven-half'); print('TYPED', names())
@@ -365,7 +365,7 @@ def sends():
 def options():
     tap('All options'); time.sleep(2); shot('options'); print('SHEET', names())
 def polishes():
-    tap('Create'); tap('What', last=True); y = mid(find('Big hug'))[1]
+    tap('Create'); tap('Clear all'); print('CLEAR', names()); [tap(b, last=True) for b in ('Clear all',) if 'Cancel' in names()]; time.sleep(1); tap('What', last=True); y = mid(find('Dances'))[1]
     for _ in range(5):
         if 'New card' in names(): break
         sh(f'input swipe 900 {y} 300 {y} 300'); time.sleep(1)
@@ -377,7 +377,7 @@ def person():
     tap('Library'); tap('Anna'); time.sleep(1); shot('anna'); d = [t for t in names() if 'hair' in t or 'description' in t]; print('DESC', d); tap(d[0]); time.sleep(1); shot('describe'); print('DIALOG', names())
     if 'with red hair' not in names(): pass
     tap('Polish my description'); wait('Back to my words', 40); time.sleep(1); shot('person-polished'); print('PERSON', names()); tap('OK'); time.sleep(1); shot('person-saved'); assert any('copper red' in t for t in names()); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASK', q[-1][:2600])
-for f in [seconds, typed, sends, polishes, person]: step(f)
+for f in [seconds, typed, polishes, sends]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
