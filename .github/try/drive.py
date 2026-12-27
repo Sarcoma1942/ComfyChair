@@ -229,7 +229,7 @@ def nudged():
     tap('H3 likes more detail. Try: Place, Action'); shot('thin-tapped'); tap('Cosy kitchen'); tap('What', last=True); tap('Big hug'); shot('thin-later'); print('LEFT', [t for t, _ in nodes() if 'H3 likes' in t])
 def words(): tap('What H3 will be told'); time.sleep(1); shot('words'); print('WORDS', [t for t, _ in nodes() if 'About' in t]); back()
 def sends():
-    tap('Who', last=True) tap('Generate'); time.sleep(8); shot('made'); told_h3(); tap('Cards')
+    tap('Generate'); time.sleep(8); shot('made'); told_h3(); tap('Cards')
 def names(): return [t for t, _ in nodes() if t]
 def wait(t, secs):
     end = time.time() + secs
