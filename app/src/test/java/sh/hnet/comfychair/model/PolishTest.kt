@@ -35,6 +35,16 @@ class PolishTest {
     }
 
     @Test
+    fun oneOfThem() {
+        fun action(words: String) = Polish.read("Name | $words", "Actions", "x")!!.words
+        assertEquals("dances wildly. They end with a stamp.", action("They dance wildly. They end with a stamp."))
+        assertEquals("rushes off.", action("They rush off."))
+        assertEquals("carries a box.", action("They carry a box."))
+        assertEquals("sitting down.", action("They are sitting down."))
+        assertEquals("walks away.", action("walks away."))
+    }
+
+    @Test
     fun keepsPictures() {
         assertEquals("The room in <Picture 2> Green tiles.", Polish.read("Room | green tiles.", "Scene", "The room in <Picture 2>")!!.words)
         assertEquals("The room in <Picture 2> has green tiles.", Polish.read("Room | The room in <Picture 2> has green tiles.", "Scene", "room <Picture 2>")!!.words)

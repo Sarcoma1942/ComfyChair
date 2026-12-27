@@ -228,7 +228,8 @@ def nudged():
     tap('Create'); tap('Anna'); tap('Ben'); shot('thin'); find('H3 likes more detail. Try: Place, Action')
     tap('H3 likes more detail. Try: Place, Action'); shot('thin-tapped'); tap('Cosy kitchen'); tap('What', last=True); tap('Big hug'); shot('thin-later'); print('LEFT', [t for t, _ in nodes() if 'H3 likes' in t])
 def words(): tap('What H3 will be told'); time.sleep(1); shot('words'); print('WORDS', [t for t, _ in nodes() if 'About' in t]); back()
-def sends(): tap('Generate'); time.sleep(8); shot('made'); told_h3(); tap('Cards')
+def sends():
+    tap('Who', last=True) tap('Generate'); time.sleep(8); shot('made'); told_h3(); tap('Cards')
 def names(): return [t for t, _ in nodes() if t]
 def wait(t, secs):
     end = time.time() + secs
@@ -361,6 +362,7 @@ def typed():
     tap('10 seconds'); time.sleep(1); tap('10'); sh('input keyevent KEYCODE_MOVE_END'); [sh('input keyevent 67') for _ in range(2)]; time.sleep(1); shot('empty'); sh('input text "7.5"'); time.sleep(1); shot('seven-half'); print('TYPED', names())
     [sh('input keyevent 67') for _ in range(3)]; sh('input text "10"'); time.sleep(1); shot('typed-ten'); sh('input keyevent 111'); back() if '10 seconds' not in names() else None; time.sleep(1); shot('closed'); find('10 seconds')
 def sends():
+    tap('Who', last=True)
     tap('Anna', last=True); tap('What', last=True); tap('Big hug'); tap('Generate'); time.sleep(8); shot('sent'); l = sent(); print('SENT', l[:1500]); assert '[243]' in l, l
 def options():
     tap('All options'); time.sleep(2); shot('options'); print('SHEET', names())
@@ -377,7 +379,7 @@ def person():
     tap('Library'); tap('Anna'); time.sleep(1); shot('anna'); d = [t for t in names() if 'hair' in t or 'description' in t]; print('DESC', d); tap(d[0]); time.sleep(1); shot('describe'); print('DIALOG', names())
     if 'with red hair' not in names(): pass
     tap('Polish my description'); wait('Back to my words', 40); time.sleep(1); shot('person-polished'); print('PERSON', names()); tap('OK'); time.sleep(1); shot('person-saved'); assert any('copper red' in t for t in names()); q = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('ASKED')]; print('ASK', q[-1][:2600])
-for f in [seconds, typed, polishes, sends]: step(f)
+for f in [seconds, polishes, sends, person]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

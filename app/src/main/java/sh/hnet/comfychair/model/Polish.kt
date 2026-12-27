@@ -74,6 +74,8 @@ object Polish {
         when (section) {
             PERSON -> words = words.replaceFirstChar { it.lowercase() }.trimEnd('.')
             "People", "Actions" -> {
+                // "They dance" said of one person is "dances"
+                words = Regex("^They (\\w+)", RegexOption.IGNORE_CASE).replace(words) { it.value.dropLast(it.groupValues[1].length) + ofOne(it.groupValues[1]) }
                 words = words.replaceFirst(Regex("^(?:the |a )?(?:person|woman|man|girl|boy|she|he|they) (?:(?:is|are) )?(?=[a-z])", RegexOption.IGNORE_CASE), "")
                     .replaceFirst(Regex("^wear(?:ing)? ", RegexOption.IGNORE_CASE), "wears ").replaceFirst(Regex("^have ", RegexOption.IGNORE_CASE), "has ")
                     .replaceFirstChar { it.lowercase() }
@@ -84,6 +86,14 @@ object Polish {
         // A picture, clip or person it forgot about would be lost to the prompt
         if (tag.findAll(rough).any { it.value !in words }) words = "${rough.trim()} $words"
         return Answer(if (name.length in 1..40) name else "", words)
+    }
+
+    private fun ofOne(verb: String): String = when {
+        verb == "have" -> "has"
+        verb in setOf("are", "is", "has") || (verb.endsWith("s") && !verb.endsWith("ss")) -> verb
+        Regex("(?:s|sh|ch|x|z|o)$").containsMatchIn(verb) -> verb + "es"
+        Regex("[^aeiou]y$").containsMatchIn(verb) -> verb.dropLast(1) + "ies"
+        else -> verb + "s"
     }
 
     private fun unquoted(text: String): String =

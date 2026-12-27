@@ -621,7 +621,8 @@ private fun NameDialog(
                     onValueChange = { name = it },
                     singleLine = singleLine,
                     label = { Text(stringResource(label)) },
-                    modifier = Modifier.fillMaxWidth()
+                    // A label of two lines rises above the field, and would be cut off by the scrolling
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
                 )
                 below?.invoke(name) { name = it }
             }
