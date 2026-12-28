@@ -24,6 +24,12 @@ class KeptGalleryTest {
     }
 
     @Test
+    fun aNameUsedAgainIsTheNewestJobs() {
+        val newer = job("a_00001_.png", 9).copy(promptId = "new")
+        assertEquals(listOf(newer), KeptGallery.withoutGone(listOf(newer, job("a_00001_.png", 3)), listOf("a_00001_.png"), ServerInputs::isListed))
+    }
+
+    @Test
     fun everythingFollowsTheFilesDates() {
         // The listing is newest first; "old-job" was kept before times were
         val listing = listOf("fresh.png", "b.mp4", "between.png", "old-job.png", "a.mp4", "Oldest.png")

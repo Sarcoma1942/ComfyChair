@@ -132,11 +132,37 @@ object KeptGallery {
     /**
      * [items] without those whose file was deleted on the server: it isn't among [names], all there is in the output
      * folder. Only left out, not forgotten, so whatever comes back is there again. What [names] can't tell stays: files
-     * in subfolders, which the listing leaves out, and other kinds than [listed].
+     * in subfolders, which the listing leaves out, and other kinds than [listed]. The server gives a deleted file's name
+     * to a new one: that's the newest job's then ([items] come newest first).
      */
     fun withoutGone(items: List<GalleryItem>, names: List<String>, listed: (String) -> Boolean): List<GalleryItem> {
         val there = names.toHashSet()
-        return items.filter { it.type != "output" || it.subfolder.isNotEmpty() || it.filename in there || !listed(it.filename) }
+        val seen = HashSet<String>()
+        return items.filter { it.type != "output" || it.subfolder.isNotEmpty() || !listed(it.filename) || it.filename in there && seen.add(it.filename) }
+    }
+
+    private fun goneFile(context: Context, serverId: String) =
+        File(File(context.filesDir, DIR).apply { mkdirs() }, "${serverId.replace(Regex("[^A-Za-z0-9_-]"), "_")}.gone.json")
+
+    /** The kept items whose files were gone when the server last said what there is, for when it says nothing. */
+    @Synchronized
+    fun gone(context: Context, serverId: String): Set<Pair<String, String>> = try {
+        val f = goneFile(context, serverId)
+        if (!f.exists()) emptySet() else JSONArray(f.readText()).let { a ->
+            (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.let { it.optString(0) to it.optString(1) } }.toSet()
+        }
+    } catch (_: Exception) {
+        emptySet()
+    }
+
+    @Synchronized
+    fun setGone(context: Context, serverId: String, items: List<GalleryItem>) {
+        try {
+            if (items.isEmpty()) goneFile(context, serverId).delete()
+            else goneFile(context, serverId).writeText(JSONArray(items.map { JSONArray(listOf(it.promptId, it.filename)) }).toString())
+        } catch (e: Exception) {
+            DebugLogger.w(TAG, "Gone files not saved: ${e.javaClass.simpleName}")
+        }
     }
 
     /**
