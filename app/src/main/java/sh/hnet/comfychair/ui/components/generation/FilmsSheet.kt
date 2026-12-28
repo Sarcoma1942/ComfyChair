@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -76,6 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.storage.FilmStorage
+import sh.hnet.comfychair.storage.FinishStorage
 import sh.hnet.comfychair.util.ClipAdder
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
@@ -242,6 +244,7 @@ private fun FilmEditor(
     var confirmDelete by remember { mutableStateOf(false) }
     var joined by remember { mutableStateOf<File?>(null) }
     var picking by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
     val phonePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         ClipAdder.addFromPhone(context, film.id, uris)
     }
@@ -283,7 +286,8 @@ private fun FilmEditor(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 8.dp)
         )
-        LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
+        // Gives way when the screen is short, so the buttons stay in sight
+        LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 380.dp)) {
             itemsIndexed(film.clips, key = { _, clip -> clip }) { index, clip ->
                 val file = storage.clipFile(film, clip)
                 val frame = rememberClipFrame(file)
@@ -377,12 +381,15 @@ private fun FilmEditor(
         val job by FilmJoiner.current.collectAsState()
         val joining = job != null
         val thisFilm = job?.filmId == film.id
+        FilledTonalButton(onClick = { finishing = true }, enabled = film.clips.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.MovieFilter, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.finish_title), modifier = Modifier.padding(start = 6.dp))
+        }
         FilledTonalButton(
             onClick = {
                 val output = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "film.mp4")
                 joined = null
-                val ends = film.ends.mapKeys { (clip, _) -> storage.clipFile(film, clip) }
-                FilmJoiner.start(context, film.id, film.clips.map { storage.clipFile(film, it) }, output, ends) { ok ->
+                FilmMaker.joinFilm(film, output) { ok ->
                     if (ok) joined = output
                 }
             },
@@ -422,6 +429,15 @@ private fun FilmEditor(
         }
     }
 
+    if (finishing) FinishSheet(
+        id = film.id, name = film.name, cast = { FilmMaker.castOf(film) },
+        onSave = {
+            FinishStorage(context).save(film.id, it)
+            // It has to be joined again
+            joined = null
+        },
+        onDismiss = { finishing = false }
+    )
     if (renaming) {
         TextDialog(
             title = stringResource(R.string.films_name_title),

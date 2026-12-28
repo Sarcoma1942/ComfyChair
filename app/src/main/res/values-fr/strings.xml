@@ -1958,4 +1958,24 @@
     <string name="find_cards_reading">Examen des anciens fichiers : encore %1$d</string>
     <string name="find_cards_sorted">%1$d sur %2$d peuvent être trouvés par leurs cartes</string>
     <string name="find_cards_show">Afficher %1$d</string>
+
+    <!-- A film's finishing touches -->
+    <string name="finish_title">Touches finales</string>
+    <string name="finish_opening">Titre au début</string>
+    <string name="finish_opening_hint">La première ligne est la grande. Laissez vide pour ne pas avoir de titre.</string>
+    <string name="finish_credits">Générique de fin</string>
+    <string name="finish_credits_hint">Une ligne vide commence une nouvelle page.</string>
+    <string name="finish_cast">Ajouter les acteurs</string>
+    <string name="finish_starring">Avec</string>
+    <string name="finish_plays">%1$s dans le rôle de %2$s</string>
+    <string name="finish_fades">Fondus entre les scènes</string>
+    <string name="finish_fades_hint">Les scènes passent par le noir. Une scène qui enchaîne directement sur la précédente n\'a pas de fondu.</string>
+    <string name="finish_music">Musique sur tout le film</string>
+    <string name="finish_music_hint">Un seul morceau du début à la fin. S\'il est court, il recommence, et il s\'efface à la fin.</string>
+    <string name="finish_music_pick">Choisir une musique</string>
+    <string name="finish_music_other">Votre musique</string>
+    <string name="finish_music_none">Retirer la musique</string>
+    <string name="finish_music_bad">Ce fichier ne peut pas servir de musique.</string>
+    <string name="finish_music_loud">Volume de la musique</string>
+    <string name="finish_clips_loud">Volume des clips</string>
 </resources>

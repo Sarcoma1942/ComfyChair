@@ -24,6 +24,7 @@ import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardKind
 import sh.hnet.comfychair.model.FilmGraph
+import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.FilmPlace
 import sh.hnet.comfychair.model.MadeWith
 import sh.hnet.comfychair.model.Scene
@@ -32,6 +33,7 @@ import sh.hnet.comfychair.model.SceneTry
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.FilmStorage
+import sh.hnet.comfychair.storage.FinishStorage
 import sh.hnet.comfychair.storage.GalleryTags
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.storage.StoryboardStorage
@@ -118,6 +120,7 @@ object FilmMaker {
         stop(id)
         if (_openId.value == id) _boards.value.firstOrNull { it.id != id && it.film == null }?.let { show(it.id) } ?: add()
         change { list -> list.filterNot { it.id == id } }
+        FinishStorage(app).forget(listOf(id))
     }
 
     // Making
@@ -287,8 +290,35 @@ object FilmMaker {
         val board = _boards.value.firstOrNull { it.id == id }
         if (board == null || !board.complete) return nextJoin()
         val takes = board.takes
-        val output = storage.film(id)
-        FilmJoiner.start(app, id, takes.map(storage::clip), output) { ok -> if (ok) changeBoard(id) { it.copy(joined = takes) } }
+        val finishing = FinishStorage(app)
+        val finish = finishing.of(id)
+        val touches = FilmFinisher(finish, finishing.music(finish), Finish.straightOn(board))
+        FilmJoiner.start(app, id, takes.map(storage::clip), storage.film(id), touches = touches) { ok ->
+            // Not the film that's wanted if its finishing touches were changed meanwhile
+            if (ok && finishing.of(id) == finish) changeBoard(id) { it.copy(joined = takes) }
+        }
+    }
+
+    /** The finishing touches of the storyboard [id] are others now, so its film has to be joined again. */
+    fun finish(id: String, finish: Finish) {
+        FinishStorage(app).save(id, finish)
+        changeBoard(id) { it.copy(joined = emptyList()) }
+    }
+
+    /** Joins the clips of the film [film] of the Films list at [output], with its finishing touches. */
+    fun joinFilm(film: FilmStorage.Film, output: File, onDone: (Boolean) -> Unit) {
+        val finishing = FinishStorage(app)
+        val finish = finishing.of(film.id)
+        val touches = FilmFinisher(finish, finishing.music(finish), Finish.straightOn(film.clips.map { made(film, it) }, film.clips.indices.filter { film.clips[it] in film.ends }.toSet()))
+        FilmJoiner.start(app, film.id, film.clips.map { films.clipFile(film, it) }, output, film.ends.mapKeys { (clip, _) -> films.clipFile(film, clip) }, touches, onDone)
+    }
+
+    /** What [clip] was made from, if it was made in [film]. */
+    private fun made(film: FilmStorage.Film, clip: String): Scene? = film.scenes[clip]?.let { runCatching { Scene.fromJson(JSONObject(it)) }.getOrNull() }
+
+    /** Who's in the clips of [film]. */
+    suspend fun castOf(film: FilmStorage.Film): List<Pair<String, String?>> = withContext(Dispatchers.IO) {
+        Finish.cast(film.clips.map { made(film, it)?.board ?: boardOf(GalleryTags.ofFile(app, films.clipFile(film, it))) })
     }
 
     // The next scenes of a film in the Films list
@@ -346,7 +376,7 @@ object FilmMaker {
 
     /** What [clip] of [film] was made from, as a scene that has it: as it was kept, or as far as the file itself tells. */
     private suspend fun sceneOf(film: FilmStorage.Film, clip: String): Scene {
-        val kept = film.scenes[clip]?.let { runCatching { Scene.fromJson(JSONObject(it)) }.getOrNull() }
+        val kept = made(film, clip)
         val scene = kept?.let(::withOwnFiles) ?: Scene(newId(), boardOf(GalleryTags.ofFile(app, films.clipFile(film, clip))))
         return scene.copy(id = newId(), take = SceneTake(clip.substringBeforeLast('.'), scene.look)).settled()
     }

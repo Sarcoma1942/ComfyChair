@@ -1949,4 +1949,24 @@
     <string name="find_cards_reading">Looking through older files: %1$d to go</string>
     <string name="find_cards_sorted">%1$d of %2$d can be found by their cards</string>
     <string name="find_cards_show">Show %1$d</string>
+
+    <!-- A film's finishing touches -->
+    <string name="finish_title">Finishing touches</string>
+    <string name="finish_opening">Title at the start</string>
+    <string name="finish_opening_hint">The first line is the big one. Leave it empty for no title.</string>
+    <string name="finish_credits">Credits at the end</string>
+    <string name="finish_credits_hint">A blank line starts a new page.</string>
+    <string name="finish_cast">Put in who\'s in it</string>
+    <string name="finish_starring">Starring</string>
+    <string name="finish_plays">%1$s as %2$s</string>
+    <string name="finish_fades">Fades between scenes</string>
+    <string name="finish_fades_hint">Scenes go to black and come back from it. A scene that carries straight on from the one before isn\'t faded.</string>
+    <string name="finish_music">Music through the whole film</string>
+    <string name="finish_music_hint">One piece under all of it. A short one starts again, and it fades away at the end.</string>
+    <string name="finish_music_pick">Choose music</string>
+    <string name="finish_music_other">Your music</string>
+    <string name="finish_music_none">Take the music out</string>
+    <string name="finish_music_bad">This file can\'t be used as music.</string>
+    <string name="finish_music_loud">How loud the music is</string>
+    <string name="finish_clips_loud">How loud the clips are</string>
 </resources>

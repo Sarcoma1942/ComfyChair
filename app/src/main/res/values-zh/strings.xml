@@ -1870,4 +1870,24 @@
     <string name="find_cards_reading">正在查看较早的文件：还剩 %1$d 个</string>
     <string name="find_cards_sorted">%2$d 个中有 %1$d 个可以按卡片找到</string>
     <string name="find_cards_show">显示 %1$d 个</string>
+
+    <!-- A film's finishing touches -->
+    <string name="finish_title">最后润色</string>
+    <string name="finish_opening">片头标题</string>
+    <string name="finish_opening_hint">第一行最大。留空则不加标题。</string>
+    <string name="finish_credits">片尾字幕</string>
+    <string name="finish_credits_hint">空一行就另起一页。</string>
+    <string name="finish_cast">填入出演者</string>
+    <string name="finish_starring">主演</string>
+    <string name="finish_plays">%1$s 饰 %2$s</string>
+    <string name="finish_fades">场景之间淡入淡出</string>
+    <string name="finish_fades_hint">场景会变黑再亮起。直接接着上一个场景的不会淡出。</string>
+    <string name="finish_music">贯穿全片的音乐</string>
+    <string name="finish_music_hint">整部影片用一首曲子。短的会重复播放，结尾渐弱。</string>
+    <string name="finish_music_pick">选择音乐</string>
+    <string name="finish_music_other">你的音乐</string>
+    <string name="finish_music_none">去掉音乐</string>
+    <string name="finish_music_bad">这个文件不能用作音乐。</string>
+    <string name="finish_music_loud">音乐音量</string>
+    <string name="finish_clips_loud">片段音量</string>
 </resources>

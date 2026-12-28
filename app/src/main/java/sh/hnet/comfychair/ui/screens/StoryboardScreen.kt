@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -62,6 +63,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneLink
 import sh.hnet.comfychair.model.Storyboard
@@ -78,6 +80,7 @@ import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.FilmsSheet
+import sh.hnet.comfychair.ui.components.generation.FinishSheet
 import sh.hnet.comfychair.ui.components.generation.GenerationOptionsSheet
 import sh.hnet.comfychair.ui.components.generation.GenerationPreviewArea
 import sh.hnet.comfychair.ui.components.generation.GenerationTopBar
@@ -127,6 +130,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     val mediaViewer = LocalMediaViewer.current
     val media = rememberMediaActions(viewModel)
     var optionsOpen by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Scene?>(null) }
     var takesOf by remember { mutableStateOf<String?>(null) }
     val navigate = LocalScreenNavigator.current
@@ -164,8 +168,12 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
                 if (scene != null) BoardPanel(state = state, viewModel = viewModel, still = false, media = media, edit = null, onSets = null)
             }
         }
-        if (!typing) FilmRow(board, enabled = state.modelsLoaded, viewModel, onFilm = { showFilm = true }, onOptions = { optionsOpen = true })
+        if (!typing) FilmRow(board, enabled = state.modelsLoaded, viewModel, onFilm = { showFilm = true }, onFinish = { finishing = true }, onOptions = { optionsOpen = true })
     }
+    if (finishing) FinishSheet(
+        id = board.id, name = board.name, cast = { Finish.cast(board.scenes.map { it.board }) },
+        onSave = { FilmMaker.finish(board.id, it) }, onDismiss = { finishing = false }
+    )
     if (showFilm) FilmsSheet(onDismiss = { showFilm = false }, onScenes = {}, filmId = board.film?.id)
 
     GenerationOptionsSheet(
@@ -340,7 +348,7 @@ private fun SceneRow(board: Storyboard, index: Int, scene: Scene, numbered: Int,
 
 /** The film: to be made, on its way, or there to watch. */
 @Composable
-private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardViewModel, onFilm: () -> Unit, onOptions: () -> Unit) {
+private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardViewModel, onFilm: () -> Unit, onFinish: () -> Unit, onOptions: () -> Unit) {
     val mediaViewer = LocalMediaViewer.current
     val joining by FilmJoiner.current.collectAsState()
     val left = remember(board) { board.toMake().size }
@@ -397,6 +405,8 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
         }
         if (board.film != null) FilledTonalIconButton(onClick = onFilm, shape = RoundedCornerShape(16.dp), modifier = Modifier.size(56.dp)) {
             Icon(Icons.Rounded.VideoLibrary, contentDescription = stringResource(R.string.films_open))
+        } else FilledTonalIconButton(onClick = onFinish, shape = RoundedCornerShape(16.dp), modifier = Modifier.size(56.dp)) {
+            Icon(Icons.Rounded.MovieFilter, contentDescription = stringResource(R.string.finish_title))
         }
         FilledTonalIconButton(onClick = onOptions, shape = RoundedCornerShape(16.dp), modifier = Modifier.size(56.dp)) {
             Icon(ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.button_all_options))

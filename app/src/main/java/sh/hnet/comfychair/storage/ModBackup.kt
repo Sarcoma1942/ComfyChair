@@ -54,7 +54,9 @@ object ModBackup {
         // The storyboards with their clips, and the pictures beside their cards
         StoryboardStorage.DIR, StoryboardStorage.REFERENCES_DIR,
         // The stories, who plays in them and the films of them
-        StoryStorage.DIR
+        StoryStorage.DIR,
+        // The films' titles, credits and music
+        FinishStorage.DIR
     )
 
     /** Preferences kept whole: the H3 screens' (references in use, modes), llama-swap's addresses, LoRA notes and more. */

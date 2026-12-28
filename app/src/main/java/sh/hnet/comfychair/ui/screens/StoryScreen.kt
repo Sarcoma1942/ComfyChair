@@ -111,6 +111,7 @@ import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Periods
+import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTime
 import sh.hnet.comfychair.model.Sex
@@ -139,6 +140,7 @@ import sh.hnet.comfychair.ui.components.cards.dropTarget
 import sh.hnet.comfychair.ui.components.cards.forBoard
 import sh.hnet.comfychair.ui.components.cards.newCard
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.generation.FinishSheet
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.ui.components.generation.SexChoice
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
@@ -789,6 +791,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
     var closed by rememberSaveable(story.id) { mutableStateOf(emptyList<String>()) }
     var anew by remember { mutableStateOf<Chapter?>(null) }
     var measuring by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
     fun open(board: Storyboard, scene: Scene?) {
         storyboards.openStoryboard(board.id, scene?.id)
         navigate(MainRoute.Storyboard)
@@ -810,7 +813,10 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                     val wanted = FilmLength.total(story.seconds)
                     if (story.seconds > 0 && kotlin.math.abs(long - wanted) >= FilmLength.LONG) Text(stringResource(R.string.tale_length_asked, DateUtils.formatElapsedTime(wanted.toLong())), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.tale_scenes_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (boards.none { it.making || it.trying }) OutlinedButton(onClick = { measuring = true }) { Text(stringResource(R.string.tale_change_length)) }
+                    if (boards.none { it.making || it.trying }) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { measuring = true }) { Text(stringResource(R.string.tale_change_length)) }
+                        OutlinedButton(onClick = { finishing = true }) { Text(stringResource(R.string.finish_title)) }
+                    }
                 }
             }
             story.chapters.forEachIndexed { number, chapter ->
@@ -860,6 +866,13 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
         }
     }
     if (measuring) LengthSheet(story, onDismiss = { measuring = false }) { measuring = false }
+    if (finishing && boards.isNotEmpty()) {
+        val single = boards.singleOrNull()?.takeIf { story.chapters.size == 1 }
+        FinishSheet(
+            id = single?.id ?: story.id, name = story.title, cast = { Finish.cast(boards.flatMap { b -> b.scenes.map { it.board } }) },
+            onSave = { if (single != null) FilmMaker.finish(single.id, it) else StoryMaker.finish(story.id, it) }, onDismiss = { finishing = false }
+        )
+    }
     anew?.let { chapter ->
         ConfirmDialog(
             title = stringResource(R.string.tale_again),
