@@ -21,6 +21,10 @@ def nodes():
         t = m.group(0); g = lambda k: (re.search(rf' {k}="([^"]*)"', t) or [0, ''])[1]
         b = list(map(int, re.findall(r'\d+', g('bounds'))))
         if len(b) == 4: out.append((g('text') or g('content-desc'), b))
+    # The emulator's launcher, not the app
+    if any("isn't responding" in t for t, _ in out):
+        for t, b in out:
+            if t == 'Wait': sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); time.sleep(3); return nodes()
     return out
 SHELF = True
 def find(t, last=False, wait=6):

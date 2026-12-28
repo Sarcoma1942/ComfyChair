@@ -113,7 +113,7 @@ object CheckPlan {
                 points += CheckPoint(CheckKind.STYLE, card.name, sentence(short(card.text)))
             }
         }
-        points += CheckPoint(CheckKind.BODIES, "", "Every body, face and hand is formed as it should be the whole time: no extra or missing arms, legs or heads, nobody melting, merging or turning into somebody else.")
+        points += CheckPoint(CheckKind.BODIES, "", "Every body, face and hand is formed as it should be the whole time: no extra or missing arms, legs or heads, nobody there twice, nobody melting, merging or turning into somebody else.")
         points += CheckPoint(CheckKind.CUTS, "", "It is one steady shot: no sudden jump to another picture, no broken or garbled frames, nobody popping in or out of thin air.")
         return points
     }
@@ -179,6 +179,8 @@ object CheckPlan {
     /** What was "seen" is only the plan over again, which would say the opposite of the verdict. */
     private fun CheckPoint.repeats(seen: String): Boolean {
         fun words(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
+        // The other plans say what else it might be, such as other clothes, in much the same words
+        if (kind != CheckKind.BODIES && kind != CheckKind.CUTS) return false
         val said = words(seen)
         return said.isNotEmpty() && said.count(words(plan)::contains) >= said.size * 0.6
     }
