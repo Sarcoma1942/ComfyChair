@@ -15,7 +15,7 @@ import org.json.JSONObject
  * Film projects: an ordered list of clips (generated videos) per film, to be joined into one video. The list is a
  * JSON file and the clips MP4 files, in the app's own storage, so a film can be reopened and added to later.
  */
-class FilmStorage(context: Context) {
+class FilmStorage(private val context: Context) {
     private val root = File(context.applicationContext.filesDir, DIR).apply { mkdirs() }
     private val index = File(root, INDEX)
 
@@ -80,6 +80,7 @@ class FilmStorage(context: Context) {
     fun delete(id: String) {
         synchronized(LOCK) { save(films().filterNot { it.id == id }) }
         folder(id).deleteRecursively()
+        FinishStorage(context).forget(listOf(id))
     }
 
     /** Add a video at the end of the film. */

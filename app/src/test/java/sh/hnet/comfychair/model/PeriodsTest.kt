@@ -62,6 +62,8 @@ class PeriodsTest {
         assertEquals(CardRow.WHERE, ready("1980s").row)
         val later = Card.withLater(emptyList(), 2)
         assertEquals(Periods.READY_MADE.size, later.size)
+        assertEquals(listOf("Edwardian"), Card.withLater(emptyList(), 3).map { it.name })
+        assertEquals(emptyList<Card>(), Card.withLater(emptyList(), Card.READY))
     }
 
     @Test

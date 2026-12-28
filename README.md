@@ -18,6 +18,35 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 208:** **Turn a SillyTavern roleplay into a film.** Tap **From SillyTavern** on the Story tab and pick a chat, group chats too.
+  - Pick from which message to which, and what you're called in the film. The chat is told as a story, with everybody by name, and is ready to cast.
+  - Thinking, asides in ((brackets)), code and pictures are left out. Nothing in SillyTavern is changed.
+  - It looks for SillyTavern on the same PC as ComfyUI, on port 8000. You can type another address, and sign in if yours has a password.
+  - Write me a story now writes in the language of your idea.
+- **Build 206:** **A narrator for your films.** In **Finishing touches**, a voice reads the parts of the story that nobody says out loud, over the scenes:
+  - It uses the voices of Voice Bridge, the acted ones too. Put in the same address as in Tavern Phone once, then choose a voice and hear it.
+  - **Write it for me** has the text model write a line for every scene, in the story's own words where they fit and no longer than there's time for. Scenes full of talk stay without.
+  - Every line can be changed, emptied or heard on its own, and you can write them all yourself.
+  - The clips and the music go quieter while the narrator talks.
+- **Build 202:** **Film check.** Qwen now watches every clip of a film once it's made and tells you which went wrong, so in the morning you know what to make again.
+  - It looks for people who are missing, the wrong clothes, actions that didn't happen, the wrong place, time or style, odd bodies, faces or hands, and pictures that jump or break up.
+  - Clips that are **worth a look** get an amber sign on the Storyboard and in Films. Tap it to see what's wrong, play the clip, and say **It's fine** or tick it to be **made again**.
+  - Older clips can be checked too: **Film check** in a storyboard's menu or in a film.
+  - Your clips are always saved before the checking starts. You can switch it off in the same place.
+- **Build 197:** **Write me a story.** On the Story tab, type one line, such as "Bob and Jim rob an Edwardian bank", and Qwen writes the story for you, ready to be made into a film.
+  - Tap the people from your library who should be in it, and they get their parts by themselves when the story is read.
+  - Pick how long the film should be, from one to five minutes, and the story is written to fit.
+  - **Change the story** has it written again your way: "make it funnier", "give it a sad ending". It works on your own stories too, up to 1500 words, and you can undo it.
+  - Name one of the ready-made time periods in your line and the whole film is set in it.
+  - "Bob" and "Mr. Bob" are now taken for the same person.
+- **Build 188:** **Finishing touches for your films.** A new button on every film, in Films, Storyboard and Story:
+  - **A title at the start.** The first line is the big one, and more lines go under it.
+  - **Credits at the end.** Tap **Put in who's in it** and your cast is filled in, with who they play.
+  - **Fades between scenes.** Scenes go to black and come back. A scene that carries straight on from the one before isn't faded, so it stays one shot.
+  - **Music through the whole film.** Pick a piece of music from your phone. It starts again if it's shorter than the film, and fades away at the end. You set how loud the music and the clips are.
+  - Change them whenever you like: your clips stay as they are, and the film is put together again.
+- **Build 180:** An Edwardian card among the ready-made time periods.
+- **Build 179:** **Set your clips and films in another time.** New indigo cards under Where, each with an hourglass: 20 ready-made periods from the Stone Age to the far future, which you can edit, and you can make your own or just type a year. A period works together with a style, such as the 1920s in Claymation. Clothes you choose always win; otherwise people are dressed for the time. On the Storyboard one period goes on every scene, and changing it in one scene asks whether to change the whole film or only that scene, for a flashback. In Story, the app spots when your story is set, and you can choose another time under Who's who.
 - **Build 177:** **Turn a story into a film as long as you like.** On the Story tab, once your people have their parts, the app asks **how long the film should be** and says how many clips that takes: two minutes is 14 clips of 8 or 9 seconds.
   - The story is split into that many clips, with the most important moments picked when there isn't time for them all, and more time taken over each when there is. What people say stays in the story's own words, with lesser lines left out when time is short.
   - Look the scenes over first if you like. The button that starts it says how many clips it's going to make, and the finished clips are joined into one film.

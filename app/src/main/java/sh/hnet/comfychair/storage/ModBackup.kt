@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import sh.hnet.comfychair.ComfyUIClient
+import sh.hnet.comfychair.util.Narrator
+import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.PhotoReader
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
@@ -15,6 +17,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import sh.hnet.comfychair.util.SillyTavern
 
 /**
  * The mod's own data in a backup: People (with their photos), films (with their clips), the H3 references and saved
@@ -54,14 +57,20 @@ object ModBackup {
         // The storyboards with their clips, and the pictures beside their cards
         StoryboardStorage.DIR, StoryboardStorage.REFERENCES_DIR,
         // The stories, who plays in them and the films of them
-        StoryStorage.DIR
+        StoryStorage.DIR,
+        // What was found in the clips
+        ClipChecker.DIR,
+        // The films' titles, credits and music
+        FinishStorage.DIR
     )
 
     /** Preferences kept whole: the H3 screens' (references in use, modes), llama-swap's addresses, LoRA notes and more. */
     private val PREFS = listOf(
         "ReferenceToVideoFragmentPrefs", "H3StillPrefs", "StoryboardPrefs", "ServerStatusPrefs",
         // LoRA notes, the prompt history and compositions, and every app setting (some only the mod has)
-        LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections"
+        // (and where the narrator's voices are)
+        Narrator.PREFS, LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections",
+        SillyTavern.PREFS
     )
 
     /**

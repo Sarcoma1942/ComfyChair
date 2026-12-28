@@ -95,6 +95,8 @@ data class Chapter(val id: String, val title: String, val text: String, val part
  * @param places Where it plays, as cards every scene there shares
  * @param style The look of the whole film
  * @param period The time it's set in; null for no time in particular
+ * @param idea The idea it was written from here
+ * @param before What it was before it was written or changed from here
  * @param periodRead What the model said that is, when it read the story
  * @param seconds How long the whole film is to be; 0 for as long as the story needs, chapter by chapter
  */
@@ -110,7 +112,9 @@ data class Story(
     val chapters: List<Chapter> = emptyList(),
     val seconds: Int = 0,
     val period: Card? = null,
-    val periodRead: String = ""
+    val periodRead: String = "",
+    val idea: String = "",
+    val before: String = ""
 ) {
     /** The user chose the time themselves, or that there's none */
     private val ownPeriod: Boolean get() = period?.text.orEmpty() != periodRead
@@ -162,7 +166,7 @@ data class Story(
         .put("cast", JSONArray().apply { cast.forEach { put(it.toJson()) } })
         .put("places", Card.listToJson(places))
         .put("chapters", JSONArray().apply { chapters.forEach { put(it.toJson()) } })
-        .put("periodRead", periodRead)
+        .put("periodRead", periodRead).put("idea", idea).put("before", before)
         .apply {
             style?.let { put("style", it.toJson()) }
             period?.let { put("period", it.toJson()) }
@@ -181,6 +185,8 @@ data class Story(
             style = o.optJSONObject("style")?.let(Card::fromJson),
             period = o.optJSONObject("period")?.let(Card::fromJson),
             periodRead = o.optString("periodRead"),
+            idea = o.optString("idea"),
+            before = o.optString("before"),
             chapters = o.objects("chapters").mapNotNull(Chapter::fromJson)
         )
     }

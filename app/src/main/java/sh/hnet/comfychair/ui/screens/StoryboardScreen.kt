@@ -23,10 +23,13 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -62,6 +65,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneLink
 import sh.hnet.comfychair.model.Storyboard
@@ -69,22 +73,30 @@ import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.FilmStorage
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
+import sh.hnet.comfychair.ui.components.cards.CheckAgain
+import sh.hnet.comfychair.ui.components.cards.CheckAmber
+import sh.hnet.comfychair.ui.components.cards.CheckedClip
+import sh.hnet.comfychair.ui.components.cards.FilmCheckSheet
 import sh.hnet.comfychair.ui.components.cards.SceneActions
 import sh.hnet.comfychair.ui.components.cards.SceneStrip
 import sh.hnet.comfychair.ui.components.cards.TakesSheet
+import sh.hnet.comfychair.ui.components.cards.checkLine
 import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.ui.components.cards.rememberMediaActions
 import sh.hnet.comfychair.ui.components.cards.typingOwnPrompt
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.FilmsSheet
+import sh.hnet.comfychair.ui.components.generation.FinishSheet
 import sh.hnet.comfychair.ui.components.generation.GenerationOptionsSheet
 import sh.hnet.comfychair.ui.components.generation.GenerationPreviewArea
 import sh.hnet.comfychair.ui.components.generation.GenerationTopBar
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.ui.components.generation.TextDialog
+import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
 
@@ -127,9 +139,13 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     val mediaViewer = LocalMediaViewer.current
     val media = rememberMediaActions(viewModel)
     var optionsOpen by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Scene?>(null) }
     var takesOf by remember { mutableStateOf<String?>(null) }
     val navigate = LocalScreenNavigator.current
+    remember { ClipChecker.ensureLoaded(context) }
+    val checks by ClipChecker.checks.collectAsState()
+    var checkOpen by remember { mutableStateOf(false) }
 
     val actions = remember(viewModel) {
         SceneActions(
@@ -153,19 +169,32 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
             screen = MainRoute.Storyboard,
             ownerId = StoryboardViewModel.OWNER_ID,
             generationViewModel = generationViewModel,
-            title = { StoryboardMenu(board, boards, viewModel, onStory = { navigate(MainRoute.Story) }, onFilm = { showFilm = true }) }
+            title = { StoryboardMenu(board, boards, viewModel, onStory = { navigate(MainRoute.Story) }, onFilm = { showFilm = true }, onCheck = { checkOpen = true }) }
         )
         if (!typing) {
-            SceneStrip(board, state.sceneId, actions, before = film?.clip, numbered = numbered)
-            if (scene != null) SceneRow(board, index, scene, numbered, onEnters = viewModel::setEnters, onTakes = { takesOf = scene.id }, onStory = { navigate(MainRoute.Story) })
+            SceneStrip(board, state.sceneId, actions, before = film?.clip, numbered = numbered, flagged = checks.filterValues { it.flagged }.keys)
+            if (scene != null) SceneRow(board, index, scene, numbered, flagged = board.film == null && checks[scene.take?.id]?.flagged == true, onCheck = { checkOpen = true }, onEnters = viewModel::setEnters, onTakes = { takesOf = scene.id }, onStory = { navigate(MainRoute.Story) })
         }
         GenerationPreviewArea {
             Box(Modifier.fillMaxSize().heightIn(min = 150.dp).background(MaterialTheme.colorScheme.surfaceContainer)) {
                 if (scene != null) BoardPanel(state = state, viewModel = viewModel, still = false, media = media, edit = null, onSets = null)
             }
         }
-        if (!typing) FilmRow(board, enabled = state.modelsLoaded, viewModel, onFilm = { showFilm = true }, onOptions = { optionsOpen = true })
+        if (!typing && board.film == null) checkLine(board.scenes.mapNotNull { checks[it.take?.id] })?.let { line ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().clickable { checkOpen = true }.heightIn(min = 48.dp).padding(horizontal = 16.dp)
+            ) {
+                Icon(Icons.Rounded.Visibility, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Text(line, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (!typing) FilmRow(board, enabled = state.modelsLoaded, viewModel, onFilm = { showFilm = true }, onFinish = { finishing = true }, onOptions = { optionsOpen = true })
     }
+    if (finishing) FinishSheet(
+        id = board.id, name = board.name, cast = { Finish.cast(board.scenes.map { it.board }) }, stories = { StoryMaker.narrated(listOf(board)) },
+        onSave = { FilmMaker.finish(board.id, it) }, onDismiss = { finishing = false }
+    )
     if (showFilm) FilmsSheet(onDismiss = { showFilm = false }, onScenes = {}, filmId = board.film?.id)
 
     GenerationOptionsSheet(
@@ -180,6 +209,21 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     takesOf?.let { id ->
         if (board.scenes.none { it.id == id }) takesOf = null
         else TakesSheet(board, id, enabled = state.modelsLoaded, onMake = { viewModel.makeTakes(id, it) }, onDismiss = { takesOf = null })
+    }
+    if (checkOpen) {
+        val clips = board.scenes.mapIndexedNotNull { i, made ->
+            val take = made.take ?: return@mapIndexedNotNull null
+            CheckedClip(ClipChecker.Clip(take.id, FilmMaker.clip(take)) { made.board }, stringResource(R.string.story_scene, i + 1), again = true)
+        }
+        fun scenesOf(takes: Set<String>) = board.scenes.filter { it.take?.id in takes }.map { it.id }
+        FilmCheckSheet(
+            clips, onDismiss = { checkOpen = false },
+            several = CheckAgain(
+                enabled = state.modelsLoaded && !board.making && !board.trying,
+                count = { takes -> board.copy(scenes = board.scenes.map { if (it.take?.id in takes) it.copy(take = null) else it }).toMake().size },
+                make = { viewModel.makeOnceMore(scenesOf(it)) }
+            )
+        )
     }
     val timeChange by viewModel.timeChange.collectAsState()
     timeChange?.let { change ->
@@ -211,7 +255,7 @@ private class FilmClip(val film: FilmStorage.Film, val clip: File?, val numbered
 
 /** The storyboard's name, with the others and what can be done with this one behind it. */
 @Composable
-private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewModel: StoryboardViewModel, onStory: () -> Unit, onFilm: () -> Unit) {
+private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewModel: StoryboardViewModel, onStory: () -> Unit, onFilm: () -> Unit, onCheck: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -240,6 +284,9 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
             // A film is renamed and deleted where the films are
             if (board.film == null) {
                 HorizontalDivider()
+                if (board.takes.isNotEmpty()) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.check_title)) }, leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null) }, onClick = then(onCheck)
+                )
                 DropdownMenuItem(text = { Text(stringResource(R.string.people_rename)) }, onClick = then { renaming = true })
                 if (!board.making && !board.trying && board.takes.isNotEmpty()) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.story_all_again)) }, onClick = then { viewModel.makeAgain(board.scenes.map { it.id }) })
@@ -267,7 +314,9 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
 
 /** How long the open scene is, how it follows the one before, and why it couldn't be made. */
 @Composable
-private fun SceneRow(board: Storyboard, index: Int, scene: Scene, numbered: Int, onEnters: (String, Boolean) -> Unit, onTakes: () -> Unit, onStory: () -> Unit) {
+private fun SceneRow(
+    board: Storyboard, index: Int, scene: Scene, numbered: Int, flagged: Boolean, onCheck: () -> Unit, onEnters: (String, Boolean) -> Unit, onTakes: () -> Unit, onStory: () -> Unit
+) {
     var choosing by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -275,6 +324,11 @@ private fun SceneRow(board: Storyboard, index: Int, scene: Scene, numbered: Int,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)
         ) {
+            if (flagged) AssistChip(
+                onClick = onCheck,
+                label = { Text(stringResource(R.string.check_look)) },
+                leadingIcon = { Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = CheckAmber, modifier = Modifier.size(18.dp)) }
+            )
             Box {
                 AssistChip(
                     onClick = { choosing = true },
@@ -340,7 +394,7 @@ private fun SceneRow(board: Storyboard, index: Int, scene: Scene, numbered: Int,
 
 /** The film: to be made, on its way, or there to watch. */
 @Composable
-private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardViewModel, onFilm: () -> Unit, onOptions: () -> Unit) {
+private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardViewModel, onFilm: () -> Unit, onFinish: () -> Unit, onOptions: () -> Unit) {
     val mediaViewer = LocalMediaViewer.current
     val joining by FilmJoiner.current.collectAsState()
     val left = remember(board) { board.toMake().size }
@@ -397,6 +451,8 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
         }
         if (board.film != null) FilledTonalIconButton(onClick = onFilm, shape = RoundedCornerShape(16.dp), modifier = Modifier.size(56.dp)) {
             Icon(Icons.Rounded.VideoLibrary, contentDescription = stringResource(R.string.films_open))
+        } else FilledTonalIconButton(onClick = onFinish, shape = RoundedCornerShape(16.dp), modifier = Modifier.size(56.dp)) {
+            Icon(Icons.Rounded.MovieFilter, contentDescription = stringResource(R.string.finish_title))
         }
         FilledTonalIconButton(onClick = onOptions, shape = RoundedCornerShape(16.dp), modifier = Modifier.size(56.dp)) {
             Icon(ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.button_all_options))

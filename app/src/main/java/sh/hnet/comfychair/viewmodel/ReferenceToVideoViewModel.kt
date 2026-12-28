@@ -1053,7 +1053,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     /** Clear all (owner's ask): the prompt back to its sections, the references and the Edit item gone. */
-    fun clearAll() {
+    open fun clearAll() {
         if (_uiState.value.boardMode) {
             // Only what the section shows; the prompt written by hand is another thing
             if (_uiState.value.editMode) clearEditItem() else clearReferences()

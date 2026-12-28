@@ -1851,6 +1851,42 @@
     <plurals name="tale_make_clips">
         <item quantity="other">制作影片：%1$d 个片段</item>
     </plurals>
+    <string name="tale_write">为我写故事</string>
+    <string name="tale_write_go">开始写</string>
+    <string name="tale_idea">故事讲什么？</string>
+    <string name="tale_idea_hint">一句话就够：鲍勃和吉姆在1905年抢银行</string>
+    <string name="tale_starring">谁出演？点按想要的人，或交给故事决定。</string>
+    <string name="tale_writing">正在写你的故事…</string>
+    <string name="tale_write_failed">没能写成故事。请换种说法再试一次。</string>
+    <string name="tale_change_text">修改故事</string>
+    <string name="tale_wish">要改什么？</string>
+    <string name="tale_wish_hint">更有趣，或改成圆满结局</string>
+    <string name="tale_change_go">修改</string>
+    <string name="tale_put_back">撤销改写</string>
+    <string name="tavern_button">来自 SillyTavern</string>
+    <string name="tavern_title">选择一段角色扮演</string>
+    <string name="tavern_loading">正在询问 SillyTavern…</string>
+    <string name="tavern_none">SillyTavern 里还没有聊天。</string>
+    <string name="tavern_empty">这段聊天还没有内容。</string>
+    <string name="tavern_change_address">更改 SillyTavern 地址</string>
+    <string name="tavern_address">SillyTavern 地址</string>
+    <string name="tavern_how_much">要把多少内容拍成影片？</string>
+    <string name="tavern_from">从第 %1$d 条，%2$s</string>
+    <string name="tavern_to">到第 %1$d 条，%2$s</string>
+    <string name="tavern_me">你在影片中的名字</string>
+    <string name="tavern_use">变成故事</string>
+    <string name="tavern_back">换一段聊天</string>
+    <string name="tavern_connect">连接</string>
+    <string name="tavern_user">用户名</string>
+    <string name="tavern_password">密码</string>
+    <string name="tavern_no_answer">该地址的 SillyTavern 没有响应。它在运行吗？地址对吗？请使用与浏览器中相同的地址。</string>
+    <string name="tavern_refused">SillyTavern 拒绝了这部手机。可能需要把它的地址加入 SillyTavern 白名单。</string>
+    <string name="tavern_sign_in">SillyTavern 需要登录。</string>
+    <string name="tavern_wrong_sign_in">用户名或密码不正确。</string>
+    <string name="tavern_not_it">有响应，但不是本应用能识别的 SillyTavern。</string>
+    <plurals name="tavern_messages">
+        <item quantity="other">%d 条消息</item>
+    </plurals>
     <plurals name="tale_words">
         <item quantity="other">%1$d 个词</item>
     </plurals>
@@ -1870,4 +1906,90 @@
     <string name="find_cards_reading">正在查看较早的文件：还剩 %1$d 个</string>
     <string name="find_cards_sorted">%2$d 个中有 %1$d 个可以按卡片找到</string>
     <string name="find_cards_show">显示 %1$d 个</string>
+    <!-- Film check -->
+    <string name="check_title">影片检查</string>
+    <string name="check_intro">Qwen 可以观看片段，告诉你哪些出了问题：少了人、衣服不对、多了一只手臂。</string>
+    <string name="check_hint">Qwen 也会出错，重新制作前请先播放片段。它不会检查声音。</string>
+    <string name="check_automatic">自动检查新片段</string>
+    <string name="check_more">接着这些场景的后续场景也会重新制作。</string>
+    <string name="check_tick">勾选要重新制作的片段</string>
+    <string name="check_fine">没问题</string>
+    <string name="check_play">播放%1$s</string>
+    <string name="check_look">值得一看</string>
+    <string name="check_person">缺少%1$s</string>
+    <string name="check_clothes">%1$s：衣服不对</string>
+    <string name="check_action">没有发生：%1$s</string>
+    <string name="check_place">地点不对：%1$s</string>
+    <string name="check_period">年代不对：%1$s</string>
+    <string name="check_style">风格不对：%1$s</string>
+    <string name="check_bodies">身体、脸或手看起来不对</string>
+    <string name="check_cuts">画面跳动或损坏</string>
+    <plurals name="check_flagged">
+        <item quantity="other">%2$d 个片段中有 %1$d 个值得一看</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="other">已检查 %1$d 个片段，看起来都没问题</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="other">正在检查 %1$d 个片段</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="other">%1$d 个片段无法检查</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="other">检查 %1$d 个片段</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="other">重新制作 %1$d 个片段</item>
+    </plurals>
+
+    <!-- A film's finishing touches -->
+    <string name="finish_title">最后润色</string>
+    <string name="finish_opening">片头标题</string>
+    <string name="finish_opening_hint">第一行最大。留空则不加标题。</string>
+    <string name="finish_credits">片尾字幕</string>
+    <string name="finish_credits_hint">空一行就另起一页。</string>
+    <string name="finish_cast">填入出演者</string>
+    <string name="finish_starring">主演</string>
+    <string name="finish_plays">%1$s 饰 %2$s</string>
+    <string name="finish_fades">场景之间淡入淡出</string>
+    <string name="finish_fades_hint">场景会变黑再亮起。直接接着上一个场景的不会淡出。</string>
+    <string name="finish_music">贯穿全片的音乐</string>
+    <string name="finish_music_hint">整部影片用一首曲子。短的会重复播放，结尾渐弱。</string>
+    <string name="finish_music_pick">选择音乐</string>
+    <string name="finish_music_other">你的音乐</string>
+    <string name="finish_music_none">去掉音乐</string>
+    <string name="finish_music_bad">这个文件不能用作音乐。</string>
+    <string name="finish_music_loud">音乐音量</string>
+    <string name="finish_clips_loud">片段音量</string>
+
+    <!-- The narrator of a film -->
+    <string name="narrator_title">旁白</string>
+    <string name="narrator_hint">由一个声音在画面上朗读故事中没人说出口的部分。它说话时，其他声音会变轻。</string>
+    <string name="narrator_add">添加旁白</string>
+    <string name="narrator_address">Voice Bridge 地址</string>
+    <string name="narrator_address_hint">与 Tavern Phone 设置中的相同。笔记本电脑上需要运行 Voice Bridge。</string>
+    <string name="narrator_find">查找我的声音</string>
+    <string name="narrator_choose">选择声音</string>
+    <string name="narrator_sample">从前有一盏灯，整夜亮着，尽管那条路上早已没有人经过。</string>
+    <string name="narrator_hear">试听声音</string>
+    <string name="narrator_hear_line">试听第 %1$d 句</string>
+    <string name="narrator_none">不要旁白</string>
+    <string name="narrator_loud">旁白音量</string>
+    <string name="narrator_write">帮我写</string>
+    <string name="narrator_write_again">重新写</string>
+    <string name="narrator_writing">正在写旁白…</string>
+    <string name="narrator_silent">这里不说话</string>
+    <string name="narrator_short">这个片段太短，只够说一两个词。</string>
+    <string name="narrator_no_room">这里有人说话，没有时间给旁白。</string>
+    <string name="narrator_too_long">%1$d 个词，但时间只够约 %2$d 个</string>
+    <string name="narrator_no_address">请先填写 Voice Bridge 的地址。</string>
+    <string name="narrator_no_answer">Voice Bridge 没有回应。它在笔记本电脑上运行了吗？</string>
+    <string name="narrator_not_ready">这个声音在笔记本电脑上还没准备好。请稍后再试，或换一个。</string>
+    <plurals name="narrator_room">
+        <item quantity="other">时间够说约 %1$d 个词</item>
+    </plurals>
+    <plurals name="narrator_chosen">
+        <item quantity="other">%1$s，%2$d 句</item>
+    </plurals>
 </resources>

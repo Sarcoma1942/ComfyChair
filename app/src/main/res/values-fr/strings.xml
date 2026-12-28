@@ -1931,6 +1931,44 @@
         <item quantity="many">Créer le film : %1$d clips</item>
         <item quantity="other">Créer le film : %1$d clips</item>
     </plurals>
+    <string name="tale_write">Écris-moi une histoire</string>
+    <string name="tale_write_go">L\'écrire</string>
+    <string name="tale_idea">De quoi parle-t-elle ?</string>
+    <string name="tale_idea_hint">Une ligne suffit : Bob et Jim braquent une banque en 1905</string>
+    <string name="tale_starring">Qui y joue ? Touche qui tu veux, ou laisse l\'histoire décider.</string>
+    <string name="tale_writing">Écriture de ton histoire…</string>
+    <string name="tale_write_failed">Ça n\'a pas donné d\'histoire. Réessaie, peut-être avec d\'autres mots.</string>
+    <string name="tale_change_text">Modifier l\'histoire</string>
+    <string name="tale_wish">Que faut-il changer ?</string>
+    <string name="tale_wish_hint">Plus drôle, ou avec une fin heureuse</string>
+    <string name="tale_change_go">La modifier</string>
+    <string name="tale_put_back">Annuler la réécriture</string>
+    <string name="tavern_button">Depuis SillyTavern</string>
+    <string name="tavern_title">Choisis un jeu de rôle</string>
+    <string name="tavern_loading">Demande à SillyTavern…</string>
+    <string name="tavern_none">Il n\'y a pas encore de discussion dans SillyTavern.</string>
+    <string name="tavern_empty">Rien n\'a encore été dit dans cette discussion.</string>
+    <string name="tavern_change_address">Changer l\'adresse de SillyTavern</string>
+    <string name="tavern_address">Adresse de SillyTavern</string>
+    <string name="tavern_how_much">Quelle partie mettre dans le film ?</string>
+    <string name="tavern_from">Du message %1$d, %2$s</string>
+    <string name="tavern_to">Au message %1$d, %2$s</string>
+    <string name="tavern_me">Ton nom dans le film</string>
+    <string name="tavern_use">En faire une histoire</string>
+    <string name="tavern_back">Autre discussion</string>
+    <string name="tavern_connect">Se connecter</string>
+    <string name="tavern_user">Nom d\'utilisateur</string>
+    <string name="tavern_password">Mot de passe</string>
+    <string name="tavern_no_answer">SillyTavern ne répond pas là. Est-il lancé, et est-ce la bonne adresse ? Prends la même que dans le navigateur.</string>
+    <string name="tavern_refused">SillyTavern a refusé ce téléphone. Il faut peut-être ajouter son adresse à la liste blanche de SillyTavern.</string>
+    <string name="tavern_sign_in">SillyTavern demande de te connecter.</string>
+    <string name="tavern_wrong_sign_in">Nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="tavern_not_it">Quelque chose a répondu, mais pas un SillyTavern que cette appli comprend.</string>
+    <plurals name="tavern_messages">
+        <item quantity="one">%d message</item>
+        <item quantity="many">%d messages</item>
+        <item quantity="other">%d messages</item>
+    </plurals>
     <plurals name="tale_words">
         <item quantity="one">%1$d mot</item>
         <item quantity="many">%1$d mots</item>
@@ -1958,4 +1996,106 @@
     <string name="find_cards_reading">Examen des anciens fichiers : encore %1$d</string>
     <string name="find_cards_sorted">%1$d sur %2$d peuvent être trouvés par leurs cartes</string>
     <string name="find_cards_show">Afficher %1$d</string>
+    <!-- Film check -->
+    <string name="check_title">Vérification du film</string>
+    <string name="check_intro">Qwen peut regarder les clips et te dire lesquels sont ratés : quelqu\'un manque, de mauvais vêtements, un bras en trop.</string>
+    <string name="check_hint">Qwen peut se tromper, alors regarde le clip avant de le refaire. Il n\'écoute pas le son.</string>
+    <string name="check_automatic">Vérifier les nouveaux clips tout seul</string>
+    <string name="check_more">Les scènes qui enchaînent sur celles-ci sont refaites aussi.</string>
+    <string name="check_tick">Coche les clips à refaire</string>
+    <string name="check_fine">C\'est bon</string>
+    <string name="check_play">Lire %1$s</string>
+    <string name="check_look">À regarder</string>
+    <string name="check_person">Il manque %1$s</string>
+    <string name="check_clothes">%1$s : mauvais vêtements</string>
+    <string name="check_action">Ne s\'est pas passé : %1$s</string>
+    <string name="check_place">Pas le bon endroit : %1$s</string>
+    <string name="check_period">Pas la bonne époque : %1$s</string>
+    <string name="check_style">Pas le bon style : %1$s</string>
+    <string name="check_bodies">Un corps, un visage ou une main semble raté</string>
+    <string name="check_cuts">L\'image saute ou se casse</string>
+    <plurals name="check_flagged">
+        <item quantity="one">%1$d clip sur %2$d à regarder</item>
+        <item quantity="many">%1$d clips sur %2$d à regarder</item>
+        <item quantity="other">%1$d clip(s) sur %2$d à regarder</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="one">%1$d clip vérifié, tout va bien</item>
+        <item quantity="many">%1$d clips vérifiés, tout va bien</item>
+        <item quantity="other">%1$d clips vérifiés, tout va bien</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="one">Vérification de %1$d clip</item>
+        <item quantity="many">Vérification de %1$d clips</item>
+        <item quantity="other">Vérification de %1$d clips</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="one">%1$d clip n\'a pas pu être vérifié</item>
+        <item quantity="many">%1$d clips n\'ont pas pu être vérifiés</item>
+        <item quantity="other">%1$d clips n\'ont pas pu être vérifiés</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="one">Vérifier %1$d clip</item>
+        <item quantity="many">Vérifier %1$d clips</item>
+        <item quantity="other">Vérifier %1$d clips</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="one">Refaire %1$d clip</item>
+        <item quantity="many">Refaire %1$d clips</item>
+        <item quantity="other">Refaire %1$d clips</item>
+    </plurals>
+
+    <!-- A film's finishing touches -->
+    <string name="finish_title">Touches finales</string>
+    <string name="finish_opening">Titre au début</string>
+    <string name="finish_opening_hint">La première ligne est la grande. Laissez vide pour ne pas avoir de titre.</string>
+    <string name="finish_credits">Générique de fin</string>
+    <string name="finish_credits_hint">Une ligne vide commence une nouvelle page.</string>
+    <string name="finish_cast">Ajouter les acteurs</string>
+    <string name="finish_starring">Avec</string>
+    <string name="finish_plays">%1$s dans le rôle de %2$s</string>
+    <string name="finish_fades">Fondus entre les scènes</string>
+    <string name="finish_fades_hint">Les scènes passent par le noir. Une scène qui enchaîne directement sur la précédente n\'a pas de fondu.</string>
+    <string name="finish_music">Musique sur tout le film</string>
+    <string name="finish_music_hint">Un seul morceau du début à la fin. S\'il est court, il recommence, et il s\'efface à la fin.</string>
+    <string name="finish_music_pick">Choisir une musique</string>
+    <string name="finish_music_other">Votre musique</string>
+    <string name="finish_music_none">Retirer la musique</string>
+    <string name="finish_music_bad">Ce fichier ne peut pas servir de musique.</string>
+    <string name="finish_music_loud">Volume de la musique</string>
+    <string name="finish_clips_loud">Volume des clips</string>
+
+    <!-- The narrator of a film -->
+    <string name="narrator_title">Narrateur</string>
+    <string name="narrator_hint">Une voix lit par-dessus les scènes ce que personne ne dit tout haut dans l\'histoire. Les autres sons baissent pendant qu\'elle parle.</string>
+    <string name="narrator_add">Ajouter un narrateur</string>
+    <string name="narrator_address">Adresse de Voice Bridge</string>
+    <string name="narrator_address_hint">La même que dans les réglages de Tavern Phone. Voice Bridge doit tourner sur le portable.</string>
+    <string name="narrator_find">Chercher mes voix</string>
+    <string name="narrator_choose">Choisir une voix</string>
+    <string name="narrator_sample">Il était une fois une lampe qui brûlait toute la nuit, bien que plus personne ne passe sur la route.</string>
+    <string name="narrator_hear">Écouter la voix</string>
+    <string name="narrator_hear_line">Écouter la ligne %1$d</string>
+    <string name="narrator_none">Pas de narrateur</string>
+    <string name="narrator_loud">Volume du narrateur</string>
+    <string name="narrator_write">L\'écrire pour moi</string>
+    <string name="narrator_write_again">L\'écrire à nouveau</string>
+    <string name="narrator_writing">Écriture du texte du narrateur…</string>
+    <string name="narrator_silent">Ne dit rien ici</string>
+    <string name="narrator_short">Ce clip est trop court pour plus d\'un mot ou deux.</string>
+    <string name="narrator_no_room">On parle ici, il n\'y a pas de temps pour le narrateur.</string>
+    <string name="narrator_too_long">%1$d mots, mais il n\'y a le temps que pour %2$d environ</string>
+    <string name="narrator_no_address">Indiquez d\'abord où se trouve Voice Bridge.</string>
+    <string name="narrator_no_answer">Voice Bridge ne répond pas. Tourne-t-il sur le portable ?</string>
+    <string name="narrator_not_ready">Cette voix n\'est pas encore prête sur le portable. Réessayez dans une minute ou choisissez-en une autre.</string>
+    <plurals name="narrator_room">
+        <item quantity="one">Le temps pour %1$d mot</item>
+        <item quantity="many">Le temps pour %1$d mots environ</item>
+        <item quantity="other">Le temps pour %1$d mots environ</item>
+    </plurals>
+    <plurals name="narrator_chosen">
+        <item quantity="one">%1$s, %2$d ligne</item>
+        <item quantity="many">%1$s, %2$d lignes</item>
+        <item quantity="other">%1$s, %2$d lignes</item>
+    </plurals>
 </resources>

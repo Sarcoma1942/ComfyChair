@@ -110,6 +110,7 @@ dependencies {
     // Media3 for video playback
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
     implementation(libs.media3.ui.compose)
 
     // Markdown parsing

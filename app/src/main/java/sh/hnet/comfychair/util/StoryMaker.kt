@@ -15,13 +15,18 @@ import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.FilmLength
+import sh.hnet.comfychair.model.Finish
+import sh.hnet.comfychair.model.NarratedScene
+import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Story
 import sh.hnet.comfychair.model.StoryPart
 import sh.hnet.comfychair.model.StoryPlan
 import sh.hnet.comfychair.model.StoryText
+import sh.hnet.comfychair.model.StoryWriter
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.model.dress
 import sh.hnet.comfychair.model.recast
+import sh.hnet.comfychair.storage.FinishStorage
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.storage.StoryStorage
 import sh.hnet.comfychair.ui.components.cards.card
@@ -35,6 +40,8 @@ object StoryMaker {
     /** What the jobs in [TextWriter] are called: this, the story, "read" or the chapter, and the piece */
     const val KEY = "STORY/"
     private const val READ = "read"
+    /** For having it written */
+    const val WRITE = "write"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
@@ -92,6 +99,7 @@ object StoryMaker {
     fun remove(id: String) {
         stop(id)
         storage.film(id).delete()
+        FinishStorage(app).forget(listOf(id) + story(id)?.chapters.orEmpty().map { it.id })
         save { list -> list.filterNot { it.id == id }.ifEmpty { listOf(Story(FilmMaker.newId())) } }
         if (_openId.value == id) show(_stories.value.first().id)
     }
@@ -101,8 +109,38 @@ object StoryMaker {
         if (story(id)?.text == text) return
         stop(id)
         // Emptied, it's another story that comes
-        change(id) { if (text.isBlank()) Story(id, highlights = it.highlights) else it.copy(text = text, reading = emptyList()) }
+        change(id) { if (text.isBlank()) Story(id, highlights = it.highlights, idea = it.idea) else it.copy(text = text, reading = emptyList()) }
     }
+
+    /** [text] from elsewhere, called [title], as a story of its own, shown; in place of the story [id] if that's empty. */
+    fun bring(id: String, title: String, text: String) {
+        if (story(id)?.text?.isBlank() != true) add()
+        change(_openId.value) { it.copy(title = title, text = text, reading = emptyList()) }
+    }
+
+    // Having it written
+
+    /** Has a story of [minutes] of film written for the story [id], from [idea] and with [people] in it. */
+    fun compose(id: String, idea: String, people: List<StoryWriter.Player>, minutes: Int) {
+        // The time it was asked for is the time it plays in, whatever it's taken for when it's read
+        val period = StoryWriter.time(idea)?.let { (name, words) -> Card(FilmMaker.newId(), Periods.SECTION, name, words) }
+        change(id) { it.copy(idea = idea.trim(), seconds = minutes * 60, period = period, periodRead = "") }
+        haveWritten(id, StoryWriter.newQuestion(idea, people, minutes))
+    }
+
+    /** Has the story [id] written out again with [wish] done to it. */
+    fun rewrite(id: String, wish: String) {
+        val story = story(id) ?: return
+        haveWritten(id, StoryWriter.changeQuestion(story.title, story.text, wish))
+    }
+
+    private fun haveWritten(id: String, question: String) {
+        stop(id)
+        TextWriter.start(app, key(id, WRITE) + 0, question, emptyList(), "{}", StoryWriter.LENGTH, StoryPlan.FOLDER)
+    }
+
+    /** The story [id] as it was before it was last written here. */
+    fun putBack(id: String) = change(id) { if (it.before.isBlank()) it else it.copy(text = it.before, before = it.text, reading = emptyList()) }
 
     // Asking
 
@@ -135,6 +173,7 @@ object StoryMaker {
     fun plan(id: String, seconds: Int, highlights: Boolean = false, firstOnly: Boolean = false) {
         val story = story(id) ?: return
         stop(id)
+        keepFinish(story, story.chapters)
         boards(story).filter { board -> !board.making && board.scenes.all { it.takes.isEmpty() && it.tries.isEmpty() } }.forEach { FilmMaker.remove(it.id) }
         val chapters = if (seconds > 0) listOf("" to StoryText.whole(story.text)) else StoryText.chapters(story.text)
         change(id) { it.copy(seconds = seconds, highlights = highlights, chapters = chapters.map { (title, body) -> Chapter(FilmMaker.newId(), title, body) }) }
@@ -147,6 +186,7 @@ object StoryMaker {
         val story = story(id) ?: return
         val old = story.chapters.filter { it.id in chapterIds }.mapNotNull { it.boardId }
         chapterIds.forEach { stop(id, it) }
+        keepFinish(story, story.chapters.filter { it.id in chapterIds })
         change(id) { s ->
             s.copy(chapters = s.chapters.map { c ->
                 if (c.id in chapterIds) c.copy(parts = if (s.seconds > 0) FilmLength.parts(c.text, FilmLength.clips(s.seconds)) else StoryText.parts(c.text, s.highlights).map { StoryPart(it) }, boardId = null) else c
@@ -192,7 +232,10 @@ object StoryMaker {
         val i = piece.toIntOrNull() ?: return
         val story = story(id) ?: return
         fun List<StoryPart>.with(): List<StoryPart> = mapIndexed { n, part -> if (n == i) part.copy(answer = answer) else part }
-        if (what == READ) {
+        if (what == WRITE) {
+            val written = StoryWriter.read(answer) ?: return TextWriter.failed(app, key)
+            change(id) { it.copy(title = written.title.ifEmpty { it.title }, text = written.text, before = it.text, reading = emptyList()) }
+        } else if (what == READ) {
             if (StoryPlan.readCast(answer, FilmMaker::newId).isEmpty) return TextWriter.failed(app, key)
             change(id) { it.copy(reading = it.reading.with()) }
             if (story(id)?.isRead == true) change(id) { s ->
@@ -214,6 +257,7 @@ object StoryMaker {
         val people = people().associateBy { it.personId }
         val plan = StoryPlan.readScenes(story, chapter.parts.mapNotNull { it.answer }, chapter.parts.map { it.text }, { people[it] }, FilmMaker::newId)
         val boardId = FilmMaker.add(name(story, chapter), plan.scenes.ifEmpty { return }, show = false)
+        FinishStorage(app).copy(finishKey(story, chapter), boardId)
         // Only what was found besides is taken over: somebody may have been given a part meanwhile
         change(id) { now ->
             val cast = now.cast + plan.story.cast.filter { new -> now.cast.none { it.id == new.id } }
@@ -263,10 +307,39 @@ object StoryMaker {
 
     fun boards(story: Story): List<Storyboard> = story.chapters.mapNotNull(::board)
 
+    /** The scenes of each of [boards], with the words of the chapter it was laid out from; none for one that wasn't. */
+    fun narrated(boards: List<Storyboard>): List<Pair<String, List<NarratedScene>>> {
+        return boards.map { board -> _stories.value.firstNotNullOfOrNull { story -> story.chapters.firstOrNull { it.boardId == board.id } }?.text.orEmpty() to FilmMaker.narrated(board) }
+    }
+
     /** Joins the clips of every chapter into the film of the whole story. */
     fun join(story: Story) {
         val boards = boards(story)
         if (boards.isEmpty() || !boards.all { it.complete }) return
-        FilmJoiner.start(app, story.id, boards.flatMap { it.takes }.map(FilmMaker::clip), storage.film(story.id))
+        val finishing = FinishStorage(app)
+        val finish = finishing.of(story.id)
+        // A chapter starts anew
+        val straightOn = mutableSetOf<Int>()
+        boards.fold(0) { before, board ->
+            straightOn += Finish.straightOn(board).map { it + before }
+            before + board.scenes.size
+        }
+        val output = storage.film(story.id)
+        FilmJoiner.start(app, story.id, boards.flatMap { it.takes }.map(FilmMaker::clip), output, touches = FilmFinisher(finish, finishing.music(finish), straightOn, boards.flatMap(FilmMaker::narrated))) {
+            // Not the film that's wanted if its finishing touches were changed meanwhile
+            if (finishing.of(story.id) != finish) output.delete()
+        }
     }
+
+    /** The finishing touches of the whole film of the story [id] are others now, so it has to be joined again. */
+    fun finish(id: String, finish: Finish) {
+        FinishStorage(app).save(id, finish)
+        storage.film(id).delete()
+    }
+
+    /** Where the finishing touches of the film of [chapter] are kept while it has no storyboard */
+    private fun finishKey(story: Story, chapter: Chapter): String = if (story.chapters.size == 1) story.id else chapter.id
+
+    /** Keeps the finishing touches of the films of [chapters] for when they're laid out again. */
+    private fun keepFinish(story: Story, chapters: List<Chapter>) = chapters.forEach { c -> c.boardId?.let { FinishStorage(app).copy(it, finishKey(story, c)) } }
 }

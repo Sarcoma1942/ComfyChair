@@ -459,7 +459,24 @@ def story():
         if 'Choose a time period' in names(): break
         sh('input swipe 540 1300 540 700 300'); time.sleep(1)
     tap('Choose a time period'); time.sleep(1); shot('story-times'); tap('Victorian London'); time.sleep(2); sh('input swipe 540 1300 540 700 300'); time.sleep(1); shot('story-timed'); print('NOW', sh(f'cat /data/data/{PKG}/files/stories/stories.json')[:1500]); find('Another one')
-for f in [periods, film, flashback, story]: step(f)
+def cleared(): return not any(n.startswith('Remove ') for n in names())
+def clears():
+    tap('Create'); time.sleep(1); tap('Who', last=True); tap('Anna', last=True); tap('What', last=True); tap('Dances'); time.sleep(1); shot('full'); assert 'Remove Dances' in names(), names()
+    tap('Clear'); time.sleep(1); shot('cleared'); print('AFTER', names()); assert cleared(), names()
+    tap('Undo'); time.sleep(1); shot('back-again'); assert 'Remove Dances' in names(), names()
+def asks():
+    sh(f'am force-stop {PKG}'); time.sleep(1)
+    d = f'/data/data/{PKG}/shared_prefs/ReferenceToVideoFragmentPrefs.xml'; x = sh('cat ' + d); print('PREFS', x[:600])
+    refs = '<string name="references">' + escape(json.dumps([dict(id='r1', file='r1.png', kind='IMAGE', name='Pic')])) + '</string>'
+    import re
+    x = re.sub(r'<string name="references">.*?</string>', '', x, flags=re.S)
+    put('files/r2v_references/r1.png', face('orange')); put('shared_prefs/ReferenceToVideoFragmentPrefs.xml', x.replace('</map>', refs + '</map>').encode())
+    start(); tap('Create'); time.sleep(1); shot('with-picture'); tap('Clear'); time.sleep(1); shot('asked'); find('Clear all?'); tap('Clear all'); time.sleep(1); shot('all-gone'); print('GONE', names()); assert cleared() and not any('Images 1/9' in n for n in names()), names()
+def edits(): tap('Edit'); time.sleep(1); shot('edit')
+def scene():
+    film(); tap('Clear'); time.sleep(2); shot('scene-cleared'); assert 'Whole film' not in names() and cleared(), names()
+    tap('Scene 2*'); time.sleep(2); assert 'Remove 1920s' in names(), names()
+for f in [clears, asks, edits, scene]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

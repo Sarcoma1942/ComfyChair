@@ -35,7 +35,10 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,7 +79,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.storage.FilmStorage
+import sh.hnet.comfychair.storage.FinishStorage
+import sh.hnet.comfychair.ui.components.cards.CheckAmber
+import sh.hnet.comfychair.ui.components.cards.CheckedClip
+import sh.hnet.comfychair.ui.components.cards.FilmCheckSheet
+import sh.hnet.comfychair.ui.components.cards.checkLine
 import sh.hnet.comfychair.util.ClipAdder
+import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.VideoFrames
@@ -242,6 +251,7 @@ private fun FilmEditor(
     var confirmDelete by remember { mutableStateOf(false) }
     var joined by remember { mutableStateOf<File?>(null) }
     var picking by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
     val phonePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         ClipAdder.addFromPhone(context, film.id, uris)
     }
@@ -249,6 +259,21 @@ private fun FilmEditor(
         onDismiss = { picking = false },
         onPhone = { phonePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
         onAdd = { ClipAdder.addFromGallery(context, film.id, it) }
+    )
+
+    remember { ClipChecker.ensureLoaded(context) }
+    val checks by ClipChecker.checks.collectAsState()
+    var checking by remember { mutableStateOf(false) }
+    if (checking) FilmCheckSheet(
+        film.clips.mapIndexed { i, clip ->
+            val file = storage.clipFile(film, clip)
+            CheckedClip(ClipChecker.Clip(clip.substringBeforeLast('.'), file) { ClipChecker.boardOf(film, clip, file) }, stringResource(R.string.films_clip_label, i + 1), again = clip in film.scenes)
+        },
+        onDismiss = { checking = false },
+        onOne = { key ->
+            checking = false
+            film.clips.firstOrNull { it.substringBeforeLast('.') == key }?.let { onScene(null, it) }
+        }
     )
 
     fun change(block: () -> Unit) {
@@ -283,7 +308,8 @@ private fun FilmEditor(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 8.dp)
         )
-        LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
+        // Gives way when the screen is short, so the buttons stay in sight
+        LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 380.dp)) {
             itemsIndexed(film.clips, key = { _, clip -> clip }) { index, clip ->
                 val file = storage.clipFile(film, clip)
                 val frame = rememberClipFrame(file)
@@ -318,6 +344,13 @@ private fun FilmEditor(
                     }
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(stringResource(R.string.films_clip_label, index + 1), style = MaterialTheme.typography.bodyLarge)
+                        if (checks[clip.substringBeforeLast('.')]?.flagged == true) Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { checking = true }.padding(vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = CheckAmber, modifier = Modifier.size(16.dp))
+                            Text(stringResource(R.string.check_look), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp))
+                        }
                         if (end != null) {
                             // Its file is still whole
                             Text(
@@ -374,17 +407,25 @@ private fun FilmEditor(
                 modifier = Modifier.padding(start = 6.dp)
             )
         }
+        if (film.clips.isNotEmpty()) FilledTonalButton(onClick = { checking = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                checkLine(film.clips.mapNotNull { checks[it.substringBeforeLast('.')] }) ?: stringResource(R.string.check_title),
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
         val job by FilmJoiner.current.collectAsState()
         val joining = job != null
         val thisFilm = job?.filmId == film.id
+        FilledTonalButton(onClick = { finishing = true }, enabled = film.clips.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.MovieFilter, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.finish_title), modifier = Modifier.padding(start = 6.dp))
+        }
         FilledTonalButton(
             onClick = {
                 val output = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "film.mp4")
                 joined = null
-                val ends = film.ends.mapKeys { (clip, _) -> storage.clipFile(film, clip) }
-                FilmJoiner.start(context, film.id, film.clips.map { storage.clipFile(film, it) }, output, ends) { ok ->
-                    if (ok) joined = output
-                }
+                scope.launch { FilmMaker.joinFilm(film, output) { ok -> if (ok) joined = output } }
             },
             enabled = !joining && waiting == 0 && film.clips.isNotEmpty(),
             modifier = Modifier.fillMaxWidth()
@@ -422,6 +463,15 @@ private fun FilmEditor(
         }
     }
 
+    if (finishing) FinishSheet(
+        id = film.id, name = film.name, cast = { FilmMaker.castOf(film) }, stories = { listOf("" to FilmMaker.narrated(film)) },
+        onSave = {
+            FinishStorage(context).save(film.id, it)
+            // It has to be joined again
+            joined = null
+        },
+        onDismiss = { finishing = false }
+    )
     if (renaming) {
         TextDialog(
             title = stringResource(R.string.films_name_title),

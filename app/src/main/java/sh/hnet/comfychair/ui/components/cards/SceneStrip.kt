@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -89,9 +90,10 @@ class SceneActions(
  *
  * @param before For the next scenes of a film: the clip they follow, played when it's tapped
  * @param numbered How many clips there are before the first scene here
+ * @param flagged The takes that seem to have gone wrong
  */
 @Composable
-fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifier: Modifier = Modifier, before: File? = null, numbered: Int = 0) {
+fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifier: Modifier = Modifier, before: File? = null, numbered: Int = 0, flagged: Set<String> = emptySet()) {
     val scroll = rememberScrollState()
     // A scene added at the end comes into view
     LaunchedEffect(board.id, board.scenes.size) { scroll.animateScrollTo(if (openId == board.scenes.last().id) scroll.maxValue else scroll.value) }
@@ -114,7 +116,7 @@ fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifi
                     }
                 }
                 if (i < board.firstNew) FilmClipTile(before, i + numbered + 1) { actions.onPlay(scene) }
-                else SceneTile(i, i + numbered + 1, board.firstNew, scene, board.scenes.size, open = scene.id == openId, fresh = i !in stale, actions, inFilm = board.film != null)
+                else SceneTile(i, i + numbered + 1, board.firstNew, scene, board.scenes.size, open = scene.id == openId, fresh = i !in stale, actions, inFilm = board.film != null, flagged = scene.take?.id in flagged)
             }
         }
         val label = stringResource(R.string.story_add_scene)
@@ -169,7 +171,7 @@ private fun TileNumber(number: Int) = Text(
 )
 
 @Composable
-private fun SceneTile(index: Int, number: Int, first: Int, scene: Scene, count: Int, open: Boolean, fresh: Boolean, actions: SceneActions, inFilm: Boolean) {
+private fun SceneTile(index: Int, number: Int, first: Int, scene: Scene, count: Int, open: Boolean, fresh: Boolean, actions: SceneActions, inFilm: Boolean, flagged: Boolean) {
     val haptics = LocalHapticFeedback.current
     val step = with(LocalDensity.current) { (TileWidth + LinkWidth).toPx() }
     var slid by remember { mutableFloatStateOf(0f) }
@@ -240,6 +242,10 @@ private fun SceneTile(index: Int, number: Int, first: Int, scene: Scene, count: 
                 else CircularProgressIndicator(progress = { 0.25f }, strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
                 scene.tries.isNotEmpty() -> CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
                 scene.error != null -> Icon(Icons.Rounded.ErrorOutline, contentDescription = stringResource(R.string.story_failed), tint = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxSize())
+                flagged && fresh -> Icon(
+                    Icons.Rounded.WarningAmber, contentDescription = stringResource(R.string.check_look), tint = Color.Black,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape).background(CheckAmber).padding(2.dp)
+                )
                 take != null && fresh -> Icon(
                     Icons.Rounded.Check, contentDescription = stringResource(R.string.story_made), tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(2.dp)

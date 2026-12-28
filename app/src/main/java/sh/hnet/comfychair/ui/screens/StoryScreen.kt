@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -111,11 +113,13 @@ import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Periods
+import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTime
 import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.model.Story
 import sh.hnet.comfychair.model.StoryText
+import sh.hnet.comfychair.model.StoryWriter
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.model.canCut
 import sh.hnet.comfychair.model.canJoin
@@ -139,6 +143,7 @@ import sh.hnet.comfychair.ui.components.cards.dropTarget
 import sh.hnet.comfychair.ui.components.cards.forBoard
 import sh.hnet.comfychair.ui.components.cards.newCard
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.generation.FinishSheet
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.ui.components.generation.SexChoice
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
@@ -194,7 +199,7 @@ fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: Storyboar
         value = withContext(Dispatchers.IO) { PeopleStorage(context).people() }
     }
     fun asked(chapterId: String?): Asked = jobs.filter { it.key.startsWith(StoryMaker.key(story.id, chapterId)) }
-        .let { mine -> Asked(story.id in asking || mine.any { it.running }, mine.firstNotNullOfOrNull { it.error }) }
+        .let { mine -> Asked((story.id in asking && chapterId != StoryMaker.WRITE) || mine.any { it.running }, mine.firstNotNullOfOrNull { it.error }) }
 
     val laidOut = story.chapters.any { it.begun || it.boardId != null }
     val furthest = if (laidOut) Step.SCENES else if (story.isRead) Step.PEOPLE else Step.TEXT
@@ -218,7 +223,7 @@ fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: Storyboar
         }
         key(story.id) {
             when (step) {
-                Step.TEXT -> TextStep(story, asked("read"))
+                Step.TEXT -> TextStep(story, people, asked("read"), asked(StoryMaker.WRITE))
                 Step.PEOPLE -> PeopleStep(story, people, onScenes = { chosen = Step.SCENES.name })
                 Step.SCENES -> ScenesStep(story, people, storyboards, ::asked)
             }
@@ -296,10 +301,10 @@ private fun Progress(text: String, done: Int, count: Int, asked: Asked, onStop: 
 
 // The story itself
 
-/** The story, pasted, typed or opened from a file. */
+/** The story, pasted, typed, opened from a file or written by the language model. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TextStep(story: Story, asked: Asked) {
+private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: Asked, written: Asked) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf(story.text) }
@@ -332,7 +337,10 @@ private fun TextStep(story: Story, asked: Asked) {
             }
         }
     }
+    var composing by remember { mutableStateOf(false) }
+    var visiting by remember { mutableStateOf(false) }
     val waiting = story.reading.isNotEmpty() && !story.isRead
+    val writing = written.running
     fun read() {
         keep()
         StoryMaker.read(story.id)
@@ -340,7 +348,14 @@ private fun TextStep(story: Story, asked: Asked) {
 
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilledTonalButton(onClick = {
+            if (text.isNotBlank() && remember(text) { StoryText.words(text) } <= StoryWriter.MOST_CHANGED) FilledTonalButton(onClick = {
+                keep()
+                composing = true
+            }, enabled = !writing && !waiting) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.tale_change_text), modifier = Modifier.padding(start = 8.dp))
+            }
+            FilledTonalButton(enabled = !writing, onClick = {
                 val clip = (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
                 val pasted = (0 until (clip?.itemCount ?: 0)).joinToString("\n") { clip!!.getItemAt(it).coerceToText(context) }.trim()
                 if (pasted.isEmpty()) AppErrors.report(context, R.string.tale_nothing_copied) else {
@@ -352,11 +367,22 @@ private fun TextStep(story: Story, asked: Asked) {
                 Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.tale_paste), modifier = Modifier.padding(start = 8.dp))
             }
-            FilledTonalButton(onClick = { opener.launch("text/*") }) {
+            FilledTonalButton(enabled = !writing, onClick = { opener.launch("text/*") }) {
                 Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.tale_open), modifier = Modifier.padding(start = 8.dp))
             }
-            if (text.isNotEmpty()) TextButton(onClick = {
+            FilledTonalButton(enabled = !writing, onClick = {
+                keep()
+                visiting = true
+            }) {
+                Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.tavern_button), modifier = Modifier.padding(start = 8.dp))
+            }
+            if (story.before.isNotBlank() && !writing) TextButton(onClick = {
+                keep()
+                StoryMaker.putBack(story.id)
+            }) { Text(stringResource(R.string.tale_put_back)) }
+            if (text.isNotEmpty()) TextButton(enabled = !writing, onClick = {
                 text = ""
                 keep()
             }) { Text(stringResource(R.string.tale_clear)) }
@@ -365,6 +391,7 @@ private fun TextStep(story: Story, asked: Asked) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
+                readOnly = writing,
                 placeholder = { Text(stringResource(R.string.tale_hint)) },
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )
@@ -388,20 +415,31 @@ private fun TextStep(story: Story, asked: Asked) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (waiting) {
+        written.error?.let { Text(if (it == stringResource(R.string.details_error)) stringResource(R.string.tale_write_failed) else it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        if (writing) {
+            Progress(stringResource(R.string.tale_writing), 0, 1, written, onStop = { StoryMaker.stop(story.id, StoryMaker.WRITE) }, onGoOn = {})
+        } else if (waiting) {
             val done = story.reading.count { it.answer != null }
             Progress(
                 if (story.reading.size == 1) stringResource(R.string.tale_reading) else stringResource(R.string.tale_reading_part, (done + 1).coerceAtMost(story.reading.size), story.reading.size),
                 done, story.reading.size, asked, onStop = { StoryMaker.stop(story.id) }, onGoOn = { StoryMaker.goOn(story.id) }
             )
+        } else if (text.isBlank()) WideButton(Icons.Rounded.AutoAwesome, R.string.tale_write) {
+            keep()
+            composing = true
         } else Button(
             onClick = { if (story.chapters.any { it.begun || it.boardId != null }) again = true else read() },
-            enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
         ) {
             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(stringResource(if (story.isRead) R.string.tale_read_again else R.string.tale_read), modifier = Modifier.padding(start = 8.dp))
         }
     }
+    if (visiting) TavernSheet(onPick = { title, told ->
+        visiting = false
+        StoryMaker.bring(story.id, title, told)
+    }, onDismiss = { visiting = false })
+    if (composing) WriteSheet(story, people, onDismiss = { composing = false })
     if (again) ConfirmDialog(
         title = stringResource(R.string.tale_read_again),
         text = stringResource(R.string.tale_read_again_text),
@@ -412,6 +450,51 @@ private fun TextStep(story: Story, asked: Asked) {
         },
         onDismiss = { again = false }
     )
+}
+
+/** The idea for a new story, who's in it and how long, or what's to change in the one there is. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WriteSheet(story: Story, people: List<PeopleStorage.Person>, onDismiss: () -> Unit) {
+    val changing = story.text.isNotBlank()
+    var idea by rememberSaveable { mutableStateOf(if (changing) "" else story.idea) }
+    var minutes by rememberSaveable { mutableStateOf(StoryWriter.MINUTES.firstOrNull { it * 60 == story.seconds } ?: StoryWriter.MINUTES[1]) }
+    var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    CardSheetFrame(stringResource(if (changing) R.string.tale_change_text else R.string.tale_write), onDismiss = onDismiss) {
+        OutlinedTextField(
+            idea, { idea = it }, minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(if (changing) R.string.tale_wish else R.string.tale_idea)) },
+            placeholder = { Text(stringResource(if (changing) R.string.tale_wish_hint else R.string.tale_idea_hint)) }
+        )
+        if (!changing) {
+            if (people.isNotEmpty()) {
+                Text(stringResource(R.string.tale_starring), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    people.filter { it.name.isNotBlank() }.forEach { person ->
+                        val on = person.id in chosen
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.width(76.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+                                .selectable(selected = on) { chosen = if (on) chosen - person.id else chosen + person.id }.padding(6.dp)
+                        ) {
+                            Face(person.id, person.sex, people, 52.dp)
+                            Text(person.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+            Text(stringResource(R.string.tale_length), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StoryWriter.MINUTES.forEach { m -> FilterChip(selected = m == minutes, onClick = { minutes = m }, label = { Text(DateUtils.formatElapsedTime(m * 60L)) }) }
+            }
+        }
+        WideButton(Icons.Rounded.AutoAwesome, if (changing) R.string.tale_change_go else R.string.tale_write_go, idea.isNotBlank()) {
+            if (changing) StoryMaker.rewrite(story.id, idea)
+            else StoryMaker.compose(story.id, idea, people.filter { it.id in chosen }.map { StoryWriter.Player(it.name, it.sex) }, minutes)
+            onDismiss()
+        }
+    }
 }
 
 private fun readText(context: Context, uri: Uri): String? = try {
@@ -789,6 +872,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
     var closed by rememberSaveable(story.id) { mutableStateOf(emptyList<String>()) }
     var anew by remember { mutableStateOf<Chapter?>(null) }
     var measuring by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
     fun open(board: Storyboard, scene: Scene?) {
         storyboards.openStoryboard(board.id, scene?.id)
         navigate(MainRoute.Storyboard)
@@ -810,7 +894,10 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                     val wanted = FilmLength.total(story.seconds)
                     if (story.seconds > 0 && kotlin.math.abs(long - wanted) >= FilmLength.LONG) Text(stringResource(R.string.tale_length_asked, DateUtils.formatElapsedTime(wanted.toLong())), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.tale_scenes_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (boards.none { it.making || it.trying }) OutlinedButton(onClick = { measuring = true }) { Text(stringResource(R.string.tale_change_length)) }
+                    if (boards.none { it.making || it.trying }) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { measuring = true }) { Text(stringResource(R.string.tale_change_length)) }
+                        OutlinedButton(onClick = { finishing = true }) { Text(stringResource(R.string.finish_title)) }
+                    }
                 }
             }
             story.chapters.forEachIndexed { number, chapter ->
@@ -860,6 +947,13 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
         }
     }
     if (measuring) LengthSheet(story, onDismiss = { measuring = false }) { measuring = false }
+    if (finishing && boards.isNotEmpty()) {
+        val single = boards.singleOrNull()?.takeIf { story.chapters.size == 1 }
+        FinishSheet(
+            id = single?.id ?: story.id, name = story.title, cast = { Finish.cast(boards.flatMap { b -> b.scenes.map { it.board } }) }, stories = { StoryMaker.narrated(boards) },
+            onSave = { if (single != null) FilmMaker.finish(single.id, it) else StoryMaker.finish(story.id, it) }, onDismiss = { finishing = false }
+        )
+    }
     anew?.let { chapter ->
         ConfirmDialog(
             title = stringResource(R.string.tale_again),

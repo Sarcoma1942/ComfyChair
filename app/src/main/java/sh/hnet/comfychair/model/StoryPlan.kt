@@ -138,6 +138,11 @@ object StoryPlan {
             // One's name is among the other's
             cast.filter { alike(it, one) && (key(it.name) in mine || key(one.name) in keys(it)) }
         }.ifEmpty {
+            // Bob, and Mr Bob
+            fun plain(name: String) = key(name).split(' ').let { it.size == 1 && it[0] !in titles }
+            fun bare(name: String) = key(name).split(' ').dropWhile { it in titles }
+            cast.filter { c -> alike(c, one) && plain(c.name) != plain(one.name) && bare(c.name).let { it.size == 1 && it == bare(one.name) } }
+        }.ifEmpty {
             // Anna, and Anna Reed; but not Mr Reed and Tom Reed, who may be anybody's
             fun words(name: String) = key(name).split(' ').filter { it !in titles }
             val first = words(one.name)
