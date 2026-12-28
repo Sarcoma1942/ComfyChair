@@ -1891,6 +1891,18 @@
         <item quantity="one">Film erstellen: %1$d Clip</item>
         <item quantity="other">Film erstellen: %1$d Clips</item>
     </plurals>
+    <string name="tale_write">Schreib mir eine Geschichte</string>
+    <string name="tale_write_go">Schreiben</string>
+    <string name="tale_idea">Worum geht es?</string>
+    <string name="tale_idea_hint">Ein Satz genügt: Bob und Jim überfallen eine Bank im Jahr 1905</string>
+    <string name="tale_starring">Wer spielt mit? Tippe Personen an oder überlass es der Geschichte.</string>
+    <string name="tale_writing">Schreibt deine Geschichte …</string>
+    <string name="tale_write_failed">Daraus wurde keine Geschichte. Versuch es noch einmal, vielleicht mit anderen Worten.</string>
+    <string name="tale_change_text">Geschichte ändern</string>
+    <string name="tale_wish">Was soll anders werden?</string>
+    <string name="tale_wish_hint">Lustiger, oder mit einem glücklichen Ende</string>
+    <string name="tale_change_go">Ändern</string>
+    <string name="tale_put_back">Umschreiben rückgängig</string>
     <plurals name="tale_words">
         <item quantity="one">%1$d Wort</item>
         <item quantity="other">%1$d Wörter</item>

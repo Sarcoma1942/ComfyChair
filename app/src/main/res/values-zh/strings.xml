@@ -1851,6 +1851,18 @@
     <plurals name="tale_make_clips">
         <item quantity="other">制作影片：%1$d 个片段</item>
     </plurals>
+    <string name="tale_write">为我写故事</string>
+    <string name="tale_write_go">开始写</string>
+    <string name="tale_idea">故事讲什么？</string>
+    <string name="tale_idea_hint">一句话就够：鲍勃和吉姆在1905年抢银行</string>
+    <string name="tale_starring">谁出演？点按想要的人，或交给故事决定。</string>
+    <string name="tale_writing">正在写你的故事…</string>
+    <string name="tale_write_failed">没能写成故事。请换种说法再试一次。</string>
+    <string name="tale_change_text">修改故事</string>
+    <string name="tale_wish">要改什么？</string>
+    <string name="tale_wish_hint">更有趣，或改成圆满结局</string>
+    <string name="tale_change_go">修改</string>
+    <string name="tale_put_back">撤销改写</string>
     <plurals name="tale_words">
         <item quantity="other">%1$d 个词</item>
     </plurals>

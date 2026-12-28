@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 197:** **Write me a story.** On the Story tab, type one line, such as "Bob and Jim rob an Edwardian bank", and Qwen writes the story for you, ready to be made into a film.
+  - Tap the people from your library who should be in it, and they get their parts by themselves when the story is read.
+  - Pick how long the film should be, from one to five minutes, and the story is written to fit.
+  - **Change the story** has it written again your way: "make it funnier", "give it a sad ending". It works on your own stories too, up to 1500 words, and you can undo it.
+  - Name one of the ready-made time periods in your line and the whole film is set in it.
+  - "Bob" and "Mr. Bob" are now taken for the same person.
 - **Build 188:** **Finishing touches for your films.** A new button on every film, in Films, Storyboard and Story:
   - **A title at the start.** The first line is the big one, and more lines go under it.
   - **Credits at the end.** Tap **Put in who's in it** and your cast is filled in, with who they play.

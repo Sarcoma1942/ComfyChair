@@ -16,10 +16,12 @@ import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Finish
+import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Story
 import sh.hnet.comfychair.model.StoryPart
 import sh.hnet.comfychair.model.StoryPlan
 import sh.hnet.comfychair.model.StoryText
+import sh.hnet.comfychair.model.StoryWriter
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.model.dress
 import sh.hnet.comfychair.model.recast
@@ -37,6 +39,8 @@ object StoryMaker {
     /** What the jobs in [TextWriter] are called: this, the story, "read" or the chapter, and the piece */
     const val KEY = "STORY/"
     private const val READ = "read"
+    /** For having it written */
+    const val WRITE = "write"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
@@ -104,8 +108,32 @@ object StoryMaker {
         if (story(id)?.text == text) return
         stop(id)
         // Emptied, it's another story that comes
-        change(id) { if (text.isBlank()) Story(id, highlights = it.highlights) else it.copy(text = text, reading = emptyList()) }
+        change(id) { if (text.isBlank()) Story(id, highlights = it.highlights, idea = it.idea) else it.copy(text = text, reading = emptyList()) }
     }
+
+    // Having it written
+
+    /** Has a story of [minutes] of film written for the story [id], from [idea] and with [people] in it. */
+    fun compose(id: String, idea: String, people: List<StoryWriter.Player>, minutes: Int) {
+        // The time it was asked for is the time it plays in, whatever it's taken for when it's read
+        val period = StoryWriter.time(idea)?.let { (name, words) -> Card(FilmMaker.newId(), Periods.SECTION, name, words) }
+        change(id) { it.copy(idea = idea.trim(), seconds = minutes * 60, period = period, periodRead = "") }
+        haveWritten(id, StoryWriter.newQuestion(idea, people, minutes))
+    }
+
+    /** Has the story [id] written out again with [wish] done to it. */
+    fun rewrite(id: String, wish: String) {
+        val story = story(id) ?: return
+        haveWritten(id, StoryWriter.changeQuestion(story.title, story.text, wish))
+    }
+
+    private fun haveWritten(id: String, question: String) {
+        stop(id)
+        TextWriter.start(app, key(id, WRITE) + 0, question, emptyList(), "{}", StoryWriter.LENGTH, StoryPlan.FOLDER)
+    }
+
+    /** The story [id] as it was before it was last written here. */
+    fun putBack(id: String) = change(id) { if (it.before.isBlank()) it else it.copy(text = it.before, before = it.text, reading = emptyList()) }
 
     // Asking
 
@@ -197,7 +225,10 @@ object StoryMaker {
         val i = piece.toIntOrNull() ?: return
         val story = story(id) ?: return
         fun List<StoryPart>.with(): List<StoryPart> = mapIndexed { n, part -> if (n == i) part.copy(answer = answer) else part }
-        if (what == READ) {
+        if (what == WRITE) {
+            val written = StoryWriter.read(answer) ?: return TextWriter.failed(app, key)
+            change(id) { it.copy(title = written.title.ifEmpty { it.title }, text = written.text, before = it.text, reading = emptyList()) }
+        } else if (what == READ) {
             if (StoryPlan.readCast(answer, FilmMaker::newId).isEmpty) return TextWriter.failed(app, key)
             change(id) { it.copy(reading = it.reading.with()) }
             if (story(id)?.isRead == true) change(id) { s ->

@@ -1931,6 +1931,18 @@
         <item quantity="many">Créer le film : %1$d clips</item>
         <item quantity="other">Créer le film : %1$d clips</item>
     </plurals>
+    <string name="tale_write">Écris-moi une histoire</string>
+    <string name="tale_write_go">L\'écrire</string>
+    <string name="tale_idea">De quoi parle-t-elle ?</string>
+    <string name="tale_idea_hint">Une ligne suffit : Bob et Jim braquent une banque en 1905</string>
+    <string name="tale_starring">Qui y joue ? Touche qui tu veux, ou laisse l\'histoire décider.</string>
+    <string name="tale_writing">Écriture de ton histoire…</string>
+    <string name="tale_write_failed">Ça n\'a pas donné d\'histoire. Réessaie, peut-être avec d\'autres mots.</string>
+    <string name="tale_change_text">Modifier l\'histoire</string>
+    <string name="tale_wish">Que faut-il changer ?</string>
+    <string name="tale_wish_hint">Plus drôle, ou avec une fin heureuse</string>
+    <string name="tale_change_go">La modifier</string>
+    <string name="tale_put_back">Annuler la réécriture</string>
     <plurals name="tale_words">
         <item quantity="one">%1$d mot</item>
         <item quantity="many">%1$d mots</item>
