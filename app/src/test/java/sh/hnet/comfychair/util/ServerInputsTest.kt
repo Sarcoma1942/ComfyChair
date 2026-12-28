@@ -35,6 +35,18 @@ class ServerInputsTest {
     }
 
     @Test
+    fun aFileOfTheGalleryIsNamedWithItsFolder() {
+        assertEquals("a.png", ServerInputs.nameOf("a.png", "", "input"))
+        val name = ServerInputs.nameOf("clip.mp4", "video/new", "output")
+        assertEquals("video/new/clip.mp4 [output]", name)
+        val file = ServerInputs.File(name)
+        assertEquals(listOf("output", "video/new", "clip.mp4"), listOf(file.type, file.subfolder, file.filename))
+        val input = ServerInputs.File("b.png [input]")
+        assertEquals(listOf("input", "", "b.png"), listOf(input.type, input.subfolder, input.filename))
+        assertEquals("input", ServerInputs.File("c.png").type)
+    }
+
+    @Test
     fun workFilesAreNoSources() {
         listOf(
             "inpaint_source_43cf.png", "clipspace/clipspace-mask-1.png",

@@ -626,6 +626,11 @@
         <item quantity="other">%d vídeos</item>
     </plurals>
     <string name="source_offline">sin conexión</string>
+    <string name="source_uploads">Subidos</string>
+    <string name="sort_by">Ordenar por: %1$s</string>
+    <string name="sort_newest">Más recientes primero</string>
+    <string name="sort_oldest">Más antiguos primero</string>
+    <string name="sort_name">Nombre, de la A a la Z</string>
     <string name="source_from_device">Desde el dispositivo</string>
     <string name="source_empty_images">Todavía no hay imágenes en el servidor</string>
     <string name="source_empty_videos">Todavía no hay vídeos en el servidor</string>
@@ -1716,7 +1721,7 @@
     <string name="watch_all_hint">Vale para todos los vídeos de la lista. Después puedes abrir uno y cambiar solo ese.</string>
     <string name="watch_all_again">Ver otra vez también los terminados</string>
     <string name="watch_all_use">Usar para los %1$d</string>
-    <string name="source_from_gallery">De la galería</string>
+    <string name="source_from_gallery">Galería del teléfono</string>
     <string name="source_from_files">De archivos</string>
     <string name="source_several_hint">Toca todos los que quieras. En Archivos, mantén pulsado el primero y luego toca los demás.</string>
     <string name="source_add_ticked">Añadir %1$d</string>

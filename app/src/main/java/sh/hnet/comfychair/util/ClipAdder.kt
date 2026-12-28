@@ -25,6 +25,10 @@ object ClipAdder {
     private val _waiting = MutableStateFlow<Map<String, Int>>(emptyMap())
     val waiting: StateFlow<Map<String, Int>> = _waiting
 
+    private val _done = MutableStateFlow(0)
+    /** Goes up with every clip dealt with: [waiting] can be back where it was before anyone saw it change. */
+    val done: StateFlow<Int> = _done
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /** Videos of the Gallery: from the app's cache, else the server. */
@@ -56,6 +60,7 @@ object ClipAdder {
                     }
                 }
                 if (!added) failed = true
+                _done.update { it + 1 }
                 change(filmId, -1)
             }
             if (failed) Toast.makeText(app, R.string.films_clip_failed, Toast.LENGTH_LONG).show()

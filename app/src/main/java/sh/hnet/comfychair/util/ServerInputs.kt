@@ -13,11 +13,25 @@ object ServerInputs {
     /** The folder type ComfyUI's /view and the media cache take for these files. */
     const val TYPE = "input"
 
-    /** A file in the input folder; [name] includes its subfolder ("pasted/image.png"), as the workflow takes it. */
+    /**
+     * A file of the server; [name] is as the workflow's loaders take it: with its subfolder ("pasted/image.png"), and
+     * with its folder type after it when that's not the input folder ("clip.mp4 [output]").
+     */
     data class File(val name: String) {
-        val subfolder: String get() = name.substringBeforeLast('/', "")
-        val filename: String get() = name.substringAfterLast('/')
+        private val mark = OTHER_TYPES.firstOrNull { name.endsWith(" [$it]") }
+        private val path = if (mark == null) name.removeSuffix(" [$TYPE]") else name.removeSuffix(" [$mark]")
+        /** The folder type for /view */
+        val type: String get() = mark ?: TYPE
+        val subfolder: String get() = path.substringBeforeLast('/', "")
+        val filename: String get() = path.substringAfterLast('/')
     }
+
+    /** The other folder types a loader finds a file in. */
+    private val OTHER_TYPES = listOf("output", "temp")
+
+    /** What a loader takes to use a file of the Gallery where it is. */
+    fun nameOf(filename: String, subfolder: String, type: String): String =
+        (if (subfolder.isEmpty()) filename else "$subfolder/$filename") + if (type in OTHER_TYPES) " [$type]" else ""
 
     sealed interface ListResult {
         data class Ok(val files: List<File>) : ListResult
@@ -79,11 +93,12 @@ object ServerInputs {
      */
     suspend fun listOutput(client: ComfyUIClient): List<String>? {
         val listing = client.getText("/internal/files/output", MAX_LIST_BYTES) as? ComfyUIClient.TextResult.Ok ?: return null
-        return parseListing(listing.text)?.filter {
-            val ext = it.substringAfterLast('.').lowercase()
-            ext in IMAGE_EXTENSIONS || ext in VIDEO_EXTENSIONS
-        }
+        return parseListing(listing.text)?.filter(::isListed)
     }
+
+    /** Whether a file is of a kind [listOutput] lists. */
+    fun isListed(name: String): Boolean =
+        name.substringAfterLast('.').lowercase().let { it in IMAGE_EXTENSIONS || it in VIDEO_EXTENSIONS }
 
     /** The file listing's names ("name [input]"), without the folder mark; null if it isn't one. */
     internal fun parseListing(text: String): List<String>? = try {

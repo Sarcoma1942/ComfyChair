@@ -54,12 +54,17 @@ import sh.hnet.comfychair.storage.PeopleStorage
 @Composable
 private fun sexLabel(sex: Sex) = stringResource(if (sex == Sex.MALE) R.string.sex_male else R.string.sex_female)
 
+/** What a button that opens [FindByCardsSheet] says: what's looked for, once something is. */
+@Composable
+fun findByCardsLabel(filter: CardFilter, choices: CardFilter.Choices): String =
+    if (filter.isEmpty) stringResource(R.string.find_cards)
+    else (filter.sexes.map { sexLabel(it) } + choices.people.filter { it.first.id in filter.people }.map { it.first.name } + filter.cards.map { it.second })
+        .joinToString(", ").ifEmpty { stringResource(R.string.find_cards) }
+
 /** Opens [FindByCardsSheet]; while the Gallery is narrowed down it says to what, with a button beside it to end that. */
 @Composable
 fun FindByCardsButton(filter: CardFilter, choices: CardFilter.Choices, onOpen: () -> Unit, onClear: () -> Unit) {
-    val picked = filter.sexes.map { sexLabel(it) } +
-        choices.people.filter { it.first.id in filter.people }.map { it.first.name } + filter.cards.map { it.second }
-    val label = if (filter.isEmpty) stringResource(R.string.find_cards) else picked.joinToString(", ")
+    val label = findByCardsLabel(filter, choices)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ExtendedFloatingActionButton(
             onClick = onOpen,

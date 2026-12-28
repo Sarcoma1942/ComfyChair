@@ -624,6 +624,11 @@
         <item quantity="other">%d Videos</item>
     </plurals>
     <string name="source_offline">offline</string>
+    <string name="source_uploads">Hochgeladen</string>
+    <string name="sort_by">Sortieren nach: %1$s</string>
+    <string name="sort_newest">Neueste zuerst</string>
+    <string name="sort_oldest">Älteste zuerst</string>
+    <string name="sort_name">Name, A bis Z</string>
     <string name="source_from_device">Vom Gerät</string>
     <string name="source_empty_images">Noch keine Bilder auf dem Server</string>
     <string name="source_empty_videos">Noch keine Videos auf dem Server</string>
@@ -1680,7 +1685,7 @@
     <string name="watch_all_hint">Gilt für jedes Video der Liste. Du kannst danach immer noch ein einzelnes öffnen und nur dieses ändern.</string>
     <string name="watch_all_again">Auch die fertigen noch einmal anschauen</string>
     <string name="watch_all_use">Für alle %1$d verwenden</string>
-    <string name="source_from_gallery">Aus der Galerie</string>
+    <string name="source_from_gallery">Handy-Galerie</string>
     <string name="source_from_files">Aus Dateien</string>
     <string name="source_several_hint">Tippe so viele an, wie du möchtest. In Dateien das erste gedrückt halten, dann die anderen antippen.</string>
     <string name="source_add_ticked">%1$d hinzufügen</string>

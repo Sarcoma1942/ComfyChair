@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 166:** **Your Gallery wherever you add a file, and Sort by.** Adding a picture or clip now shows your Gallery, with **Find by cards** to narrow it down.
+  - It's there for pictures and clips on Create and Edit, people's photos, photo buttons, Watch, Films, and the older image and video screens. The file is used where it is on the server, without uploading it again. **Uploads** beside it shows what was there before, and your phone's own files are still the first tile.
+  - **Sort by** newest, oldest or name, above Find by cards in the Gallery and beside it where you add a file. Newest and oldest follow the dates of the files on the server.
+  - Files you delete on the server disappear from the Gallery at its next refresh. Pull down to refresh it straight away.
+  - Fixed: a clip added to a film sometimes didn't show until the film was opened again.
 - **Build 161:** **Who to?** Cards for things people do or say can be done to somebody: Bob pats Jim on the back.
   - Tap a card on the board, or make a new one, and pick who does it and who it's done to. The card shows both faces with an arrow between them.
   - Say "someone" in your words, or just write a name of somebody on the board: the app puts the right person in for H3. Speech can be said to somebody too.

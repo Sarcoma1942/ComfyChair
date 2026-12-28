@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,9 +37,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -93,11 +97,11 @@ class SourcePickerState {
 fun rememberSourcePickerState(): SourcePickerState = remember { SourcePickerState() }
 
 /**
- * The media cache key of a server input file (the cache keys files by job; these have none): the folder and subfolder
+ * The media cache key of a server file by its name in a workflow (the cache keys files by job; these have none): the folder and subfolder
  * in place of the job, the bare file name, which /view takes.
  */
 fun serverInputKey(name: String): MediaCacheKey =
-    ServerInputs.File(name).let { MediaCacheKey("${ServerInputs.TYPE}:${it.subfolder}", it.filename) }
+    ServerInputs.File(name).let { MediaCacheKey("${it.type}:${it.subfolder}", it.filename) }
 
 private sealed interface Listing {
     data object Loading : Listing
@@ -108,8 +112,8 @@ private sealed interface Listing {
 
 /**
  * The source sheet: From device first (the system picker, as the source button opened before), then the server's
- * input [video]s or images, newest first where the server tells it. Tapping a server file uses it ([onServer], by
- * name, nothing uploaded); [current] is the server file in use, marked. One sheet for a screen's source and its
+ * [video]s or images, newest first where the server tells it: the Gallery's, narrowed down by cards if need be, or those
+ * in its input folder. Tapping a server file uses it ([onServer], by name, nothing uploaded); [current] is the server file in use, marked. One sheet for a screen's source and its
  * reference slots: the caller knows which one it opened for.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -140,7 +144,7 @@ fun SourceSheet(
     if (!state.isOpen) return
 
     val context = LocalContext.current
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     fun dismiss(then: () -> Unit = {}) {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
@@ -152,12 +156,19 @@ fun SourceSheet(
     var listing by remember { mutableStateOf<Listing>(Listing.Loading) }
     var ticked by remember { mutableStateOf<List<String>>(emptyList()) }
     val failedMessage = stringResource(R.string.source_load_failed)
-    LaunchedEffect(Unit) {
+    val fromGallery = PickFrom.gallery
+    val pick = rememberGalleryPick(video)
+    val grid = rememberLazyGridState()
+    LaunchedEffect(fromGallery, PickFrom.cards, PickFrom.sort) { grid.scrollToItem(0) }
+    LaunchedEffect(fromGallery) {
         val client = ConnectionManager.clientOrNull
         if (client == null || AppSettings.isOfflineMode(context)) {
             listing = Listing.Offline
             return@LaunchedEffect
         }
+        // The input folder is asked for once it's wanted
+        if (fromGallery || listing is Listing.Files) return@LaunchedEffect
+        listing = Listing.Loading
         listing = when (val result = ServerInputs.list(client, video)) {
             is ServerInputs.ListResult.Ok -> Listing.Files(result.files)
             is ServerInputs.ListResult.Failed -> {
@@ -169,15 +180,16 @@ fun SourceSheet(
 
     ModalBottomSheet(onDismissRequest = { state.close() }, sheetState = sheetState) {
         LazyVerticalGrid(
+            state = grid,
             columns = GridCells.Fixed(3),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = if (ticked.isEmpty()) Modifier.navigationBarsPadding() else Modifier.weight(1f, fill = false)
+            modifier = Modifier.weight(1f, fill = false).heightIn(max = pickerHeight())
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    SourceSheetHeader(video, serverName, listing)
+                    SourceSheetHeader(video, serverName, listing == Listing.Offline, if (fromGallery) pick.items.size.takeUnless { pick.loading } else (listing as? Listing.Files)?.files?.size)
                     if (onServerMultiple != null) {
                         Text(
                             stringResource(R.string.source_several_hint),
@@ -201,7 +213,26 @@ fun SourceSheet(
                     }
                 }
             }
-            when (val shown = listing) {
+            if (fromGallery && listing != Listing.Offline) {
+                if (pick.items.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        if (pick.loading) LoadingIndicator()
+                        else Text(
+                            stringResource(if (!PickFrom.cards.isEmpty) R.string.find_cards_none else if (video) R.string.source_empty_videos else R.string.source_empty_images),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                items(pick.items, key = { "${it.promptId}_${it.filename}" }) { item ->
+                    val name = ServerInputs.nameOf(item.filename, item.subfolder, item.type)
+                    GalleryTile(item, selected = name == current || name in ticked, ticking = onServerMultiple != null) {
+                        if (onServerMultiple != null) ticked = if (name in ticked) ticked - name else ticked + name
+                        else if (name == current) dismiss() else dismiss { onServer(name) }
+                    }
+                }
+            } else when (val shown = listing) {
                 Listing.Loading -> item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
                 }
@@ -227,19 +258,32 @@ fun SourceSheet(
                 }
             }
         }
-        if (onServerMultiple != null && ticked.isNotEmpty()) {
-            Button(
-                onClick = { dismiss { onServerMultiple(ticked) } },
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
-            ) { Text(stringResource(R.string.source_add_ticked, ticked.size)) }
+        // Where to look, in the thumb's reach
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (listing != Listing.Offline) {
+                if (fromGallery) FindInGallery(pick, Modifier.fillMaxWidth())
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(true to R.string.nav_gallery, false to R.string.source_uploads).forEachIndexed { i, (gallery, label) ->
+                        SegmentedButton(
+                            selected = fromGallery == gallery,
+                            onClick = { PickFrom.gallery = gallery },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2)
+                        ) { Text(stringResource(label)) }
+                    }
+                }
+            }
+            if (onServerMultiple != null && ticked.isNotEmpty()) {
+                Button(onClick = { dismiss { onServerMultiple(ticked) } }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.source_add_ticked, ticked.size))
+                }
+            }
         }
     }
 }
 
 /** Title, then the server (bold) with the count in parentheses, or offline after a dash in italics. */
 @Composable
-private fun SourceSheetHeader(video: Boolean, serverName: String?, listing: Listing) {
-    val count = (listing as? Listing.Files)?.files?.size
+private fun SourceSheetHeader(video: Boolean, serverName: String?, isOffline: Boolean, count: Int?) {
     val countText = count?.let {
         pluralStringResource(if (video) R.plurals.source_count_videos else R.plurals.source_count_images, it, it)
     }
@@ -255,7 +299,7 @@ private fun SourceSheetHeader(video: Boolean, serverName: String?, listing: List
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(serverName) }
                     when {
-                        listing == Listing.Offline -> {
+                        isOffline -> {
                             append(" – ")
                             withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(offline) }
                         }
@@ -297,7 +341,7 @@ internal fun DeviceTile(label: Int, icon: ImageVector, onClick: () -> Unit) {
 @Composable
 private fun ServerFileTile(file: ServerInputs.File, video: Boolean, selected: Boolean, onClick: () -> Unit) {
     val key = serverInputKey(file.name)
-    val (bitmap, isLoading) = rememberLazyBitmap(cacheKey = key, isVideo = video, subfolder = file.subfolder, type = ServerInputs.TYPE)
+    val (bitmap, isLoading) = rememberLazyBitmap(cacheKey = key, isVideo = video, subfolder = file.subfolder, type = file.type)
     val image = remember(bitmap) { bitmap?.asImageBitmap() }
     Box(
         Modifier

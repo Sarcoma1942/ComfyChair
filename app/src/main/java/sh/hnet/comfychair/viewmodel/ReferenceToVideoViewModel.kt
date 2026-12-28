@@ -1256,7 +1256,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     private suspend fun readServerReference(context: Context, name: String, kind: ReferenceKind): ReferenceItem? {
         val dir = File(context.filesDir, referencesDir).apply { mkdirs() }
         val id = UUID.randomUUID().toString()
-        val displayName = name.substringAfterLast('/')
+        val displayName = sh.hnet.comfychair.util.ServerInputs.File(name).filename
         val extension = displayName.substringAfterLast('.', "").lowercase().takeIf { it.isNotEmpty() && it.length <= 5 }
             ?: if (kind == ReferenceKind.VIDEO) "mp4" else "png"
         val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)

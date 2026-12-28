@@ -642,6 +642,11 @@
         <item quantity="other">%d filmu</item>
     </plurals>
     <string name="source_offline">offline</string>
+    <string name="source_uploads">Przesłane</string>
+    <string name="sort_by">Sortuj według: %1$s</string>
+    <string name="sort_newest">Od najnowszych</string>
+    <string name="sort_oldest">Od najstarszych</string>
+    <string name="sort_name">Nazwa, od A do Z</string>
     <string name="source_from_device">Z urządzenia</string>
     <string name="source_empty_images">Na serwerze nie ma jeszcze obrazów</string>
     <string name="source_empty_videos">Na serwerze nie ma jeszcze filmów</string>
@@ -1764,7 +1769,7 @@
     <string name="watch_all_hint">Dotyczy każdego filmu na liście. Nadal możesz otworzyć jeden i zmienić tylko jego.</string>
     <string name="watch_all_again">Obejrzyj ponownie także te gotowe</string>
     <string name="watch_all_use">Użyj dla wszystkich (%1$d)</string>
-    <string name="source_from_gallery">Z galerii</string>
+    <string name="source_from_gallery">Galeria telefonu</string>
     <string name="source_from_files">Z plików</string>
     <string name="source_several_hint">Dotknij tylu, ilu chcesz. W Plikach przytrzymaj pierwszy, a potem dotknij pozostałych.</string>
     <string name="source_add_ticked">Dodaj %1$d</string>
