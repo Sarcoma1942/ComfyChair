@@ -23,6 +23,7 @@ import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardKind
+import sh.hnet.comfychair.model.ClipCheck
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.FilmPlace
 import sh.hnet.comfychair.model.MadeWith
@@ -149,19 +150,38 @@ object FilmMaker {
 
     private fun changeScenes(edit: (Scene) -> Scene) = change { list -> list.map { b -> b.copy(scenes = b.scenes.map(edit)) } }
 
+    /**
+     * A job that makes clips.
+     *
+     * @param workflow The job, with a look at each clip in it for those in [checks]
+     * @param plain The same without, should the server not take it
+     * @param checks What's looked for in the clips, by their takes' ids
+     */
+    class Job(val workflow: String, val plain: String = workflow, val checks: Map<String, ClipCheck> = emptyMap())
+
+    private suspend fun submit(client: ComfyUIClient, workflow: String): Pair<String?, String?> = suspendCancellableCoroutine { c ->
+        client.submitPrompt(workflow) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
+    }
+
     /** Sends [job], which makes [takes]. */
-    suspend fun send(client: ComfyUIClient, takes: List<SceneTake>, job: String) {
+    suspend fun send(client: ComfyUIClient, takes: List<SceneTake>, job: Job) {
         // Stopped meanwhile
         if (takes.none { wanted(it.id) }) return
-        val (promptId, error) = suspendCancellableCoroutine { c ->
-            client.submitPrompt(job) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
+        var (promptId, error) = submit(client, job.workflow)
+        val checked = !promptId.isNullOrEmpty() && job.checks.isNotEmpty()
+        // The film matters more than its check
+        if (promptId.isNullOrEmpty() && job.checks.isNotEmpty() && error.orEmpty().startsWith("Server error")) submit(client, job.plain).let { (id, message) ->
+            promptId = id
+            error = message
         }
-        if (promptId.isNullOrEmpty()) return fail(takes, error ?: app.getString(R.string.story_error_send))
-        if (takes.none { wanted(it.id) }) return VideoWatcher.cancelOnServer(promptId)
+        val sent = promptId
+        if (sent.isNullOrEmpty()) return fail(takes, error ?: app.getString(R.string.story_error_send))
+        if (takes.none { wanted(it.id) }) return VideoWatcher.cancelOnServer(sent)
+        if (checked) ClipChecker.sent(job.checks, sent)
         val ids = takes.map { it.id }
         changeScenes { scene ->
-            val tries = scene.tries.map { if (it.take.id in ids) it.copy(promptId = promptId) else it }
-            if (scene.making?.id in ids) scene.copy(promptId = promptId, tries = tries) else scene.copy(tries = tries)
+            val tries = scene.tries.map { if (it.take.id in ids) it.copy(promptId = sent) else it }
+            if (scene.making?.id in ids) scene.copy(promptId = sent, tries = tries) else scene.copy(tries = tries)
         }
     }
 
@@ -351,7 +371,7 @@ object FilmMaker {
         return scene.copy(id = newId(), take = SceneTake(clip.substringBeforeLast('.'), scene.look)).settled()
     }
 
-    private fun boardOf(made: MadeWith): Board {
+    internal fun boardOf(made: MadeWith): Board {
         CardLibrary.ensureLoaded(app)
         val people = PeopleStorage(app).people().map { person ->
             Card(newId(), "People", person.name, kind = CardKind.PERSON, personId = person.id, sex = person.sex) to person.wardrobe

@@ -405,6 +405,7 @@ object FilmGraph {
      * @param stills The same as [LEAD] pictures there, one a frame, with [sound] if it had any
      * @param images How many pictures it has
      * @param showStart Whether the first picture it goes on from takes the place after them
+     * @param check What its clip is looked at for once it's made, if it is
      */
     class Part(
         val take: String,
@@ -415,8 +416,17 @@ object FilmGraph {
         val images: Int = 0,
         val showStart: Boolean = false,
         val stills: List<String> = emptyList(),
-        val sound: String? = null
+        val sound: String? = null,
+        val check: Check? = null
     )
+
+    /**
+     * The look the vision model takes at a scene's clip.
+     *
+     * @param people Who of them is shown to it, and by which of the scene's pictures (from 1)
+     * @param file What its answer is saved as
+     */
+    class Check(val points: List<CheckPoint>, val people: List<Pair<String, Int>>, val file: String)
 
     /**
      * Which of a clip's [count] pictures are its last [LEAD] at H3's rate, in their order. The clip is [lengthMs] long
@@ -428,19 +438,25 @@ object FilmGraph {
         return List(LEAD) { i -> (last - Math.round((LEAD - 1 - i) * rate / FPS).toInt()).coerceAtLeast(0) }
     }
 
-    /** One job for [parts], in their order; null when the workflow isn't one this works with. */
-    fun build(parts: List<Part>): String? {
+    /**
+     * One job for [parts], in their order; null when the workflow isn't one this works with. With [watcher], the vision
+     * model on the server, the clips that are to be checked are looked at once all of them are made and saved.
+     */
+    fun build(parts: List<Part>, watcher: String? = null): String? {
         val all = JSONObject()
         // The same node with the same inputs, by what it is: the scenes share the models
         val known = HashMap<String, String>()
         var before: Pair<JSONArray, JSONArray>? = null
+        val made = mutableListOf<Made>()
         parts.forEachIndexed { index, part ->
             val root = JSONObject(part.workflow)
             val nodes = root.optJSONObject("nodes") ?: root
             val end = shape(nodes, part, before.takeIf { part.clip == null && part.stills.isEmpty() }) ?: return null
             val names = merge(nodes, "s${index + 1}_", all, known, keep = before?.let { listOf(it.first.getString(0), it.second.getString(0)) }.orEmpty().toSet())
             before = link(names.getValue(end.first), 0) to link(names.getValue(end.second), 0)
+            made += Made(part, names)
         }
+        if (watcher != null) check(all, made, watcher)
         return JSONObject().put("nodes", all).toString()
     }
 
@@ -465,6 +481,47 @@ object FilmGraph {
             .put("positive", link(scene, 0)).put("latent", link(scene, 1)).put("vae", vae)
             .put("image", link("start_frame", 0)).put("frame_idx", 0)))
         return root.toString()
+    }
+
+    /** A scene that's in the job, and what its nodes are called there */
+    private class Made(val part: Part, val names: Map<String, String>)
+
+    /**
+     * The looks at the clips, last in the job [all]: they wait for every video in it, by a number that's only known once
+     * those are put together. The server saves a video before it does anything else, so whatever becomes of a look, the
+     * clips are there.
+     */
+    private fun check(all: JSONObject, made: List<Made>, watcher: String) {
+        val asked = made.filter { it.part.check != null }
+        if (asked.isEmpty()) return
+        val videos = all.ids().sorted().filter { all.type(it) == "SaveVideo" }.map { all.getJSONObject(it).getJSONObject("inputs").getJSONArray("video") }
+        var seed: JSONArray? = null
+        videos.forEachIndexed { i, video ->
+            all.put("check_video$i", node("GetVideoComponents", JSONObject().put("video", video)))
+            all.put("check_size$i", node("GetImageSize", JSONObject().put("image", link("check_video$i", 0))))
+            val before = seed
+            all.put("check_wait$i", node("ComfyMathExpression", JSONObject().put("expression", if (before == null) "a" else "a + b").put("values.a", link("check_size$i", 0))
+                .apply { before?.let { put("values.b", it) } }))
+            seed = link("check_wait$i", 1)
+        }
+        all.put("check_loader", WatchPlan.loader(watcher))
+        // Not loaded beside H3 already: a switch only asks for what it passes on once it's set
+        val sum = seed ?: return
+        all.put("check_model", node("ComfySwitchNode", JSONObject()
+            .put("switch", link(sum.getString(0), 2)).put("on_false", link("check_loader", 0)).put("on_true", link("check_loader", 0))))
+        for (scene in asked) {
+            val part = scene.part
+            val check = part.check!!
+            fun named(type: (String) -> Boolean) = scene.names.values.firstOrNull { type(all.type(it)) }
+            val pictures = named { it.startsWith("VAEDecode") && "Audio" !in it } ?: continue
+            val inputs = named { it == SCENE_NODE }?.let { all.getJSONObject(it).getJSONObject("inputs") } ?: continue
+            val people = check.people.mapNotNull { (name, picture) -> inputs.optJSONArray("ref_images.ref_image_${picture - 1}")?.let { name to it } }
+            // As H3 made them, before they're made bigger and smoother; without what the scene before has already
+            val lead = if (part.carriesOn) LEAD else 0
+            val pieces = CheckPlan.pieces(part.frames - lead, FPS.toDouble()).map { (start, length) -> start + lead to length }
+            CheckPlan.look(all, "check_${part.take}", "check_model", link(pictures, 0), pieces, people.map { it.second },
+                CheckPlan.question(check.points, pieces.size, people.map { it.first }), check.file, sum)
+        }
     }
 
     private const val TAIL_IMAGES = "scene_end_images"

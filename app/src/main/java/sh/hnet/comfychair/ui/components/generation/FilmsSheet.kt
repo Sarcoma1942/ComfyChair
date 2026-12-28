@@ -36,6 +36,8 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,7 +78,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.storage.FilmStorage
+import sh.hnet.comfychair.ui.components.cards.CheckAmber
+import sh.hnet.comfychair.ui.components.cards.CheckedClip
+import sh.hnet.comfychair.ui.components.cards.FilmCheckSheet
+import sh.hnet.comfychair.ui.components.cards.checkLine
 import sh.hnet.comfychair.util.ClipAdder
+import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.VideoFrames
@@ -251,6 +258,21 @@ private fun FilmEditor(
         onAdd = { ClipAdder.addFromGallery(context, film.id, it) }
     )
 
+    remember { ClipChecker.ensureLoaded(context) }
+    val checks by ClipChecker.checks.collectAsState()
+    var checking by remember { mutableStateOf(false) }
+    if (checking) FilmCheckSheet(
+        film.clips.mapIndexed { i, clip ->
+            val file = storage.clipFile(film, clip)
+            CheckedClip(ClipChecker.Clip(clip.substringBeforeLast('.'), file) { ClipChecker.boardOf(film, clip, file) }, stringResource(R.string.films_clip_label, i + 1), again = clip in film.scenes)
+        },
+        onDismiss = { checking = false },
+        onOne = { key ->
+            checking = false
+            film.clips.firstOrNull { it.substringBeforeLast('.') == key }?.let { onScene(null, it) }
+        }
+    )
+
     fun change(block: () -> Unit) {
         scope.launch {
             withContext(Dispatchers.IO) { block() }
@@ -318,6 +340,13 @@ private fun FilmEditor(
                     }
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(stringResource(R.string.films_clip_label, index + 1), style = MaterialTheme.typography.bodyLarge)
+                        if (checks[clip.substringBeforeLast('.')]?.flagged == true) Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { checking = true }.padding(vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = CheckAmber, modifier = Modifier.size(16.dp))
+                            Text(stringResource(R.string.check_look), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp))
+                        }
                         if (end != null) {
                             // Its file is still whole
                             Text(
@@ -371,6 +400,13 @@ private fun FilmEditor(
             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(
                 stringResource(if (waiting > 0) R.string.films_adding else R.string.films_add_clips),
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+        if (film.clips.isNotEmpty()) FilledTonalButton(onClick = { checking = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                checkLine(film.clips.mapNotNull { checks[it.substringBeforeLast('.')] }) ?: stringResource(R.string.check_title),
                 modifier = Modifier.padding(start = 6.dp)
             )
         }

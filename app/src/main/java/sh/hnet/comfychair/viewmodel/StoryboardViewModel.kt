@@ -24,6 +24,8 @@ import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.CheckPlan
+import sh.hnet.comfychair.model.ClipCheck
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.MadeWith
 import sh.hnet.comfychair.model.Periods
@@ -34,9 +36,11 @@ import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.model.Tagged
 import sh.hnet.comfychair.storage.StoryboardStorage
 import sh.hnet.comfychair.util.AppErrors
+import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.ClipTail
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.VideoWatcher
 
 /**
  * The storyboard: scenes in a row, each a board of cards like Video's, made into one film. The scene chosen is the one
@@ -48,6 +52,8 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         const val OWNER_ID = "STORYBOARD"
         private const val VIDEO_PREFS = "ReferenceToVideoFragmentPrefs"
         private const val MODELS_WAIT_MS = 30_000L
+        /** The people whose pictures are shown to the model that checks a clip */
+        private const val MAX_SHOWN = 4
     }
 
     override val referencesDir = StoryboardStorage.REFERENCES_DIR
@@ -225,7 +231,16 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     fun makeFilm() = makeFilms(listOf(FilmMaker.open().id))
 
     /** Makes the films of the storyboards [ids], one after another in the server's queue. */
-    fun makeFilms(ids: List<String>) {
+    fun makeFilms(ids: List<String>) = makeFilms(ids, anySeed = false)
+
+    /** Makes the clips of the scenes [sceneIds] of the storyboard shown once more, and the film with them. */
+    fun makeOnceMore(sceneIds: List<String>) {
+        makeAgain(sceneIds)
+        // The same seed would make the same mistake
+        makeFilms(listOf(FilmMaker.open().id), anySeed = true)
+    }
+
+    private fun makeFilms(ids: List<String>, anySeed: Boolean) {
         keep()
         val context = savedContext ?: return
         val films = ids.mapNotNull { id -> prepareFilm(context, id) }
@@ -236,10 +251,11 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 films.forEach { (_, takes) -> FilmMaker.fail(takes.values.toList(), null) }
                 return@launch
             }
+            val watcher = if (ClipChecker.automatic.value) VideoWatcher.modelIfThere() else null
             for ((board, takes) in films) for (group in board.groups(takes.keys.toList())) {
                 val made = group.map(takes::getValue)
                 val job = try {
-                    job(context, client, board, group, takes)
+                    job(context, client, board, group, takes, anySeed, watcher)
                 } catch (e: Exception) {
                     DebugLogger.w(tag, "Scenes not prepared: ${e.javaClass.simpleName}")
                     null
@@ -330,10 +346,12 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
 
     /**
      * The job that makes the scenes [group] of [board], each going on from the one before. [anySeed] takes a new seed
-     * even if one is set, as takes of the same seed would all be the same.
+     * even if one is set, as takes of the same seed would all be the same. With [watcher], the model on the server that can
+     * see, each clip is looked at once it's made.
      */
-    private suspend fun job(context: Context, client: ComfyUIClient, board: Storyboard, group: List<Int>, takes: Map<Int, SceneTake>, anySeed: Boolean = false): String? {
+    private suspend fun job(context: Context, client: ComfyUIClient, board: Storyboard, group: List<Int>, takes: Map<Int, SceneTake>, anySeed: Boolean = false, watcher: String? = null): FilmMaker.Job? {
         val made = LinkedHashMap<String, MadeWith>()
+        val checks = LinkedHashMap<String, ClipCheck>()
         // Clips of one film have one shape
         val shape = FilmMaker.clipBefore(board)?.let { (clip, _) -> withContext(Dispatchers.IO) { ClipTail.size(clip) } }
         val parts = group.map { i ->
@@ -372,8 +390,19 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
             val workflow = WorkflowManager.prepareWorkflow(
                 params.selectedWorkflowId, withSubmittedSeed(params), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
             ) ?: return null
-            FilmGraph.Part(takes.getValue(i).id, workflow, frames, carriesOn, clip, images, showStart, stills, sound)
+            val check = if (watcher == null) null else {
+                val points = ClipChecker.points(scene.board)
+                val shown = cards.references.filter { it.kind == ReferenceKind.IMAGE }
+                val names = CheckPlan.names(scene.board)
+                val people = scene.board.people.mapIndexedNotNull { p, card -> shown.indexOfFirst { it.id.startsWith("${card.id}/") }.takeIf { it >= 0 }?.let { names[p] to it + 1 } }
+                val file = FilmMaker.newId()
+                checks[takes.getValue(i).id] = ClipCheck(points, file = file)
+                FilmGraph.Check(points, people.take(MAX_SHOWN), file)
+            }
+            FilmGraph.Part(takes.getValue(i).id, workflow, frames, carriesOn, clip, images, showStart, stills, sound, check)
         }
-        return FilmGraph.build(parts)?.let { Tagged.attach(it, Tagged.of(made)) }
+        fun tagged(workflow: String) = Tagged.attach(workflow, Tagged.of(made))
+        val plain = tagged(FilmGraph.build(parts) ?: return null)
+        return if (watcher == null) FilmMaker.Job(plain) else FilmMaker.Job(tagged(FilmGraph.build(parts, watcher) ?: return null), plain, checks)
     }
 }

@@ -2014,4 +2014,58 @@
     <string name="find_cards_reading">Przeglądanie starszych plików: zostało %1$d</string>
     <string name="find_cards_sorted">%1$d z %2$d można znaleźć po kartach</string>
     <string name="find_cards_show">Pokaż %1$d</string>
+    <!-- Film check -->
+    <string name="check_title">Sprawdzanie filmu</string>
+    <string name="check_intro">Qwen może obejrzeć klipy i powiedzieć, które się nie udały: kogoś brakuje, złe ubranie, dodatkowa ręka.</string>
+    <string name="check_hint">Qwen może się mylić, więc obejrzyj klip, zanim stworzysz go jeszcze raz. Nie słucha dźwięku.</string>
+    <string name="check_automatic">Sprawdzaj nowe klipy automatycznie</string>
+    <string name="check_more">Sceny, które są ich dalszym ciągiem, też powstaną od nowa.</string>
+    <string name="check_tick">Zaznacz klipy do ponownego stworzenia</string>
+    <string name="check_fine">Jest dobrze</string>
+    <string name="check_play">Odtwórz: %1$s</string>
+    <string name="check_look">Warto obejrzeć</string>
+    <string name="check_person">Brakuje: %1$s</string>
+    <string name="check_clothes">%1$s: złe ubranie</string>
+    <string name="check_action">Nie wydarzyło się: %1$s</string>
+    <string name="check_place">Nie to miejsce: %1$s</string>
+    <string name="check_period">Nie te czasy: %1$s</string>
+    <string name="check_style">Nie ten styl: %1$s</string>
+    <string name="check_bodies">Ciało, twarz lub dłoń wygląda źle</string>
+    <string name="check_cuts">Obraz skacze lub się psuje</string>
+    <plurals name="check_flagged">
+        <item quantity="one">Warto obejrzeć: %1$d z %2$d</item>
+        <item quantity="few">Warto obejrzeć: %1$d z %2$d</item>
+        <item quantity="many">Warto obejrzeć: %1$d z %2$d</item>
+        <item quantity="other">Warto obejrzeć: %1$d z %2$d</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="one">Sprawdzone klipy: %1$d, wszystko w porządku</item>
+        <item quantity="few">Sprawdzone klipy: %1$d, wszystko w porządku</item>
+        <item quantity="many">Sprawdzone klipy: %1$d, wszystko w porządku</item>
+        <item quantity="other">Sprawdzone klipy: %1$d, wszystko w porządku</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="one">Sprawdzane klipy: %1$d</item>
+        <item quantity="few">Sprawdzane klipy: %1$d</item>
+        <item quantity="many">Sprawdzane klipy: %1$d</item>
+        <item quantity="other">Sprawdzane klipy: %1$d</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="one">Nie udało się sprawdzić klipów: %1$d</item>
+        <item quantity="few">Nie udało się sprawdzić klipów: %1$d</item>
+        <item quantity="many">Nie udało się sprawdzić klipów: %1$d</item>
+        <item quantity="other">Nie udało się sprawdzić klipów: %1$d</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="one">Sprawdź %1$d klip</item>
+        <item quantity="few">Sprawdź %1$d klipy</item>
+        <item quantity="many">Sprawdź %1$d klipów</item>
+        <item quantity="other">Sprawdź %1$d klipu</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="one">Stwórz jeszcze raz %1$d klip</item>
+        <item quantity="few">Stwórz jeszcze raz %1$d klipy</item>
+        <item quantity="many">Stwórz jeszcze raz %1$d klipów</item>
+        <item quantity="other">Stwórz jeszcze raz %1$d klipu</item>
+    </plurals>
 </resources>

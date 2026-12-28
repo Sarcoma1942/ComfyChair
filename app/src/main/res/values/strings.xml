@@ -1949,4 +1949,46 @@
     <string name="find_cards_reading">Looking through older files: %1$d to go</string>
     <string name="find_cards_sorted">%1$d of %2$d can be found by their cards</string>
     <string name="find_cards_show">Show %1$d</string>
+    <!-- Film check -->
+    <string name="check_title">Film check</string>
+    <string name="check_intro">Qwen can watch the clips and tell you which went wrong: somebody missing, the wrong clothes, an extra arm.</string>
+    <string name="check_hint">Qwen can be mistaken, so play a clip before you make it again. It doesn\'t listen to the sound.</string>
+    <string name="check_automatic">Check new clips by itself</string>
+    <string name="check_more">Scenes that carry on from these are made again too.</string>
+    <string name="check_tick">Tick the clips to make again</string>
+    <string name="check_fine">It\'s fine</string>
+    <string name="check_play">Play %1$s</string>
+    <string name="check_look">Worth a look</string>
+    <string name="check_person">%1$s is missing</string>
+    <string name="check_clothes">%1$s: the wrong clothes</string>
+    <string name="check_action">Didn\'t happen: %1$s</string>
+    <string name="check_place">Not the right place: %1$s</string>
+    <string name="check_period">Not the right time: %1$s</string>
+    <string name="check_style">Not the right style: %1$s</string>
+    <string name="check_bodies">A body, face or hand looks wrong</string>
+    <string name="check_cuts">The picture jumps or breaks up</string>
+    <plurals name="check_flagged">
+        <item quantity="one">%1$d of %2$d clip is worth a look</item>
+        <item quantity="other">%1$d of %2$d clips worth a look</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="one">%1$d clip checked, and it looks right</item>
+        <item quantity="other">%1$d clips checked, and they all look right</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="one">Checking %1$d clip</item>
+        <item quantity="other">Checking %1$d clips</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="one">%1$d clip couldn\'t be checked</item>
+        <item quantity="other">%1$d clips couldn\'t be checked</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="one">Check %1$d clip</item>
+        <item quantity="other">Check %1$d clips</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="one">Make %1$d clip again</item>
+        <item quantity="other">Make %1$d clips again</item>
+    </plurals>
 </resources>

@@ -1958,4 +1958,52 @@
     <string name="find_cards_reading">Examen des anciens fichiers : encore %1$d</string>
     <string name="find_cards_sorted">%1$d sur %2$d peuvent être trouvés par leurs cartes</string>
     <string name="find_cards_show">Afficher %1$d</string>
+    <!-- Film check -->
+    <string name="check_title">Vérification du film</string>
+    <string name="check_intro">Qwen peut regarder les clips et te dire lesquels sont ratés : quelqu\'un manque, de mauvais vêtements, un bras en trop.</string>
+    <string name="check_hint">Qwen peut se tromper, alors regarde le clip avant de le refaire. Il n\'écoute pas le son.</string>
+    <string name="check_automatic">Vérifier les nouveaux clips tout seul</string>
+    <string name="check_more">Les scènes qui enchaînent sur celles-ci sont refaites aussi.</string>
+    <string name="check_tick">Coche les clips à refaire</string>
+    <string name="check_fine">C\'est bon</string>
+    <string name="check_play">Lire %1$s</string>
+    <string name="check_look">À regarder</string>
+    <string name="check_person">Il manque %1$s</string>
+    <string name="check_clothes">%1$s : mauvais vêtements</string>
+    <string name="check_action">Ne s\'est pas passé : %1$s</string>
+    <string name="check_place">Pas le bon endroit : %1$s</string>
+    <string name="check_period">Pas la bonne époque : %1$s</string>
+    <string name="check_style">Pas le bon style : %1$s</string>
+    <string name="check_bodies">Un corps, un visage ou une main semble raté</string>
+    <string name="check_cuts">L\'image saute ou se casse</string>
+    <plurals name="check_flagged">
+        <item quantity="one">%1$d clip sur %2$d à regarder</item>
+        <item quantity="many">%1$d clips sur %2$d à regarder</item>
+        <item quantity="other">%1$d clip(s) sur %2$d à regarder</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="one">%1$d clip vérifié, tout va bien</item>
+        <item quantity="many">%1$d clips vérifiés, tout va bien</item>
+        <item quantity="other">%1$d clips vérifiés, tout va bien</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="one">Vérification de %1$d clip</item>
+        <item quantity="many">Vérification de %1$d clips</item>
+        <item quantity="other">Vérification de %1$d clips</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="one">%1$d clip n\'a pas pu être vérifié</item>
+        <item quantity="many">%1$d clips n\'ont pas pu être vérifiés</item>
+        <item quantity="other">%1$d clips n\'ont pas pu être vérifiés</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="one">Vérifier %1$d clip</item>
+        <item quantity="many">Vérifier %1$d clips</item>
+        <item quantity="other">Vérifier %1$d clips</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="one">Refaire %1$d clip</item>
+        <item quantity="many">Refaire %1$d clips</item>
+        <item quantity="other">Refaire %1$d clips</item>
+    </plurals>
 </resources>
