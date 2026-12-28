@@ -20,6 +20,7 @@ class PeriodsTest {
         assertEquals("The time period is Victorian London.", Periods.said("set in Victorian London"))
         assertEquals("The time period is the 1920s. Men wear hats.", Periods.said("It is the 1920s. Men wear hats."))
         assertEquals("The time period is the roaring twenties.", Periods.said("The roaring twenties"))
+        assertEquals("The time period is the 1920s.", Periods.said("1920s"))
         assertEquals("", Periods.said(" "))
         Periods.READY_MADE.forEach { (name, text) -> assertEquals(name, text, Periods.said(text)) }
         val prompt = sent(anna, time("1923"), walk)
@@ -80,6 +81,29 @@ class PeriodsTest {
         assertTrue(dated.inTime(listOf("1", "2", "3"), null).scenes.none { Periods.of(it.board) != null })
         // The clip a film goes on from isn't made again
         assertEquals(listOf("3"), film.copy(film = FilmPlace("x", "clip")).sameTime("2", null))
+    }
+
+    @Test
+    fun aStoryHasATime() {
+        var n = 0
+        val id = { "n${n++}" }
+        fun read(time: String) = StoryPlan.readCast("STYLE | Grey | Grey light.\nTIME | $time\nPERSON | Tom | man | - | tall | a wool coat\nPERSON | Rosie | girl | - | small | -\nPLACE | Yard | A yard.", id)
+        assertEquals("The time period is the 1950s. People wear wool.", read("1950s | People wear wool.").period!!.text)
+        listOf("-", "present day | People wear jeans.", "Modern day").forEach { assertEquals(it, null, read(it).period) }
+        val story = StoryPlan.withCast(Story("s"), listOf(read("1950s | People wear wool.")), emptyList())
+        assertEquals(story, Story.fromJson(story.toJson()))
+        assertTrue("The time period is the 1950s." in StoryPlan.scenesQuestion(story, "Tom runs.", ""))
+        fun scene(of: Story) = StoryPlan.readScenes(of, listOf("SCENE | Run\nWHO | Tom\nPLACE | Yard\nACTION | Tom | runs across the yard"), listOf("Tom runs."), { null }, id).scenes.single().board
+        assertEquals("1950s", Periods.of(scene(story))?.name)
+        assertTrue(scene(story).cards.any { "wool coat" in it.text })
+        // Another time: what the model dressed them in goes, what the user typed stays
+        val own = story.copy(period = ready("Victorian London"))
+        assertFalse(scene(own).cards.any { "wool coat" in it.text })
+        assertTrue(scene(own.with(story.cast[0].id) { it.copy(clothes = "a red scarf") }).cards.any { "red scarf" in it.text })
+        // Read again, it's still theirs
+        assertEquals("Victorian London", StoryPlan.withCast(own, listOf(read("1950s | Wool.")), emptyList()).period?.name)
+        assertEquals("1960s", StoryPlan.withCast(story, listOf(read("1960s | Minis.")), emptyList()).period?.name)
+        assertEquals(null, StoryPlan.withCast(story.copy(period = null), listOf(read("1960s | Minis.")), emptyList()).period)
     }
 
     @Test

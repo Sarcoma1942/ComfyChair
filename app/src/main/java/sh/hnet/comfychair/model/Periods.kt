@@ -17,6 +17,7 @@ object Periods {
     /** [words] ("1923", "the roaring twenties. Women wear …") as a sentence that says it's the time. */
     fun said(words: String): String {
         val rest = opening.replace(words.trim(), "").let { if (it.startsWith("The ")) it.replaceFirst("The ", "the ") else it }.trim()
+            .replace(Regex("^(?=\\d{3,4}s\\b)"), "the ")
         return if (rest.isEmpty()) "" else SAID + rest + if (rest.last() in ".!?") "" else "."
     }
 
@@ -31,6 +32,16 @@ object Periods {
 
     /** The one [board] has. */
     fun of(board: Board): Card? = board.cards.firstOrNull { it.section == SECTION }
+
+    private val nowadays = Regex("\\b(?:present|modern|today|nowadays|contemporary|current|now|timeless|unspecified)\\b", RegexOption.IGNORE_CASE)
+
+    /** The time a story was found to play in, called [name] and told in [words]; null when that's just any day. */
+    fun found(id: String, name: String, words: String): Card? {
+        val short = name.trim().trimEnd('.')
+        if (short.isEmpty() || nowadays.containsMatchIn(short)) return null
+        val told = words.trim().takeUnless { it.trimEnd('.').equals(short, ignoreCase = true) }.orEmpty()
+        return Card(id, SECTION, Card.nameFor(short), if (told.startsWith(SAID)) told else (said(short) + " " + told.replaceFirstChar { it.uppercase() }).trim())
+    }
 
     /** [board] with [period] instead of the one it has; without any for null. */
     fun set(board: Board, period: Card?): Board = if (period == null) board.copy(cards = board.cards.filterNot { it.section == SECTION }) else board.put(period)

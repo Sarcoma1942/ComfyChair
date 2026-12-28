@@ -18,6 +18,13 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 177:** **Turn a story into a film as long as you like.** On the Story tab, once your people have their parts, the app asks **how long the film should be** and says how many clips that takes: two minutes is 14 clips of 8 or 9 seconds.
+  - The story is split into that many clips, with the most important moments picked when there isn't time for them all, and more time taken over each when there is. What people say stays in the story's own words, with lesser lines left out when time is short.
+  - Look the scenes over first if you like. The button that starts it says how many clips it's going to make, and the finished clips are joined into one film.
+  - It also tells you who has nobody to play them yet, and which lengths suit your story.
+  - **Change the length** on the Scenes page lays it out again. Scenes you've already made clips of stay in Storyboard.
+  - **As long as it needs** is the way it worked before, chapter by chapter, every moment or just the highlights.
+  - Fixed: speech that the model put among the actions is now spoken, instead of being acted out.
 - **Build 172:** **Films: make the next scene right there.** Open a film and tap **Next scene**, or hold any clip to make what comes after it.
   - The people, their outfits, the place and the look of that clip are already on the board, as far as the clip says who's in it. Drag on what they do next.
   - **Bring in somebody new:** drag a face on, and H3 is told they come into view and join the others, before they do anything together. Tap "Ben comes in" if they were there all along.

@@ -11,6 +11,7 @@ import org.json.JSONObject
  * @param aliases The other names the story has for them
  * @param personId Who plays them
  * @param out Left out of the film
+ * @param read The clothes the model gave them when it read the story
  */
 data class Character(
     val id: String,
@@ -20,7 +21,8 @@ data class Character(
     val clothes: String = "",
     val aliases: List<String> = emptyList(),
     val personId: String? = null,
-    val out: Boolean = false
+    val out: Boolean = false,
+    val read: String = ""
 ) {
     /** All they're called */
     val names: List<String> get() = (listOf(name) + aliases).map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
@@ -29,7 +31,7 @@ data class Character(
     fun card(actor: Card?): Card = (actor ?: Card(id, "People", name, look.trim().trimEnd('.'), kind = CardKind.PERSON, sex = sex)).copy(id = id, roles = names)
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("sex", sex.name).put("look", look).put("clothes", clothes)
-        .put("aliases", JSONArray(aliases)).put("out", out).apply { personId?.let { put("personId", it) } }
+        .put("aliases", JSONArray(aliases)).put("out", out).put("read", read).apply { personId?.let { put("personId", it) } }
 
     companion object {
         fun fromJson(o: JSONObject): Character? = Character(
@@ -40,17 +42,22 @@ data class Character(
             clothes = o.optString("clothes"),
             aliases = o.optJSONArray("aliases")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
             personId = o.optString("personId").ifEmpty { null },
-            out = o.optBoolean("out")
+            out = o.optBoolean("out"),
+            read = o.optString("read")
         )
     }
 }
 
-/** A piece of a story, small enough for the model to take in at once, and what it made of it. */
-data class StoryPart(val text: String, val answer: String? = null) {
-    fun toJson(): JSONObject = JSONObject().put("text", text).apply { answer?.let { put("answer", it) } }
+/**
+ * A piece of a story, small enough for the model to take in at once, and what it made of it.
+ *
+ * @param clips How many clips it's to be told in; 0 when it takes as many as it needs
+ */
+data class StoryPart(val text: String, val answer: String? = null, val clips: Int = 0) {
+    fun toJson(): JSONObject = JSONObject().put("text", text).put("clips", clips).apply { answer?.let { put("answer", it) } }
 
     companion object {
-        fun fromJson(o: JSONObject) = StoryPart(o.optString("text"), o.optString("answer").ifEmpty { null })
+        fun fromJson(o: JSONObject) = StoryPart(o.optString("text"), o.optString("answer").ifEmpty { null }, o.optInt("clips"))
     }
 }
 
@@ -87,6 +94,9 @@ data class Chapter(val id: String, val title: String, val text: String, val part
  * @param cast Who's in it
  * @param places Where it plays, as cards every scene there shares
  * @param style The look of the whole film
+ * @param period The time it's set in; null for no time in particular
+ * @param periodRead What the model said that is, when it read the story
+ * @param seconds How long the whole film is to be; 0 for as long as the story needs, chapter by chapter
  */
 data class Story(
     val id: String,
@@ -97,8 +107,22 @@ data class Story(
     val cast: List<Character> = emptyList(),
     val places: List<Card> = emptyList(),
     val style: Card? = null,
-    val chapters: List<Chapter> = emptyList()
+    val chapters: List<Chapter> = emptyList(),
+    val seconds: Int = 0,
+    val period: Card? = null,
+    val periodRead: String = ""
 ) {
+    /** The user chose the time themselves, or that there's none */
+    private val ownPeriod: Boolean get() = period?.text.orEmpty() != periodRead
+
+    /** [character] in what they wear: clothes the model thought of for another time give way to the time chosen. */
+    fun dressed(character: Character): Character =
+        if (period != null && ownPeriod && character.clothes == character.read) character.copy(clothes = "") else character
+
+    /** Read again: with [found], unless the user chose the time. */
+    fun withTime(found: Card?): Story = if (ownPeriod) copy(periodRead = found?.text.orEmpty()) else copy(period = found, periodRead = found?.text.orEmpty())
+
+
     /** It has been read to the end */
     val isRead: Boolean get() = reading.isNotEmpty() && reading.all { it.answer != null }
 
@@ -126,18 +150,23 @@ data class Story(
             sex = if (other.sex == Sex.UNSET) one.sex else other.sex,
             look = other.look.ifBlank { one.look },
             clothes = other.clothes.ifBlank { one.clothes },
+            read = if (other.clothes.isBlank()) one.read else other.read,
             aliases = (other.names + one.names).drop(1).distinctBy { it.lowercase() },
             personId = other.personId ?: one.personId
         )
         return copy(cast = cast.filter { it.id != id }.map { if (it.id == into) both else it })
     }
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("text", text).put("highlights", highlights)
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("text", text).put("highlights", highlights).put("seconds", seconds)
         .put("reading", JSONArray().apply { reading.forEach { put(it.toJson()) } })
         .put("cast", JSONArray().apply { cast.forEach { put(it.toJson()) } })
         .put("places", Card.listToJson(places))
         .put("chapters", JSONArray().apply { chapters.forEach { put(it.toJson()) } })
-        .apply { style?.let { put("style", it.toJson()) } }
+        .put("periodRead", periodRead)
+        .apply {
+            style?.let { put("style", it.toJson()) }
+            period?.let { put("period", it.toJson()) }
+        }
 
     companion object {
         fun fromJson(o: JSONObject): Story? = Story(
@@ -145,10 +174,13 @@ data class Story(
             title = o.optString("title"),
             text = o.optString("text"),
             highlights = o.optBoolean("highlights"),
+            seconds = o.optInt("seconds"),
             reading = o.objects("reading").map(StoryPart::fromJson),
             cast = o.objects("cast").mapNotNull(Character::fromJson),
             places = Card.listFromJson(o.optJSONArray("places")),
             style = o.optJSONObject("style")?.let(Card::fromJson),
+            period = o.optJSONObject("period")?.let(Card::fromJson),
+            periodRead = o.optString("periodRead"),
             chapters = o.objects("chapters").mapNotNull(Chapter::fromJson)
         )
     }
@@ -293,7 +325,13 @@ object StoryText {
 
     /** The pieces a chapter is laid out in. */
     fun parts(text: String, highlights: Boolean): List<String> =
-        group(paragraphs(text), if (highlights) HIGHLIGHTS_WORDS else MOMENTS_WORDS).map { it.joinToString("\n\n") }
+        pieces(text, if (highlights) HIGHLIGHTS_WORDS else MOMENTS_WORDS)
+
+    /** [text] in pieces of about [most] words. */
+    fun pieces(text: String, most: Int): List<String> = group(paragraphs(text), most).map { it.joinToString("\n\n") }
+
+    /** The whole of [text] without its headings. */
+    fun whole(text: String): String = chapters(text).joinToString("\n\n") { it.second }
 
     /** The end of [text], to be told what came before. */
     fun ending(text: String): String {
@@ -363,18 +401,29 @@ object SceneTime {
 
     fun fits(cards: List<Card>): Boolean = needed(cards) <= Scene.SECONDS.last()
 
-    /** [beats] in as many scenes as they take. */
-    fun split(beats: List<Card>, newId: () -> String): List<List<Card>> {
+    /** The words that can be said in [seconds] */
+    private fun words(seconds: Float): Int = ((seconds - BREATH) * WORDS_A_SECOND).toInt()
+
+    /** [beats] in as many scenes as they take, each with no more in it than fits in [full] seconds, or a single [line] a little longer. */
+    fun split(beats: List<Card>, newId: () -> String, full: Float = FULL, line: Float = full): List<List<Card>> {
+        val mostWords = minOf(MOST_WORDS, words(line))
         val scenes = mutableListOf<MutableList<Card>>()
         beats.flatMap { beat ->
-            if (beat.section != "Dialogue" || StoryText.words(beat.text) <= MOST_WORDS) listOf(beat)
-            else StoryText.sentences(beat.text, MOST_WORDS).map { beat.copy(id = newId(), text = it, name = Card.nameFor(it)) }
+            if (beat.section != "Dialogue" || StoryText.words(beat.text) <= mostWords) listOf(beat)
+            else StoryText.sentences(beat.text, mostWords).map { beat.copy(id = newId(), text = it, name = Card.nameFor(it)) }
         }.forEach { beat ->
             val scene = scenes.lastOrNull()
-            val full = scene == null || needed(scene) + of(beat) > FULL || (beat.section == "Actions" && !beat.alongside && scene.count { it.section == "Actions" && !it.alongside } == MOST_ACTIONS)
-            if (full) scenes += mutableListOf(beat) else scene!! += beat
+            val over = scene == null || needed(scene) + of(beat) > full || (beat.section == "Actions" && !beat.alongside && scene.count { it.section == "Actions" && !it.alongside } == MOST_ACTIONS)
+            if (over) scenes += mutableListOf(beat) else scene!! += beat
         }
         return scenes
+    }
+
+    /** [beats], two or more, cut in two where the time is halved. */
+    fun halves(beats: List<Card>): Pair<List<Card>, List<Card>> {
+        val total = needed(beats)
+        val at = (1 until beats.size).minBy { kotlin.math.abs(needed(beats.take(it)) - total / 2) }
+        return beats.take(at) to beats.drop(at).mapIndexed { i, c -> if (i == 0) c.copy(alongside = false) else c }
     }
 }
 
@@ -423,11 +472,7 @@ fun Storyboard.cut(index: Int, references: JSONArray, newId: () -> String): Stor
         beats = listOf(all.take((all.size + 1) / 2), all.drop((all.size + 1) / 2)).map { it.joinToString(" ") }.map { beats[0].copy(id = newId(), text = it, name = Card.nameFor(it)) }
     }
     val rest = scene.board.cards - SceneTime.beats(scene.board.cards).toSet()
-    // Where the time is halved, with something left on each side
-    val total = SceneTime.needed(beats)
-    val at = (1 until beats.size).minBy { kotlin.math.abs(SceneTime.needed(beats.take(it)) - total / 2) }
-    val first = rest + beats.take(at)
-    val second = rest + beats.drop(at).mapIndexed { i, c -> if (i == 0) c.copy(alongside = false) else c }
+    val (first, second) = SceneTime.halves(beats).let { (one, two) -> rest + one to rest + two }
     val one = scene.copy(board = scene.board.copy(cards = first), seconds = SceneTime.seconds(first), take = null, spares = emptyList(), error = null)
     val two = Scene(newId(), scene.board.copy(cards = second), references, SceneTime.seconds(second), title = scene.title)
     return copy(scenes = scenes.take(index) + one + two + scenes.drop(index + 1))

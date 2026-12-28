@@ -438,7 +438,7 @@ def year():
     tap('Generate'); time.sleep(8); l = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')][-1]; print('SENT', l[:3000]); assert "The time period is 1923. Everyone's clothes" in l and 'claymation' in l, l
 def boards(): return json.loads(sh(f'cat /data/data/{PKG}/files/storyboards/storyboards.json 2>/dev/null || find /data/data/{PKG}/files -name "*board*"'))
 def film():
-    tap('Storyboard'); time.sleep(1); tap('Anna', last=True); tap('What', last=True); tap('Laughs'); time.sleep(1); tap('Next scene'); time.sleep(2); shot('two-scenes'); tap('Where', last=True); time.sleep(1); all_of(); tap('1920s'); time.sleep(2); shot('film-1920s'); print('NAMES', names())
+    tap('Create'); tap('Storyboard'); time.sleep(1); tap('Anna', last=True); tap('What', last=True); tap('Dances'); time.sleep(1); tap('Next scene'); time.sleep(2); shot('two-scenes'); tap('Where', last=True); time.sleep(1); all_of(); tap('1920s'); time.sleep(2); shot('film-1920s'); print('NAMES', names())
     tap('Scene 1*'); time.sleep(2); shot('scene-1'); print('SCENE1', names()); assert '1920s' in names() and 'Remove 1920s' in names(), names()
 def flashback():
     all_of(); tap('Victorian London'); time.sleep(2); shot('asked'); find('Whole film'); tap('Only this scene'); time.sleep(1); shot('only-here'); assert 'Remove Victorian London' in names()
@@ -449,7 +449,17 @@ def shelf():
         if 'Time periods' in names() and '1950s' in names(): break
         sh('input swipe 540 1900 540 1200 300'); time.sleep(1)
     shot('library'); find('Time periods')
-for f in [periods, year, film, flashback, shelf]: step(f)
+def story():
+    c = lambda i, n, s, w: dict(id=i, name=n, sex=s, look='tall', clothes=w, read=w, aliases=[])
+    s = dict(id='s1', title='The Lost Dog', text='Tom runs across the yard. Rosie waves.', seconds=0, reading=[dict(text='x', answer='y', clips=0)], cast=[c('c1', 'Tom', 'MALE', 'a wool coat'), c('c2', 'Rosie', 'FEMALE', '')], places=[dict(id='p1', section='Scene', name='Yard', text='A yard.')], style=dict(id='st', section='Style', name='Grey', text='Grey light.'), chapters=[dict(id='ch', title='', text='Tom runs.', parts=[])])
+    old = sh(f'cat /data/data/{PKG}/files/stories/stories.json'); print('OLD', old[:300])
+    put('files/stories/stories.json', json.dumps(dict(open='s1', stories=[s])).encode()); sh(f'am force-stop {PKG}'); start(); tap('Story'); time.sleep(2); shot('story'); print('STORY', names())
+    [tap(b) for b in ('People', 'Who plays whom') if b in names()]
+    for _ in range(4):
+        if 'Choose a time period' in names(): break
+        sh('input swipe 540 1300 540 700 300'); time.sleep(1)
+    tap('Choose a time period'); time.sleep(1); shot('story-times'); tap('Victorian London'); time.sleep(2); sh('input swipe 540 1300 540 700 300'); time.sleep(1); shot('story-timed'); print('NOW', sh(f'cat /data/data/{PKG}/files/stories/stories.json')[:1500]); find('Another one')
+for f in [periods, film, flashback, story]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

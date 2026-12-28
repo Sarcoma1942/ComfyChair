@@ -1744,6 +1744,10 @@
     <string name="period_whole_film_text">Pozostałe sceny dzieją się w tym samym czasie co ta dotychczas. Zmienić je też?</string>
     <string name="period_whole_film">Cały film</string>
     <string name="period_this_scene">Tylko ta scena</string>
+    <string name="tale_period">Kiedy to się dzieje</string>
+    <string name="period_choose">Wybierz epokę</string>
+    <string name="period_other">Inna</string>
+    <string name="period_clothes">Ubrania wymyślone przez aplikację zmieniają się wraz z epoką. Te, które wpiszesz, zostają.</string>
     <string name="shelf_sounds">Dźwięki, muzyka i mowa</string>
     <string name="watch_title">Obejrzyj wideo za mnie</string>
     <string name="watch_hint">Dodaj filmy lub GIF-y, a komputer zapisze, co się dzieje, jako karty do zmiany i użycia. Uruchom wszystkie i zostaw na noc.</string>
@@ -1934,7 +1938,6 @@
     <string name="tale_done">Gotowe</string>
     <string name="tale_scenes_hint">Dotknij sceny, aby ją zmienić, lub połącz, podziel albo usuń ją w menu.</string>
     <string name="tale_filming">Kręcenie: %1$d z %2$d scen gotowych</string>
-    <string name="tale_film_all">Nakręć wszystko</string>
     <string name="tale_film_chapter">Nakręć ten rozdział</string>
     <string name="tale_join_all">Połącz rozdziały w jeden film</string>
     <string name="tale_watch_all">Obejrzyj całą historię</string>
@@ -1951,6 +1954,35 @@
     <string name="tale_change">Zmień</string>
     <string name="tale_join_next">Połącz z następną sceną</string>
     <string name="tale_cut">Podziel na dwie</string>
+    <string name="tale_to_length">Wybierz długość filmu</string>
+    <string name="tale_length">Jak długi ma być film?</string>
+    <string name="tale_length_pick">Wybierz długość</string>
+    <string name="tale_length_free">Tyle, ile trzeba</string>
+    <string name="tale_length_every">Sfilmowanie każdego momentu zajęłoby około %1$s. W krótszym filmie wybierane są najważniejsze momenty.</string>
+    <string name="tale_open_roles">Jeszcze bez odtwórcy: %1$s. Powstaną na podstawie opisu.</string>
+    <string name="tale_length_again">Sceny są układane od nowa. Te, które mają już klipy, zostają w Storyboardzie.</string>
+    <string name="tale_length_asked">Wybrana długość: %1$s. Bliżej się nie udało.</string>
+    <string name="tale_change_length">Zmień długość</string>
+    <string name="tale_shorter">Krócej</string>
+    <string name="tale_longer">Dłużej</string>
+    <plurals name="tale_clips">
+        <item quantity="one">%1$d klip po 8 lub 9 sekund</item>
+        <item quantity="few">%1$d klipy po 8 lub 9 sekund</item>
+        <item quantity="many">%1$d klipów po 8 lub 9 sekund</item>
+        <item quantity="other">%1$d klipu po 8 lub 9 sekund</item>
+    </plurals>
+    <plurals name="tale_film_clips">
+        <item quantity="one">%1$d klip, %2$s</item>
+        <item quantity="few">%1$d klipy, %2$s</item>
+        <item quantity="many">%1$d klipów, %2$s</item>
+        <item quantity="other">%1$d klipu, %2$s</item>
+    </plurals>
+    <plurals name="tale_make_clips">
+        <item quantity="one">Utwórz film: %1$d klip</item>
+        <item quantity="few">Utwórz film: %1$d klipy</item>
+        <item quantity="many">Utwórz film: %1$d klipów</item>
+        <item quantity="other">Utwórz film: %1$d klipu</item>
+    </plurals>
     <plurals name="tale_words">
         <item quantity="one">%1$d słowo</item>
         <item quantity="few">%1$d słowa</item>

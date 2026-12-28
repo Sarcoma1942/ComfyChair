@@ -1624,6 +1624,10 @@
     <string name="period_whole_film_text">其他场景与此场景原来的时代相同。也一起更改吗？</string>
     <string name="period_whole_film">整部影片</string>
     <string name="period_this_scene">仅此场景</string>
+    <string name="tale_period">故事发生的时代</string>
+    <string name="period_choose">选择时代</string>
+    <string name="period_other">换一个</string>
+    <string name="period_clothes">应用设想的服装会随时代改变，您自己填写的服装保持不变。</string>
     <string name="shelf_sounds">音效、音乐与对白</string>
     <string name="watch_title">替我看视频</string>
     <string name="watch_hint">添加视频或 GIF，电脑会把发生的事写成可修改、可使用的卡片。可以全部开始并整夜运行。</string>
@@ -1811,7 +1815,6 @@
     <string name="tale_done">完成</string>
     <string name="tale_scenes_hint">点按场景可修改，也可用菜单合并、拆分或删除。</string>
     <string name="tale_filming">拍摄中：已完成 %1$d/%2$d 个场景</string>
-    <string name="tale_film_all">全部拍摄</string>
     <string name="tale_film_chapter">拍摄本章</string>
     <string name="tale_join_all">把各章合成一部影片</string>
     <string name="tale_watch_all">观看整个故事</string>
@@ -1828,6 +1831,26 @@
     <string name="tale_change">修改</string>
     <string name="tale_join_next">与下一场景合并</string>
     <string name="tale_cut">拆成两个</string>
+    <string name="tale_to_length">选择影片长度</string>
+    <string name="tale_length">影片要多长？</string>
+    <string name="tale_length_pick">选择长度</string>
+    <string name="tale_length_free">按故事需要</string>
+    <string name="tale_length_every">拍摄每个瞬间大约需要 %1$s。时间更短时，会挑选最重要的瞬间。</string>
+    <string name="tale_open_roles">尚无人扮演：%1$s。将按描述生成。</string>
+    <string name="tale_length_again">场景将重新安排。已有片段的场景仍保留在分镜板中。</string>
+    <string name="tale_length_asked">你选择的是 %1$s，这是故事能达到的最接近的长度。</string>
+    <string name="tale_change_length">更改长度</string>
+    <string name="tale_shorter">更短</string>
+    <string name="tale_longer">更长</string>
+    <plurals name="tale_clips">
+        <item quantity="other">%1$d 个 8 或 9 秒的片段</item>
+    </plurals>
+    <plurals name="tale_film_clips">
+        <item quantity="other">%1$d 个片段，%2$s</item>
+    </plurals>
+    <plurals name="tale_make_clips">
+        <item quantity="other">制作影片：%1$d 个片段</item>
+    </plurals>
     <plurals name="tale_words">
         <item quantity="other">%1$d 个词</item>
     </plurals>

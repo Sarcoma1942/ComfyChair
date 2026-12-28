@@ -1695,6 +1695,10 @@
     <string name="period_whole_film_text">Your other scenes are set in the same time as this one was. Change them too?</string>
     <string name="period_whole_film">Whole film</string>
     <string name="period_this_scene">Only this scene</string>
+    <string name="tale_period">When it\'s set</string>
+    <string name="period_choose">Choose a time period</string>
+    <string name="period_other">Another one</string>
+    <string name="period_clothes">Clothes the app thought up change with the time. Clothes you typed yourself stay.</string>
     <string name="shelf_sounds">Sounds, music and speech</string>
     <string name="watch_title">Watch videos for me</string>
     <string name="watch_hint">Add videos or GIFs and your PC writes down what happens, as cards you can change and use. Start them all and leave it overnight if you like.</string>
@@ -1883,7 +1887,6 @@
     <string name="tale_done">Done</string>
     <string name="tale_scenes_hint">Tap a scene to change it, or use its menu to join, cut or remove it.</string>
     <string name="tale_filming">Filming: %1$d of %2$d scenes made</string>
-    <string name="tale_film_all">Film them all</string>
     <string name="tale_film_chapter">Film this chapter</string>
     <string name="tale_join_all">Join the chapters into one film</string>
     <string name="tale_watch_all">Watch the whole story</string>
@@ -1900,6 +1903,29 @@
     <string name="tale_change">Change it</string>
     <string name="tale_join_next">Join with the next scene</string>
     <string name="tale_cut">Cut in two</string>
+    <string name="tale_to_length">Choose how long the film is</string>
+    <string name="tale_length">How long should the film be?</string>
+    <string name="tale_length_pick">Pick a length</string>
+    <string name="tale_length_free">As long as it needs</string>
+    <string name="tale_length_every">Filming every moment would take about %1$s. In less time, the most important moments are picked.</string>
+    <string name="tale_open_roles">Nobody plays these yet: %1$s. They\'re made up from how they\'re described.</string>
+    <string name="tale_length_again">The scenes are laid out anew. Scenes you\'ve already made clips of stay in Storyboard.</string>
+    <string name="tale_length_asked">You asked for %1$s. This is as close as the story came.</string>
+    <string name="tale_change_length">Change the length</string>
+    <string name="tale_shorter">Shorter</string>
+    <string name="tale_longer">Longer</string>
+    <plurals name="tale_clips">
+        <item quantity="one">%1$d clip of 8 or 9 seconds</item>
+        <item quantity="other">%1$d clips of 8 or 9 seconds</item>
+    </plurals>
+    <plurals name="tale_film_clips">
+        <item quantity="one">%1$d clip, %2$s</item>
+        <item quantity="other">%1$d clips, %2$s</item>
+    </plurals>
+    <plurals name="tale_make_clips">
+        <item quantity="one">Make the film: %1$d clip</item>
+        <item quantity="other">Make the film: %1$d clips</item>
+    </plurals>
     <plurals name="tale_words">
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>
