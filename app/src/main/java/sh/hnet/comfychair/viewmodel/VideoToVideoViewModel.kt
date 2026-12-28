@@ -203,7 +203,7 @@ class VideoToVideoViewModel : BaseVideoGenerationViewModel<VideoToVideoUiState>(
                 _events.emit(GenerationScreenEvent.ShowToast(R.string.error_source_video_too_large))
                 return@launch
             }
-            if (!setSource(context, bytes, name.substringAfterLast('.', "mp4").lowercase())) {
+            if (!setSource(context, bytes, sh.hnet.comfychair.util.ServerInputs.File(name).filename.substringAfterLast('.', "mp4").lowercase())) {
                 _events.emit(GenerationScreenEvent.ShowToast(R.string.error_source_video_unreadable))
                 return@launch
             }

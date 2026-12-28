@@ -626,6 +626,7 @@
         <item quantity="other">%d vídeos</item>
     </plurals>
     <string name="source_offline">sin conexión</string>
+    <string name="source_uploads">Subidos</string>
     <string name="source_from_device">Desde el dispositivo</string>
     <string name="source_empty_images">Todavía no hay imágenes en el servidor</string>
     <string name="source_empty_videos">Todavía no hay vídeos en el servidor</string>

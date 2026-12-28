@@ -727,6 +727,7 @@
         <item quantity="other">%d videos</item>
     </plurals>
     <string name="source_offline">offline</string>
+    <string name="source_uploads">Uploads</string>
     <string name="source_from_device">From device</string>
     <string name="source_empty_images">No images on the server yet</string>
     <string name="source_empty_videos">No videos on the server yet</string>

@@ -122,7 +122,7 @@ object VideoWatcher {
     }
 
     /** A video of the server's input folder. */
-    fun addFromServer(name: String) = adding { store(name.substringAfterLast('/'), SourceUploads.serverVideo(name), false) }
+    fun addFromServer(name: String) = adding { store(ServerInputs.File(name).filename, SourceUploads.serverVideo(name), false) }
 
     /** A clip sent from the gallery or a result. */
     fun addClip(name: String, bytes: ByteArray) = adding { store(name, bytes, false) }

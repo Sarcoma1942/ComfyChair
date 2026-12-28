@@ -642,6 +642,7 @@
         <item quantity="other">%d filmu</item>
     </plurals>
     <string name="source_offline">offline</string>
+    <string name="source_uploads">Przesłane</string>
     <string name="source_from_device">Z urządzenia</string>
     <string name="source_empty_images">Na serwerze nie ma jeszcze obrazów</string>
     <string name="source_empty_videos">Na serwerze nie ma jeszcze filmów</string>
