@@ -21,6 +21,7 @@ import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.CardFilter
+import sh.hnet.comfychair.model.GallerySort
 import sh.hnet.comfychair.repository.GalleryRepository
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.storage.GalleryTags
@@ -101,6 +102,17 @@ class GalleryViewModel : ViewModel() {
 
     private val _cards = MutableStateFlow(CardFilter())
 
+    private val _sort = MutableStateFlow(GallerySort.NEWEST)
+    val sort: StateFlow<GallerySort> = _sort.asStateFlow()
+
+    /** The order kept from last time. */
+    fun loadSort(context: Context) { _sort.value = AppSettings.getGallerySort(context) }
+
+    fun onSortChange(context: Context, sort: GallerySort) {
+        _sort.value = sort
+        AppSettings.setGallerySort(context, sort)
+    }
+
     /** How many older files are still to be looked at for their cards */
     val unread: StateFlow<Int> = GalleryTags.unread
 
@@ -134,7 +146,7 @@ class GalleryViewModel : ViewModel() {
         // Observe repository state and combine with local selection state
         viewModelScope.launch {
             combine(
-                repository.galleryItems,
+                combine(repository.galleryItems, _sort) { items, sort -> sort.of(items) },
                 repository.isLoading,
                 repository.isManualRefreshing,
                 _selectedItems,

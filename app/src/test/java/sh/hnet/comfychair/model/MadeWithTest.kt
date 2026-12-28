@@ -48,6 +48,22 @@ class MadeWithTest {
     }
 
     @Test
+    fun theSamePeopleAndPlaceArePutOnABoardAgain() {
+        val coat = Card("coat", "People", "Red coat", "{S} wears a long red coat.")
+        val wardrobe = Wardrobe(outfits = listOf(coat))
+        val made = MadeWith.of(Board(listOf(anna.copy(outfit = "coat"), ben, ready("Cosy kitchen").copy(id = "4"), ready("Big hug").copy(id = "5"), ready("Cinematic").copy(id = "6"))), mapOf("1" to wardrobe))
+        val people = listOf(anna.copy(id = "x") to wardrobe, ben.copy(id = "y") to Wardrobe())
+        val again = MadeWith.board(made, people, Card.READY_MADE)
+        assertEquals(listOf("Anna", "Ben"), again.people.map { it.name })
+        assertEquals(listOf("coat", null), again.people.map { it.outfit })
+        assertEquals(setOf("Cosy kitchen", "Cinematic"), again.cards.filter { !it.isPerson }.map { it.name }.toSet())
+        assertEquals(again.cards.size, again.cards.map { it.id }.toSet().size)
+        // Somebody the library no longer has is left out, and an empty note makes an empty board
+        assertEquals(listOf("Ben"), MadeWith.board(made, people.drop(1), emptyList()).people.map { it.name })
+        assertTrue(MadeWith.board(MadeWith(), people, Card.READY_MADE).cards.isEmpty())
+    }
+
+    @Test
     fun theScenesOfOneJobAreToldApart() {
         val kitchen = MadeWith.of(Board(listOf(anna, ready("Cosy kitchen"))))
         val beach = MadeWith.of(Board(listOf(ben, ready("Beach at sunset"))))

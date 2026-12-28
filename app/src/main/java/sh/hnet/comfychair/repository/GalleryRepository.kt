@@ -227,7 +227,10 @@ class GalleryRepository private constructor() {
             if (historyJson == null) {
                 // No history (the server asleep or starting): the kept gallery is still worth showing
                 if (context != null && serverId != null && _galleryItems.value.isEmpty()) {
-                    val kept = withContext(Dispatchers.IO) { KeptGallery.load(context, serverId) }
+                    val kept = withContext(Dispatchers.IO) {
+                        val gone = KeptGallery.gone(context, serverId)
+                        KeptGallery.load(context, serverId).filter { (it.promptId to it.filename) !in gone }
+                    }
                     if (kept.isNotEmpty()) _galleryItems.value = KeptGallery.merge(emptyList(), kept, emptySet())
                 }
                 _isLoading.value = false
@@ -269,9 +272,20 @@ class GalleryRepository private constructor() {
             // Files in the output folder that no job shows (made before the gallery was kept, or elsewhere)
             if (context != null && serverId != null) {
                 val names = runCatching { sh.hnet.comfychair.util.ServerInputs.listOutput(client) }.getOrNull()
-                if (names != null) {
-                    val server = items
-                    val hidden = withContext(Dispatchers.IO) { KeptGallery.hidden(context, serverId) }
+                val hidden = withContext(Dispatchers.IO) { KeptGallery.hidden(context, serverId) }
+                if (names.isNullOrEmpty()) {
+                    // No listing, or an empty one (a drive that isn't there): what was seen before stays
+                    val earlier = _galleryItems.value.filter { it.promptId.startsWith(KeptGallery.OUTPUT_PREFIX) && it.filename !in hidden }
+                    val gone = withContext(Dispatchers.IO) { KeptGallery.gone(context, serverId) }
+                    items = KeptGallery.merge(items.filter { (it.promptId to it.filename) !in gone }, earlier, deletionsSnapshot)
+                } else {
+                    // Files deleted on the server leave the Gallery too
+                    val known = items
+                    val server = KeptGallery.withoutGone(known, names, sh.hnet.comfychair.util.ServerInputs::isListed)
+                    withContext(Dispatchers.IO) {
+                        val there = server.mapTo(HashSet()) { it.promptId to it.filename }
+                        KeptGallery.setGone(context, serverId, known.filter { (it.promptId to it.filename) !in there })
+                    }
                     items = KeptGallery.withOutputFolder(server, names, hidden + deletionsSnapshot.map { it.removePrefix(KeptGallery.OUTPUT_PREFIX) }) {
                         sh.hnet.comfychair.util.ServerInputs.isVideoName(it)
                     }

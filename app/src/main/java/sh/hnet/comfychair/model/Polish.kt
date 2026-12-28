@@ -33,6 +33,8 @@ object Polish {
             "Write only the spoken words, at most two short sentences, in the language the line is in, without quotation marks and without saying who speaks or how."
         "Scene" -> "It is the place where a video happens. Say what is in the foreground, the middle and the background, with exact colours, materials and condition, then the time of day, the weather or air, and the mood. " +
             "Write three to five full sentences. Put no people in it unless the rough one does."
+        Periods.SECTION -> "It is the time period a video is set in. Say which years, and what people of that time wear, how their hair looks, and the buildings, vehicles, objects and light seen around them; true to history, or for a made-up time, fitting it. " +
+            "Write two or three full sentences. The first starts with: The time period is."
         "Camera" -> "It is how the camera films a video clip. Say how near it is, how high and at what angle, one clear movement with its direction and speed, or that it stays still, and what is sharp. Write one to three full sentences."
         "Lighting" -> "It is the light in a video. Say where it comes from, whether it is hard or soft, its colour, what it falls on, and how deep the shadows are. Write one to three full sentences."
         "Style" -> "It is the look of a video. Say what kind of picture it is, its colours, contrast and grain, and what is sharp or blurred. Write one to three full sentences."

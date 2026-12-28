@@ -423,7 +423,33 @@ def new_one():
     c = [c for c in lib_json()['cards'] if 'tickles' in c['text']]; print('CARD', c); assert c and c[0]['aimed'] and 'to' not in c[0]; t = told(); back(); print('TOLD', t[:1800]); assert 'Subject 2&gt; tickles &lt;Subject 1&gt;' in t or 'Subject 2> tickles <Subject 1>' in t, t
 def speaks_to():
     tap('Sounds', last=True); time.sleep(1); tools = [b for t, b in nodes() if t == 'Show them all']; x, y = mid(tools[-1]); sh(f'input tap {x} {y}'); time.sleep(1.5); tap('Says hello'); time.sleep(1); tap('Says hello*'); time.sleep(1); shot('says-sheet'); y1 = find('Who to?')[1]; x, y = mid([b for t, b in nodes() if t.startswith('Ben') and mid(b)[1] > y1][0]); sh(f'input tap {x} {y}'); time.sleep(1); tap('Save'); time.sleep(1); shot('says-to'); tap('Generate'); time.sleep(8); l = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')][-1]; print('SENT', l[:3500]); assert '(S1) says to <Subject 2>' in l and '<Subject 2> tickles <Subject 1>' in l, l
-for f in [later, pat, swaps, new_one, speaks_to]: step(f)
+def all_of(i=-1): x, y = mid([b for t, b in nodes() if t == 'Show them all'][i]); sh(f'input tap {x} {y}'); time.sleep(1.5)
+def periods():
+    tap('Create'); time.sleep(1); tap('Who', last=True); tap('Anna', last=True); tap('Where', last=True); time.sleep(1); shot('where'); print('TRAY', names()); all_of(); shot('all-periods'); tap('1920s'); time.sleep(1); shot('1920s-on')
+    t = told(); shot('told'); print('TOLD', t[:1800]); back(); assert 'The time period is the 1920s.' in t, t
+def year():
+    y = mid([b for t, b in nodes() if t == 'Show them all'][-1])[1]
+    for _ in range(14):
+        if 'New period' in names(): break
+        sh(f'input swipe 950 {y} 200 {y} 250'); time.sleep(.6)
+    tap('New period'); time.sleep(1); shot('new-period'); print('SHEET', names()); tap('The year or time*'); sh('input text "1923"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('typed'); tap('Save'); time.sleep(2); shot('saved'); print('CARD', [c for c in lib_json()['cards'] if c['text'] == '1923'])
+    all_of(); tap('1923'); time.sleep(1); shot('1923-on'); assert 'Remove 1920s' not in names(), names()
+    all = names(); tap('How', last=True); time.sleep(1); all_of(); tap('Claymation'); time.sleep(1); shot('with-style')
+    tap('Generate'); time.sleep(8); l = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')][-1]; print('SENT', l[:3000]); assert "The time period is 1923. Everyone's clothes" in l and 'claymation' in l, l
+def boards(): return json.loads(sh(f'cat /data/data/{PKG}/files/storyboards/storyboards.json 2>/dev/null || find /data/data/{PKG}/files -name "*board*"'))
+def film():
+    tap('Storyboard'); time.sleep(1); tap('Anna', last=True); tap('What', last=True); tap('Laughs'); time.sleep(1); tap('Next scene'); time.sleep(2); shot('two-scenes'); tap('Where', last=True); time.sleep(1); all_of(); tap('1920s'); time.sleep(2); shot('film-1920s'); print('NAMES', names())
+    tap('Scene 1*'); time.sleep(2); shot('scene-1'); print('SCENE1', names()); assert '1920s' in names() and 'Remove 1920s' in names(), names()
+def flashback():
+    all_of(); tap('Victorian London'); time.sleep(2); shot('asked'); find('Whole film'); tap('Only this scene'); time.sleep(1); shot('only-here'); assert 'Remove Victorian London' in names()
+    tap('Scene 2*'); time.sleep(2); shot('scene-2'); print('SCENE2', names()); assert 'Remove 1920s' in names(), names()
+def shelf():
+    tap('Library'); time.sleep(1)
+    for _ in range(6):
+        if 'Time periods' in names() and '1950s' in names(): break
+        sh('input swipe 540 1900 540 1200 300'); time.sleep(1)
+    shot('library'); find('Time periods')
+for f in [periods, year, film, flashback, shelf]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()

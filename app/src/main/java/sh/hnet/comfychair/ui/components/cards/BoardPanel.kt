@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
@@ -98,8 +97,7 @@ import sh.hnet.comfychair.util.TextWriter
 class EditActions(
     val onChoose: () -> Unit,
     val onOpen: (ReferenceItem) -> Unit,
-    val onCrop: (ReferenceItem) -> Unit,
-    val onFilms: () -> Unit
+    val onCrop: (ReferenceItem) -> Unit
 )
 
 /**
@@ -237,9 +235,7 @@ fun BoardPanel(
                         )
                         Tool(Icons.Rounded.Undo, R.string.board_undo, enabled = if (state.editMode) state.canUndoEdit else state.canUndoCreate, onClick = viewModel::undoBoard)
                         Tool(Icons.Rounded.DeleteSweep, R.string.button_h3_clear_all) { confirmClear = true }
-                        if (state.editMode) {
-                            if (!still && edit != null) Tool(Icons.Rounded.Movie, R.string.button_films, onClick = edit.onFilms)
-                        } else if (onSets != null) {
+                        if (!state.editMode && onSets != null) {
                             Tool(Icons.Rounded.Bookmarks, R.string.sets_title, onClick = onSets)
                         }
                         Tool(Icons.Rounded.Visibility, R.string.board_prompt_title) { promptOpen = true }
@@ -250,7 +246,7 @@ fun BoardPanel(
                         onPlace = { place(it.forBoard()) },
                         onNew = { if (tab == CardRow.WHO) personOpen = listOf(null) else creating = newCard(tab) },
                         onNewClothes = { creating = newCard(CardRow.WHO) },
-                        onNewStyle = { creating = newStyle() }
+                        onNewOwn = { creating = newCard(it) }
                     )
                 }
                 if (drag.held?.added == true) {
@@ -577,10 +573,11 @@ private fun Tray(
     onPlace: (Card) -> Unit,
     onNew: () -> Unit,
     onNewClothes: () -> Unit,
-    onNewStyle: () -> Unit
+    onNewOwn: (OwnLook) -> Unit
 ) {
-    val cards = library.filter { it.row == tab && it.section != "Style" }
-    val styles = library.filter { it.row == tab && it.section == "Style" }
+    val own = OwnLook.of(tab)
+    val cards = library.filter { it.row == tab && it.section != own?.section }
+    val apart = library.filter { it.row == tab && it.section == own?.section }
     val faces = if (tab == CardRow.WHO) state.people.map { it.card(it.id) } else emptyList()
     // The list being looked through as a whole
     var all by remember(tab) { mutableStateOf<TrayList?>(null) }
@@ -598,22 +595,22 @@ private fun Tray(
             )
         }
         TrayRow(
-            tab, cards, if (tab == CardRow.WHO || tab == CardRow.HOW) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
+            tab, cards, if (tab == CardRow.WHO || own != null) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
             last = { if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew) }, one = chip
         )
-        if (tab == CardRow.HOW) {
-            TrayRow(tab, styles, 40.dp, onAll = { all = TrayList.STYLES }, last = { NewButton(R.string.card_new_style, onNewStyle) }, one = chip)
+        if (own != null) {
+            TrayRow(tab, apart, 40.dp, onAll = { all = TrayList.OWN }, last = { NewButton(own.new) { onNewOwn(own) } }, one = chip)
         }
     }
     all?.let { list ->
-        TraySheet(when (list) { TrayList.FACES -> faces; TrayList.CARDS -> cards; TrayList.STYLES -> styles }, state, onDismiss = { all = null }) { card ->
+        TraySheet(when (list) { TrayList.FACES -> faces; TrayList.CARDS -> cards; TrayList.OWN -> apart }, state, onDismiss = { all = null }) { card ->
             all = null
             onPlace(card)
         }
     }
 }
 
-private enum class TrayList { FACES, CARDS, STYLES }
+private enum class TrayList { FACES, CARDS, OWN }
 
 /** More than fit beside each other, so there's a way to see them all */
 private const val MANY = 6

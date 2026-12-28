@@ -4,9 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -71,29 +76,39 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.storage.FilmStorage
+import sh.hnet.comfychair.util.ClipAdder
 import sh.hnet.comfychair.util.FilmJoiner
+import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.VideoFrames
 
 /**
  * The Films sheet: film projects, each an ordered list of generated clips, saved in the app so they can be reopened
  * and added to later, and joined into one video saved to the gallery.
  *
+ * @param onScenes Shows the storyboard, where a film's next scene is ready to be put together
+ * @param filmId The film shown first; null: the list of them
+ * @param pendingEndMs Only what [pendingClip] has before this is added, and the sheet closes once it is
  * @param pendingClip A video to add: tapping a film (or making a new one) adds it at the end
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FilmsSheet(onDismiss: () -> Unit, pendingClip: ByteArray? = null) {
+fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, filmId: String? = null, pendingClip: ByteArray? = null, pendingEndMs: Long? = null) {
     val context = LocalContext.current
     val storage = remember { FilmStorage(context) }
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var version by remember { mutableIntStateOf(0) }
-    var openId by remember { mutableStateOf<String?>(null) }
+    var openId by remember { mutableStateOf(filmId) }
     var naming by remember { mutableStateOf(false) }
+    var opening by remember { mutableStateOf(false) }
     // Added once: after that the sheet is an ordinary Films sheet
     var clipToAdd by remember { mutableStateOf(pendingClip) }
 
-    val films by produceState(emptyList<FilmStorage.Film>(), version) {
+    // Read again as each clip chosen inside a film arrives
+    val waiting by ClipAdder.waiting.collectAsState()
+    val done by ClipAdder.done.collectAsState()
+    val changes by FilmStorage.changes.collectAsState()
+    val films by produceState(emptyList<FilmStorage.Film>(), version, waiting, done, changes) {
         value = withContext(Dispatchers.IO) { storage.films() }
     }
 
@@ -101,9 +116,11 @@ fun FilmsSheet(onDismiss: () -> Unit, pendingClip: ByteArray? = null) {
         val bytes = clipToAdd ?: return
         clipToAdd = null
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { storage.addClip(id, bytes) }
-            Toast.makeText(context, if (ok) R.string.films_clip_added else R.string.films_clip_failed, Toast.LENGTH_SHORT).show()
+            val ok = withContext(Dispatchers.IO) { if (pendingEndMs != null) storage.addStart(id, bytes, pendingEndMs) else storage.addClip(id, bytes) }
+            val said = if (!ok) R.string.films_clip_failed else if (pendingEndMs != null) R.string.films_start_added else R.string.films_clip_added
+            Toast.makeText(context, said, if (pendingEndMs != null) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
             version++
+            if (pendingEndMs != null) onDismiss()
         }
     }
 
@@ -113,6 +130,17 @@ fun FilmsSheet(onDismiss: () -> Unit, pendingClip: ByteArray? = null) {
             FilmEditor(
                 film = open,
                 storage = storage,
+                waiting = waiting[open.id] ?: 0,
+                onScene = { after, again ->
+                    if (!opening) {
+                        opening = true
+                        scope.launch {
+                            FilmMaker.openFilm(open.id, after, again)
+                            onDismiss()
+                            onScenes()
+                        }
+                    }
+                },
                 onChanged = { version++ },
                 onBack = { openId = null },
                 onDeleted = {
@@ -124,7 +152,7 @@ fun FilmsSheet(onDismiss: () -> Unit, pendingClip: ByteArray? = null) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(if (clipToAdd != null) R.string.films_add_to_title else R.string.films_title),
+                        stringResource(if (clipToAdd == null) R.string.films_title else if (pendingEndMs != null) R.string.films_add_start_title else R.string.films_add_to_title),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f)
                     )
@@ -146,7 +174,7 @@ fun FilmsSheet(onDismiss: () -> Unit, pendingClip: ByteArray? = null) {
                         items(films, key = { it.id }) { film ->
                             FilmRow(film, storage) {
                                 addPendingTo(film.id)
-                                openId = film.id
+                                if (pendingEndMs == null) openId = film.id
                             }
                         }
                     }
@@ -166,7 +194,7 @@ fun FilmsSheet(onDismiss: () -> Unit, pendingClip: ByteArray? = null) {
                     val film = withContext(Dispatchers.IO) { storage.create(name) }
                     version++
                     addPendingTo(film.id)
-                    openId = film.id
+                    if (pendingEndMs == null) openId = film.id
                 }
             }
         )
@@ -200,6 +228,10 @@ private fun FilmRow(film: FilmStorage.Film, storage: FilmStorage, onClick: () ->
 private fun FilmEditor(
     film: FilmStorage.Film,
     storage: FilmStorage,
+    // Clips chosen for it that are still being fetched
+    waiting: Int,
+    // The scene after a clip (null: after the last) is to be made, or that clip once more
+    onScene: (after: String?, again: String?) -> Unit,
     onChanged: () -> Unit,
     onBack: () -> Unit,
     onDeleted: () -> Unit
@@ -209,6 +241,15 @@ private fun FilmEditor(
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var joined by remember { mutableStateOf<File?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    val phonePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        ClipAdder.addFromPhone(context, film.id, uris)
+    }
+    if (picking) ClipPickerSheet(
+        onDismiss = { picking = false },
+        onPhone = { phonePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+        onAdd = { ClipAdder.addFromGallery(context, film.id, it) }
+    )
 
     fun change(block: () -> Unit) {
         scope.launch {
@@ -246,11 +287,28 @@ private fun FilmEditor(
             itemsIndexed(film.clips, key = { _, clip -> clip }) { index, clip ->
                 val file = storage.clipFile(film, clip)
                 val frame = rememberClipFrame(file)
+                val end = film.ends[clip]
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        // A tap plays it, holding it carries on from its end in a new clip
+                        .combinedClickable(
+                            onLongClickLabel = stringResource(R.string.films_carry_on),
+                            onLongClick = { onScene(clip, null) },
+                            onClick = {
+                                if (end == null) playFile(context, file)
+                                else scope.launch {
+                                    // A cut clip is watched as it is in the film
+                                    val cut = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "clip.mp4")
+                                    playFile(context, if (FilmJoiner.cut(context, file, end, cut)) cut else file)
+                                }
+                            }
+                        )
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { playFile(context, file) }) {
+                    Box {
                         ClipThumb(frame)
                         Icon(
                             Icons.Rounded.PlayArrow,
@@ -258,11 +316,27 @@ private fun FilmEditor(
                             modifier = Modifier.align(Alignment.Center)
                         )
                     }
-                    Text(
-                        stringResource(R.string.films_clip_label, index + 1),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
-                    )
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(stringResource(R.string.films_clip_label, index + 1), style = MaterialTheme.typography.bodyLarge)
+                        if (end != null) {
+                            // Its file is still whole
+                            Text(
+                                stringResource(R.string.films_cut_undo, end / 1000f),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { change { storage.uncut(film.id, clip) } }
+                                    .padding(vertical = 6.dp)
+                            )
+                        }
+                        if (clip in film.scenes) Text(
+                            stringResource(R.string.films_make_again),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onScene(null, clip) }.padding(vertical = 6.dp)
+                        )
+                    }
                     IconButton(onClick = { change { storage.moveClip(film.id, clip, -1) } }, enabled = index > 0) {
                         Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.films_move_up))
                     }
@@ -276,18 +350,43 @@ private fun FilmEditor(
             }
         }
         Spacer(Modifier.height(12.dp))
+        val boards by FilmMaker.boards.collectAsState()
+        if (boards.any { it.film?.id == film.id && it.making }) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Text(
+                stringResource(R.string.films_scene_making),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        }
+        Button(onClick = { onScene(null, null) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                stringResource(if (film.clips.isEmpty()) R.string.films_first_scene else R.string.story_add_scene),
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+        FilledTonalButton(onClick = { picking = true }, enabled = waiting == 0, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                stringResource(if (waiting > 0) R.string.films_adding else R.string.films_add_clips),
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
         val job by FilmJoiner.current.collectAsState()
         val joining = job != null
         val thisFilm = job?.filmId == film.id
-        Button(
+        FilledTonalButton(
             onClick = {
                 val output = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "film.mp4")
                 joined = null
-                FilmJoiner.start(context, film.id, film.clips.map { storage.clipFile(film, it) }, output) { ok ->
+                val ends = film.ends.mapKeys { (clip, _) -> storage.clipFile(film, clip) }
+                FilmJoiner.start(context, film.id, film.clips.map { storage.clipFile(film, it) }, output, ends) { ok ->
                     if (ok) joined = output
                 }
             },
-            enabled = !joining && film.clips.isNotEmpty(),
+            enabled = !joining && waiting == 0 && film.clips.isNotEmpty(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Rounded.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -343,7 +442,10 @@ private fun FilmEditor(
                 TextButton(onClick = {
                     confirmDelete = false
                     scope.launch {
-                        withContext(Dispatchers.IO) { storage.delete(film.id) }
+                        withContext(Dispatchers.IO) {
+                            storage.delete(film.id)
+                            FilmMaker.forgetFilm(film.id)
+                        }
                         onDeleted()
                     }
                 }) { Text(stringResource(R.string.people_delete)) }

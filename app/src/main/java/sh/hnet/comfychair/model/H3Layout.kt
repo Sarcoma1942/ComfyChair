@@ -26,19 +26,25 @@ internal object H3Layout {
     private const val IN_STYLE = "redrawn in the style of the video"
     private const val ALL_IN_STYLE = "Everyone and everything in it is made in this style, the people from photographs too; nothing looks photographic."
 
+    /** A place from a photo, in a video set in a time of its own */
+    private const val IN_TIME = "as it was in this time"
+
     /** Something a picture is for, as the sections say it, and as H3 is told once it's a subject of its own. */
     private class Part(
         val said: Regex, val definition: String, val told: String, val back: Regex, val original: String, val kept: String,
         /** [told] and [kept] when the video is drawn or made by hand */
-        val redrawn: String = told, val keptRedrawn: String = kept
+        val redrawn: String = told, val keptRedrawn: String = kept,
+        /** The same when it's set in a time of its own */
+        val dated: String = told, val keptDated: String = kept
     )
 
     private val PLACE = Part(
         Regex("The setting is the place shown in (<Picture \\d+>)(?:, kept as it looks there)?\\."),
         "is the place shown in %s.", "The setting is %s, looking exactly as it does in %s.",
-        Regex("The setting is <Subject \\d+>, (?:looking exactly as it does in|the place of) (<Picture \\d+>)(?:, $IN_STYLE)?\\."),
+        Regex("The setting is <Subject \\d+>, (?:looking exactly as it does in|the place of) (<Picture \\d+>)(?:, (?:$IN_STYLE|$IN_TIME))?\\."),
         "The setting is the place shown in %s, kept as it looks there.", "the place and everything in it are retained.",
-        "The setting is %s, the place of %s, $IN_STYLE.", "the place and what is in it stay recognisable, $IN_STYLE."
+        "The setting is %s, the place of %s, $IN_STYLE.", "the place and what is in it stay recognisable, $IN_STYLE.",
+        "The setting is %s, the place of %s, $IN_TIME.", "the place stays recognisable, $IN_TIME."
     )
     private val THING = Part(
         Regex("The object shown in (<Picture \\d+>) appears, looking exactly as it does there\\."),
@@ -59,7 +65,14 @@ internal object H3Layout {
     private val startTold = Regex("The shot begins from (<Picture \\d+>), exactly as shown\\.\\s*")
     private val followed = Regex("Follow the movement and the scene of (<Video \\d+>)\\.")
 
+    private val arriving = Regex("(<Subject \\d+>) is not in the shot when it starts")
+
+    /** [person] comes into a shot that has begun without them, where [others] are. */
+    fun arrives(person: String, others: List<String>): String =
+        "$person is not in the shot when it starts, then comes into view" + (if (others.isEmpty()) "." else " and joins ${list(others)}.")
+
     private const val KEPT_PERSON = "the same identity, face, hair and build are retained."
+    private const val KEPT_DRESSED = "the same identity, face, hair and build are retained, in clothes of the time the video is set in."
     private const val KEPT_FACE = "the same identity, face and build are retained, with the new look described."
     private const val KEPT_OTHER = "the referenced appearance is retained."
     private const val KEPT_CHANGED = "the referenced appearance is retained, with the new look described."
@@ -77,8 +90,8 @@ internal object H3Layout {
     private const val KEPT_VOICE = "its vocal timbre guides the dialogue without copying the original signal."
     private val KEPT = listOf(
         KEPT_PERSON, KEPT_FACE, KEPT_OTHER, KEPT_CHANGED, KEPT_EDIT, KEPT_SMOOTH, KEPT_CONTINUED, KEPT_FRAME, KEPT_MOVEMENT, KEPT_SOUND, KEPT_VOICE,
-        KEPT_DRAWN, KEPT_DRAWN_FACE, KEPT_DRAWN_OTHER, KEPT_REMADE, KEPT_CONTINUED_DRAWN
-    ) + PARTS.flatMap { listOf(it.kept, it.keptRedrawn) }
+        KEPT_DRAWN, KEPT_DRAWN_FACE, KEPT_DRAWN_OTHER, KEPT_REMADE, KEPT_CONTINUED_DRAWN, KEPT_DRESSED
+    ) + PARTS.flatMap { listOf(it.kept, it.keptRedrawn, it.keptDated) }
 
     private const val EDITED = "is the source video for the target video edit."
     private const val CONTINUED = "is the source video that the target video continues from."
@@ -111,8 +124,10 @@ internal object H3Layout {
         people.split(Regex("(?<=[.!?>])\\s+(?=$TAG)")).filter { it.isNotBlank() }.partition { Regex("^$TAG is (?:the|a|an) ").containsMatchIn(it) }
 
     /** Who is there, for the shot to introduce them: H3 wants each described where they first appear. */
-    private fun cast(definitions: List<String>): String {
-        val people = definitions.mapNotNull { personDefinition.find(it) }.map { m ->
+    private fun cast(definitions: List<String>, said: String): String {
+        // Those still to come in aren't there yet
+        val outside = arriving.findAll(said).map { it.groupValues[1] }.toSet()
+        val people = definitions.filter { it.substringBefore('>') + ">" !in outside }.mapNotNull { personDefinition.find(it) }.map { m ->
             val (tag, noun, rest) = m.destructured
             "$tag, the $noun" + rest.trimEnd().substringBefore(". ").trimEnd('.')
         }
@@ -140,6 +155,10 @@ internal object H3Layout {
         val retention = mutableListOf<Pair<String, String>>()
         val kinds = linkedSetOf<String>()
         val redrawn = Looks.redraws(text("Style"))
+        // The time comes before the place; clothes chosen for somebody win over it
+        val period = Periods.forModel(text(Periods.SECTION), dressed = (text("People") + " " + text("Actions")).contains(Regex("\\b(?:wears?|wearing)\\b")))
+        texts.remove(Periods.SECTION)
+        val dated = period.isNotEmpty()
 
         // The picture or clip that is changed or carried on
         val source = edited ?: editSaid.find(everything)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } } ?: sourceDefinition.find(everything)?.groupValues?.get(1)
@@ -168,7 +187,7 @@ internal object H3Layout {
                     val subject = "<Subject ${next++}>"
                     partOf[subject] = part
                     definitions += "$subject " + part.definition.format(match.groupValues[1])
-                    (if (redrawn) part.redrawn else part.told).format(subject, match.groupValues[1])
+                    (if (redrawn) part.redrawn else if (dated) part.dated else part.told).format(subject, match.groupValues[1])
                 }
             }
         }
@@ -182,8 +201,8 @@ internal object H3Layout {
         // The shots: where it is, who is there and what they look like, then what happens
         val changes = text("Actions")
         val intro = listOf(
-            start?.let { "The shot begins from $it, exactly as shown." }.orEmpty(), text("Scene"),
-            if (source == null) cast(definitions) else "", looks.joinToString(" ")
+            start?.let { "The shot begins from $it, exactly as shown." }.orEmpty(), period, text("Scene"),
+            if (source == null) cast(definitions, changes) else "", looks.joinToString(" ")
         )
         val rest = listOf(text("Dialogue"), text("Camera"), text("Lighting"))
         val opening = changes.startsWith(FIRST_SHOT)
@@ -208,8 +227,10 @@ internal object H3Layout {
                 Regex("(?:^|[.!?>\\]] |, | and )$tag(?:(?:, | and )<Subject \\d+>)* (?:wears?|is wearing|are wearing|has|have) ").containsMatchIn(shots)
             retention += tag to "(appears in ${seen.joinToString(", ")}): " + when {
                 part != null && redrawn && part.keptRedrawn != part.kept -> "partially_preserved - ${part.keptRedrawn}"
+                part != null && dated && part.keptDated != part.kept -> "partially_preserved - ${part.keptDated}"
                 part != null -> "fully_preserved - ${part.kept}"
                 redrawn -> "partially_preserved - " + if (!isPerson) KEPT_DRAWN_OTHER else if (changed) KEPT_DRAWN_FACE else KEPT_DRAWN
+                dated && isPerson && !changed && source == null -> "partially_preserved - $KEPT_DRESSED"
                 changed -> "partially_preserved - " + if (isPerson) KEPT_FACE else KEPT_CHANGED
                 else -> "fully_preserved - " + if (isPerson) KEPT_PERSON else KEPT_OTHER
             }
@@ -241,7 +262,7 @@ internal object H3Layout {
             else -> ""
         }
         val summary = listOf(
-            if (kinds.isEmpty()) "" else "[${kinds.joinToString(" + ")}]", shows, sentences.take(if (source == null) 1 else 2).joinToString(" ")
+            if (kinds.isEmpty()) "" else "[${kinds.joinToString(" + ")}]", shows, Periods.short(parts[Periods.SECTION].orEmpty()), sentences.take(if (source == null) 1 else 2).joinToString(" ")
         ).filter { it.isNotEmpty() }.joinToString(" ")
 
         return listOf(
@@ -284,7 +305,9 @@ internal object H3Layout {
         val definitions = fields[DEFINITIONS].orEmpty().lines().map { it.trim() }.filter { line ->
             line.isNotEmpty() && added.none { it.matches(line) } && !(saysSource && sourceDefinition.matches(line))
         }
-        cast(definitions).takeIf { it.isNotEmpty() }?.let { body = body.replaceFirst(it, "").replace(Regex(" {2,}"), " ").trim() }
+        cast(definitions, body).takeIf { it.isNotEmpty() }?.let { body = body.replaceFirst(it, "").replace(Regex(" {2,}"), " ").trim() }
+        val (period, untimed) = Periods.read(body)
+        body = untimed
         fun back(text: String) = PARTS.fold(text) { all, part -> part.back.replace(all) { part.original.format(it.groupValues[1]) } }
         body = back(body)
         val start = startTold.find(body)?.groupValues?.get(1)
@@ -300,7 +323,7 @@ internal object H3Layout {
 
         val sound = fields[SOUNDSCAPE].orEmpty().takeUnless { it == PLAIN_SOUND }.orEmpty()
         val music = fields[MUSIC].orEmpty().takeUnless { it.equals("N/A", ignoreCase = true) }.orEmpty()
-        val lines = mutableListOf("People: " + definitions.joinToString(" "), "Scene: " + scene.joinToString(" "), "Actions: $body")
+        val lines = listOfNotNull("People: " + definitions.joinToString(" "), "Period: $period".takeIf { period.isNotEmpty() }, "Scene: " + scene.joinToString(" "), "Actions: $body").toMutableList()
         if (style.isNotEmpty() && !Regex("The target video keeps the visual style of $TAG\\.").matches(style)) {
             lines += "Style: " + back(style.replace(Regex("\\s*\\n\\s*"), " "))
         }
@@ -337,6 +360,29 @@ internal object H3Layout {
         }
         return head + if (FIRST_SHOT in rest) rest.replaceFirst(FIRST_SHOT, "$FIRST_SHOT $words") else rest.replaceFirst("\n", "\n$FIRST_SHOT $words ").replace("$words \n", "$words\n")
     }
+
+    /** What says that the shot starts from <Picture [picture]>, in a prompt in sections or any other. */
+    fun startsFrom(picture: Int): String = "It starts from <Picture $picture>, exactly as shown."
+
+    /** [prompt] without the picture it starts from, for another to be named. */
+    fun withoutStart(prompt: String): String = startSaid.replace(prompt, "").trimEnd()
+
+    /**
+     * [prompt], as the user has it, made to start from <Picture [picture]>: said in it if it isn't yet, and the picture
+     * no longer named as the place, a thing or the look.
+     */
+    fun startingFrom(prompt: String, picture: Int): String {
+        if (firstFrame(prompt) == picture) return prompt
+        val rest = PARTS.fold(withoutStart(prompt)) { all, part ->
+            part.said.replace(all) { if (it.groupValues[1] == "<Picture $picture>") "" else it.value }
+        }
+        return PromptSections.add(rest, startsFrom(picture), "Actions".takeIf { rest.isBlank() || PromptSections.isSectioned(rest) })
+    }
+
+    /** The number of the picture [prompt] starts from, as it's sent; null when it starts from none. */
+    fun firstFrame(prompt: String): Int? =
+        (Regex("<Picture (\\d+)> " + Regex.escape(FIRST_FRAME)).find(prompt) ?: Regex("It starts from <Picture (\\d+)>, exactly as shown\\.").find(prompt))
+            ?.groupValues?.get(1)?.toIntOrNull()
 
     /** How many words describe the shots, which H3's guide wants 350 to 500 of for something new. */
     fun detailWords(laidOut: String): Int =

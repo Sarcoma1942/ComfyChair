@@ -6,7 +6,7 @@ import org.json.JSONObject
 /** The rows of the card board; each takes the prompt sections that belong to it. */
 enum class CardRow(val sections: List<String>) {
     WHO(listOf("People")),
-    WHERE(listOf("Scene")),
+    WHERE(listOf("Scene", Periods.SECTION)),
     WHAT(listOf("Actions")),
     HOW(listOf("Camera", "Lighting", "Style")),
     SOUNDS(listOf("Sound", "Music", "Dialogue"));
@@ -89,7 +89,9 @@ data class Card(
     /** It's done (or said) to somebody else: "someone" in the words, if they're spoken of there */
     val aimed: Boolean = false,
     /** Those it's done to, by their cards' ids; empty with [aimed]: the first other person on the board */
-    val to: List<String> = emptyList()
+    val to: List<String> = emptyList(),
+    /** Whether a person comes into a scene that carries on, instead of being there already; null: told by the scene before */
+    val enters: Boolean? = null
 ) {
     val row: CardRow get() = CardRow.of(section)
     val isPerson: Boolean get() = kind == CardKind.PERSON
@@ -141,6 +143,7 @@ data class Card(
         hair?.let { put("hair", it) }
         if (aimed) put("aimed", true)
         if (to.isNotEmpty()) put("to", JSONArray(to))
+        enters?.let { put("enters", it) }
     }
 
     companion object {
@@ -171,7 +174,8 @@ data class Card(
                 outfit = o.optString("outfit").ifEmpty { null },
                 hair = o.optString("hair").ifEmpty { null },
                 aimed = o.optBoolean("aimed"),
-                to = o.optJSONArray("to")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+                to = o.optJSONArray("to")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
+                enters = if (o.has("enters")) o.optBoolean("enters") else null
             )
         }
 
@@ -217,6 +221,8 @@ data class Card(
             words("Actions", "Points at someone", "{S} raises an arm and points straight at someone.", "{S} raise an arm and point straight at someone.", aimed = true)
         )
 
+        private val PERIODS: List<Card> = Periods.READY_MADE.map { (name, text) -> words(Periods.SECTION, name, text) }
+
         /** The cards the library starts with. Written in English, the language H3 follows best. */
         val READY_MADE: List<Card> = listOf(
             words("People", "Smart suit", "{S} wears a tailored charcoal suit with an open-collared white shirt.", "{S} wear tailored charcoal suits with open-collared white shirts."),
@@ -256,16 +262,16 @@ data class Card(
             words("Music", "Soft piano", "Soft, gentle piano melody."),
             words("Music", "Upbeat pop", "Upbeat modern pop with a light beat."),
             words("Dialogue", "Says hello", "Hey, it's so good to see you.")
-        ) + TO_SOMEONE + Looks.READY_MADE.map { (name, text) -> words("Style", name, text) }
+        ) + TO_SOMEONE + Looks.READY_MADE.map { (name, text) -> words("Style", name, text) } + PERIODS
 
         /** How many times ready-made cards were added; a library remembers which of them it has been given. */
-        const val READY = 2
+        const val READY = 3
 
         /** [cards] of a library given the first [given] lots of ready-made cards, with the later ones; what the user made of it stays. */
         fun withLater(cards: List<Card>, given: Int): List<Card> {
             val had = cards.mapTo(HashSet()) { it.section to it.name.trim().lowercase() }
             val ids = cards.mapTo(HashSet()) { it.id }
-            val later = (if (given < 1) Looks.READY_MADE.map { (name, text) -> words("Style", name, text) } else emptyList()) + (if (given < 2) TO_SOMEONE else emptyList())
+            val later = (if (given < 1) Looks.READY_MADE.map { (name, text) -> words("Style", name, text) } else emptyList()) + (if (given < 2) TO_SOMEONE else emptyList()) + (if (given < 3) PERIODS else emptyList())
             return cards.map { if (given < 1 && it.text == OLD_ANIME) it.copy(text = ANIME) else it } +
                 later.filter { (it.section to it.name.lowercase()) !in had && it.id !in ids }
         }
@@ -311,7 +317,8 @@ data class Board(
     /** [card] put on the board, or moved there: before the card [before], or last. */
     fun put(card: Card, before: String? = null): Board {
         if (before == card.id) return this
-        val rest = cards.filterNot { it.id == card.id }
+        // It's only one time at once
+        val rest = cards.filterNot { it.id == card.id || (card.section == Periods.SECTION && it.section == Periods.SECTION) }
         val at = before?.let { id -> rest.indexOfFirst { it.id == id } }?.takeIf { it >= 0 } ?: rest.size
         return copy(cards = rest.take(at) + card + rest.drop(at))
     }
@@ -464,7 +471,9 @@ object BoardPrompt {
         /** What each person has from their wardrobe, by their card's id */
         val wardrobes: Map<String, Wardrobe> = emptyMap(),
         /** The <Audio N> numbers of the recordings of voices, by their person's card's id */
-        val recordings: Map<String, Int> = emptyMap()
+        val recordings: Map<String, Int> = emptyMap(),
+        /** The people who come in during a shot that carries on, by their cards' ids */
+        val arriving: Set<String> = emptySet()
     )
 
     /** Those who say something, in the order they first do: S1, S2. */
@@ -542,17 +551,27 @@ object BoardPrompt {
     private fun clause(text: String): String = text.trim().trimEnd('.')
 
     /** The words of the board's actions in order, those that happen at the same moment in one sentence. */
-    private fun actions(board: Board): List<String> {
+    private fun actions(board: Board, arriving: Set<String> = emptySet()): List<String> {
         val moments = mutableListOf<String>()
+        val outside = board.people.filter { it.id in arriving }.toMutableList()
+        fun name(p: Card) = "<Subject ${board.people.indexOf(p) + 1}>"
+        fun arrive(people: List<Card>) = people.forEach { person ->
+            outside -= person
+            moments += H3Layout.arrives(name(person), board.people.filter { it !in outside && it != person }.map(::name))
+        }
         board.cards.filter { it.kind == CardKind.WORDS && it.section == "Actions" }.forEach { card ->
             val text = words(card, board)
-            if (card.alongside && moments.isNotEmpty() && text.isNotBlank()) {
+            // Nobody does anything before they're there
+            val coming = outside.filter { it in board.doersOf(card) || it in board.targetsOf(card) }
+            arrive(coming)
+            if (card.alongside && coming.isEmpty() && moments.isNotEmpty() && text.isNotBlank()) {
                 val before = clause(moments.removeAt(moments.lastIndex)).removePrefix("At the same moment, ")
                 moments += "$before, while at the same moment " + text.removePrefix("At the same moment, ")
             } else {
                 moments += text
             }
         }
+        arrive(outside.toList())
         return moments
     }
 
@@ -606,14 +625,16 @@ object BoardPrompt {
         // A whole new look can't go with keeping everything as it is
         val styles = board.cards.filter { it.kind == CardKind.WORDS && it.section == "Style" }
         val redrawn = Looks.redraws(styles.joinToString(" ") { it.text })
+        val period = Periods.of(board)
+        val news = listOfNotNull("its new look".takeIf { styles.isNotEmpty() }, "its new time period".takeIf { period != null })
         when {
             smooth -> add("Actions", "$clip is broken-up pieces of one scene. Recreate it as one smooth, unbroken moment, in the same order, with natural movement filling the gaps.")
             carryOn -> add("Actions", "Continue $clip smoothly from its last moment, " +
-                (if (redrawn) "with the same people and place, now in the new style" else "with the same people, place and look") + ", apart from these changes.")
+                (if (redrawn) "with the same people and place, now in the new style" else "with the same people, place and look") + (if (period == null) "" else ", now in the new time period") + ", apart from these changes.")
             media.edit && redrawn -> add("Actions", "Remake $clip entirely in the new style, with the same people, " +
                 (if (editsVideo) "movement and timing" else "poses and composition") + ", apart from these changes.")
             media.edit -> add("Actions", "Keep $clip exactly as it is, " +
-                (if (editsVideo) "with the same movement and timing, " else "") + "apart from " + (if (styles.isEmpty()) "" else "its new look and ") + "these changes.")
+                (if (editsVideo) "with the same movement and timing, " else "") + "apart from " + list(news + "these changes") + ".")
         }
         if (media.edit) {
             // People of the library take the places of those in it; two of a kind are told apart by their order
@@ -632,8 +653,10 @@ object BoardPrompt {
             }
         }
 
-        actions(board).forEach { add("Actions", it) }
-        board.cards.forEach { card -> if (card.kind == CardKind.WORDS && card.section != "Actions") add(card.section, words(card, board, media)) }
+        actions(board, media.arriving).forEach { add("Actions", it) }
+        board.cards.forEach { card ->
+            if (card.kind == CardKind.WORDS && card.section != "Actions") add(card.section, if (card.section == Periods.SECTION) Periods.said(card.text) else words(card, board, media))
+        }
 
         media.pictures.forEach { (number, role) ->
             val tag = "<Picture $number>"

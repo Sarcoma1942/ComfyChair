@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardRow
+import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Polish
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.PeopleStorage
@@ -57,8 +58,8 @@ import sh.hnet.comfychair.ui.components.generation.rememberPhoto
 fun newCard(row: CardRow): Card =
     Card(CardLibrary.newId(), row.mainSection, "", if (row == CardRow.WHO || row == CardRow.WHAT) "${Card.SUBJECT} " else "")
 
-/** A new, empty card for a whole style. */
-fun newStyle(): Card = newCard(CardRow.HOW).copy(section = "Style")
+/** A new, empty card with [look]: a whole style, or a time. */
+fun newCard(look: OwnLook): Card = newCard(look.row).copy(section = look.section)
 
 /** A copy of [card] for a board. */
 fun Card.forBoard(): Card = copy(id = CardLibrary.newId())
@@ -149,6 +150,7 @@ fun CardSheet(
                     section == "People" -> R.string.card_words_wear
                     section == "Actions" -> if (aimed) R.string.card_words_do_to else R.string.card_words_do
                     section == "Dialogue" -> R.string.card_words_say
+                    section == Periods.SECTION -> R.string.card_words_period
                     else -> R.string.card_words
                 }))
             },

@@ -149,17 +149,16 @@ fun imageSendActions(
 }
 
 /**
- * Send actions for a video result: edit it in Video to Video, or animate on from its last frame in Image to Video.
+ * Send actions for a video result: edit it in Video to Video, or carry on from its last frame in H3 Video.
  * Each switches screens in one tap and leaves the target's prompt as it is.
  */
 fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> SourceMedia?): List<ResultSendAction> =
     listOf(
         ResultSendAction(R.string.button_edit_this_video, R.drawable.ic_movie_filter) { onUseAsSource(SourceTarget.VIDEO_TO_VIDEO, loadVideo) },
-        ResultSendAction(R.string.button_animate_last_frame, R.drawable.ic_animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadVideo) },
+        // A new clip in H3 Video that starts exactly where this one ends, with the cards
+        ResultSendAction(R.string.button_carry_on_last_frame, R.drawable.ic_animation) { onUseAsSource(SourceTarget.CARRY_ON, loadVideo) },
         // Restyle the clip in H3 Video > Edit
         ResultSendAction(R.string.button_edit_in_h3, R.drawable.ic_movie_filter) { onUseAsSource(SourceTarget.H3_EDIT_VIDEO, loadVideo) },
-        // The last frame as a MiniMax H3 reference image, to carry a shot on in H3 Video
-        ResultSendAction(R.string.button_last_frame_to_refs, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadVideo) },
         // Upscale or smooth it afterwards (optionally on to a film when done)
         ResultSendAction(R.string.button_process, R.drawable.ic_auto_awesome) { onUseAsSource(SourceTarget.PROCESS, loadVideo) },
         // What happens in it written down, as cards

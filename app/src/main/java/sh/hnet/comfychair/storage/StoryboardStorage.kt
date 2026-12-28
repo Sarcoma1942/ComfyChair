@@ -4,11 +4,12 @@ import android.content.Context
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
+import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.util.DebugLogger
 
 /** The storyboards, in a JSON file, with their scenes' clips and joined films beside it in the app's own storage. */
-class StoryboardStorage(context: Context) {
+class StoryboardStorage(private val context: Context) {
     companion object {
         const val DIR = "storyboards"
         /** The pictures, clips and sounds beside the scenes' cards */
@@ -50,7 +51,9 @@ class StoryboardStorage(context: Context) {
         val scenes = boards.flatMap { it.scenes }
         val kept = scenes.flatMap { it.takes }.flatMap { listOf(clip(it.id), end(it.id)) }.toSet() + boards.map { film(it.id) }
         folder.listFiles()?.filter { it.extension == "mp4" && it !in kept }?.forEach { it.delete() }
-        val used = scenes.flatMap { s -> (0 until s.references.length()).mapNotNull { s.references.optJSONObject(it)?.optString("file") } }.toSet()
+        // The clips made in films keep what they were made from
+        val made = FilmStorage(context).films().flatMap { it.scenes.values }.mapNotNull { text -> runCatching { Scene.fromJson(JSONObject(text)) }.getOrNull() }
+        val used = (scenes + made).flatMap { s -> (0 until s.references.length()).mapNotNull { s.references.optJSONObject(it)?.optString("file") } }.toSet()
         references.listFiles()?.filter { it.name !in used }?.forEach { it.delete() }
     }
 

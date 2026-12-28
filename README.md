@@ -18,6 +18,30 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 172:** **Films: make the next scene right there.** Open a film and tap **Next scene**, or hold any clip to make what comes after it.
+  - The people, their outfits, the place and the look of that clip are already on the board, as far as the clip says who's in it. Drag on what they do next.
+  - **Bring in somebody new:** drag a face on, and H3 is told they come into view and join the others, before they do anything together. Tap "Ben comes in" if they were there all along.
+  - The new clip starts from the last moment of the one before, movement and sound included. It works for clips you added yourself and for cut ones too, and the new clip gets the same shape.
+  - The finished clip goes into the film by itself, in its place. Plan several scenes and they're made in one go.
+  - **Make it again** on a clip made this way brings its cards back for another try, beside the old one.
+- **Build 166:** **Your Gallery wherever you add a file, and Sort by.** Adding a picture or clip now shows your Gallery, with **Find by cards** to narrow it down.
+  - It's there for pictures and clips on Create and Edit, people's photos, photo buttons, Watch, Films, and the older image and video screens. The file is used where it is on the server, without uploading it again. **Uploads** beside it shows what was there before, and your phone's own files are still the first tile.
+  - **Sort by** newest, oldest or name, above Find by cards in the Gallery and beside it where you add a file. Newest and oldest follow the dates of the files on the server.
+  - Files you delete on the server disappear from the Gallery at its next refresh. Pull down to refresh it straight away.
+  - Fixed: a clip added to a film sometimes didn't show until the film was opened again.
+- **Build 161:** **Who to?** Cards for things people do or say can be done to somebody: Bob pats Jim on the back.
+  - Tap a card on the board, or make a new one, and pick who does it and who it's done to. The card shows both faces with an arrow between them.
+  - Say "someone" in your words, or just write a name of somebody on the board: the app puts the right person in for H3. Speech can be said to somebody too.
+  - Drop a card on whoever does it, then drop another face on the card for who it's done to.
+  - Seven new ready-made cards: Pat on the back, Kiss on the cheek, Whispers in an ear, Arm around shoulders, Takes their hand, Gives a present and Points at someone.
+- **Build 160:** **Find by cards is quick with a big Gallery.** Looking through older files for their cards was slow with thousands of them.
+  - It reads several files at a time, fetches much less of each, and only writes down what's new, so the phone has far less to do.
+  - Everything already read is kept, and it goes on where it stopped.
+- **Build 157:** **Films, and carrying on from any frame.** Films has its own button in the Gallery, bottom right.
+  - **Add clips** inside a film: tick as many videos from the gallery as you like, or pick them from the phone. Tap a clip to watch it, **hold it to carry on from where it ends** on the Create tab, with all your cards.
+  - **Animate from here:** pause a video on any frame and tap it. That frame starts the next clip, and the part before it can go straight into a film with the rest cut off. The original video isn't touched, and **Use it all** in the film takes the cut back.
+  - **Start from this picture is a real first frame now.** H3 gets the picture fixed in place as frame one, and is told so in its own words. Before, it was only mentioned in the prompt, and not even that if you had edited the prompt first. The clip takes the picture's shape too.
+  - "Animate from here" and "Animate from the last frame" replace the older entries that did nearly the same.
 - **Build 151:** **Find things in the Gallery by their cards.** Tap **Find by cards**, bottom left in the Gallery: pick female or male, then people by name, and what they wear, where they are, what they do, the camera, light, style and sounds. Each shows how many there are.
   - Pick two people to see only what they're in together, or add a place to narrow it further. The button then says what you picked, and the ✕ beside it shows everything again.
   - Every new picture and video carries its cards inside the file, so they're still known after a reinstall or on another phone. When you share a file, those names go along with it.

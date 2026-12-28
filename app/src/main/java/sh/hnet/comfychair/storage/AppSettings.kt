@@ -1,6 +1,7 @@
 package sh.hnet.comfychair.storage
 
 import android.content.Context
+import sh.hnet.comfychair.model.GallerySort
 import sh.hnet.comfychair.util.GridStep
 
 /**
@@ -25,6 +26,7 @@ object AppSettings {
     private const val DEFAULT_EDGE_ROUTER = "hermite"
     private const val KEY_PROMPT_SPELL_CHECK = "prompt_spell_check"
     private const val KEY_GALLERY_STEP = "gallery_step"
+    private const val KEY_GALLERY_SORT = "gallery_sort"
 
     /** Whether any app setting was ever stored (a fresh install, or one whose data was cleared, has none). */
     fun hasAnyValue(context: Context): Boolean =
@@ -222,6 +224,15 @@ object AppSettings {
 
     fun setGalleryStep(context: Context, step: GridStep) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_GALLERY_STEP, step.name).apply()
+    }
+
+    /** The order of the Gallery's files. */
+    fun getGallerySort(context: Context): GallerySort =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_GALLERY_SORT, null)
+            .let { name -> GallerySort.entries.firstOrNull { it.name == name } ?: GallerySort.NEWEST }
+
+    fun setGallerySort(context: Context, sort: GallerySort) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_GALLERY_SORT, sort.name).apply()
     }
 
     /** Every app setting back to its default (restoring defaults); servers are stored elsewhere and stay. */

@@ -89,15 +89,15 @@ internal object SourceUploads {
         }
     }
 
-    /** An image of the server's input folder, full size, through the media cache (as the Gallery loads them). */
+    /** An image of the server, by its name in a workflow, full size, through the media cache (as the Gallery loads them). */
     suspend fun serverImage(name: String): Bitmap? {
         val file = ServerInputs.File(name)
-        return MediaCache.fetchImage(serverInputKey(name), file.subfolder, ServerInputs.TYPE)
+        return MediaCache.fetchImage(serverInputKey(name), file.subfolder, file.type)
     }
 
-    /** A video of the server's input folder, through the media cache. */
+    /** A video of the server, by its name in a workflow, through the media cache. */
     suspend fun serverVideo(name: String): ByteArray? {
         val file = ServerInputs.File(name)
-        return MediaCache.fetchVideoBytes(serverInputKey(name), file.subfolder, ServerInputs.TYPE)
+        return MediaCache.fetchVideoBytes(serverInputKey(name), file.subfolder, file.type)
     }
 }

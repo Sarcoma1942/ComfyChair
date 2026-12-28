@@ -5,13 +5,18 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flatMapMerge
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -33,8 +38,12 @@ import sh.hnet.comfychair.viewmodel.GalleryItem
 object GalleryTags {
     private const val TAG = "GalleryTags"
     private const val DIR = "gallery_index"
-    /** Files read between two saves */
-    private const val BATCH = 20
+    /** How often what was read is kept and shown, in ms: working out the Gallery anew takes a moment for a big one */
+    private const val SAVE_EVERY = 4000L
+    /** Files read at the same time, leaving some of the connections to the server to everything else */
+    private const val AT_ONCE = 3
+    /** Files in a row that couldn't be fetched before it's left for another time */
+    private const val MAX_FAILED = 9
     /** What uploaded reference pictures are called on the server, before the hash of their content */
     private const val PICTURE_PREFIX = "r2v_ref"
 
@@ -60,8 +69,12 @@ object GalleryTags {
 
     fun of(promptId: String, filename: String): MadeWith? = made.value[promptId]?.of(filename)
 
-    private fun file(context: Context, serverId: String) =
-        File(File(context.filesDir, DIR).apply { mkdirs() }, "${serverId.replace(Regex("[^A-Za-z0-9_-]"), "_")}.cards.json")
+    /** The notes, a line a job. They end in "json" as the backup keeps those files in the backup itself. */
+    private fun jobNotes(context: Context, serverId: String): JobNotes {
+        val folder = File(context.filesDir, DIR).apply { mkdirs() }
+        val name = serverId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        return JobNotes(File(folder, "$name.cards.lines.json"), File(folder, "$name.cards.json"))
+    }
 
     @Synchronized
     fun ensureLoaded(context: Context, serverId: String) {
@@ -69,12 +82,10 @@ object GalleryTags {
         if (loadedFor == serverId) return
         loadedFor = serverId
         notes.value = try {
-            val o = JSONObject(file(context, serverId).takeIf { it.exists() }?.readText() ?: "{}")
-            o.keys().asSequence().associateWith { id ->
-                val note = o.optJSONObject(id)
+            jobNotes(context, serverId).read { it as? JSONObject }.mapValues { (_, note) ->
                 Note(
-                    note?.optJSONObject("made")?.let(Tagged::fromJson),
-                    note?.optJSONArray("pictures")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+                    note.optJSONObject("made")?.let(Tagged::fromJson),
+                    note.optJSONArray("pictures")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
                 )
             }
         } catch (e: Exception) {
@@ -89,17 +100,12 @@ object GalleryTags {
         ensureLoaded(context, serverId)
         notes.value = notes.value + found
         try {
-            val all = JSONObject()
-            notes.value.forEach { (id, note) ->
-                all.put(id, JSONObject().apply {
+            jobNotes(context, serverId).add(found.mapValues { (_, note) ->
+                JSONObject().apply {
                     note.made?.let { put("made", it.toJson()) }
                     if (note.pictures.isNotEmpty()) put("pictures", JSONArray(note.pictures))
-                })
-            }
-            val target = file(context, serverId)
-            val temp = File(target.parentFile, target.name + ".tmp")
-            temp.writeText(all.toString())
-            temp.renameTo(target)
+                }
+            })
         } catch (e: Exception) {
             DebugLogger.w(TAG, "Cards not saved: ${e.javaClass.simpleName}")
         }
@@ -122,9 +128,10 @@ object GalleryTags {
     }
 
     /**
-     * Looks into the files of [items] whose job the app knows nothing of, a small part of each, one after another. To
+     * Looks into the files of [items] whose job the app knows nothing of, a small part of each, a few at a time. To
      * be called while the Gallery is open only, so a server asleep isn't woken; it goes on where it stopped.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun readFiles(context: Context, serverId: String, client: ComfyUIClient, items: List<GalleryItem>) = withContext(Dispatchers.IO) {
         ensureLoaded(context, serverId)
         val known = notes.value
@@ -132,32 +139,60 @@ object GalleryTags {
         _unread.value = left.size
         val found = LinkedHashMap<String, Note>()
         val prompts = LinkedHashMap<String, String>()
+        var toRead = left.size
+        var savedAt = System.nanoTime()
         fun save() {
-            add(context, serverId, found.toMap())
+            // The prompts first: who's in it is told from them
             GalleryIndex.addPrompts(context, serverId, prompts.toMap())
+            add(context, serverId, found.toMap())
             found.clear()
             prompts.clear()
+            _unread.value = toRead
+            savedAt = System.nanoTime()
         }
         try {
             var failed = 0
-            for (item in left) {
-                val texts = FileNotes.read(item.filename) { from, length -> client.fetchPart(item.filename, item.subfolder, item.type, from, length) }
-                if (texts == null) {
-                    // The server is gone: another time
-                    if (++failed >= 3) break
-                    delay(1000)
-                    continue
+            left.asFlow().flatMapMerge(AT_ONCE) { item ->
+                flow {
+                    val texts = FileNotes.read(item.filename) { from, length -> client.fetchPart(item.filename, item.subfolder, item.type, from, length) }
+                    if (texts == null) delay(1000)
+                    emit(item.promptId to texts?.let { note(Tagged.parse(it[Tagged.FILE_KEY]), it["prompt"]) })
                 }
-                failed = 0
-                val (note, prompt) = note(Tagged.parse(texts[Tagged.FILE_KEY]), texts["prompt"])
-                found[item.promptId] = note
-                if (!prompt.isNullOrEmpty() && GalleryIndex.prompts.value[item.promptId].isNullOrEmpty()) prompts[item.promptId] = prompt
-                _unread.value -= 1
-                if (found.size >= BATCH) save()
+            }.takeWhile { (_, read) ->
+                failed = if (read == null) failed + 1 else 0
+                // The server is gone: another time
+                failed < MAX_FAILED
+            }.collect { (id, read) ->
+                val (note, prompt) = read ?: return@collect
+                found[id] = note
+                if (!prompt.isNullOrEmpty() && GalleryIndex.prompts.value[id].isNullOrEmpty()) prompts[id] = prompt
+                toRead--
+                if (System.nanoTime() - savedAt >= SAVE_EVERY * 1_000_000) save()
             }
         } finally {
             save()
             _unread.value = 0
+        }
+    }
+
+    /** The cards the video [file], kept on the phone, was made with, as far as it says and the library knows them. */
+    suspend fun ofFile(context: Context, file: File): MadeWith = withContext(Dispatchers.IO) {
+        try {
+            CardLibrary.ensureLoaded(context)
+            val texts = java.io.RandomAccessFile(file, "r").use { input ->
+                FileNotes.read(file.name) { from, length ->
+                    val part = ByteArray(minOf(length.toLong(), (input.length() - from).coerceAtLeast(0)).toInt())
+                    input.seek(from)
+                    input.readFully(part)
+                    part
+                }
+            }.orEmpty()
+            val (note, prompt) = note(Tagged.parse(texts[Tagged.FILE_KEY]), texts["prompt"])
+            val library = read(context.applicationContext, CardLibrary.cards.value)
+            note.made?.map(library::current)?.all ?: library.recognise(prompt.orEmpty(), note.pictures)
+        } catch (e: Exception) {
+            DebugLogger.w(TAG, "Clip not read: ${e.javaClass.simpleName}")
+            MadeWith()
         }
     }
 

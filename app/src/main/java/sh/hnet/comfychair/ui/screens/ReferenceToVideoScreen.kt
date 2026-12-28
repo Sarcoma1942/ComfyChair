@@ -198,6 +198,7 @@ fun ReferenceToVideoScreen(
     // The People library: saved people whose photos go in as references in one tap
     var showPeople by remember { mutableStateOf(false) }
     var showFilms by remember { mutableStateOf(false) }
+    val navigate = sh.hnet.comfychair.ui.navigation.LocalScreenNavigator.current
     // Edit's image being cropped or erased, at full size
     var editing by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val scope = rememberCoroutineScope()
@@ -212,7 +213,7 @@ fun ReferenceToVideoScreen(
         )
     }
     if (showFilms) {
-        FilmsSheet(onDismiss = { showFilms = false })
+        FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) })
     }
     if (showPeople) {
         PeopleSheet(
@@ -308,8 +309,7 @@ fun ReferenceToVideoScreen(
                                 edit = EditActions(
                                     onChoose = { editPicker.open() },
                                     onOpen = { boardPreview = it },
-                                    onCrop = ::cropErase,
-                                    onFilms = { showFilms = true }
+                                    onCrop = ::cropErase
                                 ),
                                 onSets = { showSets = true },
                                 onSurprise = { mixes ->
@@ -344,7 +344,7 @@ fun ReferenceToVideoScreen(
                                                 if (frame == null) {
                                                     Toast.makeText(context, R.string.error_last_frame_unreadable, Toast.LENGTH_SHORT).show()
                                                 } else {
-                                                    referenceToVideoViewModel.addBitmapReference(context, frame)
+                                                    referenceToVideoViewModel.addBitmapReference(context, frame, start = true)
                                                     referenceToVideoViewModel.onEditModeChange(false)
                                                 }
                                             }

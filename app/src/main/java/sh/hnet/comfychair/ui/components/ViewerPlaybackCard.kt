@@ -17,6 +17,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -64,6 +65,7 @@ import sh.hnet.comfychair.R
  *
  * @param onInteraction Any use of a control (restarts the overlays' auto-hide)
  * @param actionsShown The item's actions (save, share, delete...) are open; [onActions] opens or closes them
+ * @param onAnimate Makes the next clip from the frame shown; offered while the video is stopped
  * @param onDraggingChange The slider is held (no auto-hide meanwhile)
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -73,6 +75,7 @@ fun ViewerPlaybackCard(
     onDraggingChange: (Boolean) -> Unit,
     actionsShown: Boolean,
     onActions: () -> Unit,
+    onAnimate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -118,6 +121,12 @@ fun ViewerPlaybackCard(
             .fillMaxWidth()
     ) {
         Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
+            if (!loading && !state.isPlaying && dragPosition == null) {
+                FilledTonalButton(onClick = onAnimate, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Icon(ImageVector.vectorResource(R.drawable.ic_animation), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.button_carry_on_this_frame), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
             // Row 1: seeking
             val positionLabel = stringResource(R.string.video_position)
             val positionState = stringResource(R.string.content_description_video_position, elapsed, total)

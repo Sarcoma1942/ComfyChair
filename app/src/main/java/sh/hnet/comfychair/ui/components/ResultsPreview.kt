@@ -576,7 +576,7 @@ fun Modifier.thumbnailFrame(corner: Dp, color: Color, width: Dp = 3.dp): Modifie
  * Screens a generated medium can be sent to as their source. The image screens take an image, or a video's last
  * frame (to edit or animate on from where it ends); Video to Video takes a video.
  */
-enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO, H3_STILL, H3_EDIT_IMAGE, H3_EDIT_VIDEO, PROCESS, FILM, SAVE_FRAME, WATCH }
+enum class SourceTarget { IMAGE_TO_IMAGE, IMAGE_TO_VIDEO, VIDEO_TO_VIDEO, REFERENCE_TO_VIDEO, CARRY_ON, H3_STILL, H3_EDIT_IMAGE, H3_EDIT_VIDEO, PROCESS, FILM, SAVE_FRAME, WATCH }
 
 /** A medium sent to a generation screen as its source, held in RAM. */
 sealed interface SourceMedia {
@@ -585,6 +585,9 @@ sealed interface SourceMedia {
 
     class Image(val bitmap: Bitmap, override val made: MadeWith? = null) : SourceMedia
     class Video(val bytes: ByteArray, override val made: MadeWith? = null) : SourceMedia
+
+    /** A video stopped at [frame], with [endMs] where that frame begins: what's before it is kept, the rest isn't. */
+    class Stopped(val video: ByteArray, val frame: Bitmap, val endMs: Long) : SourceMedia
 
     /** A video larger than a source may be ([VideoToVideoViewModel.MAX_SOURCE_BYTES]), not read whole. */
     data object TooLargeVideo : SourceMedia

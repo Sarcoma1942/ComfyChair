@@ -5,7 +5,9 @@ package sh.hnet.comfychair.util
  * small parts of a file, as whole videos would take long to fetch for a gallery full of them.
  */
 object FileNotes {
-    private const val PART = 256 * 1024
+    /** Enough for most: with thousands of files every bit more adds up */
+    private const val PART = 32 * 1024
+    private const val MORE = 256 * 1024
     private const val MAX_TEXT = 16 * 1024 * 1024
     private const val MAX_STEPS = 12
 
@@ -22,9 +24,13 @@ object FileNotes {
         }
 
     private suspend fun png(fetch: suspend (Long, Int) -> ByteArray?): Map<String, String>? {
-        var bytes = fetch(0, PART) ?: return null
-        // The texts come before the picture; long ones may go on past the first part
-        if (bytes.size == PART && !PngMetadataExtractor.reachesPicture(bytes)) bytes = fetch(0, MAX_TEXT) ?: return null
+        var bytes = ByteArray(0)
+        // The texts come before the picture; long ones go on past the first part
+        for (length in listOf(PART, MORE, MAX_TEXT)) {
+            val part = fetch(bytes.size.toLong(), length) ?: return null
+            bytes += part
+            if (part.size < length || PngMetadataExtractor.reachesPicture(bytes)) break
+        }
         return PngMetadataExtractor.extractTexts(bytes)
     }
 
@@ -44,7 +50,8 @@ object FileNotes {
             if (size == 1L && offset + 16 <= part.size) size = number(part, offset + 8, 8)
             if (type(part, offset + 4) == "moov") {
                 if (size !in 8..MAX_TEXT) return emptyMap()
-                val whole = if (offset + size <= part.size) part.copyOfRange(offset, offset + size.toInt()) else fetch(at, size.toInt()) ?: return null
+                val here = part.copyOfRange(offset, minOf(part.size.toLong(), offset + size).toInt())
+                val whole = if (here.size >= size) here else here + (fetch(at + here.size, size.toInt() - here.size) ?: return null)
                 return if (whole.size < size) emptyMap() else texts(whole)
             }
             if (size < 8) return emptyMap()

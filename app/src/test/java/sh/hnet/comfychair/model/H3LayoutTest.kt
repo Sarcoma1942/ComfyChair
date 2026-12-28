@@ -57,6 +57,27 @@ class H3LayoutTest {
     }
 
     @Test
+    fun somebodyNewIsToldToComeIn() {
+        fun sent(vararg cards: Card) = PromptSections.forModel(BoardPrompt.write(
+            Board(cards.toList()), BoardPrompt.Media(personPictures = photos, arriving = setOf("Ben"))
+        ))
+        val comes = "<Subject 2> is not in the shot when it starts, then comes into view and joins <Subject 1>."
+        val hug = sent(anna, ben, ready("Turns and smiles").copy(by = listOf("Anna")), ready("Big hug"))
+        assertTrue(hug, "The person in this shot is <Subject 1>, the woman." in hug)
+        val said = field(hug, "detailed_description")
+        // After what she does alone, before what they do together
+        assertTrue(said, said.indexOf("<Subject 1> turns") in 0 until said.indexOf(comes))
+        assertTrue(said, said.indexOf(comes) < said.indexOf("share a long, warm hug"))
+        assertTrue(comes in sent(anna, ben))
+        assertTrue("<Subject 1> is not in the shot when it starts, then comes into view." in sent(ben))
+        assertEquals(1, Regex("comes into view").findAll(field(hug, "detailed_description")).count())
+        // The same after it was carried on and read back
+        val on = H3Layout.carryOn(hug, 4)
+        assertTrue(on, "The person in this shot is <Subject 1>" in on && comes in on)
+        assertEquals(hug, PromptSections.forModel(PromptSections.fromModel(hug)!!))
+    }
+
+    @Test
     fun aPromptReadBackIsLaidOutTheSame() {
         val more = listOf(
             full,

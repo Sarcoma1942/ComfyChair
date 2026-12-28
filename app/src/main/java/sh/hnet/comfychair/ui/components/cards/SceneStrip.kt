@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import sh.hnet.comfychair.R
@@ -85,9 +86,12 @@ class SceneActions(
 /**
  * The scenes in their order, as tiles: tapped to open, held and slid to move, held and let go for a menu. Between two of
  * them a sign tells whether the second carries on from the first or is a new shot.
+ *
+ * @param before For the next scenes of a film: the clip they follow, played when it's tapped
+ * @param numbered How many clips there are before the first scene here
  */
 @Composable
-fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifier: Modifier = Modifier) {
+fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifier: Modifier = Modifier, before: File? = null, numbered: Int = 0) {
     val scroll = rememberScrollState()
     // A scene added at the end comes into view
     LaunchedEffect(board.id, board.scenes.size) { scroll.animateScrollTo(if (openId == board.scenes.last().id) scroll.maxValue else scroll.value) }
@@ -103,13 +107,14 @@ fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifi
                     Box(Modifier.width(LinkWidth), contentAlignment = Alignment.Center) {
                         Icon(
                             if (carriesOn) Icons.Rounded.Link else Icons.Rounded.ContentCut,
-                            contentDescription = stringResource(if (carriesOn) R.string.story_carries_on else R.string.story_new_shot, i),
+                            contentDescription = stringResource(if (carriesOn) R.string.story_carries_on else R.string.story_new_shot, i + numbered),
                             tint = if (carriesOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
-                SceneTile(i, scene, board.scenes.size, open = scene.id == openId, fresh = i !in stale, actions)
+                if (i < board.firstNew) FilmClipTile(before, i + numbered + 1) { actions.onPlay(scene) }
+                else SceneTile(i, i + numbered + 1, board.firstNew, scene, board.scenes.size, open = scene.id == openId, fresh = i !in stale, actions, inFilm = board.film != null)
             }
         }
         val label = stringResource(R.string.story_add_scene)
@@ -135,8 +140,36 @@ fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifi
     }
 }
 
+/** The clip of a film that its next scene follows: there to watch, not to change. */
 @Composable
-private fun SceneTile(index: Int, scene: Scene, count: Int, open: Boolean, fresh: Boolean, actions: SceneActions) {
+private fun FilmClipTile(clip: File?, number: Int, onPlay: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val frame = rememberClipFrame(clip)
+    val title = stringResource(R.string.films_play_clip, number)
+    Box(
+        Modifier.size(TileWidth, TileHeight).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .semantics { contentDescription = title }
+            .clickable(enabled = clip != null, onClick = onPlay)
+    ) {
+        if (frame != null) Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Icon(
+            Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White,
+            modifier = Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+        )
+        TileNumber(number)
+    }
+}
+
+@Composable
+private fun TileNumber(number: Int) = Text(
+    "$number",
+    style = MaterialTheme.typography.labelMedium,
+    color = MaterialTheme.colorScheme.onPrimaryContainer,
+    modifier = Modifier.padding(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 7.dp, vertical = 1.dp)
+)
+
+@Composable
+private fun SceneTile(index: Int, number: Int, first: Int, scene: Scene, count: Int, open: Boolean, fresh: Boolean, actions: SceneActions, inFilm: Boolean) {
     val haptics = LocalHapticFeedback.current
     val step = with(LocalDensity.current) { (TileWidth + LinkWidth).toPx() }
     var slid by remember { mutableFloatStateOf(0f) }
@@ -147,7 +180,7 @@ private fun SceneTile(index: Int, scene: Scene, count: Int, open: Boolean, fresh
     val shape = RoundedCornerShape(14.dp)
     val take = scene.take
     val frame = rememberClipFrame(take?.let(FilmMaker::clip))
-    val title = stringResource(R.string.story_scene, index + 1)
+    val title = stringResource(R.string.story_scene, number)
     Box(
         Modifier
             .zIndex(if (held) 1f else 0f)
@@ -185,7 +218,7 @@ private fun SceneTile(index: Int, scene: Scene, count: Int, open: Boolean, fresh
             // Out of date once its cards have changed
             Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(if (fresh) 1f else 0.35f))
             if (open) Icon(
-                Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.films_play_clip, index + 1), tint = Color.White,
+                Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.films_play_clip, number), tint = Color.White,
                 modifier = Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
             )
         } else {
@@ -200,12 +233,7 @@ private fun SceneTile(index: Int, scene: Scene, count: Int, open: Boolean, fresh
                 modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp, vertical = 6.dp)
             )
         }
-        Text(
-            "${index + 1}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.padding(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 7.dp, vertical = 1.dp)
-        )
+        TileNumber(number)
         Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp)) {
             when {
                 scene.making != null -> if (scene.running) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
@@ -225,8 +253,9 @@ private fun SceneTile(index: Int, scene: Scene, count: Int, open: Boolean, fresh
                 onClick()
             })
             if (take != null) choice(R.string.story_play) { actions.onPlay(scene) }
-            if (!scene.isEmpty) choice(R.string.story_takes) { actions.onTakes(scene) }
-            if (index > 0) choice(R.string.films_move_up) { actions.onMove(scene, index - 1) }
+            // A film gets each clip as it's made: another is made from the film
+            if (!scene.isEmpty && !inFilm) choice(R.string.story_takes) { actions.onTakes(scene) }
+            if (index > first) choice(R.string.films_move_up) { actions.onMove(scene, index - 1) }
             if (index < count - 1) choice(R.string.films_move_down) { actions.onMove(scene, index + 1) }
             choice(R.string.story_remove_scene) { actions.onRemove(scene) }
         }

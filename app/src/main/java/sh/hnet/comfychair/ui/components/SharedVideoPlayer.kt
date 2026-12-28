@@ -301,7 +301,7 @@ object SharedVideoPlayer {
 
     // A frame's start in whole milliseconds, floored: the exact seek then shows that very frame (the first starting
     // at or after the position)
-    private fun frameStartMs(index: Int, fps: Double): Long = kotlin.math.floor(index.coerceAtLeast(0) * 1000.0 / fps).toLong()
+    internal fun frameStartMs(index: Int, fps: Double): Long = kotlin.math.floor(index.coerceAtLeast(0) * 1000.0 / fps).toLong()
 
     // Mute by volume (instant, no rebuffering); only a video with sound takes the audio focus, so a muted preview
     // never interrupts another app's audio
