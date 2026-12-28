@@ -133,7 +133,7 @@ def ticking():
     tap('Make it again', last=False); time.sleep(.6); shot('ticked'); print(words()); check('counts', has('Make 1 clip again') or has('Make 2 clips again'))
     tap("It's fine", last=True); time.sleep(1); shot('one-fine'); check('one left', has('1 of 3 clips worth a look')); check('kept', any(c.get('fine') for c in kept()['checks'].values()))
 def again():
-    before = log().count('RandomNoise'); tap('Make * again') if not has('Make 1 clip again') else tap('Make 1 clip again'); time.sleep(3); shot('making-again'); print(words()); made(); time.sleep(4); shot('made-again'); print(words())
+    before = log().count('RandomNoise'); tap('Make 2 clips again'); time.sleep(3); shot('making-again'); print(words()); made(); time.sleep(4); shot('made-again'); print(words())
     check('nothing left to look at', not has('*worth a look') and not any('worth a look' in w.lower() for w in words())); check('asked again', log().count('ASKED') >= 4)
 def menu():
     tap('Story 1'); time.sleep(1); shot('menu'); tap('Film check'); time.sleep(1.5); shot('all-good'); print(words()); check('all good', has('3 clips checked*')); tap('Check new clips by itself'); time.sleep(1); check('switched off', kept()['automatic'] is False); back()
