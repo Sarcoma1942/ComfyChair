@@ -115,7 +115,7 @@ def films():
     time.sleep(1)
     if not has('Add clips'): tap('Holiday', last=True)
     tap('Add clips'); time.sleep(2); shot('film-clips'); print(words()); tap('Find by cards'); tap('Anna*'); tap('Show *'); time.sleep(1); shot('film-found'); print(tiles())
-    tap(VID); tap('Add 1*'); time.sleep(5); shot('film-added'); print(words())
+    tap(VID); tap('Add 1*'); time.sleep(5); shot('film-added'); print(words()); check('the clip is in the film', has('Clip 1') or has('Play clip 1')); print(sh(f'ls -R /data/data/{PKG}/files/films'))
 def watch():
     fresh(); tap('Watch'); time.sleep(1); tap('Add videos'); time.sleep(2); shot('watch-add'); print(words()); a = tiles(); tap(VID); tap(VID, last=True); shot('watch-ticked'); tap('Add 2*'); time.sleep(4); shot('watch-added'); print(words())
 def person():
@@ -137,7 +137,7 @@ def picker_order():
     tap('Create'); tap('Add, Videos*'); time.sleep(2); tap('Sort by*'); shot('picker-sort'); tap('Oldest first'); time.sleep(1); shot('picker-oldest'); check('picker order', has('Sort by: Oldest first')); back()
 def edit():
     fresh(); tap('Edit'); time.sleep(2); shot('edit'); print(words())
-for f in [known, picture, clip, uploads, make, sorting, deleted, picker_order]: step(f)
+for f in [known, picture, clip, uploads, make, films, sorting, deleted]: step(f)
 print(sh('ls -la /data/data/' + PKG + '/files/gallery_index; cat /data/data/' + PKG + '/files/gallery_index/*.cards.json')[:3000])
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-20000:])
