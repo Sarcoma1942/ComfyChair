@@ -112,6 +112,12 @@ object StoryMaker {
         change(id) { if (text.isBlank()) Story(id, highlights = it.highlights, idea = it.idea) else it.copy(text = text, reading = emptyList()) }
     }
 
+    /** [text] from elsewhere, called [title], as a story of its own, shown; in place of the story [id] if that's empty. */
+    fun bring(id: String, title: String, text: String) {
+        if (story(id)?.text?.isBlank() != true) add()
+        change(_openId.value) { it.copy(title = title, text = text, reading = emptyList()) }
+    }
+
     // Having it written
 
     /** Has a story of [minutes] of film written for the story [id], from [idea] and with [people] in it. */

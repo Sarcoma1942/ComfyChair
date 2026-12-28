@@ -17,6 +17,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import sh.hnet.comfychair.util.SillyTavern
 
 /**
  * The mod's own data in a backup: People (with their photos), films (with their clips), the H3 references and saved
@@ -68,7 +69,8 @@ object ModBackup {
         "ReferenceToVideoFragmentPrefs", "H3StillPrefs", "StoryboardPrefs", "ServerStatusPrefs",
         // LoRA notes, the prompt history and compositions, and every app setting (some only the mod has)
         // (and where the narrator's voices are)
-        Narrator.PREFS, LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections"
+        Narrator.PREFS, LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections",
+        SillyTavern.PREFS
     )
 
     /**

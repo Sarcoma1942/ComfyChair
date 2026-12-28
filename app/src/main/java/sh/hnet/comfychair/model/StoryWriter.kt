@@ -35,7 +35,7 @@ object StoryWriter {
 
     /** Asks for a story about [idea] with [people] in it, long enough for [minutes] of film. */
     fun newQuestion(idea: String, people: List<Player>, minutes: Int): String = buildString {
-        append("Write a short story to be made into a film of $minutes ${if (minutes == 1) "minute" else "minutes"}.\n\nTHE IDEA\n${idea.trim()}\n\n")
+        append("Write a short story to be made into a film of $minutes ${if (minutes == 1) "minute" else "minutes"}. Write it in the language that THE IDEA is written in, title and all.\n\nTHE IDEA\n${idea.trim()}\n\n")
         if (people.isNotEmpty()) {
             append("THESE PEOPLE ARE IN IT, by these names\n")
             people.forEach { append("- ${it.name}, a ${it.sex.noun}\n") }

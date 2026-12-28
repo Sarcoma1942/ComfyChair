@@ -1863,6 +1863,30 @@
     <string name="tale_wish_hint">更有趣，或改成圆满结局</string>
     <string name="tale_change_go">修改</string>
     <string name="tale_put_back">撤销改写</string>
+    <string name="tavern_button">来自 SillyTavern</string>
+    <string name="tavern_title">选择一段角色扮演</string>
+    <string name="tavern_loading">正在询问 SillyTavern…</string>
+    <string name="tavern_none">SillyTavern 里还没有聊天。</string>
+    <string name="tavern_empty">这段聊天还没有内容。</string>
+    <string name="tavern_change_address">更改 SillyTavern 地址</string>
+    <string name="tavern_address">SillyTavern 地址</string>
+    <string name="tavern_how_much">要把多少内容拍成影片？</string>
+    <string name="tavern_from">从第 %1$d 条，%2$s</string>
+    <string name="tavern_to">到第 %1$d 条，%2$s</string>
+    <string name="tavern_me">你在影片中的名字</string>
+    <string name="tavern_use">变成故事</string>
+    <string name="tavern_back">换一段聊天</string>
+    <string name="tavern_connect">连接</string>
+    <string name="tavern_user">用户名</string>
+    <string name="tavern_password">密码</string>
+    <string name="tavern_no_answer">该地址的 SillyTavern 没有响应。它在运行吗？地址对吗？请使用与浏览器中相同的地址。</string>
+    <string name="tavern_refused">SillyTavern 拒绝了这部手机。可能需要把它的地址加入 SillyTavern 白名单。</string>
+    <string name="tavern_sign_in">SillyTavern 需要登录。</string>
+    <string name="tavern_wrong_sign_in">用户名或密码不正确。</string>
+    <string name="tavern_not_it">有响应，但不是本应用能识别的 SillyTavern。</string>
+    <plurals name="tavern_messages">
+        <item quantity="other">%d 条消息</item>
+    </plurals>
     <plurals name="tale_words">
         <item quantity="other">%1$d 个词</item>
     </plurals>

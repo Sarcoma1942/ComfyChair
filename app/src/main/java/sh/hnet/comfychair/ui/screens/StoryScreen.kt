@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -337,6 +338,7 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
         }
     }
     var composing by remember { mutableStateOf(false) }
+    var visiting by remember { mutableStateOf(false) }
     val waiting = story.reading.isNotEmpty() && !story.isRead
     val writing = written.running
     fun read() {
@@ -368,6 +370,13 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
             FilledTonalButton(enabled = !writing, onClick = { opener.launch("text/*") }) {
                 Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.tale_open), modifier = Modifier.padding(start = 8.dp))
+            }
+            FilledTonalButton(enabled = !writing, onClick = {
+                keep()
+                visiting = true
+            }) {
+                Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.tavern_button), modifier = Modifier.padding(start = 8.dp))
             }
             if (story.before.isNotBlank() && !writing) TextButton(onClick = {
                 keep()
@@ -426,6 +435,10 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
             Text(stringResource(if (story.isRead) R.string.tale_read_again else R.string.tale_read), modifier = Modifier.padding(start = 8.dp))
         }
     }
+    if (visiting) TavernSheet(onPick = { title, told ->
+        visiting = false
+        StoryMaker.bring(story.id, title, told)
+    }, onDismiss = { visiting = false })
     if (composing) WriteSheet(story, people, onDismiss = { composing = false })
     if (again) ConfirmDialog(
         title = stringResource(R.string.tale_read_again),

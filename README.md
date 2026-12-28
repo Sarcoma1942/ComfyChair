@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 208:** **Turn a SillyTavern roleplay into a film.** Tap **From SillyTavern** on the Story tab and pick a chat, group chats too.
+  - Pick from which message to which, and what you're called in the film. The chat is told as a story, with everybody by name, and is ready to cast.
+  - Thinking, asides in ((brackets)), code and pictures are left out. Nothing in SillyTavern is changed.
+  - It looks for SillyTavern on the same PC as ComfyUI, on port 8000. You can type another address, and sign in if yours has a password.
+  - Write me a story now writes in the language of your idea.
 - **Build 205:** **A narrator for your films.** In **Finishing touches**, a voice reads the parts of the story that nobody says out loud, over the scenes:
   - It uses the voices of Voice Bridge, the acted ones too. Put in the same address as in Tavern Phone once, then choose a voice and hear it.
   - **Write it for me** has the text model write a line for every scene, in the story's own words where they fit and no longer than there's time for. Scenes full of talk stay without.
