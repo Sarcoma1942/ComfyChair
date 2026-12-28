@@ -160,6 +160,28 @@ class StoryPlanTest {
     }
 
     @Test
+    fun everybodyDoesTheirOwn() {
+        val cast = StoryPlan.withCast(Story("s"), listOf(found("PERSON | Anna | woman\nPERSON | Ben | man")), emptyList())
+        fun beats(line: String, text: String = ""): List<String> {
+            val plan = StoryPlan.readScenes(cast, listOf("SCENE | One\nWHO | Anna, Ben\n$line"), listOf(text), { null }, newId)
+            return plan.scenes.flatMap { SceneTime.beats(it.board.cards) }.map { b -> b.by.joinToString("+") { id -> plan.story.cast.first { it.id == id }.name } + ": " + b.text.removePrefix("${Card.SUBJECT} ") }
+        }
+        val both = listOf("Anna: stands under the stream and hums softly", "Ben: enters from the hallway and sees the door ajar.")
+        for (line in listOf(
+            "ACTION | Anna | stands under the stream and hums softly; Ben | enters from the hallway and sees the door ajar.",
+            "ACTION | Anna | stands under the stream and hums softly; Ben enters from the hallway and sees the door ajar.",
+            "ACTION | Anna | stands under the stream and hums softly, Ben | enters from the hallway and sees the door ajar.",
+            "ACTION | Anna | stands under the stream and hums softly. Ben | enters from the hallway and sees the door ajar.",
+            "ACTION | Anna | stands under the stream and hums softly | Ben | enters from the hallway and sees the door ajar.",
+            "ACTION | Anna: stands under the stream and hums softly; Ben: enters from the hallway and sees the door ajar."
+        )) assertEquals(line, both, beats(line).map { it.replace(": : ", ": ") })
+        assertEquals(listOf("Anna: runs in", "Tom: waves"), beats("ACTION | Anna | runs in; Tom | waves"))
+        assertEquals(listOf("Anna: looks at Ben, smiles; and waves"), beats("ACTION | Anna | looks at Ben, smiles; and waves"))
+        assertEquals(listOf("Anna+Ben: hug each other"), beats("ACTION | Anna, Ben | hug each other"))
+        assertEquals(listOf("Anna: Hello there!", "Ben: Good morning!"), beats("SAYS | Anna | Hello there!; Ben | Good morning!"))
+    }
+
+    @Test
     fun speechInSingleQuotes() {
         val text = "'You might just as well say,' said Dave, 'that \"I eat what I see\" is the same!'\n\n'It IS the same\nwith you,' said Ellie. 'What day is it?'"
         val answer = """

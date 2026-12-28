@@ -44,7 +44,7 @@ class H3LayoutTest {
 
             detailed_description:
             Cinematic look with a shallow depth of field and fine film grain.
-            [Shot 1] The setting is <Subject 3>, looking exactly as it does in <Picture 4>. The people in this shot are <Subject 1>, the woman, tall with red hair; and <Subject 2>, the man. <Subject 2> wears a tailored charcoal suit with an open-collared white shirt. <Subject 1> and <Subject 2> step towards each other and share a long, warm hug. <Subject 2> (S1) says in a warm, natural voice: <d>[English] Hey, it's so good to see you.</d> The camera pushes in with small amplitude at slow speed. Warm golden hour sunlight with soft, long shadows.
+            [Shot 1] The setting is <Subject 3>, looking exactly as it does in <Picture 4>. The people in this shot are <Subject 1>, the woman, tall with red hair; and <Subject 2>, the man. Everyone moves silently, with relaxed, closed lips, until the first spoken line. <Subject 2> wears a tailored charcoal suit with an open-collared white shirt. <Subject 1> and <Subject 2> step towards each other and share a long, warm hug. <Subject 2> (S1) says in a warm, natural voice: <d>[English] Hey, it's so good to see you.</d> The camera pushes in with small amplitude at slow speed. Warm golden hour sunlight with soft, long shadows.
 
             overall_soundscape:
             Steady rain pattering on the ground and the windows. The sound follows <Audio 1>.
@@ -114,7 +114,7 @@ class H3LayoutTest {
         // Nothing goes with it: no kind of reference is claimed
         val alone = PromptSections.forModel("Scene: A beach.\nActions: She waves. She runs.")
         assertEquals("She waves.", field(alone, "summary"))
-        assertEquals("[Shot 1] A beach. She waves. She runs.", field(alone, "detailed_description"))
+        assertEquals("[Shot 1] A beach. Everyone moves silently, with relaxed, closed lips. She waves. She runs.", field(alone, "detailed_description"))
     }
 
     @Test
@@ -154,6 +154,32 @@ class H3LayoutTest {
         assertEquals(listOf("Scene", "Camera", "Lighting", "Style", "Sound"), Board(listOf(anna, ready("Laughs"))).missing(emptyList(), clip = false, sound = false))
         assertEquals(listOf("Actions", "Camera"), Board(listOf(anna, ready("Rain"))).missing(listOf(PictureRole.PLACE, PictureRole.STYLE), clip = false, sound = false))
         assertTrue(PromptSections.detailWords(full) in 60..120)
-        assertEquals(0, PromptSections.detailWords("Plain words."))
+        assertEquals(0, PromptSections.detailWords("integrated_multimodal_description: Plain words."))
+    }
+
+    @Test
+    fun nobodyReadsTheirActionsAloud() {
+        fun detail(prompt: String) = PromptSections.forModel(prompt).also { assertEquals(it, it, PromptSections.forModel(PromptSections.fromModel(it)!!)) }
+        val person = "People: <Subject 1> is a man.\n"
+        val quiet = "Everyone moves silently, with relaxed, closed lips."
+        val stirs = detail(person + "Actions: <Subject 1> stirs a pot.\nCamera: A slow push in.")
+        assertTrue(stirs, "$quiet <Subject 1> stirs a pot." in stirs)
+        assertTrue(stirs, "rustle of clothes" in field(stirs, "overall_soundscape"))
+        // Until they're given words
+        val says = "Dialogue: <Subject 1> (S1) says in a warm, natural voice: <d>[English] Hi.</d>"
+        assertTrue("closed lips, until the first spoken line. <Subject 1> stirs a pot. <Subject 1> (S1) says" in detail(person + "Actions: <Subject 1> stirs a pot.\n$says"))
+        assertFalse("silently" in detail(person + says))
+        // Lips can't be closed for these, and words are asked for in the last
+        assertTrue("Everyone makes only natural, wordless sounds. <Subject 1> laughs" in detail(person + "Actions: <Subject 1> laughs."))
+        listOf("whispers in her ear", "sings a song").forEach { act -> detail(person + "Actions: <Subject 1> $act.").let { assertFalse(it, "Everyone" in it) } }
+        listOf("sees a single basket in sight").forEach { act -> assertTrue(quiet in detail(person + "Actions: <Subject 1> $act.")) }
+        // Written by hand, without sections
+        val loose = detail("A man walks along a beach.")
+        assertTrue(loose, "[Shot 1] $quiet A man walks along a beach." in loose)
+        assertEquals(loose, PromptSections.forModel(loose))
+        // A video being edited keeps its voices
+        assertFalse("silently" in PromptSections.forModel("Actions: Make it night.", "<Video 1>"))
+        // One made before this reads back without the sound it was given
+        assertFalse("Sound:" in PromptSections.fromModel(stirs.replace(Regex("Soft footsteps.*"), "The natural sounds of the scene and its movement."))!!)
     }
 }

@@ -34,19 +34,19 @@ class PeriodsTest {
         val prompt = sent(anna, ready("Victorian London"), walk)
         val time = "Victorian London in the 1880s"
         assertTrue(prompt, "The whole video is set in $time, from its first frame to its last.\n[Shot 1]" in prompt)
-        assertTrue(prompt, "Everyone in the shot has the clothes and hairstyle of $time. <Subject 1> walks" in prompt)
-        assertTrue(prompt, Regex("<Subject 1> walks[^.]*\\. All of this happens in $time, .* It is one continuous take").containsMatchIn(prompt))
+        assertTrue(prompt, "Everyone in the shot has the clothes and hairstyle of $time. Everyone moves silently, with relaxed, closed lips. <Subject 1> walks" in prompt)
+        assertTrue(prompt, Regex("<Subject 1> walks[^.]*\\. The clothes, surroundings and objects of $time stay in view until the end. The camera stays").containsMatchIn(prompt))
         // Chosen clothes are nobody's of the time
         assertFalse("hairstyle of" in sent(anna, suit, ready("1920s"), walk))
         // Every shot, and no single take when there are more
         val cut = "Period: 1850\nActions: A man walks. [Shot 2] At 00:03.000, the shot cuts to his face."
         val two = PromptSections.forModel(cut)
-        assertEquals(two, 2, two.split("All of this happens in 1850").size - 1)
+        assertEquals(two, 2, two.split("surroundings and objects of 1850 stay").size - 1)
         assertFalse(two, "one continuous take" in two)
         assertEquals(two, PromptSections.forModel(PromptSections.fromModel(two)!!))
-        assertFalse("The whole" in PromptSections.fromModel(two)!! || "All of this" in PromptSections.fromModel(two)!!)
+        assertFalse("The whole" in PromptSections.fromModel(two)!! || "stay in view" in PromptSections.fromModel(two)!!)
         // Nothing of it without a time
-        assertFalse(Regex("whole video|All of this|continuous take").containsMatchIn(sent(anna, walk)))
+        assertFalse(Regex("whole video|stay in view|continuous take").containsMatchIn(sent(anna, walk)))
     }
 
     @Test

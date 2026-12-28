@@ -37,12 +37,17 @@ object Periods {
      */
     private const val NAME_LENGTH = 50
     private const val ALWAYS = "The whole video is set in %s, from its first frame to its last."
-    private const val PLACE = "The whole place looks as it did in %s: the walls, furniture, lamps and objects are all from then, and whatever didn't exist yet appears as what people had instead."
+    private const val PLACE = "The whole place looks as it did in %s: the walls, furniture, lamps and objects are all from then."
     private const val DRESSED = "Everyone in the shot has the clothes and hairstyle of %s."
-    private const val STAYS = "All of this happens in %s, with the same clothes, surroundings and objects of that time in view until the end."
-    private const val ONE_TAKE = "It is one continuous take in the same place, without a cut."
+    private const val STAYS = "The clothes, surroundings and objects of %s stay in view until the end."
+    private const val ONE_TAKE = "The camera stays with them in one continuous take."
+    /** As build 219 said them, for videos made with it */
+    private val before = listOf(
+        "All of this happens in %s, with the same clothes, surroundings and objects of that time in view until the end.", "It is one continuous take in the same place, without a cut.",
+        "The whole place looks as it did in %s: the walls, furniture, lamps and objects are all from then, and whatever didn't exist yet appears as what people had instead."
+    )
     private val repeated = Regex(
-        "\\s*(?:" + (listOf(ALWAYS, PLACE, DRESSED, STAYS).map { it.split("%s").joinToString("[^\\n]{1,200}?") { t -> Regex.escape(t) } } + Regex.escape(ONE_TAKE)).joinToString("|") + ")"
+        "\\s*(?:" + ((listOf(ALWAYS, PLACE, DRESSED, STAYS) + before).map { it.split("%s").joinToString("[^\\n]{1,200}?") { t -> Regex.escape(t) } } + Regex.escape(ONE_TAKE)).joinToString("|") + ")"
     )
 
     /** For the opening, which holds for every shot. */

@@ -1924,6 +1924,16 @@
     <string name="tavern_sign_in">SillyTavern möchte, dass du dich anmeldest.</string>
     <string name="tavern_wrong_sign_in">Benutzername oder Passwort stimmt nicht.</string>
     <string name="tavern_not_it">Da antwortet etwas, aber kein SillyTavern, das diese App versteht.</string>
+    <string name="tale_changing">Ändert deine Geschichte …</string>
+    <string name="tale_change_failed">Es hat sich nichts geändert. Versuch es noch einmal und beschreib genauer, was du möchtest.</string>
+    <string name="tale_see_changes">Was sich geändert hat</string>
+    <string name="tale_no_changes">Es ist dasselbe wie vorher.</string>
+    <string name="tale_changes_done">Gut</string>
+    <string name="tale_spot">Welcher Teil der Geschichte?</string>
+    <string name="tale_spot_start">Anfang</string>
+    <string name="tale_spot_part">Ein Teil</string>
+    <string name="tale_spot_ending">Ende</string>
+    <string name="tale_spot_all">Alles</string>
     <plurals name="tavern_messages">
         <item quantity="one">%d Nachricht</item>
         <item quantity="other">%d Nachrichten</item>

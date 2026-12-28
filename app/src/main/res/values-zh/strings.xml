@@ -1884,6 +1884,16 @@
     <string name="tavern_sign_in">SillyTavern 需要登录。</string>
     <string name="tavern_wrong_sign_in">用户名或密码不正确。</string>
     <string name="tavern_not_it">有响应，但不是本应用能识别的 SillyTavern。</string>
+    <string name="tale_changing">正在修改你的故事…</string>
+    <string name="tale_change_failed">没有任何改动。请更具体地说明你的要求再试一次。</string>
+    <string name="tale_see_changes">改动内容</string>
+    <string name="tale_no_changes">与之前相同。</string>
+    <string name="tale_changes_done">好</string>
+    <string name="tale_spot">故事的哪一部分？</string>
+    <string name="tale_spot_start">开头</string>
+    <string name="tale_spot_part">某一段</string>
+    <string name="tale_spot_ending">结尾</string>
+    <string name="tale_spot_all">全部</string>
     <plurals name="tavern_messages">
         <item quantity="other">%d 条消息</item>
     </plurals>

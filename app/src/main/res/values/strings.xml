@@ -1959,6 +1959,16 @@
     <string name="tavern_sign_in">SillyTavern wants you to sign in.</string>
     <string name="tavern_wrong_sign_in">That user name or password isn\'t right.</string>
     <string name="tavern_not_it">Something answered, but not a SillyTavern this app understands.</string>
+    <string name="tale_changing">Changing your story…</string>
+    <string name="tale_change_failed">Nothing came out different. Try again, perhaps saying more about what you want.</string>
+    <string name="tale_see_changes">What changed</string>
+    <string name="tale_no_changes">It\'s the same as before.</string>
+    <string name="tale_changes_done">Good</string>
+    <string name="tale_spot">Which part of the story?</string>
+    <string name="tale_spot_start">Beginning</string>
+    <string name="tale_spot_part">One part</string>
+    <string name="tale_spot_ending">Ending</string>
+    <string name="tale_spot_all">All of it</string>
     <plurals name="tavern_messages">
         <item quantity="one">%d message</item>
         <item quantity="other">%d messages</item>
