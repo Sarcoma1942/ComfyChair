@@ -198,6 +198,7 @@ fun ReferenceToVideoScreen(
     // The People library: saved people whose photos go in as references in one tap
     var showPeople by remember { mutableStateOf(false) }
     var showFilms by remember { mutableStateOf(false) }
+    val navigate = sh.hnet.comfychair.ui.navigation.LocalScreenNavigator.current
     // Edit's image being cropped or erased, at full size
     var editing by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val scope = rememberCoroutineScope()
@@ -212,7 +213,7 @@ fun ReferenceToVideoScreen(
         )
     }
     if (showFilms) {
-        FilmsSheet(onDismiss = { showFilms = false }, onUseAsSource = onUseAsSource)
+        FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) })
     }
     if (showPeople) {
         PeopleSheet(

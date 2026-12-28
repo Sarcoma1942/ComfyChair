@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 172:** **Films: make the next scene right there.** Open a film and tap **Next scene**, or hold any clip to make what comes after it.
+  - The people, their outfits, the place and the look of that clip are already on the board, as far as the clip says who's in it. Drag on what they do next.
+  - **Bring in somebody new:** drag a face on, and H3 is told they come into view and join the others, before they do anything together. Tap "Ben comes in" if they were there all along.
+  - The new clip starts from the last moment of the one before, movement and sound included. It works for clips you added yourself and for cut ones too, and the new clip gets the same shape.
+  - The finished clip goes into the film by itself, in its place. Plan several scenes and they're made in one go.
+  - **Make it again** on a clip made this way brings its cards back for another try, beside the old one.
 - **Build 166:** **Your Gallery wherever you add a file, and Sort by.** Adding a picture or clip now shows your Gallery, with **Find by cards** to narrow it down.
   - It's there for pictures and clips on Create and Edit, people's photos, photo buttons, Watch, Films, and the older image and video screens. The file is used where it is on the server, without uploading it again. **Uploads** beside it shows what was there before, and your phone's own files are still the first tile.
   - **Sort by** newest, oldest or name, above Find by cards in the Gallery and beside it where you add a file. Newest and oldest follow the dates of the files on the server.

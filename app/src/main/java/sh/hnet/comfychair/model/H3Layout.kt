@@ -59,6 +59,12 @@ internal object H3Layout {
     private val startTold = Regex("The shot begins from (<Picture \\d+>), exactly as shown\\.\\s*")
     private val followed = Regex("Follow the movement and the scene of (<Video \\d+>)\\.")
 
+    private val arriving = Regex("(<Subject \\d+>) is not in the shot when it starts")
+
+    /** [person] comes into a shot that has begun without them, where [others] are. */
+    fun arrives(person: String, others: List<String>): String =
+        "$person is not in the shot when it starts, then comes into view" + (if (others.isEmpty()) "." else " and joins ${list(others)}.")
+
     private const val KEPT_PERSON = "the same identity, face, hair and build are retained."
     private const val KEPT_FACE = "the same identity, face and build are retained, with the new look described."
     private const val KEPT_OTHER = "the referenced appearance is retained."
@@ -111,8 +117,10 @@ internal object H3Layout {
         people.split(Regex("(?<=[.!?>])\\s+(?=$TAG)")).filter { it.isNotBlank() }.partition { Regex("^$TAG is (?:the|a|an) ").containsMatchIn(it) }
 
     /** Who is there, for the shot to introduce them: H3 wants each described where they first appear. */
-    private fun cast(definitions: List<String>): String {
-        val people = definitions.mapNotNull { personDefinition.find(it) }.map { m ->
+    private fun cast(definitions: List<String>, said: String): String {
+        // Those still to come in aren't there yet
+        val outside = arriving.findAll(said).map { it.groupValues[1] }.toSet()
+        val people = definitions.filter { it.substringBefore('>') + ">" !in outside }.mapNotNull { personDefinition.find(it) }.map { m ->
             val (tag, noun, rest) = m.destructured
             "$tag, the $noun" + rest.trimEnd().substringBefore(". ").trimEnd('.')
         }
@@ -183,7 +191,7 @@ internal object H3Layout {
         val changes = text("Actions")
         val intro = listOf(
             start?.let { "The shot begins from $it, exactly as shown." }.orEmpty(), text("Scene"),
-            if (source == null) cast(definitions) else "", looks.joinToString(" ")
+            if (source == null) cast(definitions, changes) else "", looks.joinToString(" ")
         )
         val rest = listOf(text("Dialogue"), text("Camera"), text("Lighting"))
         val opening = changes.startsWith(FIRST_SHOT)
@@ -284,7 +292,7 @@ internal object H3Layout {
         val definitions = fields[DEFINITIONS].orEmpty().lines().map { it.trim() }.filter { line ->
             line.isNotEmpty() && added.none { it.matches(line) } && !(saysSource && sourceDefinition.matches(line))
         }
-        cast(definitions).takeIf { it.isNotEmpty() }?.let { body = body.replaceFirst(it, "").replace(Regex(" {2,}"), " ").trim() }
+        cast(definitions, body).takeIf { it.isNotEmpty() }?.let { body = body.replaceFirst(it, "").replace(Regex(" {2,}"), " ").trim() }
         fun back(text: String) = PARTS.fold(text) { all, part -> part.back.replace(all) { part.original.format(it.groupValues[1]) } }
         body = back(body)
         val start = startTold.find(body)?.groupValues?.get(1)

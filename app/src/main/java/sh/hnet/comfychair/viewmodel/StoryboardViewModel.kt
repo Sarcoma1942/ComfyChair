@@ -29,6 +29,7 @@ import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.model.Tagged
 import sh.hnet.comfychair.storage.StoryboardStorage
 import sh.hnet.comfychair.util.AppErrors
+import sh.hnet.comfychair.util.ClipTail
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.FilmMaker
 
@@ -65,13 +66,26 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         FilmMaker.ensureLoaded(context)
         viewModelScope.launch(Dispatchers.IO) {
             launch { followPeople(context) }
-            show(FilmMaker.open().scenes.first().id)
+            show(firstOf(FilmMaker.open()).id)
             _uiState.map { Triple(it.sceneId, it.createBoard, it.references) }.distinctUntilChanged().collect { keep() }
         }
     }
 
     override fun shotSeconds(state: ReferenceToVideoUiState): Int =
         FilmMaker.boards.value.firstNotNullOfOrNull { b -> b.scenes.firstOrNull { it.id == state.sceneId } }?.seconds ?: super.shotSeconds(state)
+
+    override fun arriving(state: ReferenceToVideoUiState): Set<String> {
+        val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == state.sceneId } } ?: return emptySet()
+        return board.with(state.sceneId.orEmpty()) { it.copy(board = state.createBoard) }.arriving(board.scenes.indexOfFirst { it.id == state.sceneId })
+    }
+
+    /** Whether the person of the card [cardId] comes in during the scene shown, or is there from its start. */
+    fun setEnters(cardId: String, enters: Boolean) = changeBoard { board ->
+        board.copy(cards = board.cards.map { if (it.id == cardId) it.copy(enters = enters) else it })
+    }
+
+    /** The scene a storyboard opens with: of a film's, the first still to be made. */
+    private fun firstOf(board: Storyboard): Scene = board.scenes.getOrNull(board.firstNew) ?: board.scenes.first()
 
     /** Video's settings may have changed since this was last open; its workflow too, until one is chosen here. */
     fun refreshSettings() {
@@ -116,8 +130,9 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
 
     /** The screen is shown: it needs a scene of the storyboard that's open. */
     fun enterScene() {
-        val scenes = FilmMaker.open().scenes
-        if (restored && scenes.none { it.id == _uiState.value.sceneId }) openScene(scenes.first().id)
+        val board = FilmMaker.open()
+        // The clip a film's scenes go on from is there already
+        if (restored && board.scenes.drop(board.firstNew).none { it.id == _uiState.value.sceneId }) openScene(firstOf(board).id)
     }
 
     /** With cards only: a prompt written from scratch is the scene's own version, begun empty. */
@@ -142,9 +157,11 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         val board = FilmMaker.open()
         val at = board.scenes.indexOfFirst { it.id == sceneId }
         if (at < 0) return
-        val rest = (board.scenes - board.scenes[at]).ifEmpty { listOf(Scene(FilmMaker.newId())) }
+        val left = board.scenes - board.scenes[at]
+        // There's always one to make, with who was in the clip before
+        val rest = if (left.size > board.firstNew) left else left + (left.lastOrNull()?.next(FilmMaker.newId())?.let(FilmMaker::withOwnFiles) ?: Scene(FilmMaker.newId()))
         FilmMaker.changeBoard(board.id) { it.copy(scenes = rest) }
-        if (_uiState.value.sceneId == sceneId) openScene(rest[at.coerceAtMost(rest.lastIndex)].id)
+        if (_uiState.value.sceneId == sceneId) openScene(rest[at.coerceIn(board.firstNew, rest.lastIndex)].id)
     }
 
     /** The scenes' clips are left out, so they're made anew; they can still be chosen again. */
@@ -156,7 +173,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         keep()
         FilmMaker.show(id)
         val scenes = FilmMaker.open().scenes
-        openScene((scenes.firstOrNull { it.id == sceneId } ?: scenes.first()).id)
+        openScene((scenes.firstOrNull { it.id == sceneId } ?: firstOf(FilmMaker.open())).id)
     }
 
     fun newStoryboard() {
@@ -167,7 +184,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
 
     fun removeStoryboard() {
         FilmMaker.remove(FilmMaker.open().id)
-        openScene(FilmMaker.open().scenes.first().id)
+        openScene(firstOf(FilmMaker.open()).id)
     }
 
     // The film
@@ -207,16 +224,17 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         // To carry on from a clip its last moment is needed: without it, the clip is made again
         val indices = board.toMake().toMutableList()
         for (i in board.scenes.indices.reversed()) {
-            if (i > 0 && i in indices && board.carriesOn(i) && i - 1 !in indices && board.scenes[i - 1].take?.let { FilmMaker.end(it).exists() } != true) indices += i - 1
+            // (that of a clip in a film can be read from the clip itself)
+            if (i > board.firstNew && i in indices && board.carriesOn(i) && i - 1 !in indices && board.scenes[i - 1].take?.let { FilmMaker.end(it).exists() } != true) indices += i - 1
         }
         indices.sort()
         indices.firstOrNull { board.scenes[it].isEmpty }?.let { empty ->
             if (board.id == FilmMaker.open().id) openScene(board.scenes[empty].id)
-            AppErrors.report(context.getString(R.string.story_scene_empty, empty + 1))
+            AppErrors.report(context.getString(R.string.story_scene_empty, empty + 1 + FilmMaker.numbersBefore(board)))
             return null
         }
         if (indices.isEmpty()) {
-            FilmMaker.join(board.id)
+            if (board.film == null) FilmMaker.join(board.id)
             return null
         }
         val takes = LinkedHashMap<Int, SceneTake>()
@@ -284,15 +302,24 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
      */
     private suspend fun job(context: Context, client: ComfyUIClient, board: Storyboard, group: List<Int>, takes: Map<Int, SceneTake>, anySeed: Boolean = false): String? {
         val made = LinkedHashMap<String, MadeWith>()
+        // Clips of one film have one shape
+        val shape = FilmMaker.clipBefore(board)?.let { (clip, _) -> withContext(Dispatchers.IO) { ClipTail.size(clip) } }
         val parts = group.map { i ->
             val scene = board.scenes[i]
             val carriesOn = board.carriesOn(i)
-            val clip = if (!carriesOn || i - 1 in group) null else {
-                val end = withContext(Dispatchers.IO) { FilmMaker.end(board.scenes[i - 1].take!!).readBytes() }
-                SourceUploads.bytes(client, "scene_end", end, "mp4", "video/mp4").filename ?: return null
-            }
+            // From the clip before: its end as the server kept it, else as it's read from the clip here
+            val end = if (!carriesOn || i - 1 in group) null else FilmMaker.end(board.scenes[i - 1].take!!)
+            val before = if (end != null && i == board.firstNew) FilmMaker.clipBefore(board) ?: return null else null
+            val fromClip = before?.takeIf { (_, cutAt) -> cutAt != null || !end!!.exists() }
+            val clip = if (end == null || fromClip != null) null
+            else SourceUploads.bytes(client, "scene_end", withContext(Dispatchers.IO) { end.readBytes() }, "mp4", "video/mp4").filename ?: return null
+            val stills = fromClip?.let { (file, cutAt) ->
+                withContext(Dispatchers.IO) { ClipTail.pictures(file, cutAt) }?.map { SourceUploads.bytes(client, "scene_end", it, "jpg", "image/jpeg").filename ?: return null } ?: return null
+            }.orEmpty()
+            val sound = fromClip?.let { (file, cutAt) -> ClipTail.sound(context, file, cutAt) }
+                ?.let { SourceUploads.bytes(client, "scene_end", it, "m4a", "audio/mp4").filename ?: return null }
             val state = _uiState.value.copy(
-                createBoard = scene.board, editMode = false,
+                sceneId = scene.id, createBoard = scene.board, editMode = false,
                 references = withContext(Dispatchers.IO) { itemsFromJson(context, scene.references.toString()) }
             )
             val cards = boardJob(state)
@@ -303,15 +330,17 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
             val showStart = carriesOn && images < MAX_IMAGES
             val prompt = PromptSections.forModel(cards.prompt)
             val frames = FilmGraph.frames(scene.seconds, carriesOn)
+            val (width, height) = shape?.let { (w, h) -> shaped(state.params, w, h) } ?: (state.params.width to state.params.height)
             val params = state.params.copy(
                 positivePrompt = if (carriesOn) FilmGraph.carryOnPrompt(prompt, if (showStart) images + 1 else null) else prompt,
                 length = frames.toString(), lengthError = null,
+                width = width, height = height,
                 randomSeed = anySeed || state.params.randomSeed
             )
             val workflow = WorkflowManager.prepareWorkflow(
                 params.selectedWorkflowId, withSubmittedSeed(params), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
             ) ?: return null
-            FilmGraph.Part(takes.getValue(i).id, workflow, frames, carriesOn, clip, images, showStart)
+            FilmGraph.Part(takes.getValue(i).id, workflow, frames, carriesOn, clip, images, showStart, stills, sound)
         }
         return FilmGraph.build(parts)?.let { Tagged.attach(it, Tagged.of(made)) }
     }

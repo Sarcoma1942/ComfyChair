@@ -101,6 +101,14 @@ data class Scene(
             return MessageDigest.getInstance("SHA-256").digest(shown.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
         }
 
+    /** This scene as the clip before the next, for good: it isn't made again whatever its cards are. */
+    fun settled(): Scene = copy(
+        take = take?.copy(made = look, from = null), making = null, promptId = null, running = false, error = null, spares = emptyList(), tries = emptyList()
+    )
+
+    /** Whether there's more to it than what came from the scene before */
+    val begun: Boolean get() = board.own != null || making != null || take != null || board.cards.any { it.section == "Actions" || it.section == "Dialogue" }
+
     /** The scene to go on with after this one: the same people, clothes, place and look, with nothing happening yet. */
     fun next(id: String): Scene {
         val kept = JSONArray()
@@ -111,7 +119,7 @@ data class Scene(
         return Scene(
             id = id,
             board = Board(
-                cards = board.cards.filter { it.section != "Actions" && it.section != "Dialogue" },
+                cards = board.cards.filter { it.section != "Actions" && it.section != "Dialogue" }.map { it.copy(enters = null) },
                 pictureRoles = board.pictureRoles.filterValues { it != PictureRole.START }
             ),
             references = kept,
@@ -165,11 +173,58 @@ data class Scene(
 }
 
 /**
+ * Where in a film of the Films list new scenes go.
+ *
+ * @param id The film
+ * @param after The clip they go after, which the storyboard's first scene then stands for; null: at the start
+ */
+data class FilmPlace(val id: String, val after: String? = null)
+
+/**
  * Scenes in a row that make one film.
  *
  * @param joined The takes the film was last put together from
+ * @param film The film that gets each clip as soon as it's made; null for a storyboard with a film of its own
  */
-data class Storyboard(val id: String, val name: String, val scenes: List<Scene>, val joined: List<String> = emptyList()) {
+data class Storyboard(
+    val id: String, val name: String, val scenes: List<Scene>, val joined: List<String> = emptyList(), val film: FilmPlace? = null
+) {
+    /** Where the scenes still to be made begin: the first of a [film]'s may be the clip they go on from */
+    val firstNew: Int get() = if (film?.after != null) 1 else 0
+
+    /** Those in the scene at [index] who aren't in the one it carries on from. */
+    fun newcomers(index: Int): List<Card> {
+        if (!carriesOn(index)) return emptyList()
+        val before = scenes[index - 1].board.people
+        return scenes[index].board.people.filter { person ->
+            before.none { if (person.personId != null) it.personId == person.personId else it.id == person.id || (it.personId == null && it.name == person.name && it.text == person.text) }
+        }
+    }
+
+    /**
+     * The cards of those who come in during the scene at [index], instead of being there when it starts. Nobody is
+     * taken to be new when it isn't known who was there.
+     */
+    fun arriving(index: Int): Set<String> {
+        val new = newcomers(index)
+        val known = new.isNotEmpty() && scenes[index - 1].board.people.isNotEmpty()
+        return new.filter { it.enters ?: known }.map { it.id }.toSet()
+    }
+
+    /**
+     * New scenes after the clip [after], which [before] stands for: those already begun, else [next] alone. Both null:
+     * at the start of an empty film.
+     */
+    fun goingOnFrom(after: String?, before: Scene?, next: Scene): Storyboard {
+        val rest = scenes.drop(firstNew)
+        return copy(scenes = listOfNotNull(before) + if (rest.any { it.begun }) rest else listOf(next), film = film?.copy(after = after))
+    }
+
+    /** The first new scene's clip is in the film as [clip]; the scenes go on from it, with [next] when none was left. */
+    fun delivered(clip: String, next: Scene): Storyboard {
+        val rest = scenes.drop(firstNew)
+        return copy(scenes = listOf(rest.first().settled()) + rest.drop(1).ifEmpty { listOf(next) }, film = film?.copy(after = clip))
+    }
 
     /** Whether the scene at [index] starts where the one before it ends. */
     fun carriesOn(index: Int): Boolean {
@@ -178,12 +233,13 @@ data class Storyboard(val id: String, val name: String, val scenes: List<Scene>,
         return when (scene.link) {
             SceneLink.CARRY_ON -> true
             SceneLink.NEW_SHOT -> false
-            SceneLink.AUTO -> !scene.hasStart && (scene.place.isEmpty() || scene.place == before.place)
+            // It may not be known where a film's clip was
+            SceneLink.AUTO -> !scene.hasStart && (scene.place.isEmpty() || scene.place == before.place || (film != null && before.place.isEmpty()))
         }
     }
 
     /** Whether [take] is of the scene at [index] as it is now, and goes on from the clip before it if the scene does. */
-    fun fits(index: Int, take: SceneTake): Boolean = take.made == scenes[index].look && when {
+    fun fits(index: Int, take: SceneTake): Boolean = index < firstNew || take.made == scenes[index].look && when {
         carriesOn(index) -> take.from == scenes[index - 1].take?.id
         // Whatever it carried on from is gone, and it can as well be the start
         index == 0 -> true
@@ -249,11 +305,12 @@ data class Storyboard(val id: String, val name: String, val scenes: List<Scene>,
     fun move(sceneId: String, index: Int): Storyboard {
         val scene = scenes.firstOrNull { it.id == sceneId } ?: return this
         val rest = scenes - scene
-        val at = index.coerceIn(0, rest.size)
+        val at = index.coerceIn(minOf(firstNew, rest.size), rest.size)
         return copy(scenes = rest.take(at) + scene + rest.drop(at))
     }
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("joined", JSONArray(joined))
+        .apply { film?.let { put("film", JSONObject().put("id", it.id).put("after", it.after.orEmpty())) } }
         .put("scenes", JSONArray().apply { scenes.forEach { put(it.toJson()) } })
 
     companion object {
@@ -264,7 +321,8 @@ data class Storyboard(val id: String, val name: String, val scenes: List<Scene>,
                 id = o.optString("id").ifEmpty { return null },
                 name = o.optString("name"),
                 scenes = (0 until scenes.length()).mapNotNull { i -> scenes.optJSONObject(i)?.let(Scene::fromJson) },
-                joined = (0 until joined.length()).map { joined.optString(it) }
+                joined = (0 until joined.length()).map { joined.optString(it) },
+                film = o.optJSONObject("film")?.let { FilmPlace(it.optString("id"), it.optString("after").ifEmpty { null }) }
             )
         }
     }
@@ -279,7 +337,7 @@ data class Storyboard(val id: String, val name: String, val scenes: List<Scene>,
 object FilmGraph {
     /** The frames handed on from scene to scene: one of the clip lengths H3 takes (17k + 5), just under a second */
     const val LEAD = 22
-    private const val FPS = 24
+    const val FPS = 24
     /** H3's longest clip, about 15 seconds */
     private const val MAX_FRAMES = 362
 
@@ -329,6 +387,7 @@ object FilmGraph {
      * @param frames The length asked for in it
      * @param carriesOn It goes on from the scene before it in the job, or from [clip]
      * @param clip The last moment of a scene made earlier, as a video in the server's input folder
+     * @param stills The same as [LEAD] pictures there, one a frame, with [sound] if it had any
      * @param images How many pictures it has
      * @param showStart Whether the first picture it goes on from takes the place after them
      */
@@ -339,8 +398,20 @@ object FilmGraph {
         val carriesOn: Boolean = false,
         val clip: String? = null,
         val images: Int = 0,
-        val showStart: Boolean = false
+        val showStart: Boolean = false,
+        val stills: List<String> = emptyList(),
+        val sound: String? = null
     )
+
+    /**
+     * Which of a clip's [count] pictures are its last [LEAD] at H3's rate, in their order. The clip is [lengthMs] long
+     * and may be cut at [endMs]; the first is taken more than once when there aren't enough.
+     */
+    fun tail(count: Int, lengthMs: Long, endMs: Long?): List<Int> {
+        val rate = count * 1000.0 / lengthMs
+        val last = if (endMs == null) count - 1 else (kotlin.math.ceil(endMs * rate / 1000 - 0.01).toInt() - 1).coerceIn(0, count - 1)
+        return List(LEAD) { i -> (last - Math.round((LEAD - 1 - i) * rate / FPS).toInt()).coerceAtLeast(0) }
+    }
 
     /** One job for [parts], in their order; null when the workflow isn't one this works with. */
     fun build(parts: List<Part>): String? {
@@ -351,7 +422,7 @@ object FilmGraph {
         parts.forEachIndexed { index, part ->
             val root = JSONObject(part.workflow)
             val nodes = root.optJSONObject("nodes") ?: root
-            val end = shape(nodes, part, before.takeIf { part.clip == null }) ?: return null
+            val end = shape(nodes, part, before.takeIf { part.clip == null && part.stills.isEmpty() }) ?: return null
             val names = merge(nodes, "s${index + 1}_", all, known, keep = before?.let { listOf(it.first.getString(0), it.second.getString(0)) }.orEmpty().toSet())
             before = link(names.getValue(end.first), 0) to link(names.getValue(end.second), 0)
         }
@@ -423,7 +494,15 @@ object FilmGraph {
             nodes.put("scene_images", node("ImageFromBatch", JSONObject().put("image", link(pictures, 0)).put("batch_index", LEAD).put("length", part.frames - LEAD)))
             nodes.put("scene_sound", node("TrimAudioDuration", JSONObject().put("audio", link(sound, 0)).put("start_index", lead).put("duration", (part.frames - LEAD) / FPS.toDouble())))
 
-            val (images, audio) = if (part.clip != null) {
+            val (images, audio) = if (part.stills.isNotEmpty()) {
+                part.stills.forEachIndexed { i, name -> nodes.put("scene_still_$i", node("LoadImage", JSONObject().put("image", name))) }
+                val all = part.stills.indices.drop(1).fold(link("scene_still_0", 0)) { before, i ->
+                    nodes.put("scene_stills_$i", node("ImageBatch", JSONObject().put("image1", before).put("image2", link("scene_still_$i", 0))))
+                    link("scene_stills_$i", 0)
+                }
+                part.sound?.let { nodes.put("scene_before_sound", node("LoadAudio", JSONObject().put("audio", it))) }
+                all to part.sound?.let { link("scene_before_sound", 0) }
+            } else if (part.clip != null) {
                 nodes.put("scene_before", node("LoadVideo", JSONObject().put("file", part.clip)))
                 nodes.put("scene_before_parts", node("GetVideoComponents", JSONObject().put("video", link("scene_before", 0))))
                 link("scene_before_parts", 0) to link("scene_before_parts", 1)
@@ -434,7 +513,7 @@ object FilmGraph {
             nodes.put("scene_guide", node(GUIDE_NODE, JSONObject()
                 .put("positive", link(scene, 0)).put("latent", link(scene, 1))
                 .put("vae", inputs.get("vae")).put("audio_vae", inputs.get("audio_vae"))
-                .put("image", images).put("audio", audio).put("frame_idx", 0)))
+                .put("image", images).put("frame_idx", 0).apply { audio?.let { put("audio", it) } }))
             if (part.showStart) {
                 nodes.put("scene_start", node("ImageFromBatch", JSONObject().put("image", images).put("batch_index", 0).put("length", 1)))
                 inputs.put("ref_images.ref_image_${part.images}", link("scene_start", 0))

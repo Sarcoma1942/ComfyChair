@@ -577,6 +577,9 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         }.take(free.coerceAtLeast(0))
     }
 
+    /** Those of [state]'s people who come in during the shot, by their cards' ids: only a scene can carry on without them. */
+    protected open fun arriving(state: ReferenceToVideoUiState): Set<String> = emptySet()
+
     /** The prompt the cards of [state] come to, and what goes with it. */
     fun boardJob(state: ReferenceToVideoUiState = _uiState.value): BoardJob {
         val board = state.board
@@ -608,7 +611,8 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             wardrobes = board.people.mapNotNull { card ->
                 state.people.firstOrNull { it.id == card.personId }?.let { card.id to it.wardrobe }
             }.toMap(),
-            recordings = voices.associate { (id, item) -> id to number(item) }
+            recordings = voices.associate { (id, item) -> id to number(item) },
+            arriving = arriving(state)
         ))
         return BoardJob(prompt, references, named)
     }
@@ -1213,13 +1217,21 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         val state = _uiState.value
         if (!state.boardMode) sayStart(id)
         // As big as before, in the frame's shape; left alone when it has it already
-        val w = state.params.width.toIntOrNull() ?: return
-        val h = state.params.height.toIntOrNull() ?: return
+        val (w, h) = shaped(state.params, width, height)
+        if (w != state.params.width) onWidthChange(w)
+        if (h != state.params.height) onHeightChange(h)
+    }
+
+    /** The size set in [params], as big as it is but in the shape of [width] x [height]. */
+    protected fun shaped(params: GenerationParams, width: Int, height: Int): Pair<String, String> {
+        val same = params.width to params.height
+        val w = params.width.toIntOrNull() ?: return same
+        val h = params.height.toIntOrNull() ?: return same
+        if (w <= 0 || h <= 0 || width <= 0 || height <= 0) return same
         val shape = width.toDouble() / height
-        if (w <= 0 || h <= 0 || kotlin.math.abs(w.toDouble() / h / shape - 1) < SAME_SHAPE) return
+        if (kotlin.math.abs(w.toDouble() / h / shape - 1) < SAME_SHAPE) return same
         fun side(length: Double) = ((length / 32).roundToInt() * 32).coerceIn(32, 4096).toString()
-        onWidthChange(side(kotlin.math.sqrt(w.toDouble() * h * shape)))
-        onHeightChange(side(kotlin.math.sqrt(w.toDouble() * h / shape)))
+        return side(kotlin.math.sqrt(w.toDouble() * h * shape)) to side(kotlin.math.sqrt(w.toDouble() * h / shape))
     }
 
     /**

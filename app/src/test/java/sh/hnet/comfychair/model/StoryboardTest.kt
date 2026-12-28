@@ -195,6 +195,104 @@ class StoryboardTest {
     }
 
     @Test
+    fun aSceneCanCarryOnFromPicturesOfAnyClip() {
+        val stills = List(FilmGraph.LEAD) { "still$it.png" }
+        fun nodes(sound: String?) = JSONObject(FilmGraph.build(listOf(
+            FilmGraph.Part("bb", workflow("two", 141), 141, carriesOn = true, stills = stills, sound = sound, showStart = true),
+            FilmGraph.Part("cc", workflow("three", 141), 141, carriesOn = true)
+        ))!!).getJSONObject("nodes")
+        val nodes = nodes("end.m4a")
+        assertEquals("s1_scene_stills_21", nodes.from("s1_scene_guide", "image"))
+        // One after another, in their order
+        var at = "s1_scene_stills_21"
+        val order = mutableListOf<String>()
+        while (nodes.type(at) == "ImageBatch") {
+            order.add(0, nodes.getJSONObject(nodes.from(at, "image2")).getJSONObject("inputs").getString("image"))
+            at = nodes.from(at, "image1")
+        }
+        order.add(0, nodes.getJSONObject(at).getJSONObject("inputs").getString("image"))
+        assertEquals(stills, order)
+        assertEquals("s1_scene_before_sound", nodes.from("s1_scene_guide", "audio"))
+        assertEquals("end.m4a", nodes.getJSONObject("s1_scene_before_sound").getJSONObject("inputs").getString("audio"))
+        assertEquals("s1_scene_end_images", nodes.from("s2_scene_guide", "image"))
+        // A clip without sound
+        assertFalse(nodes(null).getJSONObject("s1_scene_guide").getJSONObject("inputs").has("audio"))
+    }
+
+    private val ben = Card("Ben", "People", "Ben", kind = CardKind.PERSON, personId = "b", sex = Sex.MALE)
+    private fun Board.ben(enters: Boolean) = copy(cards = cards.map { if (it.id == "Ben") it.copy(enters = enters) else it })
+
+    @Test
+    fun somebodyNewComesIntoASceneThatCarriesOn() {
+        val film = film().with("2") { it.copy(board = it.board.copy(cards = it.board.cards + ben)) }
+        assertEquals(setOf("Ben"), film.arriving(1))
+        assertEquals(emptySet<String>(), film.arriving(0))
+        // They may have been there all along, or it's another shot
+        assertEquals(emptySet<String>(), film.with("2") { it.copy(board = it.board.ben(false)) }.arriving(1))
+        assertEquals(listOf("Ben"), film.newcomers(1).map { it.name })
+        assertEquals(emptySet<String>(), film.with("2") { it.copy(link = SceneLink.NEW_SHOT) }.arriving(1))
+        // Once in, they're there; the same person with another card is no newcomer
+        val next = film.scenes[1].copy(board = film.scenes[1].board.ben(true)).next("4")
+        assertNull(next.board.people.first { it.id == "Ben" }.enters)
+        val again = next.copy(board = Board(next.board.cards.map { if (it.id == "Ben") it.copy(id = "other") else it }))
+        assertEquals(emptySet<String>(), film.copy(scenes = film.scenes.take(2) + again).arriving(2))
+        // Nobody knows who was in it
+        val unknown = Storyboard("f", "", listOf(Scene("0", Board()), film.scenes[1]), film = FilmPlace("x", "clip"))
+        assertTrue(unknown.carriesOn(1))
+        assertEquals(emptySet<String>(), unknown.arriving(1))
+        assertEquals(setOf("Ben"), unknown.with("2") { it.copy(board = it.board.ben(true)) }.arriving(1))
+    }
+
+    @Test
+    fun aFilmsNextSceneBecomesTheClipToGoOnFrom() {
+        val start = Storyboard("s", "Film", listOf(opening), film = FilmPlace("x"))
+        assertEquals(0, start.firstNew)
+        val first = start.made(0).delivered("a.mp4", opening.next("n"))
+        assertEquals(FilmPlace("x", "a.mp4"), first.film)
+        assertEquals(listOf("1", "n"), first.scenes.map { it.id })
+        assertEquals(1, first.firstNew)
+        assertEquals(listOf(1), first.toMake())
+        // It isn't made again, whatever it went on from
+        val planned = first.copy(scenes = first.scenes + first.scenes[1].next("m")).made(1)
+        val second = planned.delivered("b.mp4", opening.next("never"))
+        assertEquals(listOf("n", "m"), second.scenes.map { it.id })
+        assertEquals(listOf(1), second.toMake())
+        assertEquals(second.film, Storyboard.fromJson(JSONObject(second.toJson().toString()))!!.film)
+        assertNull(Storyboard.fromJson(film().toJson())!!.film)
+    }
+
+    @Test
+    fun scenesBegunInAFilmStayWhenItGoesOnFromAnotherClip() {
+        val wave = ready("Turns and smiles")
+        val anchor = opening.copy(id = "a", take = SceneTake("a", "old")).settled()
+        val film = Storyboard("s", "Film", emptyList(), film = FilmPlace("x")).goingOnFrom("a.mp4", anchor, anchor.next("n"))
+        assertEquals(listOf("a", "n"), film.scenes.map { it.id })
+        assertFalse(film.scenes[1].begun)
+        val other = opening.copy(id = "b", take = SceneTake("b", "")).settled()
+        assertEquals(listOf("b", "m"), film.goingOnFrom("b.mp4", other, other.next("m")).scenes.map { it.id })
+        val begun = film.with("n") { it.copy(board = it.board.copy(cards = it.board.cards + wave)) }
+        assertEquals(listOf("b", "n"), begun.goingOnFrom("b.mp4", other, other.next("m")).scenes.map { it.id })
+        // The clip it follows is what it is: it's never made again, and stays first
+        val changed = begun.with("a") { it.copy(seconds = 9) }
+        assertEquals(listOf(1), changed.toMake())
+        assertEquals(listOf("a", "n"), changed.move("n", 0).scenes.map { it.id })
+    }
+
+    @Test
+    fun theEndOfAClipIsTakenAtH3sRate() {
+        assertEquals((102..123).toList(), FilmGraph.tail(124, 5167, null))
+        // Twice the rate: every second picture, up to the last
+        val smooth = FilmGraph.tail(240, 5000, null)
+        assertEquals(FilmGraph.LEAD, smooth.size)
+        assertEquals(listOf(197, 199), smooth.take(2))
+        assertEquals(239, smooth.last())
+        // Cut at two seconds: the last picture before that
+        assertEquals(47, FilmGraph.tail(120, 5000, 2000).last())
+        assertEquals(26, FilmGraph.tail(120, 5000, 2000).first())
+        assertEquals(List(13) { 0 } + (1..9), FilmGraph.tail(10, 417, null))
+    }
+
+    @Test
     fun aVideoIsHeldToThePictureItStartsFrom() {
         val sent = PromptSections.forModel("Scene: The setting is the place shown in <Picture 1>, kept as it looks there.\nActions: She waves. It starts from <Picture 2>, exactly as shown.")
         assertEquals(2, H3Layout.firstFrame(sent))

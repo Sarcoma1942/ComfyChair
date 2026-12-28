@@ -4,6 +4,10 @@ import android.content.Context
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -17,9 +21,13 @@ class FilmStorage(context: Context) {
 
     /**
      * A film: [clips] are file names in the film's folder, in playing order. A clip in [ends] plays only up to there
-     * (ms, from its start); its file stays whole, so the rest can come back.
+     * (ms, from its start); its file stays whole, so the rest can come back. [scenes] has what clips made in the film
+     * were made from (a storyboard's scene as JSON), to go on with the same or to make one again.
      */
-    data class Film(val id: String, val name: String, val clips: List<String>, val updated: Long, val ends: Map<String, Long> = emptyMap())
+    data class Film(
+        val id: String, val name: String, val clips: List<String>, val updated: Long, val ends: Map<String, Long> = emptyMap(),
+        val scenes: Map<String, String> = emptyMap()
+    )
 
     companion object {
         private const val DIR = "films"
@@ -27,6 +35,10 @@ class FilmStorage(context: Context) {
 
         /** Clips can be on their way into a film while the sheet, with a storage of its own, changes it. */
         private val LOCK = Any()
+
+        private val _changes = MutableStateFlow(0)
+        /** Goes up with every change to a film, whoever made it */
+        val changes: StateFlow<Int> = _changes.asStateFlow()
     }
 
     /** The films, last changed first. */
@@ -44,7 +56,8 @@ class FilmStorage(context: Context) {
                     clips = if (clips == null) emptyList() else (0 until clips.length()).map { clips.optString(it) }
                         .filter { it.isNotEmpty() && File(folder(id), it).exists() },
                     updated = o.optLong("updated"),
-                    ends = o.optJSONObject("ends")?.let { ends -> ends.keys().asSequence().associateWith { ends.optLong(it) }.filterValues { it > 0 } }.orEmpty()
+                    ends = o.optJSONObject("ends")?.let { ends -> ends.keys().asSequence().associateWith { ends.optLong(it) }.filterValues { it > 0 } }.orEmpty(),
+                    scenes = o.optJSONObject("scenes")?.let { scenes -> scenes.keys().asSequence().associateWith { scenes.optJSONObject(it)?.toString().orEmpty() }.filterValues { it.isNotEmpty() } }.orEmpty()
                 )
             }.sortedByDescending { it.updated }
         } catch (_: Exception) {
@@ -87,6 +100,27 @@ class FilmStorage(context: Context) {
     }
 
     /**
+     * The clip [name], made in the film from [scene], put after the clip [after] (null: first); at the end if that isn't there. Done
+     * again it changes nothing. False when the film is gone or it couldn't be written.
+     */
+    fun insertClip(id: String, name: String, source: File, after: String?, scene: String): Boolean {
+        val film = film(id) ?: return false
+        if (name in film.clips) return true
+        val file = File(folder(id).apply { mkdirs() }, name)
+        try {
+            source.copyTo(file, overwrite = true)
+        } catch (_: Exception) {
+            file.delete()
+            return false
+        }
+        change(id) {
+            val at = if (after == null) 0 else it.clips.indexOf(after).let { i -> if (i < 0) it.clips.size else i + 1 }
+            it.copy(clips = it.clips.take(at) + name + it.clips.drop(at), scenes = it.scenes + (name to scene))
+        }
+        return true
+    }
+
+    /**
      * A video's part before [endMs] in the film: where the film has this very video already it's cut there, else it's
      * added at the end.
      */
@@ -105,7 +139,7 @@ class FilmStorage(context: Context) {
     fun uncut(id: String, clip: String) = change(id) { it.copy(ends = it.ends - clip) }
 
     fun removeClip(id: String, clip: String) {
-        change(id) { it.copy(clips = it.clips - clip, ends = it.ends - clip) }
+        change(id) { it.copy(clips = it.clips - clip, ends = it.ends - clip, scenes = it.scenes - clip) }
         File(folder(id), clip).delete()
     }
 
@@ -135,10 +169,12 @@ class FilmStorage(context: Context) {
                 put("clips", JSONArray(film.clips))
                 put("updated", film.updated)
                 if (film.ends.isNotEmpty()) put("ends", JSONObject(film.ends))
+                if (film.scenes.isNotEmpty()) put("scenes", JSONObject().also { all -> film.scenes.forEach { (clip, scene) -> all.put(clip, JSONObject(scene)) } })
             })
         }
         val temp = File(root, "$INDEX.tmp")
         temp.writeText(array.toString())
         temp.renameTo(index)
+        _changes.update { it + 1 }
     }
 }

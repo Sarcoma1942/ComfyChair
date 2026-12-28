@@ -175,6 +175,27 @@ object GalleryTags {
         }
     }
 
+    /** The cards the video [file], kept on the phone, was made with, as far as it says and the library knows them. */
+    suspend fun ofFile(context: Context, file: File): MadeWith = withContext(Dispatchers.IO) {
+        try {
+            CardLibrary.ensureLoaded(context)
+            val texts = java.io.RandomAccessFile(file, "r").use { input ->
+                FileNotes.read(file.name) { from, length ->
+                    val part = ByteArray(minOf(length.toLong(), (input.length() - from).coerceAtLeast(0)).toInt())
+                    input.seek(from)
+                    input.readFully(part)
+                    part
+                }
+            }.orEmpty()
+            val (note, prompt) = note(Tagged.parse(texts[Tagged.FILE_KEY]), texts["prompt"])
+            val library = read(context.applicationContext, CardLibrary.cards.value)
+            note.made?.map(library::current)?.all ?: library.recognise(prompt.orEmpty(), note.pictures)
+        } catch (e: Exception) {
+            DebugLogger.w(TAG, "Clip not read: ${e.javaClass.simpleName}")
+            MadeWith()
+        }
+    }
+
     /** Works out [made] again whenever there's more to know, or the library changes. */
     private fun follow(context: Context) {
         if (watching) return

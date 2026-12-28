@@ -112,7 +112,6 @@ import sh.hnet.comfychair.ui.components.LocalAppSnackbarHostState
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.SortMenu
 import sh.hnet.comfychair.ui.components.sortLabel
-import sh.hnet.comfychair.ui.components.UseAsSource
 import sh.hnet.comfychair.ui.components.cards.FindByCardsButton
 import sh.hnet.comfychair.ui.components.cards.FindByCardsSheet
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
@@ -127,6 +126,7 @@ import sh.hnet.comfychair.ui.components.shared.SelectionState
 import sh.hnet.comfychair.ui.components.shared.TileMark
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.ui.components.shared.mainActionPlace
+import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.ui.navigation.LocalTabReselects
 import sh.hnet.comfychair.ui.navigation.expandAnimated
 import sh.hnet.comfychair.util.AppErrors
@@ -146,7 +146,6 @@ import sh.hnet.comfychair.viewmodel.MediaViewerItem
 fun GalleryScreen(
     generationViewModel: GenerationViewModel,
     galleryViewModel: GalleryViewModel,
-    onUseAsSource: UseAsSource,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -157,6 +156,7 @@ fun GalleryScreen(
     val isOfflineMode = remember { AppSettings.isOfflineMode(context) }
 
     val mediaViewer = LocalMediaViewer.current
+    val navigate = LocalScreenNavigator.current
 
     // Initialize ViewModel
     LaunchedEffect(Unit) {
@@ -708,7 +708,7 @@ fun GalleryScreen(
         }
     }
 
-    if (showFilms) FilmsSheet(onDismiss = { showFilms = false }, onUseAsSource = onUseAsSource)
+    if (showFilms) FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) })
     if (showCards) {
         val unread by galleryViewModel.unread.collectAsState()
         FindByCardsSheet(

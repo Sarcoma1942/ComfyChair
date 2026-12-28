@@ -301,7 +301,7 @@ fun MainNavHost(
     }
 
     pendingFilmClip?.let { clip ->
-        FilmsSheet(onDismiss = { pendingFilmClip = null }, onUseAsSource = useAsSource, pendingClip = clip, pendingEndMs = pendingFilmEnd)
+        FilmsSheet(onDismiss = { pendingFilmClip = null }, onScenes = { navController.navigateToScreen(MainRoute.Storyboard) }, pendingClip = clip, pendingEndMs = pendingFilmEnd)
     }
 
     // Reuse on an output's details: its recipe goes back to the H3 section that made it
@@ -594,8 +594,7 @@ fun MainNavHost(
                                 composable(MainRoute.Gallery.route) {
                                     GalleryScreen(
                                         generationViewModel = generationViewModel,
-                                        galleryViewModel = galleryViewModel,
-                                        onUseAsSource = useAsSource
+                                        galleryViewModel = galleryViewModel
                                     )
                                 }
 

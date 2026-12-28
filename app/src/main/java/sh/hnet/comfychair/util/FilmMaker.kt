@@ -20,11 +20,20 @@ import org.json.JSONObject
 import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.Board
+import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.CardKind
 import sh.hnet.comfychair.model.FilmGraph
+import sh.hnet.comfychair.model.FilmPlace
+import sh.hnet.comfychair.model.MadeWith
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTake
 import sh.hnet.comfychair.model.SceneTry
 import sh.hnet.comfychair.model.Storyboard
+import sh.hnet.comfychair.storage.CardLibrary
+import sh.hnet.comfychair.storage.FilmStorage
+import sh.hnet.comfychair.storage.GalleryTags
+import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.storage.StoryboardStorage
 
 /**
@@ -56,6 +65,8 @@ object FilmMaker {
         storage = store
         val open = saved.boards.firstOrNull { it.id == saved.openId } ?: _boards.value.firstOrNull()
         if (open != null) _openId.value = open.id else add()
+        // A clip that came in just before the app ended
+        scope.launch { refreshing.withLock { deliver() } }
         // A film put off while another was being joined
         scope.launch { FilmJoiner.current.collect { if (it == null) nextJoin() } }
     }
@@ -105,7 +116,7 @@ object FilmMaker {
     /** Takes the storyboard [id] away; another one is shown, a new one if it was the last. */
     fun remove(id: String) {
         stop(id)
-        if (_openId.value == id) _boards.value.firstOrNull { it.id != id }?.let { show(it.id) } ?: add()
+        if (_openId.value == id) _boards.value.firstOrNull { it.id != id && it.film == null }?.let { show(it.id) } ?: add()
         change { list -> list.filterNot { it.id == id } }
     }
 
@@ -194,7 +205,7 @@ object FilmMaker {
                     val promptId = more.promptId ?: continue
                     if (promptId !in pending) follow(client, promptId, listOf(more.take), promptId in running)
                 }
-                if (jobs.isNotEmpty()) _boards.value.firstOrNull { it.id == board.id }?.let { if (it.complete && !it.making) join(it.id) }
+                if (jobs.isNotEmpty()) _boards.value.firstOrNull { it.id == board.id }?.let { if (it.film == null && it.complete && !it.making) join(it.id) }
             }
         }
     }
@@ -245,6 +256,7 @@ object FilmMaker {
                 else -> scene
             }
         }
+        deliver()
         return true
     }
 
@@ -277,6 +289,102 @@ object FilmMaker {
         val takes = board.takes
         val output = storage.film(id)
         FilmJoiner.start(app, id, takes.map(storage::clip), output) { ok -> if (ok) changeBoard(id) { it.copy(joined = takes) } }
+    }
+
+    // The next scenes of a film in the Films list
+
+    private val films by lazy { FilmStorage(app) }
+    private val opening = Mutex()
+
+    /** The film the storyboard [board] makes scenes for; null when it has gone. */
+    fun filmOf(board: Storyboard): FilmStorage.Film? = board.film?.let { films.film(it.id) }
+
+    /** The clip [board]'s first new scene follows in its film, and where it's cut (ms), if it is. */
+    fun clipBefore(board: Storyboard): Pair<File, Long?>? {
+        val after = board.film?.after ?: return null
+        val film = filmOf(board)?.takeIf { after in it.clips } ?: return null
+        return films.clipFile(film, after) to film.ends[after]
+    }
+
+    /** The film [filmId] is deleted: so is what was planned for it. */
+    fun forgetFilm(filmId: String) = _boards.value.filter { it.film?.id == filmId }.forEach { remove(it.id) }
+
+    /** How many clips the film [board] makes scenes for has before the first of them: a scene is numbered as its clip will be. */
+    fun numbersBefore(board: Storyboard): Int = board.film?.after?.let { filmOf(board)?.clips?.indexOf(it)?.coerceAtLeast(0) } ?: 0
+
+    /**
+     * Shows the storyboard of the film [filmId], to make what comes after the clip [after] (null: after its last). The
+     * new scene has the people, the place and the look of that clip. Scenes begun before are still there, unless [again]
+     * asks for one just like the clip after it, to make that once more.
+     */
+    suspend fun openFilm(filmId: String, after: String? = null, again: String? = null) = opening.withLock {
+        withContext(Dispatchers.IO) {
+            val film = films.film(filmId) ?: return@withContext
+            val there = _boards.value.firstOrNull { it.film?.id == filmId }
+            if (there != null) {
+                // On its way: it goes where it was meant to
+                if (there.making || there.trying) return@withContext show(there.id)
+                changeBoard(there.id) { it.copy(name = film.name) }
+            }
+            val clip = when {
+                again != null -> film.clips.getOrNull(film.clips.indexOf(again) - 1)
+                else -> after?.takeIf { it in film.clips } ?: film.clips.lastOrNull()
+            }
+            if (there != null && again == null && there.film?.after == clip) return@withContext show(there.id)
+            val before = clip?.let { sceneOf(film, it) }
+            val copy = again?.let { sceneOf(film, it) }?.let { it.copy(id = newId(), take = null) }
+            val next = withOwnFiles(copy ?: before?.next(newId()) ?: Scene(newId()))
+            val board = there ?: Storyboard(newId(), film.name, emptyList(), film = FilmPlace(filmId))
+            val changed = if (copy == null) board.goingOnFrom(clip, before, next) else board.copy(
+                // What else was begun waits behind it
+                scenes = listOfNotNull(before, next) + board.scenes.drop(board.firstNew).filter { it.begun }, film = FilmPlace(filmId, clip)
+            )
+            change { list -> if (there == null) list + changed else list.map { if (it.id == board.id) changed else it } }
+            show(board.id)
+        }
+    }
+
+    /** What [clip] of [film] was made from, as a scene that has it: as it was kept, or as far as the file itself tells. */
+    private suspend fun sceneOf(film: FilmStorage.Film, clip: String): Scene {
+        val kept = film.scenes[clip]?.let { runCatching { Scene.fromJson(JSONObject(it)) }.getOrNull() }
+        val scene = kept?.let(::withOwnFiles) ?: Scene(newId(), boardOf(GalleryTags.ofFile(app, films.clipFile(film, clip))))
+        return scene.copy(id = newId(), take = SceneTake(clip.substringBeforeLast('.'), scene.look)).settled()
+    }
+
+    private fun boardOf(made: MadeWith): Board {
+        CardLibrary.ensureLoaded(app)
+        val people = PeopleStorage(app).people().map { person ->
+            Card(newId(), "People", person.name, kind = CardKind.PERSON, personId = person.id, sex = person.sex) to person.wardrobe
+        }
+        return MadeWith.board(made, people, CardLibrary.cards.value).let { board -> board.copy(cards = board.cards.map { if (it.isPerson) it else it.copy(id = newId()) }) }
+    }
+
+    /** The clips made for films go into them, each after the one it was made to follow. */
+    private fun deliver() {
+        for (id in _boards.value.filter { it.film != null }.map { it.id }) {
+            while (true) {
+                val board = _boards.value.firstOrNull { it.id == id } ?: break
+                val place = board.film ?: break
+                val scene = board.scenes.getOrNull(board.firstNew) ?: break
+                val take = scene.take ?: break
+                val clip = storage.clip(take.id)
+                val name = "${take.id}.mp4"
+                val film = films.film(place.id)
+                if (film == null) {
+                    // The film was deleted meanwhile; the clip is still in the Gallery
+                    remove(id)
+                    break
+                }
+                if (name !in film.clips && !clip.exists()) {
+                    changeScene(scene.id) { it.copy(take = null, error = app.getString(R.string.story_error_no_clip)) }
+                    break
+                }
+                if (!films.insertClip(place.id, name, clip, place.after, withOwnFiles(scene.settled()).toJson().toString())) break
+                val next = withOwnFiles(scene.next(newId()))
+                changeBoard(id) { it.delivered(name, next) }
+                clip.delete()
+            }
+        }
     }
 
     // The scenes
