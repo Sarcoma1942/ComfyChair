@@ -171,10 +171,13 @@ private fun FlaggedClip(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (playing) Box(
-            Modifier.fillMaxWidth().heightIn(max = 280.dp).aspectRatio(frame?.let { it.width / it.height.toFloat() } ?: 1.5f)
-                .clip(shape).background(Color.Black).semantics { contentDescription = play }.clickable(onClick = onPlay)
-        ) { LoopingClip(item.clip.file, sound = true, modifier = Modifier.fillMaxSize()) }
+        // Upright clips are narrower than the sheet
+        if (playing) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.heightIn(max = 280.dp).aspectRatio(frame?.let { it.width / it.height.toFloat() } ?: 1.5f, matchHeightConstraintsFirst = true)
+                    .clip(shape).background(Color.Black).semantics { contentDescription = play }.clickable(onClick = onPlay)
+            ) { LoopingClip(item.clip.file, sound = true, modifier = Modifier.fillMaxSize()) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!playing) Box(
                 Modifier.size(104.dp, 72.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
