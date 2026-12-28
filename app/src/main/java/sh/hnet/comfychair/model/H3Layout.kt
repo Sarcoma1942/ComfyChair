@@ -73,6 +73,8 @@ internal object H3Layout {
 
     private const val KEPT_PERSON = "the same identity, face, hair and build are retained."
     private const val KEPT_DRESSED = "the same identity, face, hair and build are retained, in clothes of the time the video is set in."
+    private const val KEPT_DATED = "only the identity, face, hair colour and build are retained; the clothes, background and time of the photograph are not used."
+    private const val KEPT_DATED_FACE = "the same identity, face and build are retained, with the new look described; the background and time of the photograph are not used."
     private const val KEPT_FACE = "the same identity, face and build are retained, with the new look described."
     private const val KEPT_OTHER = "the referenced appearance is retained."
     private const val KEPT_CHANGED = "the referenced appearance is retained, with the new look described."
@@ -90,7 +92,7 @@ internal object H3Layout {
     private const val KEPT_VOICE = "its vocal timbre guides the dialogue without copying the original signal."
     private val KEPT = listOf(
         KEPT_PERSON, KEPT_FACE, KEPT_OTHER, KEPT_CHANGED, KEPT_EDIT, KEPT_SMOOTH, KEPT_CONTINUED, KEPT_FRAME, KEPT_MOVEMENT, KEPT_SOUND, KEPT_VOICE,
-        KEPT_DRAWN, KEPT_DRAWN_FACE, KEPT_DRAWN_OTHER, KEPT_REMADE, KEPT_CONTINUED_DRAWN, KEPT_DRESSED
+        KEPT_DRAWN, KEPT_DRAWN_FACE, KEPT_DRAWN_OTHER, KEPT_REMADE, KEPT_CONTINUED_DRAWN, KEPT_DRESSED, KEPT_DATED, KEPT_DATED_FACE
     ) + PARTS.flatMap { listOf(it.kept, it.keptRedrawn, it.keptDated) }
 
     private const val EDITED = "is the source video for the target video edit."
@@ -156,7 +158,9 @@ internal object H3Layout {
         val kinds = linkedSetOf<String>()
         val redrawn = Looks.redraws(text("Style"))
         // The time comes before the place; clothes chosen for somebody win over it
-        val period = Periods.forModel(text(Periods.SECTION), dressed = (text("People") + " " + text("Actions")).contains(Regex("\\b(?:wears?|wearing)\\b")))
+        val time = text(Periods.SECTION)
+        val dressed = (text("People") + " " + text("Actions")).contains(Regex("\\b(?:wears?|wearing)\\b"))
+        val period = Periods.forModel(time, dressed)
         texts.remove(Periods.SECTION)
         val dated = period.isNotEmpty()
 
@@ -201,19 +205,21 @@ internal object H3Layout {
         // The shots: where it is, who is there and what they look like, then what happens
         val changes = text("Actions")
         val intro = listOf(
-            start?.let { "The shot begins from $it, exactly as shown." }.orEmpty(), period, text("Scene"),
-            if (source == null) cast(definitions, changes) else "", looks.joinToString(" ")
+            start?.let { "The shot begins from $it, exactly as shown." }.orEmpty(), period, if (dated) Periods.placed(text("Scene"), time) else text("Scene"),
+            if (source == null) cast(definitions, changes) else "",
+            if (dated && !dressed && source == null && definitions.any { personDefinition.containsMatchIn(it) }) Periods.dressed(time) else "", looks.joinToString(" ")
         )
         val rest = listOf(text("Dialogue"), text("Camera"), text("Lighting"))
         val opening = changes.startsWith(FIRST_SHOT)
         val action = changes.removePrefix(FIRST_SHOT).trim()
+        val oneTake = !Regex("\\b(?:cuts?|cutting|montage|transitions?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(action + " " + rest.joinToString(" "))
         // What Edit is to do comes before the changes themselves
-        val body = (if (source == null) intro + action + rest else listOf(action) + intro + rest).fold("") { all, one -> joined(all, one) }
+        val body = (if (source == null) intro + (if (dated && action.isNotEmpty()) Periods.staying(action, time, oneTake) else action) + rest else listOf(action) + intro + rest).fold("") { all, one -> joined(all, one) }
         val shots = if (body.isEmpty() && !opening) "" else "$FIRST_SHOT $body".trim().replace(Regex("\\s+(?=\\[Shot \\d+\\] At )"), "\n")
         val style = text("Style").ifEmpty { if (source == null) "" else keptStyle(source) }.let {
             // Without anything from a photo or clip there's nothing to argue with
             if (redrawn && Regex("<(?:Picture|Video) \\d+>").containsMatchIn(everything)) joined(it, ALL_IN_STYLE) else it
-        }
+        }.let { if (dated) joined(it, Periods.always(time)) else it }
 
         // What is kept of everything that comes from a picture, a clip or a sound
         val byShot = shots.split(Regex("(?=\\[Shot \\d+\\] )")).filter { it.startsWith("[Shot") }
@@ -230,7 +236,8 @@ internal object H3Layout {
                 part != null && dated && part.keptDated != part.kept -> "partially_preserved - ${part.keptDated}"
                 part != null -> "fully_preserved - ${part.kept}"
                 redrawn -> "partially_preserved - " + if (!isPerson) KEPT_DRAWN_OTHER else if (changed) KEPT_DRAWN_FACE else KEPT_DRAWN
-                dated && isPerson && !changed && source == null -> "partially_preserved - $KEPT_DRESSED"
+                dated && isPerson && !changed && source == null -> "partially_preserved - $KEPT_DATED"
+                dated && isPerson && source == null -> "partially_preserved - $KEPT_DATED_FACE"
                 changed -> "partially_preserved - " + if (isPerson) KEPT_FACE else KEPT_CHANGED
                 else -> "fully_preserved - " + if (isPerson) KEPT_PERSON else KEPT_OTHER
             }
@@ -297,8 +304,8 @@ internal object H3Layout {
         if (fields[RETENTION].orEmpty().lines().any { line -> line.isNotBlank() && KEPT.none { line.trim().endsWith(" - $it") } }) return null
 
         val detail = fields[DETAIL].orEmpty()
-        val style = if (FIRST_SHOT in detail) detail.substringBefore(FIRST_SHOT).replace(ALL_IN_STYLE, "").trim() else ""
-        var body = (if (FIRST_SHOT in detail) detail.substringAfter(FIRST_SHOT) else detail).replace(Regex("\\s*\\n\\s*"), " ").trim()
+        val style = if (FIRST_SHOT in detail) detail.substringBefore(FIRST_SHOT).replace(ALL_IN_STYLE, "").let(Periods::once) else ""
+        var body = (if (FIRST_SHOT in detail) detail.substringAfter(FIRST_SHOT) else detail).replace(Regex("\\s*\\n\\s*"), " ").let(Periods::once)
         val saysSource = editSaid.containsMatchIn(body)
         val added = PARTS.map { Regex("<Subject \\d+> " + it.definition.split("%s").joinToString("<Picture \\d+>") { t -> Regex.escape(t) }) } +
             Regex("<Picture \\d+> " + Regex.escape(FIRST_FRAME)) + Regex("<Video \\d+> " + Regex.escape(MOVEMENT)) + Regex("<Audio \\d+> " + Regex.escape(SOUND))

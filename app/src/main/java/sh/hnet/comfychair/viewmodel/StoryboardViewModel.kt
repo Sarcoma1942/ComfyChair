@@ -110,6 +110,12 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         else _timeChange.value = TimeChange(board.id, others, now)
     }
 
+    /** One scene emptied says nothing about the time of the others. */
+    override fun clearAll() {
+        super.clearAll()
+        _timeChange.value = null
+    }
+
     /** The answer to [timeChange]: whether it's for the whole film. */
     fun changeTime(all: Boolean) {
         val change = _timeChange.value ?: return

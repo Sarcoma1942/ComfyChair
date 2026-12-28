@@ -27,6 +27,51 @@ object Periods {
     /** The time alone, in short. */
     internal fun short(words: String): String = said(words).let { text -> Regex("[.!?](?=\\s|$)").find(text)?.let { text.substring(0, it.range.first) + "." } ?: text }
 
+    /** "Victorian London in the 1880s": the time in [words] as part of another sentence. */
+    private fun name(words: String): String =
+        short(words).removePrefix(SAID).trimEnd('.', '!', '?').let { if (it.length > NAME_LENGTH) it.substringBefore(',') else it }
+
+    /*
+     * Said once at the start, a time only holds for the first moments: as soon as somebody moves, H3 goes back to what
+     * it knows best, today. So it's part of what holds for the whole video, of how people look, and of what they do.
+     */
+    private const val NAME_LENGTH = 50
+    private const val ALWAYS = "The whole video is set in %s, from its first frame to its last."
+    private const val PLACE = "The whole place looks as it did in %s: the walls, furniture, lamps and objects are all from then, and whatever didn't exist yet appears as what people had instead."
+    private const val DRESSED = "Everyone in the shot has the clothes and hairstyle of %s."
+    private const val STAYS = "All of this happens in %s, with the same clothes, surroundings and objects of that time in view until the end."
+    private const val ONE_TAKE = "It is one continuous take in the same place, without a cut."
+    private val repeated = Regex(
+        "\\s*(?:" + (listOf(ALWAYS, PLACE, DRESSED, STAYS).map { it.split("%s").joinToString("[^\\n]{1,200}?") { t -> Regex.escape(t) } } + Regex.escape(ONE_TAKE)).joinToString("|") + ")"
+    )
+
+    /** For the opening, which holds for every shot. */
+    internal fun always(words: String): String = ALWAYS.format(name(words))
+
+    private val setting = Regex("^The setting is (?!<Subject)")
+    private val timedSetting = Regex("The setting, in [^\\n]{1,200}?, is ")
+    private val ofToday = Regex("\\b(?:modern|contemporary|present)(?:[- ]day)?\\b", RegexOption.IGNORE_CASE)
+
+    /** Where it happens ([scene]), told as it was at the time: a place is mostly described as it is today. */
+    internal fun placed(scene: String, words: String): String {
+        if (scene.isBlank()) return scene
+        val then = setting.replace(ofToday.replace(scene.trim(), "period")) { "The setting, in ${name(words)}, is " }
+        return (if (then.last() in ".!?") then else "$then.") + " " + PLACE.format(name(words))
+    }
+
+    /** For the people nobody chose clothes for. */
+    internal fun dressed(words: String): String = DRESSED.format(name(words))
+
+    /** What happens ([action], in one or more shots), each shot kept in its time; [oneTake] when nothing asks for a cut. */
+    internal fun staying(action: String, words: String, oneTake: Boolean): String {
+        val shots = action.split(Regex("\\s+(?=\\[Shot \\d+\\] At )")).filter { it.isNotBlank() }
+        val stays = STAYS.format(name(words)) + if (oneTake && shots.size == 1) " $ONE_TAKE" else ""
+        return shots.joinToString(" ") { shot -> shot.trim().let { if (it.last() in ".!?>") it else "$it." } + " " + stays }
+    }
+
+    /** [text] without what the four above add. */
+    internal fun once(text: String): String = timedSetting.replace(repeated.replace(text, ""), "The setting is ").trim()
+
     /** What [forModel] made in [text], and [text] without it. */
     internal fun read(text: String): Pair<String, String> = told.find(text)?.let { said(it.groupValues[1]) to text.removeRange(it.range).trim() } ?: ("" to text)
 

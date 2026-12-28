@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -47,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -234,7 +237,9 @@ fun BoardPanel(
                                 .padding(4.dp)
                         )
                         Tool(Icons.Rounded.Undo, R.string.board_undo, enabled = if (state.editMode) state.canUndoEdit else state.canUndoCreate, onClick = viewModel::undoBoard)
-                        Tool(Icons.Rounded.DeleteSweep, R.string.button_h3_clear_all) { confirmClear = true }
+                        // Cards alone come back with Undo; pictures, clips, sounds and own words don't, so those are asked about
+                        val beside = if (state.editMode) state.editItem != null else state.references.isNotEmpty()
+                        ClearButton(enabled = beside || board != Board()) { if (beside || board.own != null) confirmClear = true else viewModel.clearAll() }
                         if (!state.editMode && onSets != null) {
                             Tool(Icons.Rounded.Bookmarks, R.string.sets_title, onClick = onSets)
                         }
@@ -404,6 +409,21 @@ private fun MomentSwitch(alongside: Boolean, modifier: Modifier = Modifier, onCh
 private fun Tool(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
         Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Takes everything off the board: named and in red, as it's often looked for. */
+@Composable
+private fun ClearButton(enabled: Boolean, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = Modifier.height(40.dp)
+    ) {
+        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(22.dp))
+        Text(stringResource(R.string.button_clear), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
