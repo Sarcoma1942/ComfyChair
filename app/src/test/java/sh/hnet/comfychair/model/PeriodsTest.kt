@@ -26,7 +26,40 @@ class PeriodsTest {
         val prompt = sent(anna, time("1923"), walk)
         assertTrue(prompt, "[Shot 1] The time period is 1923. Everyone's clothes, the buildings" in prompt)
         assertTrue(prompt, "shows <Subject 1>. The time period is 1923. <Subject 1> walks" in prompt)
-        assertTrue(prompt, "partially_preserved - the same identity, face, hair and build are retained, in clothes of the time" in prompt)
+        assertTrue(prompt, "the clothes, background and time of the photograph are not used." in prompt)
+    }
+
+    @Test
+    fun itLastsThroughTheAction() {
+        val prompt = sent(anna, ready("Victorian London"), walk)
+        val time = "Victorian London in the 1880s"
+        assertTrue(prompt, "The whole video is set in $time, from its first frame to its last.\n[Shot 1]" in prompt)
+        assertTrue(prompt, "Everyone in the shot has the clothes and hairstyle of $time. <Subject 1> walks" in prompt)
+        assertTrue(prompt, Regex("<Subject 1> walks[^.]*\\. All of this happens in $time, .* It is one continuous take").containsMatchIn(prompt))
+        // Chosen clothes are nobody's of the time
+        assertFalse("hairstyle of" in sent(anna, suit, ready("1920s"), walk))
+        // Every shot, and no single take when there are more
+        val cut = "Period: 1850\nActions: A man walks. [Shot 2] At 00:03.000, the shot cuts to his face."
+        val two = PromptSections.forModel(cut)
+        assertEquals(two, 2, two.split("All of this happens in 1850").size - 1)
+        assertFalse(two, "one continuous take" in two)
+        assertEquals(two, PromptSections.forModel(PromptSections.fromModel(two)!!))
+        assertFalse("The whole" in PromptSections.fromModel(two)!! || "All of this" in PromptSections.fromModel(two)!!)
+        // Nothing of it without a time
+        assertFalse(Regex("whole video|All of this|continuous take").containsMatchIn(sent(anna, walk)))
+    }
+
+    @Test
+    fun thePlaceIsOfTheTimeToo() {
+        val room = Card.READY_MADE.first { it.name == "Living room" }
+        val prompt = sent(anna, ready("Victorian London"), room, walk)
+        assertTrue(prompt, "The setting, in Victorian London in the 1880s, is a period living room with a large grey sofa" in prompt)
+        assertTrue(prompt, "The whole place looks as it did in Victorian London in the 1880s:" in prompt)
+        assertFalse(prompt, "modern" in prompt)
+        val back = PromptSections.fromModel(prompt)!!
+        assertEquals("The setting is a period living room with a large grey sofa, a soft rug and big windows looking out over a garden.", PromptSections.sections(back)["Scene"])
+        assertEquals(prompt, PromptSections.forModel(back))
+        assertTrue("The setting is a modern living room" in sent(anna, room, walk))
     }
 
     @Test

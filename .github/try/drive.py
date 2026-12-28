@@ -476,7 +476,11 @@ def edits(): tap('Edit'); time.sleep(1); shot('edit')
 def scene():
     film(); tap('Clear'); time.sleep(2); shot('scene-cleared'); assert 'Whole film' not in names() and cleared(), names()
     tap('Scene 2*'); time.sleep(2); assert 'Remove 1920s' in names(), names()
-for f in [clears, asks, edits, scene]: step(f)
+def lasts():
+    tap('Create'); time.sleep(1); tap('Who', last=True); tap('Anna', last=True); tap('Where', last=True); time.sleep(1); all_of(0); tap('Living room'); time.sleep(1); all_of(); tap('Victorian London'); time.sleep(1); tap('What', last=True); tap('Dances'); time.sleep(1); shot('victorian')
+    t = told(); shot('told'); print('TOLD', t[:3500]); back()
+    tap('Generate'); time.sleep(8); l = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')][-1]; print('SENT', l[:4000]); assert 'is a period living room' in l and 'All of this happens in Victorian London' in l and 'modern' not in l, l
+for f in [lasts]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
