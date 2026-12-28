@@ -47,7 +47,7 @@ def holding(t, to=None, last=False, name='held'):
     u, v = to or (x, y); sh(f'input motionevent UP {u} {v}'); time.sleep(1)
 def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
-    if time.time() - BEGAN > 600: print('SKIPPED', f.__name__); return
+    if time.time() - BEGAN > 780: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
     except Exception: print('FAIL', f.__name__); traceback.print_exc(); back()
     p = sh(f'pidof {PKG}').strip()
@@ -111,18 +111,33 @@ def make():
     check('sent by its place in the Gallery', bool(use) and 'ComfyChair-still_00001_.png [output]' in use[-1] and 'old_1.mp4 [output]' in use[-1]); check('nothing uploaded', 'UPLOAD' not in log)
 def films():
     fresh(); tap('Gallery'); time.sleep(4); tap('Films'); tap('New film'); time.sleep(1); shot('new-film'); print(words())
-    if has('Film name'): tap('OK')
+    if has('Film name'): sh('input text Holiday'); time.sleep(1); tap('OK')
     time.sleep(1)
-    if not has('Add clips'): tap('Film*', last=True)
+    if not has('Add clips'): tap('Holiday', last=True)
     tap('Add clips'); time.sleep(2); shot('film-clips'); print(words()); tap('Find by cards'); tap('Anna*'); tap('Show *'); time.sleep(1); shot('film-found'); print(tiles())
     tap(VID); tap('Add 1*'); time.sleep(5); shot('film-added'); print(words())
 def watch():
     fresh(); tap('Watch'); time.sleep(1); tap('Add videos'); time.sleep(2); shot('watch-add'); print(words()); a = tiles(); tap(VID); tap(VID, last=True); shot('watch-ticked'); tap('Add 2*'); time.sleep(4); shot('watch-added'); print(words())
 def person():
     fresh(); tap('Library'); time.sleep(1); print(words()); tap('Anna'); time.sleep(1); tap('Add photos'); time.sleep(2); shot('person-add'); a = tiles(); check(f'pictures for a person {a}', a[0] >= 2 and a[1] == 0); tap(IMG); time.sleep(3); shot('person-added'); print(sh(f'ls /data/data/{PKG}/files/people/a'))
+import urllib.request
+def ask(u): urllib.request.urlopen('http://127.0.0.1:8188' + u).read()
+def order(): return [(s, b) for s, b in nodes() if s in (IMG, VID)]
+def kinds(): return ''.join('p' if s == IMG else 'v' for s, _ in sorted(order(), key=lambda x: (x[1][1], x[1][0])))
+def sorting():
+    fresh(); tap('Gallery'); time.sleep(5); shot('newest'); a = kinds(); print(a); tap('Sort by*'); shot('sort-menu'); tap('Oldest first'); time.sleep(2); shot('oldest'); b = kinds(); check(f'oldest first turns it round {a} {b}', b == a[::-1] and a != b)
+    tap('Sort by*'); tap('Name, A to Z'); time.sleep(2); shot('by-name'); print(kinds()); tap('Sort by*'); tap('Oldest first')
+    fresh(); tap('Gallery'); time.sleep(5); check('the order is kept', has('Sort by: Oldest first') and kinds() == b)
+    x, y = mid(order()[0][1]); sh(f'input tap {x} {y}'); time.sleep(3); shot('oldest-opened'); back()
+def pull(): sh('input swipe 540 1000 540 2000 300'); time.sleep(5)
+def deleted():
+    a = tiles(); m = [f for f in os.listdir('/tmp/out') if f.startswith('ComfyChair_video')]; print(m); ask('/kill?f=' + m[0]); ask('/kill?f=old_1.mp4'); pull(); pull(); b = tiles(); shot('two-gone'); check(f'a job and a file deleted on the PC are gone {a} {b}', b == (a[0], a[1] - 2))
+    ask('/hide?on=1'); pull(); c = tiles(); check(f'an empty folder takes nothing away {c}', c == b); ask('/hide?on=0')
+def picker_order():
+    tap('Create'); tap('Add, Videos*'); time.sleep(2); tap('Sort by*'); shot('picker-sort'); tap('Oldest first'); time.sleep(1); shot('picker-oldest'); check('picker order', has('Sort by: Oldest first')); back()
 def edit():
     fresh(); tap('Edit'); time.sleep(2); shot('edit'); print(words())
-for f in [known, picture, clip, uploads, make, films, watch, person, edit]: step(f)
+for f in [known, picture, clip, uploads, make, films, watch, sorting, deleted, picker_order, person, edit]: step(f)
 print(sh('ls -la /data/data/' + PKG + '/files/gallery_index; cat /data/data/' + PKG + '/files/gallery_index/*.cards.json')[:3000])
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-20000:])
