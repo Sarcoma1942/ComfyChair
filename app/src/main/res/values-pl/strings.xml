@@ -2016,6 +2016,16 @@
     <string name="tavern_sign_in">SillyTavern prosi o zalogowanie.</string>
     <string name="tavern_wrong_sign_in">Nazwa użytkownika lub hasło są nieprawidłowe.</string>
     <string name="tavern_not_it">Coś odpowiedziało, ale nie jest to SillyTavern, które ta aplikacja rozumie.</string>
+    <string name="tale_changing">Zmienianie twojej historii…</string>
+    <string name="tale_change_failed">Nic się nie zmieniło. Spróbuj ponownie, może opisz dokładniej, czego chcesz.</string>
+    <string name="tale_see_changes">Co się zmieniło</string>
+    <string name="tale_no_changes">Jest tak samo jak przedtem.</string>
+    <string name="tale_changes_done">Dobrze</string>
+    <string name="tale_spot">Która część historii?</string>
+    <string name="tale_spot_start">Początek</string>
+    <string name="tale_spot_part">Fragment</string>
+    <string name="tale_spot_ending">Zakończenie</string>
+    <string name="tale_spot_all">Całość</string>
     <plurals name="tavern_messages">
         <item quantity="one">%d wiadomość</item>
         <item quantity="few">%d wiadomości</item>

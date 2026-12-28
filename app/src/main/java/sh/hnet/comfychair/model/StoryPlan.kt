@@ -241,6 +241,7 @@ object StoryPlan {
             |- Write only what a camera sees and a microphone hears. Turn thoughts and feelings into a face or a movement that shows them.
             |- Someone who sees only that scene has to understand it: say what things are, and use people's names, never he, she or they.
             |- Use the names from the lists above, exactly as they are written. Only somebody who isn't listed gets a PERSON line, and a place that isn't listed gets a description.
+            |- Every ACTION line has what one person does, or several together. What somebody else does goes in an ACTION line of its own, with their name first.
             |- Nothing happens and nothing is said that the text doesn't tell.
             |- Don't film what is only remembered, planned or told about.
             |
@@ -286,6 +287,8 @@ object StoryPlan {
     private val sections = mapOf("CAMERA" to "Camera", "LIGHT" to "Lighting", "LIGHTING" to "Lighting", "SOUND" to "Sound", "SOUNDS" to "Sound")
 
     private val nobody = setOf("crowd", "people", "everyone", "everybody", "nobody", "others", "other", "all", "both", "narrator", "voice", "voiceover", "family", "group", "no", "someone", "man", "woman", "camera")
+
+    private val aName = Regex("\\p{Lu}[\\p{L}'’-]+(?: \\p{Lu}[\\p{L}'’-]+)?")
 
     private class Draft(val title: String) {
         val who = LinkedHashSet<String>()
@@ -348,10 +351,35 @@ object StoryPlan {
             return named(text)
         }
 
+        /** The parts of a line, with whoever does the next thing apart from what's done before: "hums; Ben | comes in" is "hums | Ben | comes in". */
+        fun apart(parts: List<String>): List<String> = parts.flatMapIndexed { i, part ->
+            if (i == 0 || part.first() in OPENING) return@flatMapIndexed listOf(part)
+            val done = mutableListOf<String>()
+            var rest = part
+            // Another one's turn within what's told of the first: "hums; Ben comes in"
+            while (true) {
+                val turn = Regex(";\\s*(?:and |then |while )*").findAll(rest).firstOrNull { m ->
+                    val next = rest.substring(m.range.last + 1)
+                    cast.any { c -> c.names.any { Regex("^(?:the )?${Regex.escape(it)}(?![\\p{L}\\d'’])", RegexOption.IGNORE_CASE).containsMatchIn(next) } } || i < parts.lastIndex && aName.matches(next)
+                } ?: break
+                done += rest.substring(0, turn.range.first)
+                rest = rest.substring(turn.range.last + 1)
+            }
+            // Or only their name, with a comma or a full stop before it
+            if (i < parts.lastIndex) Regex("[.,]\\s*(?:and |then |while )*|\\s+(?:and|then|while) ").findAll(rest).firstOrNull { m ->
+                val next = rest.substring(m.range.last + 1)
+                m.range.first > 0 && next.any(Char::isLetter) && (onlyNames(next, named(next)) && !onlyNames(rest, named(rest)))
+            }?.let { m ->
+                done += rest.substring(0, m.range.first)
+                rest = rest.substring(m.range.last + 1)
+            }
+            (done + rest).map { it.trim() }.filter { it.any(Char::isLetterOrDigit) }
+        }
+
         /** Something [by] do; [who] is what they were called when they're nobody of the cast */
         fun act(scene: Draft, by: List<Character>, what: String, who: String) {
             // A name again before the verb
-            val text = by.flatMap { it.names }.sortedByDescending { it.length }.fold(what) { t, n -> t.replaceFirst(Regex("^(?:the )?${Regex.escape(n)}(?![\\p{L}\\d]),? (?:and )?", RegexOption.IGNORE_CASE), "") }
+            val text = by.flatMap { it.names }.sortedByDescending { it.length }.fold(what) { t, n -> t.replaceFirst(Regex("^(?:the )?${Regex.escape(n)}(?![\\p{L}\\d])[,:]? (?:and )?", RegexOption.IGNORE_CASE), "") }
                 .replaceFirst(Regex("^(?:they|she|he|it|both) ", RegexOption.IGNORE_CASE), "").trim('"', ' ')
             if (text.none(Char::isLetter)) return
             val seen = by.filter { !it.out }.map { it.id }
@@ -389,11 +417,12 @@ object StoryPlan {
                     "WHO" -> scene?.who?.addAll(everyone(parts.drop(1).joinToString(", ")).map { it.id })
                     "PLACE" -> scene?.place = place(parts[1]) ?: Card(newId(), "Scene", name(parts), last).also { places += it }
                     "ACTION" -> if (scene != null) {
-                        val names = if (parts.size == 3 && parts[1].split(' ').size <= 6) everyone(parts[1]) else named(parts[1])
-                        if (parts.size == 3 && (names.isEmpty() || onlyNames(parts[1], names))) act(scene, names, last, parts[1]) else {
+                        val alone = apart(parts).size == 3
+                        val names = if (parts.size >= 3 && parts[1].split(' ').size <= if (parts.size == 3) 6 else 2) everyone(parts[1]) else named(parts[1])
+                        if (parts.size == 3 && alone && (names.isEmpty() || onlyNames(parts[1], names))) act(scene, names, last, parts[1]) else {
                             // Several things in one line, by one after another: "Anna | runs in | shuts the door | Tom | waves"
                             var by = emptyList<Character>()
-                            val told = parts.drop(1).filterNot(::none)
+                            val told = apart(parts).drop(1).filterNot(::none).onEach { if (aName.matches(it) && it != parts[1]) everyone(it) }
                             told.forEachIndexed { i, what ->
                                 // Speech among it: "Tom | wipes his face | says | "Hello.""
                                 if (what.first() in OPENING) {
@@ -409,7 +438,11 @@ object StoryPlan {
                         }
                     }
                     "SAYS" -> if (scene != null && parts.size >= 3) {
-                        everyone(parts[1], speaks = true).firstOrNull()?.let { say(scene, it, last) }
+                        var by = everyone(parts[1], speaks = true).firstOrNull()
+                        val said = apart(parts).drop(2)
+                        // By one after another: "Anna | Hello! | Ben | Hi!"
+                        if (said.dropLast(1).none { onlyNames(it, named(it)) }) by?.let { say(scene, it, last) }
+                        else said.forEach { words -> if (onlyNames(words, named(words))) by = named(words).first() else by?.let { say(scene, it, words) } }
                     }
                     else -> sections[label]?.let { section -> scene?.how?.let { how -> if (how.none { it.section == section }) how += Card(newId(), section, name(parts), if (parts.size > 3) parts.drop(1).joinToString(", ") else last) } }
                 }

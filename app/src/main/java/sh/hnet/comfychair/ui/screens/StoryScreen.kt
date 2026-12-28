@@ -99,6 +99,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -339,6 +340,13 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
     }
     var composing by remember { mutableStateOf(false) }
     var visiting by remember { mutableStateOf(false) }
+    var comparing by remember { mutableStateOf(false) }
+    // Shown by itself once it has been changed
+    var known by remember { mutableStateOf(story.before) }
+    LaunchedEffect(story.before) {
+        if (story.before != known && story.before.isNotBlank()) comparing = true
+        known = story.before
+    }
     val waiting = story.reading.isNotEmpty() && !story.isRead
     val writing = written.running
     fun read() {
@@ -380,8 +388,13 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
             }
             if (story.before.isNotBlank() && !writing) TextButton(onClick = {
                 keep()
+                known = story.text
                 StoryMaker.putBack(story.id)
             }) { Text(stringResource(R.string.tale_put_back)) }
+            if (story.before.isNotBlank() && !writing) TextButton(onClick = {
+                keep()
+                comparing = true
+            }) { Text(stringResource(R.string.tale_see_changes)) }
             if (text.isNotEmpty()) TextButton(enabled = !writing, onClick = {
                 text = ""
                 keep()
@@ -415,9 +428,9 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        written.error?.let { Text(if (it == stringResource(R.string.details_error)) stringResource(R.string.tale_write_failed) else it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        written.error?.let { Text(if (it == stringResource(R.string.details_error)) stringResource(if (story.text.isBlank()) R.string.tale_write_failed else R.string.tale_change_failed) else it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         if (writing) {
-            Progress(stringResource(R.string.tale_writing), 0, 1, written, onStop = { StoryMaker.stop(story.id, StoryMaker.WRITE) }, onGoOn = {})
+            Progress(stringResource(if (story.text.isBlank()) R.string.tale_writing else R.string.tale_changing), 0, 1, written, onStop = { StoryMaker.stop(story.id, StoryMaker.WRITE) }, onGoOn = {})
         } else if (waiting) {
             val done = story.reading.count { it.answer != null }
             Progress(
@@ -435,6 +448,7 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
             Text(stringResource(if (story.isRead) R.string.tale_read_again else R.string.tale_read), modifier = Modifier.padding(start = 8.dp))
         }
     }
+    if (comparing) ChangesSheet(story, onDismiss = { comparing = false })
     if (visiting) TavernSheet(onPick = { title, told ->
         visiting = false
         StoryMaker.bring(story.id, title, told)
@@ -452,6 +466,28 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
     )
 }
 
+/** What the story was where it has been changed, and what it is now. */
+@Composable
+private fun ChangesSheet(story: Story, onDismiss: () -> Unit) {
+    val changes by produceState<List<Pair<String, String>>?>(null, story.before, story.text) {
+        value = withContext(Dispatchers.Default) { StoryWriter.differences(story.before, story.text) }
+    }
+    CardSheetFrame(stringResource(R.string.tale_see_changes), onDismiss = onDismiss) {
+        val all = changes ?: return@CardSheetFrame
+        if (all.isEmpty()) Text(stringResource(R.string.tale_no_changes), style = MaterialTheme.typography.bodyMedium)
+        all.forEach { (old, new) ->
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp)
+            ) {
+                if (old.isNotEmpty()) Text(old, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)
+                if (new.isNotEmpty()) Text(new, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        WideButton(Icons.Rounded.Check, R.string.tale_changes_done, onClick = onDismiss)
+    }
+}
+
 /** The idea for a new story, who's in it and how long, or what's to change in the one there is. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -460,13 +496,34 @@ private fun WriteSheet(story: Story, people: List<PeopleStorage.Person>, onDismi
     var idea by rememberSaveable { mutableStateOf(if (changing) "" else story.idea) }
     var minutes by rememberSaveable { mutableStateOf(StoryWriter.MINUTES.firstOrNull { it * 60 == story.seconds } ?: StoryWriter.MINUTES[1]) }
     var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // As it sounds, until one is picked
+    var spot by rememberSaveable { mutableStateOf<StoryWriter.Spot?>(null) }
     CardSheetFrame(stringResource(if (changing) R.string.tale_change_text else R.string.tale_write), onDismiss = onDismiss) {
         OutlinedTextField(
             idea, { idea = it }, minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(if (changing) R.string.tale_wish else R.string.tale_idea)) },
             placeholder = { Text(stringResource(if (changing) R.string.tale_wish_hint else R.string.tale_idea_hint)) }
         )
-        if (!changing) {
+        if (changing) {
+            Text(stringResource(R.string.tale_spot), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val now = spot ?: StoryWriter.spot(idea)
+                StoryWriter.Spot.entries.forEach { one ->
+                    FilterChip(selected = one == now, onClick = { spot = one }, label = {
+                        Text(
+                            stringResource(
+                                when (one) {
+                                    StoryWriter.Spot.START -> R.string.tale_spot_start
+                                    StoryWriter.Spot.PART -> R.string.tale_spot_part
+                                    StoryWriter.Spot.ENDING -> R.string.tale_spot_ending
+                                    StoryWriter.Spot.ALL -> R.string.tale_spot_all
+                                }
+                            )
+                        )
+                    })
+                }
+            }
+        } else {
             if (people.isNotEmpty()) {
                 Text(stringResource(R.string.tale_starring), style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -490,7 +547,7 @@ private fun WriteSheet(story: Story, people: List<PeopleStorage.Person>, onDismi
             }
         }
         WideButton(Icons.Rounded.AutoAwesome, if (changing) R.string.tale_change_go else R.string.tale_write_go, idea.isNotBlank()) {
-            if (changing) StoryMaker.rewrite(story.id, idea)
+            if (changing) StoryMaker.rewrite(story.id, idea, spot ?: StoryWriter.spot(idea))
             else StoryMaker.compose(story.id, idea, people.filter { it.id in chosen }.map { StoryWriter.Player(it.name, it.sex) }, minutes)
             onDismiss()
         }

@@ -42,6 +42,8 @@ object StoryMaker {
     private const val READ = "read"
     /** For having it written */
     const val WRITE = "write"
+    /** For having it changed, in place of a piece */
+    private const val CHANGE = 1
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
@@ -125,18 +127,18 @@ object StoryMaker {
         // The time it was asked for is the time it plays in, whatever it's taken for when it's read
         val period = StoryWriter.time(idea)?.let { (name, words) -> Card(FilmMaker.newId(), Periods.SECTION, name, words) }
         change(id) { it.copy(idea = idea.trim(), seconds = minutes * 60, period = period, periodRead = "") }
-        haveWritten(id, StoryWriter.newQuestion(idea, people, minutes))
+        haveWritten(id, 0, StoryWriter.newQuestion(idea, people, minutes))
     }
 
-    /** Has the story [id] written out again with [wish] done to it. */
-    fun rewrite(id: String, wish: String) {
+    /** Has the story [id] written out again with [wish] done to it at [spot]. */
+    fun rewrite(id: String, wish: String, spot: StoryWriter.Spot) {
         val story = story(id) ?: return
-        haveWritten(id, StoryWriter.changeQuestion(story.title, story.text, wish))
+        haveWritten(id, CHANGE, StoryWriter.changeQuestion(story.title, story.text, wish, spot))
     }
 
-    private fun haveWritten(id: String, question: String) {
+    private fun haveWritten(id: String, piece: Int, question: String) {
         stop(id)
-        TextWriter.start(app, key(id, WRITE) + 0, question, emptyList(), "{}", StoryWriter.LENGTH, StoryPlan.FOLDER)
+        TextWriter.start(app, key(id, WRITE) + piece, question, emptyList(), "{}", StoryWriter.LENGTH, StoryPlan.FOLDER)
     }
 
     /** The story [id] as it was before it was last written here. */
@@ -233,7 +235,7 @@ object StoryMaker {
         val story = story(id) ?: return
         fun List<StoryPart>.with(): List<StoryPart> = mapIndexed { n, part -> if (n == i) part.copy(answer = answer) else part }
         if (what == WRITE) {
-            val written = StoryWriter.read(answer) ?: return TextWriter.failed(app, key)
+            val written = (if (i == CHANGE) StoryWriter.change(story.title, story.text, answer) else StoryWriter.read(answer)) ?: return TextWriter.failed(app, key)
             change(id) { it.copy(title = written.title.ifEmpty { it.title }, text = written.text, before = it.text, reading = emptyList()) }
         } else if (what == READ) {
             if (StoryPlan.readCast(answer, FilmMaker::newId).isEmpty) return TextWriter.failed(app, key)

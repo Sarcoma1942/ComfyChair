@@ -1964,6 +1964,16 @@
     <string name="tavern_sign_in">SillyTavern pide que inicies sesión.</string>
     <string name="tavern_wrong_sign_in">El usuario o la contraseña no son correctos.</string>
     <string name="tavern_not_it">Algo respondió, pero no un SillyTavern que esta app entienda.</string>
+    <string name="tale_changing">Cambiando tu historia…</string>
+    <string name="tale_change_failed">No cambió nada. Inténtalo otra vez, quizá explicando mejor lo que quieres.</string>
+    <string name="tale_see_changes">Qué ha cambiado</string>
+    <string name="tale_no_changes">Es igual que antes.</string>
+    <string name="tale_changes_done">Bien</string>
+    <string name="tale_spot">¿Qué parte de la historia?</string>
+    <string name="tale_spot_start">Principio</string>
+    <string name="tale_spot_part">Una parte</string>
+    <string name="tale_spot_ending">Final</string>
+    <string name="tale_spot_all">Toda</string>
     <plurals name="tavern_messages">
         <item quantity="one">%d mensaje</item>
         <item quantity="many">%d mensajes</item>

@@ -18,6 +18,8 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 217:** **Change the story now really changes it.** Qwen mostly copied the old story out again. Now you pick what the change is about, the **beginning, one part, the ending or all of it** (it guesses from your words), and Qwen writes that afresh and leaves the rest alone. The app shows you **What changed**: the old words crossed out, with the new ones under them.
+  - Story: when two people did something one after another, the second one's action could be given to the first. Everybody gets their own again. Lay out the scenes again to have it put right in a story you've made already.
 - **Build 208:** **Turn a SillyTavern roleplay into a film.** Tap **From SillyTavern** on the Story tab and pick a chat, group chats too.
   - Pick from which message to which, and what you're called in the film. The chat is told as a story, with everybody by name, and is ready to cast.
   - Thinking, asides in ((brackets)), code and pictures are left out. Nothing in SillyTavern is changed.
