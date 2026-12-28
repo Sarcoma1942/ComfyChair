@@ -58,6 +58,8 @@ fun PolishWords(
     onWords: (String) -> Unit,
     modifier: Modifier = Modifier,
     pictures: List<File> = emptyList(),
+    /** Something done to somebody else */
+    aimed: Boolean = false,
     onName: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -110,7 +112,7 @@ fun PolishWords(
                 onClick = {
                     val rough = (if (again) other else null) ?: words
                     TextWriter.start(
-                        context, jobKey, Polish.question(section, name, rough, seen = pictures.isNotEmpty()), pictures,
+                        context, jobKey, Polish.question(section, name, rough, seen = pictures.isNotEmpty(), aimed = aimed), pictures,
                         JSONObject().put("section", section).put("rough", rough).toString(), Polish.MAX_LENGTH, Polish.FOLDER
                     )
                 },

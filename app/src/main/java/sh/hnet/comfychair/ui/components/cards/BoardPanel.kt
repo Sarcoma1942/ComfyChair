@@ -310,9 +310,9 @@ fun BoardPanel(
                 onKeep = { edited ->
                     opened = null
                     viewModel.changeBoard { it.replace(edited) }
-                    CardLibrary.save(edited.copy(id = CardLibrary.newId(), by = emptyList(), seen = false, alongside = false, auto = false, inTurn = false))
+                    CardLibrary.save(edited.copy(id = CardLibrary.newId(), by = emptyList(), to = emptyList(), seen = false, alongside = false, auto = false, inTurn = false))
                 },
-                doers = board.people, chosenDoers = board.doersOf(card), people = state.people
+                doers = board.people, chosenDoers = board.doersOf(card), chosenTargets = board.targetsOf(card), people = state.people
             )
         }
     }
@@ -322,8 +322,10 @@ fun BoardPanel(
             onDismiss = { creating = null },
             onSave = { made ->
                 creating = null
-                CardLibrary.save(made)
-            }
+                CardLibrary.save(made.copy(by = emptyList(), to = emptyList()))
+                if (made.by.isNotEmpty() || made.to.isNotEmpty()) place(made.forBoard())
+            },
+            doers = board.people, people = state.people, peopleHint = stringResource(R.string.card_people_hint)
         )
     }
     if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
@@ -466,6 +468,7 @@ private fun BoardRow(
                             CardChip(
                                 card, state.people,
                                 doers = if (board.people.size > 1 || card.by.isNotEmpty()) board.doersOf(card) else emptyList(),
+                                targets = board.targetsOf(card),
                                 highlighted = drag.over == card.id,
                                 onRemove = { onRemove(card) },
                                 modifier = Modifier

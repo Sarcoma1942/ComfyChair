@@ -1677,6 +1677,13 @@
     <string name="card_words_say">Co mówią</string>
     <string name="card_words_person">Jak wyglądają (po angielsku), zaczynając od: with</string>
     <string name="card_who_does_it">Kto to robi</string>
+    <string name="card_who_to">Komu?</string>
+    <string name="card_to_nobody">Nikomu</string>
+    <string name="card_to_someone">Komuś innemu</string>
+    <string name="card_words_do_to">Co robią (po angielsku), np.: pats someone on the back</string>
+    <string name="card_to_hint">Napisz „someone” w odpowiednim miejscu albo imię. Aplikacja wstawi właściwą osobę.</string>
+    <string name="card_people_hint">Wybierz kogoś, a karta trafi też od razu na tablicę.</string>
+    <string name="card_done_to">do: %1$s</string>
     <string name="card_save">Zapisz</string>
     <string name="card_keep">Zapisz też w bibliotece</string>
     <string name="card_remove">Usuń</string>

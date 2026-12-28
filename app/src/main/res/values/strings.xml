@@ -1628,6 +1628,13 @@
     <string name="card_words_say">What they say</string>
     <string name="card_words_person">What they look like, starting with the word with</string>
     <string name="card_who_does_it">Who does it</string>
+    <string name="card_who_to">Who to?</string>
+    <string name="card_to_nobody">Nobody</string>
+    <string name="card_to_someone">Someone else</string>
+    <string name="card_words_do_to">What they do, like: pats someone on the back</string>
+    <string name="card_to_hint">Say “someone” where they belong, or write their name. The app puts the right person in.</string>
+    <string name="card_people_hint">Pick somebody and the card goes straight on the board as well.</string>
+    <string name="card_done_to">to %1$s</string>
     <string name="card_save">Save</string>
     <string name="card_keep">Save it in my Library too</string>
     <string name="card_remove">Remove</string>

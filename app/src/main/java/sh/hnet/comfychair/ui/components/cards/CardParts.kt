@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Female
@@ -175,6 +176,8 @@ fun CardChip(
     people: List<PeopleStorage.Person>,
     modifier: Modifier = Modifier,
     doers: List<Card> = emptyList(),
+    /** Whoever it's done to */
+    targets: List<Card> = emptyList(),
     /** Something held over it can be dropped on it */
     highlighted: Boolean = false,
     onRemove: (() -> Unit)? = null
@@ -208,6 +211,13 @@ fun CardChip(
         }
         if (card.isPerson) SexSymbol(card.sex, Modifier.size(18.dp))
         doers.forEach { Face(it.personId, it.sex, people, 26.dp, Modifier.padding(start = 2.dp)) }
+        if (targets.isNotEmpty()) {
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = stringResource(R.string.card_done_to, targets.joinToString(", ") { it.name }),
+                tint = ink, modifier = Modifier.padding(horizontal = 2.dp).size(16.dp)
+            )
+            targets.forEach { Face(it.personId, it.sex, people, 26.dp, Modifier.padding(end = 2.dp)) }
+        }
         if (onRemove != null) {
             IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.board_remove, card.name), tint = ink, modifier = Modifier.size(16.dp))

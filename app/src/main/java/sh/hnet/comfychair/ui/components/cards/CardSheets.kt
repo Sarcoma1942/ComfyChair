@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -98,6 +99,9 @@ fun CardSheet(
     onKeep: ((Card) -> Unit)? = null,
     doers: List<Card> = emptyList(),
     chosenDoers: List<Card> = emptyList(),
+    chosenTargets: List<Card> = emptyList(),
+    /** Something about what picking people does */
+    peopleHint: String? = null,
     people: List<PeopleStorage.Person> = emptyList()
 ) {
     var name by remember(card.id) { mutableStateOf(card.name) }
@@ -105,12 +109,18 @@ fun CardSheet(
     var section by remember(card.id) { mutableStateOf(card.section) }
     var sex by remember(card.id) { mutableStateOf(card.sex) }
     var by by remember(card.id) { mutableStateOf(chosenDoers.map { it.id }) }
+    var aimed by remember(card.id) { mutableStateOf(card.aimed) }
+    // Empty while it's left to the app
+    var to by remember(card.id) { mutableStateOf(if (card.to.isEmpty()) emptyList() else chosenTargets.map { it.id }) }
+    val now = card.copy(section = section)
     fun edited(): Card {
         val given = name.trim().ifEmpty { Card.nameFor(words) }
         if (card.isPerson) return card.copy(name = given, text = words.trim(), sex = sex)
         // Only a choice made here is kept: otherwise it stays with the first person, whoever that is
         val chosen = if (by == chosenDoers.map { it.id }) card.by else by
-        return card.withPlainText(words).copy(name = given, section = section, by = chosen)
+        return card.copy(section = section).withPlainText(words).copy(name = given, by = chosen).let {
+            if (it.canAim && aimed) it.copy(aimed = true, to = to) else it.copy(aimed = false, to = emptyList())
+        }
     }
     CardSheetFrame(title, onDismiss) {
         CardPicture(card, 120.dp, Modifier.clip(RoundedCornerShape(12.dp)))
@@ -137,7 +147,7 @@ fun CardSheet(
                 Text(stringResource(when {
                     card.isPerson -> R.string.card_words_person
                     section == "People" -> R.string.card_words_wear
-                    section == "Actions" -> R.string.card_words_do
+                    section == "Actions" -> if (aimed) R.string.card_words_do_to else R.string.card_words_do
                     section == "Dialogue" -> R.string.card_words_say
                     else -> R.string.card_words
                 }))
@@ -145,20 +155,45 @@ fun CardSheet(
             modifier = Modifier.fillMaxWidth()
         )
         PolishWords(
-            card.id, if (card.isPerson) Polish.PERSON else section, name, words, onWords = { words = it },
+            card.id, if (card.isPerson) Polish.PERSON else section, name, words, onWords = { words = it }, aimed = aimed && now.canAim,
             onName = { if (name.isBlank() && !card.isPerson) name = it }
         )
-        if (card.hasDoers && doers.isNotEmpty()) {
+        if (now.hasDoers && doers.isNotEmpty()) {
             Text(stringResource(R.string.card_who_does_it), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                doers.forEach { person ->
+            PeopleChips(doers, people, by) { person ->
+                by = if (person.id in by) by - person.id else by + person.id
+                to = to - person.id
+            }
+        }
+        if (now.canAim) {
+            val others = doers.filter { it.id !in by }
+            // On a board it's somebody of it; a new card can leave it open
+            val open = others.isEmpty() || peopleHint != null
+            val shown = if (!aimed) emptyList() else if (open) to else to.ifEmpty { chosenTargets.map { it.id }.filter { it !in by } }.ifEmpty { others.take(1).map { it.id } }
+            Text(stringResource(R.string.card_who_to), style = MaterialTheme.typography.titleSmall)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
+                FilterChip(selected = !aimed, onClick = { aimed = false; to = emptyList() }, label = { Text(stringResource(R.string.card_to_nobody)) })
+                if (open) FilterChip(selected = aimed && to.isEmpty(), onClick = { aimed = true; to = emptyList() }, label = { Text(stringResource(R.string.card_to_someone)) })
+                others.forEach { person ->
                     CardChip(
-                        person, people,
-                        highlighted = person.id in by,
-                        modifier = Modifier.clickable { by = if (person.id in by) by - person.id else by + person.id }
+                        person, people, highlighted = person.id in shown,
+                        modifier = Modifier.alpha(if (person.id in shown) 1f else NOT_CHOSEN).clickable {
+                            // One the app chose gives way to the user's own choice
+                            to = if (person.id !in shown) to + person.id else shown - person.id
+                            aimed = to.isNotEmpty()
+                        }
                     )
                 }
             }
+            if (aimed && !now.isSpeech) {
+                Text(stringResource(R.string.card_to_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (peopleHint != null && now.hasDoers && doers.isNotEmpty()) {
+            Text(peopleHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Button(
             onClick = { onSave(edited()) },
@@ -175,6 +210,17 @@ fun CardSheet(
                 Text(stringResource(R.string.card_remove), color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+}
+
+/** How much of someone who isn't chosen is seen: the border alone is easily missed. */
+private const val NOT_CHOSEN = 0.45f
+
+/** The people of a board to choose from. */
+@Composable
+private fun PeopleChips(all: List<Card>, people: List<PeopleStorage.Person>, chosen: List<String>, onToggle: (Card) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        all.forEach { person -> CardChip(person, people, highlighted = person.id in chosen, modifier = Modifier.alpha(if (person.id in chosen) 1f else NOT_CHOSEN).clickable { onToggle(person) }) }
     }
 }
 

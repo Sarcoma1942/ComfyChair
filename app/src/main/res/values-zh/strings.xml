@@ -1557,6 +1557,13 @@
     <string name="card_words_say">他们说什么</string>
     <string name="card_words_person">外貌（用英文），以 with 开头</string>
     <string name="card_who_does_it">谁来做</string>
+    <string name="card_who_to">对谁？</string>
+    <string name="card_to_nobody">没有人</string>
+    <string name="card_to_someone">另一个人</string>
+    <string name="card_words_do_to">他们做什么（用英文），例如：pats someone on the back</string>
+    <string name="card_to_hint">在对方出现的位置写“someone”，或直接写名字，应用会填入正确的人。</string>
+    <string name="card_people_hint">选择人物后，卡片也会直接放到面板上。</string>
+    <string name="card_done_to">对 %1$s</string>
     <string name="card_save">保存</string>
     <string name="card_keep">同时存入素材库</string>
     <string name="card_remove">移除</string>

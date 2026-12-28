@@ -394,7 +394,7 @@ fun Storyboard.joinNext(index: Int): Storyboard {
     // How it's filmed is the first one's; people, clothes, sounds and what happens are added
     val said = one.board.cards.map { it.section }.toSet()
     val more = two.board.cards.filter { card ->
-        one.board.cards.none { it.id == card.id || (it.section == card.section && it.text == card.text && it.name == card.name && it.by == card.by) } &&
+        one.board.cards.none { it.id == card.id || (it.section == card.section && it.text == card.text && it.name == card.name && it.by == card.by && it.to == card.to) } &&
             (card.section in listOf("People", "Actions", "Dialogue") || card.section !in said)
     }
     val cards = (one.board.cards + more).let { all -> all.filterNot { it in SceneTime.beats(all) } + SceneTime.beats(all) }

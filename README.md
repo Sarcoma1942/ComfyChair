@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 161:** **Who to?** Cards for things people do or say can be done to somebody: Bob pats Jim on the back.
+  - Tap a card on the board, or make a new one, and pick who does it and who it's done to. The card shows both faces with an arrow between them.
+  - Say "someone" in your words, or just write a name of somebody on the board: the app puts the right person in for H3. Speech can be said to somebody too.
+  - Drop a card on whoever does it, then drop another face on the card for who it's done to.
+  - Seven new ready-made cards: Pat on the back, Kiss on the cheek, Whispers in an ear, Arm around shoulders, Takes their hand, Gives a present and Points at someone.
 - **Build 160:** **Find by cards is quick with a big Gallery.** Looking through older files for their cards was slow with thousands of them.
   - It reads several files at a time, fetches much less of each, and only writes down what's new, so the phone has far less to do.
   - Everything already read is kept, and it goes on where it stopped.

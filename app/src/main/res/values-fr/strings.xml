@@ -1629,6 +1629,13 @@
     <string name="card_words_say">Ce qu\'elles disent</string>
     <string name="card_words_person">À quoi elles ressemblent (en anglais), en commençant par : with</string>
     <string name="card_who_does_it">Qui le fait</string>
+    <string name="card_who_to">À qui ?</string>
+    <string name="card_to_nobody">Personne</string>
+    <string name="card_to_someone">Quelqu\'un d\'autre</string>
+    <string name="card_words_do_to">Ce qu\'elles font (en anglais), par exemple : pats someone on the back</string>
+    <string name="card_to_hint">Écrivez « someone » à l\'endroit voulu, ou son prénom. L\'application met la bonne personne.</string>
+    <string name="card_people_hint">Choisissez quelqu\'un et la carte ira aussi directement sur le tableau.</string>
+    <string name="card_done_to">à %1$s</string>
     <string name="card_save">Enregistrer</string>
     <string name="card_keep">L\'enregistrer aussi dans ma bibliothèque</string>
     <string name="card_remove">Retirer</string>
