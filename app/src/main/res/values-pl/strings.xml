@@ -1983,6 +1983,18 @@
         <item quantity="many">Utwórz film: %1$d klipów</item>
         <item quantity="other">Utwórz film: %1$d klipu</item>
     </plurals>
+    <string name="tale_write">Napisz mi historię</string>
+    <string name="tale_write_go">Napisz</string>
+    <string name="tale_idea">O czym ma być?</string>
+    <string name="tale_idea_hint">Wystarczy jedno zdanie: Bob i Jim napadają na bank w 1905 roku</string>
+    <string name="tale_starring">Kto występuje? Dotknij wybranych osób albo zostaw to historii.</string>
+    <string name="tale_writing">Pisanie twojej historii…</string>
+    <string name="tale_write_failed">Nie wyszła z tego historia. Spróbuj ponownie, może innymi słowami.</string>
+    <string name="tale_change_text">Zmień historię</string>
+    <string name="tale_wish">Co ma się zmienić?</string>
+    <string name="tale_wish_hint">Zabawniej albo ze szczęśliwym zakończeniem</string>
+    <string name="tale_change_go">Zmień</string>
+    <string name="tale_put_back">Cofnij przepisanie</string>
     <plurals name="tale_words">
         <item quantity="one">%1$d słowo</item>
         <item quantity="few">%1$d słowa</item>
