@@ -518,7 +518,8 @@ object BoardPrompt {
             fun voice(p: Card) = media.wardrobes[p.id]?.voice.orEmpty().let(Wardrobe::spoken)
             fun number(p: Card) = "S${speakers.indexOf(p) + 1}"
             val to = board.targetsOf(card).takeIf { it.isNotEmpty() }?.let { " to " + list(it.map(::name)) }.orEmpty()
-            val line = "<d>[English] ${card.text.trim()}</d>"
+            // A line without its full stop is run on with whatever comes next
+            val line = "<d>[English] ${card.text.trim().let { if (it.isEmpty() || it.last() in ".!?\"'”’") it else "$it." }}</d>"
             return when (doers.size) {
                 0 -> "The person (S${speakers.size + 1}) says in a warm, natural voice: $line"
                 1 -> "${name(doers[0])} (${number(doers[0])}) says$to in ${voice(doers[0]).ifEmpty { if (doers[0].id in media.recordings) "their own voice" else "a warm, natural voice" }}: $line"

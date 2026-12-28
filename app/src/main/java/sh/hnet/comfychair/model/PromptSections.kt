@@ -121,10 +121,11 @@ object PromptSections {
 
     /**
      * [prompt] as sent to the model: written in sections, it's laid out as H3's reference prompt ([H3Layout]), with
-     * [extraSubject] (Edit's tag) as what is changed. Any other prompt is sent as it is.
+     * [extraSubject] (Edit's tag) as what is changed. A plain one is what happens, laid out too: H3 may read loose
+     * text aloud. One that has the layout already is sent as it is.
      */
     fun forModel(prompt: String, extraSubject: String? = null): String {
-        if (!isSectioned(prompt)) return prompt
+        if (prompt.isBlank() || H3Layout.isLaidOut(prompt)) return prompt
         return H3Layout.write(sections(prompt), extraSubject)
     }
 

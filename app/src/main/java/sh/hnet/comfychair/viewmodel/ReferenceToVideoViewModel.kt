@@ -1421,8 +1421,8 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         val cards = if (state.boardMode) boardJob(state) else null
         val stillParams = if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written
         // Edit: the one image or video, named in the prompt so the model works from it
-        // A prompt written in sections goes as H3's reference layout (Edit's tag among the subjects)
-        val p = if (sh.hnet.comfychair.model.PromptSections.isSectioned(stillParams.positivePrompt)) {
+        // Anything not in H3's reference layout yet is put in it (Edit's tag among the subjects)
+        val p = if (stillParams.positivePrompt.isNotBlank() && !sh.hnet.comfychair.model.H3Layout.isLaidOut(stillParams.positivePrompt)) {
             stillParams.copy(positivePrompt = sh.hnet.comfychair.model.PromptSections.forModel(
                 stillParams.positivePrompt, extraSubject = if (state.editMode) editTag else null
             ))

@@ -104,8 +104,48 @@ internal object H3Layout {
     private val sourceDefinition =
         Regex("(<(?:Video|Picture) \\d+>) (?:" + listOf(EDITED, CONTINUED, EDITED_PICTURE).joinToString("|") { Regex.escape(it) } + ")")
 
-    /** Without a sound asked for: an empty soundscape says nothing, and "N/A" would be silence. */
-    private const val PLAIN_SOUND = "The natural sounds of the scene and its movement."
+    /**
+     * Without a sound asked for: an empty soundscape says nothing, and "N/A" would be silence. It names sounds that can
+     * be heard, as H3 fills one it can't picture with a voice, which reads out the prompt.
+     */
+    private const val PLAIN_SOUND = "Soft footsteps, the rustle of clothes and the light touch of objects follow each movement, over a steady, gentle background ambience of the place."
+    private const val OLD_PLAIN_SOUND = "The natural sounds of the scene and its movement."
+
+    /**
+     * When nobody is given words, or not yet: said as what is seen, since H3 has no negative prompt and "nobody talks"
+     * would only bring talking up.
+     */
+    private const val SILENT = "Everyone moves silently, with relaxed, closed lips."
+    private const val SILENT_UNTIL = "Everyone moves silently, with relaxed, closed lips, until the first spoken line."
+
+    /** A line and who says it, which only the shots tell in full */
+    private val spokenLine = Regex("[^.!?]*<d>.*?</d>")
+
+    /** For laughter and the like, which close lips would spoil */
+    private const val WORDLESS = "Everyone makes only natural, wordless sounds."
+
+    /** Things done with words, and with an open mouth but none */
+    private val inWords = Regex(
+        "\\b(?:say|says|saying|speak|talk|chat|tell|ask|answer|repl(?:y|ies)|whisper|shout|yell|scream|call(?:s|ing)? out|sing(?:s|ing)?\\b|announc|argu|convers|mumbl|mutter|narrat|voice|speech|words)",
+        RegexOption.IGNORE_CASE
+    )
+    private val openMouthed = Regex(
+        "\\b(?:hum(?:s|ming)?\\b|cheers?\\b|laugh|giggl|chuckl|gasp|sighs?\\b|yawn|cough|sneez|sob|cr(?:y|ies|ying)\\b|moan|groan|pant(?:s|ing)\\b|breath|kiss|eat(?:s|ing)?\\b|drink|sip|bit(?:es?|ing)\\b|chew|lick|blow|mouth|lips)",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** What is said of voices in a shot where [happens] is all that goes on; empty when there are words to be heard first. */
+    private fun quiet(happens: String): String {
+        if (happens.isBlank()) return SILENT
+        val spoken = "<d>" in happens
+        // Up to the sentence that brings in the first line
+        val before = if (spoken) happens.substringBefore("<d>").split(Regex("(?<=[.!?])\\s+")).dropLast(1).joinToString(" ") else happens
+        return when {
+            before.isBlank() || inWords.containsMatchIn(before) -> ""
+            openMouthed.containsMatchIn(before) -> if (spoken) "" else WORDLESS
+            else -> if (spoken) SILENT_UNTIL else SILENT
+        }
+    }
 
     /** The picture or clip the cards of Edit speak of. */
     private val editSaid = Regex("(?:Keep|Continue|Remake) (<(?:Video|Picture) \\d+>) (?:exactly as it is|smoothly from its last moment|entirely in the new style)|(<Video \\d+>) is broken-up pieces of one scene")
@@ -204,17 +244,20 @@ internal object H3Layout {
 
         // The shots: where it is, who is there and what they look like, then what happens
         val changes = text("Actions")
+        val rest = listOf(text("Dialogue"), text("Camera"), text("Lighting"))
+        val somebody = "<Subject " in everything || text("People").isNotEmpty() || changes.isNotEmpty()
+        // What is edited keeps the voices it has
+        val quiet = if (!somebody || source != null && !goesOn) "" else quiet((listOf(looks.joinToString(" "), changes) + rest).fold("", ::joined))
         val intro = listOf(
             start?.let { "The shot begins from $it, exactly as shown." }.orEmpty(), period, if (dated) Periods.placed(text("Scene"), time) else text("Scene"),
             if (source == null) cast(definitions, changes) else "",
-            if (dated && !dressed && source == null && definitions.any { personDefinition.containsMatchIn(it) }) Periods.dressed(time) else "", looks.joinToString(" ")
+            if (dated && !dressed && source == null && definitions.any { personDefinition.containsMatchIn(it) }) Periods.dressed(time) else "", if (source == null) quiet else "", looks.joinToString(" ")
         )
-        val rest = listOf(text("Dialogue"), text("Camera"), text("Lighting"))
         val opening = changes.startsWith(FIRST_SHOT)
         val action = changes.removePrefix(FIRST_SHOT).trim()
         val oneTake = !Regex("\\b(?:cuts?|cutting|montage|transitions?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(action + " " + rest.joinToString(" "))
         // What Edit is to do comes before the changes themselves
-        val body = (if (source == null) intro + (if (dated && action.isNotEmpty()) Periods.staying(action, time, oneTake) else action) + rest else listOf(action) + intro + rest).fold("") { all, one -> joined(all, one) }
+        val body = (if (source == null) intro + (if (dated && action.isNotEmpty()) Periods.staying(action, time, oneTake) else action) + rest else listOf(quiet, action) + intro + rest).fold("") { all, one -> joined(all, one) }
         val shots = if (body.isEmpty() && !opening) "" else "$FIRST_SHOT $body".trim().replace(Regex("\\s+(?=\\[Shot \\d+\\] At )"), "\n")
         val style = text("Style").ifEmpty { if (source == null) "" else keptStyle(source) }.let {
             // Without anything from a photo or clip there's nothing to argue with
@@ -259,7 +302,7 @@ internal object H3Layout {
         // The kind of job, who and where, and the first of what happens
         val people = definitions.filter { personDefinition.containsMatchIn(it) }.map { it.substringBefore('>') + ">" }
         val place = partOf.entries.firstOrNull { it.value === PLACE }?.key
-        val sentences = Regex(".*?[.!?](?=\\s|$)|.+$").findAll(action.substringBefore("[Shot ")).map { it.value.trim() }
+        val sentences = Regex(".*?[.!?](?=\\s|$)|.+$").findAll(action.substringBefore("[Shot ").replace(spokenLine, "")).map { it.value.trim() }
             .filter { it.isNotEmpty() && !worn.containsMatchIn(it) }
         val shows = when {
             goesOn -> "The target video continues $source."
@@ -306,6 +349,7 @@ internal object H3Layout {
         val detail = fields[DETAIL].orEmpty()
         val style = if (FIRST_SHOT in detail) detail.substringBefore(FIRST_SHOT).replace(ALL_IN_STYLE, "").let(Periods::once) else ""
         var body = (if (FIRST_SHOT in detail) detail.substringAfter(FIRST_SHOT) else detail).replace(Regex("\\s*\\n\\s*"), " ").let(Periods::once)
+        listOf(SILENT_UNTIL, SILENT, WORDLESS).forEach { body = body.replaceFirst(it, "").replace(Regex(" {2,}"), " ").trim() }
         val saysSource = editSaid.containsMatchIn(body)
         val added = PARTS.map { Regex("<Subject \\d+> " + it.definition.split("%s").joinToString("<Picture \\d+>") { t -> Regex.escape(t) }) } +
             Regex("<Picture \\d+> " + Regex.escape(FIRST_FRAME)) + Regex("<Video \\d+> " + Regex.escape(MOVEMENT)) + Regex("<Audio \\d+> " + Regex.escape(SOUND))
@@ -328,7 +372,7 @@ internal object H3Layout {
         }
         if (start != null) body = "It starts from $start, exactly as shown. $body".trim()
 
-        val sound = fields[SOUNDSCAPE].orEmpty().takeUnless { it == PLAIN_SOUND }.orEmpty()
+        val sound = fields[SOUNDSCAPE].orEmpty().takeUnless { it == PLAIN_SOUND || it == OLD_PLAIN_SOUND }.orEmpty()
         val music = fields[MUSIC].orEmpty().takeUnless { it.equals("N/A", ignoreCase = true) }.orEmpty()
         val lines = listOfNotNull("People: " + definitions.joinToString(" "), "Period: $period".takeIf { period.isNotEmpty() }, "Scene: " + scene.joinToString(" "), "Actions: $body").toMutableList()
         if (style.isNotEmpty() && !Regex("The target video keeps the visual style of $TAG\\.").matches(style)) {
@@ -390,6 +434,9 @@ internal object H3Layout {
     fun firstFrame(prompt: String): Int? =
         (Regex("<Picture (\\d+)> " + Regex.escape(FIRST_FRAME)).find(prompt) ?: Regex("It starts from <Picture (\\d+)>, exactly as shown\\.").find(prompt))
             ?.groupValues?.get(1)?.toIntOrNull()
+
+    /** Whether [prompt] has H3's own layout already, this one or the one without references. */
+    fun isLaidOut(prompt: String): Boolean = Regex("(?m)^\\s*(?:$DETAIL|$SUMMARY|$DEFINITIONS|integrated_multimodal_description)\\s*:").containsMatchIn(prompt)
 
     /** How many words describe the shots, which H3's guide wants 350 to 500 of for something new. */
     fun detailWords(laidOut: String): Int =
