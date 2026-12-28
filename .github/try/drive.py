@@ -477,7 +477,11 @@ def scene():
     film(); tap('Clear'); time.sleep(2); shot('scene-cleared'); assert 'Whole film' not in names() and cleared(), names()
     tap('Scene 2*'); time.sleep(2); assert 'Remove 1920s' in names(), names()
 def lasts():
-    tap('Create'); time.sleep(1); tap('Who', last=True); tap('Anna', last=True); tap('Where', last=True); time.sleep(1); all_of(0); tap('Living room'); time.sleep(1); all_of(); tap('Victorian London'); time.sleep(1); tap('What', last=True); tap('Dances'); time.sleep(1); shot('victorian')
+    tap('Create'); time.sleep(1); tap('Who', last=True); tap('Anna', last=True); tap('Where', last=True); time.sleep(1); y = mid(find('City at night'))[1]
+    for _ in range(5):
+        if 'Living room' in names(): break
+        sh(f'input swipe 900 {y} 400 {y} 400'); time.sleep(1)
+    tap('Living room'); time.sleep(1); all_of(); tap('Victorian London'); time.sleep(1); tap('What', last=True); tap('Dances'); time.sleep(1); shot('victorian')
     t = told(); shot('told'); print('TOLD', t[:3500]); back()
     tap('Generate'); time.sleep(8); l = [l for l in open('/tmp/server.log').read().splitlines() if l.startswith('JOB')][-1]; print('SENT', l[:4000]); assert 'is a period living room' in l and 'All of this happens in Victorian London' in l and 'modern' not in l, l
 for f in [lasts]: step(f)
