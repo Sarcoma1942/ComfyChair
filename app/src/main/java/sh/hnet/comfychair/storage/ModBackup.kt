@@ -57,7 +57,9 @@ object ModBackup {
         // The stories, who plays in them and the films of them
         StoryStorage.DIR,
         // What was found in the clips
-        ClipChecker.DIR
+        ClipChecker.DIR,
+        // The films' titles, credits and music
+        FinishStorage.DIR
     )
 
     /** Preferences kept whole: the H3 screens' (references in use, modes), llama-swap's addresses, LoRA notes and more. */

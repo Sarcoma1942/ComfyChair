@@ -2068,4 +2068,24 @@
         <item quantity="many">Stwórz jeszcze raz %1$d klipów</item>
         <item quantity="other">Stwórz jeszcze raz %1$d klipu</item>
     </plurals>
+
+    <!-- A film's finishing touches -->
+    <string name="finish_title">Ostatnie szlify</string>
+    <string name="finish_opening">Tytuł na początku</string>
+    <string name="finish_opening_hint">Pierwszy wiersz jest duży. Zostaw puste, jeśli nie chcesz tytułu.</string>
+    <string name="finish_credits">Napisy końcowe</string>
+    <string name="finish_credits_hint">Pusty wiersz zaczyna nową stronę.</string>
+    <string name="finish_cast">Wpisz, kto występuje</string>
+    <string name="finish_starring">Występują</string>
+    <string name="finish_plays">%1$s jako %2$s</string>
+    <string name="finish_fades">Przejścia między scenami</string>
+    <string name="finish_fades_hint">Sceny ściemniają się i rozjaśniają. Scena, która jest dalszym ciągiem poprzedniej, nie ma przejścia.</string>
+    <string name="finish_music">Muzyka przez cały film</string>
+    <string name="finish_music_hint">Jeden utwór pod całością. Krótki zaczyna się od nowa, a na końcu cichnie.</string>
+    <string name="finish_music_pick">Wybierz muzykę</string>
+    <string name="finish_music_other">Twoja muzyka</string>
+    <string name="finish_music_none">Usuń muzykę</string>
+    <string name="finish_music_bad">Tego pliku nie można użyć jako muzyki.</string>
+    <string name="finish_music_loud">Głośność muzyki</string>
+    <string name="finish_clips_loud">Głośność klipów</string>
 </resources>

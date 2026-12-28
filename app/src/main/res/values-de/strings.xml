@@ -1956,4 +1956,24 @@
         <item quantity="one">%1$d Clip neu erstellen</item>
         <item quantity="other">%1$d Clips neu erstellen</item>
     </plurals>
+
+    <!-- A film's finishing touches -->
+    <string name="finish_title">Letzter Schliff</string>
+    <string name="finish_opening">Titel am Anfang</string>
+    <string name="finish_opening_hint">Die erste Zeile ist die große. Leer lassen für keinen Titel.</string>
+    <string name="finish_credits">Abspann am Ende</string>
+    <string name="finish_credits_hint">Eine Leerzeile beginnt eine neue Seite.</string>
+    <string name="finish_cast">Mitwirkende eintragen</string>
+    <string name="finish_starring">Mit</string>
+    <string name="finish_plays">%1$s als %2$s</string>
+    <string name="finish_fades">Blenden zwischen den Szenen</string>
+    <string name="finish_fades_hint">Szenen werden aus- und eingeblendet. Eine Szene, die direkt an die vorige anschließt, bekommt keine Blende.</string>
+    <string name="finish_music">Musik durch den ganzen Film</string>
+    <string name="finish_music_hint">Ein Stück unter dem ganzen Film. Ein kurzes beginnt von vorn, und am Ende wird es ausgeblendet.</string>
+    <string name="finish_music_pick">Musik auswählen</string>
+    <string name="finish_music_other">Deine Musik</string>
+    <string name="finish_music_none">Musik entfernen</string>
+    <string name="finish_music_bad">Diese Datei lässt sich nicht als Musik verwenden.</string>
+    <string name="finish_music_loud">Lautstärke der Musik</string>
+    <string name="finish_clips_loud">Lautstärke der Clips</string>
 </resources>
