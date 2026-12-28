@@ -171,7 +171,17 @@ object CheckPlan {
     /** It may well judge first: "NO - she isn't there" */
     private val judged = Regex("^(YES|NO|UNSURE)\\s*(?:[-–—:;,.]+\\s*|$)")
 
-    private fun CheckPoint.judged(word: String?, seen: String) = copy(good = when (word) { "YES" -> true; "NO" -> false; else -> null }, seen = seen)
+    private fun CheckPoint.judged(word: String?, seen: String): CheckPoint {
+        val good = when (word) { "YES" -> true; "NO" -> false; else -> null }
+        return copy(good = good, seen = if (good == false && repeats(seen)) "" else seen)
+    }
+
+    /** What was "seen" is only the plan over again, which would say the opposite of the verdict. */
+    private fun CheckPoint.repeats(seen: String): Boolean {
+        fun words(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
+        val said = words(seen)
+        return said.isNotEmpty() && said.count(words(plan)::contains) >= said.size * 0.6
+    }
 
     /** [points] with what the [answer] says of them; null when it says nothing of any. */
     fun read(answer: String, points: List<CheckPoint>): List<CheckPoint>? {

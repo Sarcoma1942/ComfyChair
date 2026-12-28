@@ -161,4 +161,12 @@ class ClipCheckTest {
         assertEquals("Anna is not seen; only Bob is.", read[1].seen)
         assertEquals("too dark", read[2].seen)
     }
+
+    @Test
+    fun thePlanOverAgainIsNotWhatWasSeen() {
+        val points = CheckPlan.points(Board(emptyList()))
+        val read = CheckPlan.read("1 | A third arm appears beside the table. | NO\n2 | The video consists of one steady shot with no sudden jumps or broken frames. | NO", points)!!
+        assertEquals(listOf("A third arm appears beside the table.", ""), read.map { it.seen })
+        assertEquals(listOf(false, false), read.map { it.good })
+    }
 }
