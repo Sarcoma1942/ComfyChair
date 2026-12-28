@@ -385,6 +385,7 @@ fun MainNavHost(
     LaunchedEffect(Unit) { sh.hnet.comfychair.util.VideoWatcher.ensureLoaded(context) }
     // A storyboard's film comes in and is put together whichever screen is shown
     remember { FilmMaker.ensureLoaded(context) }
+    remember { sh.hnet.comfychair.util.ClipChecker.ensureLoaded(context) }
     // So do the answers about a story
     remember { sh.hnet.comfychair.util.StoryMaker.ensureLoaded(context) }
     val writingJobs by sh.hnet.comfychair.util.TextWriter.jobs.collectAsState()
@@ -394,6 +395,7 @@ fun MainNavHost(
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 if (FilmMaker.hasJobs()) FilmMaker.refresh()
+                if (sh.hnet.comfychair.util.ClipChecker.hasJobs()) sh.hnet.comfychair.util.ClipChecker.refresh()
                 if (sh.hnet.comfychair.util.TextWriter.hasJobs()) sh.hnet.comfychair.util.TextWriter.refresh()
                 delay(FILM_REFRESH_MS)
             }

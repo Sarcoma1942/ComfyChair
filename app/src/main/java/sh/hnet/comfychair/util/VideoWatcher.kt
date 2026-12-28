@@ -233,6 +233,9 @@ object VideoWatcher {
         return result
     }
 
+    /** The model that can see, or null without a word when the server connected to has none, or no way to use it. */
+    suspend fun modelIfThere(): String? = if (checkSetup() == Setup.READY) model else null
+
     /** Connects if need be and returns the model that can see, or null after saying what's missing. */
     suspend fun readyModel(): String? {
         val connected = withContext(Dispatchers.Main) {
@@ -304,7 +307,7 @@ object VideoWatcher {
     }
 
     /** The clip's frames and frame rate, as far as the phone can tell (24 fps and its length, if not). */
-    private fun framesOf(file: File): Pair<Int, Double> {
+    internal fun framesOf(file: File): Pair<Int, Double> {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.absolutePath)

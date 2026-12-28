@@ -1970,6 +1970,54 @@
     <string name="find_cards_reading">Revisando archivos antiguos: quedan %1$d</string>
     <string name="find_cards_sorted">%1$d de %2$d se pueden encontrar por sus tarjetas</string>
     <string name="find_cards_show">Mostrar %1$d</string>
+    <!-- Film check -->
+    <string name="check_title">Revisión de la película</string>
+    <string name="check_intro">Qwen puede ver los clips y decirte cuáles salieron mal: falta alguien, la ropa no es la correcta, un brazo de más.</string>
+    <string name="check_hint">Qwen puede equivocarse, así que mira el clip antes de crearlo otra vez. No escucha el sonido.</string>
+    <string name="check_automatic">Revisar los clips nuevos automáticamente</string>
+    <string name="check_more">Las escenas que continúan a partir de estas también se crean de nuevo.</string>
+    <string name="check_tick">Marca los clips que quieras crear otra vez</string>
+    <string name="check_fine">Está bien</string>
+    <string name="check_play">Reproducir %1$s</string>
+    <string name="check_look">Conviene verlo</string>
+    <string name="check_person">Falta %1$s</string>
+    <string name="check_clothes">%1$s: ropa equivocada</string>
+    <string name="check_action">No ocurrió: %1$s</string>
+    <string name="check_place">No es el lugar correcto: %1$s</string>
+    <string name="check_period">No es la época correcta: %1$s</string>
+    <string name="check_style">No es el estilo correcto: %1$s</string>
+    <string name="check_bodies">Un cuerpo, una cara o una mano se ve mal</string>
+    <string name="check_cuts">La imagen salta o se rompe</string>
+    <plurals name="check_flagged">
+        <item quantity="one">Conviene ver %1$d de %2$d clip</item>
+        <item quantity="many">Conviene ver %1$d de %2$d clips</item>
+        <item quantity="other">Conviene ver %1$d de %2$d clips</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="one">%1$d clip revisado, se ve bien</item>
+        <item quantity="many">%1$d clips revisados, todos se ven bien</item>
+        <item quantity="other">%1$d clips revisados, todos se ven bien</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="one">Revisando %1$d clip</item>
+        <item quantity="many">Revisando %1$d clips</item>
+        <item quantity="other">Revisando %1$d clips</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="one">No se pudo revisar %1$d clip</item>
+        <item quantity="many">No se pudieron revisar %1$d clips</item>
+        <item quantity="other">No se pudieron revisar %1$d clips</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="one">Revisar %1$d clip</item>
+        <item quantity="many">Revisar %1$d clips</item>
+        <item quantity="other">Revisar %1$d clips</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="one">Crear %1$d clip otra vez</item>
+        <item quantity="many">Crear %1$d clips otra vez</item>
+        <item quantity="other">Crear %1$d clips otra vez</item>
+    </plurals>
 
     <!-- A film's finishing touches -->
     <string name="finish_title">Toques finales</string>

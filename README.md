@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 202:** **Film check.** Qwen now watches every clip of a film once it's made and tells you which went wrong, so in the morning you know what to make again.
+  - It looks for people who are missing, the wrong clothes, actions that didn't happen, the wrong place, time or style, odd bodies, faces or hands, and pictures that jump or break up.
+  - Clips that are **worth a look** get an amber sign on the Storyboard and in Films. Tap it to see what's wrong, play the clip, and say **It's fine** or tick it to be **made again**.
+  - Older clips can be checked too: **Film check** in a storyboard's menu or in a film.
+  - Your clips are always saved before the checking starts. You can switch it off in the same place.
 - **Build 197:** **Write me a story.** On the Story tab, type one line, such as "Bob and Jim rob an Edwardian bank", and Qwen writes the story for you, ready to be made into a film.
   - Tap the people from your library who should be in it, and they get their parts by themselves when the story is read.
   - Pick how long the film should be, from one to five minutes, and the story is written to fit.
