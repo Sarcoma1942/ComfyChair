@@ -73,7 +73,7 @@ object Narrator {
         stop(id)
         val questions = stories.flatMap { (story, scenes) -> Narration.questions(title, story, scenes) }
         questions.forEachIndexed { i, question ->
-            TextWriter.start(context, key(id) + i, question.text, emptyList(), JSONObject().put("keys", JSONArray(question.keys)).toString(), Narration.LENGTH, StoryPlan.FOLDER)
+            TextWriter.start(context, key(id) + i, question.text, emptyList(), JSONObject().put("keys", JSONArray(question.keys)).put("rooms", JSONArray(question.rooms)).toString(), Narration.LENGTH, StoryPlan.FOLDER)
         }
     }
 
@@ -81,8 +81,10 @@ object Narrator {
 
     private fun take(context: Context, key: String) {
         val job = TextWriter.take(key) ?: return
-        val keys = JSONObject(job.data).optJSONArray("keys")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
-        val lines = Narration.read(job.answer.orEmpty(), keys) ?: return TextWriter.failed(context, key)
+        val data = JSONObject(job.data)
+        val rooms = data.optJSONArray("rooms")?.let { a -> (0 until a.length()).map { a.optInt(it) } }.orEmpty()
+        val keys = data.optJSONArray("keys")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+        val lines = Narration.read(job.answer.orEmpty(), keys, rooms) ?: return TextWriter.failed(context, key)
         val id = key.removePrefix(KEY).substringBefore('/')
         val finish = FinishStorage(context).of(id)
         save(context, id, finish.copy(lines = finish.lines + lines))

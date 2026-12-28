@@ -1996,6 +1996,7 @@
     <string name="narrator_write_again">L\'écrire à nouveau</string>
     <string name="narrator_writing">Écriture du texte du narrateur…</string>
     <string name="narrator_silent">Ne dit rien ici</string>
+    <string name="narrator_short">Ce clip est trop court pour plus d\'un mot ou deux.</string>
     <string name="narrator_no_room">On parle ici, il n\'y a pas de temps pour le narrateur.</string>
     <string name="narrator_too_long">%1$d mots, mais il n\'y a le temps que pour %2$d environ</string>
     <string name="narrator_no_address">Indiquez d\'abord où se trouve Voice Bridge.</string>

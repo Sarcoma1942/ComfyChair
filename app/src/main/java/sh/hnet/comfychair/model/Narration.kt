@@ -16,8 +16,8 @@ data class NarratedScene(val key: String, val title: String, val place: String, 
 /** The narrator of a film: what the server's language model is asked to have them say, and when they say it. */
 object Narration {
     const val WORDS_A_SECOND = 2.3f
-    /** A line shorter than this says nothing */
-    const val FEWEST = 5
+    /** With time for fewer words the narrator had better be quiet */
+    const val FEWEST = 8
     const val LENGTH = 1500
     /** The scenes asked for at once */
     private const val AT_ONCE = 10
@@ -46,8 +46,8 @@ object Narration {
         )
     }
 
-    /** One question: the scenes it's about, by their place in the film. */
-    class Question(val keys: List<String>, val text: String)
+    /** One question: the scenes it's about, and the [rooms] in them. */
+    class Question(val keys: List<String>, val rooms: List<Int>, val text: String)
 
     /**
      * Asks what the narrator says over [scenes], which tell [story]; empty when nobody wrote one. As many questions as
@@ -60,7 +60,7 @@ object Narration {
         return groups.map { group ->
             val from = at
             at += group.size
-            Question(group.map { it.key }, question(title, stretch(story, from.toFloat() / scenes.size, at.toFloat() / scenes.size), group, first = from == 0, last = at == scenes.size))
+            Question(group.map { it.key }, group.map { it.room }, question(title, stretch(story, from.toFloat() / scenes.size, at.toFloat() / scenes.size), group, first = from == 0, last = at == scenes.size))
         }
     }
 
@@ -97,7 +97,7 @@ object Narration {
         ) else append("- Tell it simply, in the past tense, from what happens in the scenes. Add no new people and nothing that goes against the scenes.\n")
         append(
             """
-            |- Don't only describe what everybody can see in the scene, and never repeat what people say in it.
+            |- Don't only describe what everybody can see in the scene, and never repeat or quote what people say.
             |- Every line belongs to its own scene and moment. Together the lines read as one story, each going on from the one before, and nothing is told twice.
             |- Whole sentences that sound good read aloud, never longer than the number of words given for that scene.
             |- Where the scene speaks for itself, or there is no time, write only - for it.
@@ -105,11 +105,14 @@ object Narration {
         )
         if (first) append("\n- The first line opens the story: who it is about, and where or when.")
         if (last) append("\n- The last line closes it, if the story has words for that.")
-        append("\n\nAnswer with one line for every scene, its number, | and the narrator's words, nothing else:\n1 | the words\n2 | -\n\nWrite ${if (scenes.size == 1) "the line for scene 1" else "the lines 1 to ${scenes.size}"} now.")
+        // Said again right where it's needed, it keeps to them better
+        append("\n\nAnswer with one line for every scene, its number, | and the narrator's words, nothing else. In this form:\n")
+        scenes.forEachIndexed { i, scene -> append("${i + 1} | ${if (scene.room > 0) "one sentence of at most ${scene.room} words" else "-"}\n") }
+        append("\nWrite ${if (scenes.size == 1) "the line for scene 1" else "the lines 1 to ${scenes.size}"} now.")
     }
 
-    /** The lines in an [answer] to a question about the scenes [keys]; null when there are none in it. */
-    fun read(answer: String, keys: List<String>): Map<String, String>? {
+    /** The lines in an [answer] to a question about the scenes [keys] with their [rooms]; null when there are none in it. */
+    fun read(answer: String, keys: List<String>, rooms: List<Int>): Map<String, String>? {
         val lines = answer.lines().mapNotNull { Regex("^\\W*(?:scene\\s*)?(\\d{1,3})[\\s*]*[|:.)]\\s*(.*)$", RegexOption.IGNORE_CASE).find(it.trim()) }
         val found = LinkedHashMap<String, String>()
         for (line in lines) {
@@ -118,9 +121,18 @@ object Narration {
                 // Quoted as a whole
                 if (w.length > 2 && w.first() in "\"“" && w.last() in "\"”" && w.count { it in "\"“”" } == 2) w.drop(1).dropLast(1).trim() else w
             }
-            found[key] = if (words.any(Char::isLetterOrDigit)) words else ""
+            found[key] = if (words.any(Char::isLetterOrDigit)) fitted(words, rooms.getOrElse(keys.indexOf(key)) { Int.MAX_VALUE }) else ""
         }
         return found.takeIf { it.isNotEmpty() }
+    }
+
+    /** [line] without what there's no time for after its first sentence, if it has more than one. */
+    private fun fitted(line: String, room: Int): String {
+        if (room == 0) return ""
+        fun fits(words: String) = StoryText.words(words) <= room + room / 5
+        if (fits(line)) return line
+        val ends = Regex("[.!?;][\"”’']?(?=\\s)").findAll(line).map { line.take(it.range.last + 1) }
+        return ends.lastOrNull { fits(it) && StoryText.words(it) >= FEWEST / 2 }?.let { if (it.last() == ';') it.dropLast(1) + "." else it } ?: line
     }
 
     /** A line to be said over the clip that's in the film from [clipMs] for [clipLengthMs]. */

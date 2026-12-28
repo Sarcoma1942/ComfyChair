@@ -1987,6 +1987,7 @@
     <string name="narrator_write_again">Write it again</string>
     <string name="narrator_writing">Writing what the narrator says…</string>
     <string name="narrator_silent">Says nothing here</string>
+    <string name="narrator_short">This clip is too short for much more than a word or two.</string>
     <string name="narrator_no_room">People talk here, so there\'s no time for the narrator.</string>
     <string name="narrator_too_long">%1$d words, but there\'s only time for about %2$d</string>
     <string name="narrator_no_address">First say where Voice Bridge is.</string>

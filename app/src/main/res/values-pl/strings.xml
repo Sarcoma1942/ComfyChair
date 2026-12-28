@@ -2052,6 +2052,7 @@
     <string name="narrator_write_again">Napisz jeszcze raz</string>
     <string name="narrator_writing">Powstaje tekst narratora…</string>
     <string name="narrator_silent">Tu nic nie mówi</string>
+    <string name="narrator_short">Ten klip jest za krótki na więcej niż słowo lub dwa.</string>
     <string name="narrator_no_room">Tu ktoś mówi, więc nie ma czasu na narratora.</string>
     <string name="narrator_too_long">Słów: %1$d, a czasu starczy na około %2$d</string>
     <string name="narrator_no_address">Najpierw podaj, gdzie jest Voice Bridge.</string>

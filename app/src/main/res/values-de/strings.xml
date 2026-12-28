@@ -1952,6 +1952,7 @@
     <string name="narrator_write_again">Neu schreiben</string>
     <string name="narrator_writing">Der Text des Erzählers wird geschrieben…</string>
     <string name="narrator_silent">Sagt hier nichts</string>
+    <string name="narrator_short">Dieser Clip ist zu kurz für mehr als ein, zwei Wörter.</string>
     <string name="narrator_no_room">Hier wird gesprochen, für den Erzähler ist keine Zeit.</string>
     <string name="narrator_too_long">%1$d Wörter, aber es ist nur Zeit für etwa %2$d</string>
     <string name="narrator_no_address">Gib zuerst an, wo Voice Bridge ist.</string>

@@ -183,10 +183,10 @@ fun NarratorSheet(id: String, title: String, finish: Finish, stories: List<Pair<
                         OutlinedTextField(
                             line, { new -> onChange { it.copy(lines = it.lines + (scene.key to new)) } },
                             placeholder = { Text(stringResource(R.string.narrator_silent)) },
-                            isError = words > scene.room,
+                            isError = words > scene.room && (scene.room > 0 || scene.spoken > 0),
                             supportingText = {
                                 Text(
-                                    if (scene.room == 0) stringResource(R.string.narrator_no_room)
+                                    if (scene.room == 0) stringResource(if (scene.spoken > 0) R.string.narrator_no_room else R.string.narrator_short)
                                     else if (words > scene.room) stringResource(R.string.narrator_too_long, words, scene.room)
                                     else pluralStringResource(R.plurals.narrator_room, scene.room, scene.room)
                                 )

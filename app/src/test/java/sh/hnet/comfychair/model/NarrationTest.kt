@@ -24,7 +24,7 @@ class NarrationTest {
     @Test
     fun thereIsOnlyRoomWhereNobodyTalksAllTheTime() {
         assertEquals(16, Narration.of(scene("1", act("runs"))).room)
-        assertTrue(Narration.of(scene("1", act("runs"), says("Come on then"))).room in 5..12)
+        assertTrue(Narration.of(scene("1", act("runs"), says("Come on then"))).room in 8..12)
         assertEquals(0, Narration.of(scene("1", says("one two three four five six seven eight nine ten eleven twelve thirteen fourteen"))).room)
     }
 
@@ -44,8 +44,10 @@ class NarrationTest {
     @Test
     fun answersAreReadForgivingly() {
         val keys = listOf("a", "b", "c", "d")
-        assertEquals(mapOf("a" to "Every evening he lit the lamp.", "b" to "", "c" to "Nobody came.", "d" to "He waited \"for her\"."), Narration.read("Here it is:\n1 | Every evening he lit the lamp.\n**2** | -\nScene 3: \"Nobody came.\" (2 words)\n4. He waited \"for her\".\n5 | too many", keys))
-        assertNull(Narration.read("I can't do that.", keys))
+        assertEquals(mapOf("a" to "Every evening he lit the lamp.", "b" to "", "c" to "Nobody came.", "d" to "He waited \"for her\"."), Narration.read("Here it is:\n1 | Every evening he lit the lamp.\n**2** | -\nScene 3: \"Nobody came.\" (2 words)\n4. He waited \"for her\".\n5 | too many", keys, listOf(16, 16, 16, 16)))
+        // What there's no time for goes, as far as the rest is still a sentence
+        assertEquals(mapOf("a" to "They waited until the fog lifted.", "b" to "One two three four five six seven eight nine ten eleven twelve.", "c" to ""), Narration.read("1 | They waited until the fog lifted; he walked her back up the lane to the house of her aunt.\n2 | One two three four five six seven eight nine ten eleven twelve.\n3 | Nobody came.", keys, listOf(9, 9, 0)))
+        assertNull(Narration.read("I can't do that.", keys, emptyList()))
     }
 
     @Test

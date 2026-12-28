@@ -114,13 +114,14 @@ def wait(t, secs):
         time.sleep(1)
     print('WAITED FOR', t, words()[:60]); raise KeyError(t)
 import http.server, threading
-SAID = []
+SAID = []; DOWN = []
 class Bridge(http.server.BaseHTTPRequestHandler):
     def reply(self, kind, data): self.send_response(200); self.send_header('Content-Type', kind); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
     def do_GET(self): SAID.append(self.path); self.reply('application/json', json.dumps(dict(voices=[dict(voice_id='acted:rose', name='Rose (acted)'), dict(voice_id='bf_emma', name='Emma (UK female)')])).encode())
     def do_POST(self):
         d = json.loads(self.rfile.read(int(self.headers['Content-Length']))); SAID.append((self.path, d)); print('BRIDGE', self.path, d, flush=True)
         if self.path == '/v1/acted/prepare': return self.reply('application/json', b'{}')
+        if DOWN: return self.send_error(502)
         # The acted voice isn't ready the first time, so somebody else says it
         ready = d['voice_id'].startswith('acted') and any(x[0] == '/v1/acted/prepare' for x in SAID if isinstance(x, tuple))
         self.reply('audio/wav' if ready else 'audio/mpeg', open('/tmp/acted.wav' if ready else '/tmp/kokoro.mp3', 'rb').read())
@@ -174,7 +175,7 @@ def fill():
     check('kept', t['f1']['title'] == 'Our Holiday\nA film by us' and t['f1']['fades'] and t['f1']['musicName'] == 'waltz'); print(sh(f'ls -la /data/data/{PKG}/files/finishing')); check('only the music used is kept', sh(f'ls /data/data/{PKG}/files/finishing').count('.audio') == 1)
 def narrated():
     tap('Finishing touches'); time.sleep(1.5); narrator('Rose*'); check('prepared first', any(isinstance(x, tuple) and x[0] == '/v1/acted/prepare' for x in SAID)); check('nothing else is wrong', not has("That voice isn't*"))
-    fields = [b for s, b in nodes() if s == 'Says nothing here']; print(fields); x, y = mid(fields[0]); sh(f'input tap {x} {y}'); time.sleep(.6); sh('input text It%sbegan%swith%srain.'); back(); time.sleep(.5); shot('line'); check('counted', has('Time for about*'))
+    fields = [b for s, b in nodes() if s == 'Says nothing here']; print(fields); x, y = mid(fields[0]); sh(f'input tap {x} {y}'); time.sleep(.6); sh('input text It%sbegan%swith%srain.'); back(); time.sleep(.5); shot('line'); check('counted', has('This clip is too short*'))
     seen('Done'); tap('Done', last=True); time.sleep(1); shot('chosen'); check('shown on the page', has('Rose (acted), 1 line')); seen('Done'); tap('Done', last=True); time.sleep(2); t = touches()['f1']; print(t); check('kept with the film', t['voice'] == 'acted:rose' and t['lines'].get('c0.mp4') == 'It began with rain.')
 def finished():
     check('to be joined again', not has('Watch the film')); tap('Join and save video'); time.sleep(3); shot('joining'); joined(); shot('joined'); f = pull('cache/films_export/film.mp4'); strip(f, 'film')
@@ -183,8 +184,8 @@ def finished():
     check('the narrator talks over the first clip only', v[4.2] > -30 and v[5.4] > -30 and v[1] < -50 and v[6.4] < -45 and v[9] < -45); check('the clip goes quieter', 6 < c[8] - c[4.5] < 12); check('the music too', 2 < m[8] - m[4.5] < 7)
 def nowhere():
     tap('Finishing touches'); time.sleep(1); seen('Rose (acted)*'); tap('Rose (acted)*'); time.sleep(2); x, y = mid(find('It began with rain.')); sh(f'input tap {x} {y}'); sh('input keyevent KEYCODE_MOVE_END'); sh('input text %sAgain.'); back(); 
-    global SAID; put('shared_prefs/NarratorPrefs.xml', b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"address\">http://10.0.2.2:9/v1</string></map>")
-    seen('Done'); tap('Done', last=True); time.sleep(1); seen('Done'); tap('Done', last=True); time.sleep(1); sh(f'am force-stop {PKG}'); start(); films(); tap('Join and save video'); time.sleep(3); shot('laptop-off'); time.sleep(6); check('no film without its narrator', not has('Watch the film') and has('Join and save video'))
+DOWN.append(1)
+    seen('Done'); tap('Done', last=True); time.sleep(1); seen('Done'); tap('Done', last=True); time.sleep(1); tap('Join and save video'); time.sleep(1.5); shot('laptop-off'); time.sleep(8); check('no film without its narrator', not has('Watch the film') and has('Join and save video'))
 def off(): tap('Finishing touches'); time.sleep(1); seen('Take the music out'); shot('louder'); tap('Take the music out'); check('taken out', has('Choose music')); seen('Done'); tap('Done'); time.sleep(1); print(touches()); check('its file is gone', '.audio' not in sh(f'ls /data/data/{PKG}/files/finishing'))
 def gone(): tap('Delete'); time.sleep(1); tap('Delete', last=True); time.sleep(2); print(touches()); check('touches go with the film', 'f1' not in touches())
 

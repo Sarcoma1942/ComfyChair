@@ -1908,6 +1908,7 @@
     <string name="narrator_write_again">重新写</string>
     <string name="narrator_writing">正在写旁白…</string>
     <string name="narrator_silent">这里不说话</string>
+    <string name="narrator_short">这个片段太短，只够说一两个词。</string>
     <string name="narrator_no_room">这里有人说话，没有时间给旁白。</string>
     <string name="narrator_too_long">%1$d 个词，但时间只够约 %2$d 个</string>
     <string name="narrator_no_address">请先填写 Voice Bridge 的地址。</string>
