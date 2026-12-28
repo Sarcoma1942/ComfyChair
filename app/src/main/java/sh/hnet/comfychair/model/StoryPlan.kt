@@ -89,7 +89,7 @@ object StoryPlan {
                     val kind = parts.getOrElse(2) { "" }.trim('.', ' ')
                     if (none(name) || name.length > 60) continue
                     val aliases = parts.getOrElse(3) { "" }.split(',', ';', '/').map { it.trim().trim('"', '“', '”', '.', '(', ')') }
-                        .filter { !none(it) && !it.equals(name, ignoreCase = true) && it.length <= 40 }
+                        .filter { !none(it) && !it.equals(name, ignoreCase = true) && it.length <= 40 && key(it) !in noNames }
                     cast += Character(newId(), name, sexOf(kind), look(parts.getOrElse(4) { "" }.takeUnless(::none).orEmpty(), kind), parts.getOrElse(5) { "" }.takeUnless(::none).orEmpty().trimEnd('.'), aliases)
                 }
                 "PLACE" -> if (!none(parts[1])) places += parts.filterNot(::none).let { Card(newId(), "Scene", name(it), it.last()) }
@@ -118,6 +118,9 @@ object StoryPlan {
     private fun name(parts: List<String>): String = (if (parts.size >= 3) parts[1].trimEnd('.').ifEmpty { null } else null)?.let { Card.nameFor(it) } ?: Card.nameFor(parts.last())
 
     private fun key(name: String): String = name.lowercase().replace(Regex("^(?:the|a|an) "), "").replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+
+    /** What anybody may be called: as another name of one person it would make them everybody */
+    private val noNames = setOf("he", "she", "it", "they", "him", "her", "them", "you", "we", "nobody", "somebody", "someone", "everybody", "everyone")
 
     private val titles = setOf("mr", "mrs", "ms", "miss", "dr", "sir", "lady", "lord", "old", "young", "little", "uncle", "aunt", "the")
 
@@ -186,8 +189,9 @@ object StoryPlan {
      * Asks for the scenes of [part] of [story].
      *
      * @param before The end of what comes before it, which isn't filmed again
+     * @param clips How many it's to be told in; 0 for as many as it needs
      */
-    fun scenesQuestion(story: Story, part: String, before: String): String = buildString {
+    fun scenesQuestion(story: Story, part: String, before: String, clips: Int = 0): String = buildString {
         val people = story.cast.filter { !it.out }
         append("You turn a story into a film, scene by scene. Each scene is one short continuous shot for a video model.\n\n")
         if (people.isNotEmpty()) {
@@ -206,14 +210,21 @@ object StoryPlan {
         if (before.isNotEmpty()) append("JUST BEFORE THIS (filmed already, only so you know where everybody is: don't film any of it)\n${before.trim()}\n\n")
         append("FILM THIS PART OF THE STORY\n${part.trim()}\n\n")
         val scenes = StoryText.scenes(part, story.highlights)
-        append(
+        val timed = clips > 0
+        if (timed) append(
+            when (StoryText.words(part) / clips) {
+                in 0 until SLOW_WORDS -> "Tell it in exactly ${counted(clips)}, in order. There is time to spare, so take it slowly: give a moment more than one scene, with how it begins, the faces of those in it and what is around them.\n"
+                in SLOW_WORDS..StoryText.WORDS_A_SCENE * 3 / 2 -> "Tell it in exactly ${counted(clips)}, in order, that together tell all that happens.\n"
+                else -> "Tell it in exactly ${counted(clips)}, in order. That is not enough for everything: choose the moments that matter most, spread over the whole of this part up to its end, so that somebody who doesn't know the story can follow it.\n"
+            }
+        ) else append(
             if (story.highlights) "Choose only the most important moments: $scenes scenes, in order, that together still tell what happens.\n"
             else "Film every moment, in order, and leave nothing out: about $scenes scenes.\n"
         )
         append(
             """
             |RULES
-            |- A scene has one or two ACTION lines, each one simple thing somebody does. Never put more in a scene: make another scene.
+            |${if (timed) TIMED_RULE else "- A scene has one or two ACTION lines, each one simple thing somebody does. Never put more in a scene: make another scene."}
             |- Copy what people say word for word from the story, in a SAYS line in the scene where they say it, put between the ACTION lines where it comes. Add no lines of your own.
             |- Write only what a camera sees and a microphone hears. Turn thoughts and feelings into a face or a movement that shows them.
             |- Someone who sees only that scene has to understand it: say what things are, and use people's names, never he, she or they.
@@ -246,7 +257,19 @@ object StoryPlan {
             |SOUND | Wind and hinges | The door creaks and wind howls outside.
             """.trimMargin()
         )
+        // Counted, it keeps to it better
+        if (timed) append(
+            if (clips == 1) "\n\nWrite only this one scene, SCENE 1, and stop after it."
+            else "\n\nNumber the scenes: SCENE 1 | ..., SCENE 2 | ..., up to SCENE $clips, which has the end of this part of the story. Stop after SCENE $clips."
+        )
     }
+
+    /** Fewer words of the story than this to a clip, and there's time to spare */
+    private const val SLOW_WORDS = 18
+
+    private const val TIMED_RULE = "- A scene lasts 8 seconds. That is enough for two ACTION lines, each one simple thing somebody does in at most 15 words, or for one ACTION line and one SAYS line of at most 12 words. Never put more in a scene. Where people say more than there is time for, keep the sentences that matter most and leave out the others."
+
+    private fun counted(scenes: Int): String = if (scenes == 1) "1 scene" else "$scenes scenes"
 
     private val sections = mapOf("CAMERA" to "Camera", "LIGHT" to "Lighting", "LIGHTING" to "Lighting", "SOUND" to "Sound", "SOUNDS" to "Sound")
 
@@ -329,6 +352,15 @@ object StoryPlan {
         answers.forEachIndexed { n, answer ->
             val text = texts.getOrElse(n) { "" }
             val spoken = StoryText.spoken(text)?.flatMap(::pairs)?.toSet()
+
+            /** What [one] says, if the story has it */
+            fun say(scene: Draft, one: Character, line: String) {
+                val words = quoted(line)
+                val by = listOfNotNull(one.takeIf { !it.out }?.id)
+                scene.who += by
+                if (words.any(Char::isLetterOrDigit) && (spoken == null || isSaid(words, spoken))) scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
+            }
+
             // Each answer begins with a scene, but whoever is new may come first
             var scene: Draft? = null
             for (parts in lines(answer)) {
@@ -349,7 +381,14 @@ object StoryPlan {
                         if (parts.size == 3 && (names.isEmpty() || onlyNames(parts[1], names))) act(scene, names, last, parts[1]) else {
                             // Several things in one line, by one after another: "Anna | runs in | shuts the door | Tom | waves"
                             var by = emptyList<Character>()
-                            parts.drop(1).filterNot(::none).forEach { what ->
+                            val told = parts.drop(1).filterNot(::none)
+                            told.forEachIndexed { i, what ->
+                                // Speech among it: "Tom | wipes his face | says | "Hello.""
+                                if (what.first() in OPENING) {
+                                    if (by.isNotEmpty()) say(scene, by.first(), what)
+                                    return@forEachIndexed
+                                }
+                                if (speaks.matches(what) && told.getOrNull(i + 1)?.first()?.let { it in OPENING } == true) return@forEachIndexed
                                 val all = named(what)
                                 val start = cast.filter { c -> c.names.any { Regex("^(?:the )?${Regex.escape(it)}(?![\\p{L}\\d])", RegexOption.IGNORE_CASE).containsMatchIn(what) } }
                                 by = if (onlyNames(what, all)) all else start.take(1).ifEmpty { by }
@@ -358,11 +397,7 @@ object StoryPlan {
                         }
                     }
                     "SAYS" -> if (scene != null && parts.size >= 3) {
-                        val words = quoted(last)
-                        val one = everyone(parts[1], speaks = true).firstOrNull()
-                        val by = listOfNotNull(one?.takeIf { !it.out }?.id)
-                        scene.who += by
-                        if (one != null && words.any(Char::isLetterOrDigit) && (spoken == null || isSaid(words, spoken))) scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
+                        everyone(parts[1], speaks = true).firstOrNull()?.let { say(scene, it, last) }
                     }
                     else -> sections[label]?.let { section -> scene?.how?.let { how -> if (how.none { it.section == section }) how += Card(newId(), section, name(parts), if (parts.size > 3) parts.drop(1).joinToString(", ") else last) } }
                 }
@@ -383,18 +418,28 @@ object StoryPlan {
         // A scene in which nothing is said of the place goes on where the last one was
         var place: Card? = null
         var carriedOn = 0
-        val scenes = drafts.flatMap { draft ->
-            val moved = draft.place != null && draft.place?.id != place?.id
+        drafts.forEach { draft ->
             place = draft.place ?: place
-            val who = draft.who.filter { id -> cast.none { it.id == id && it.out } }
-            if (draft.again || draft.beats.isEmpty() && draft.how.isEmpty()) return@flatMap emptyList()
-            SceneTime.split(draft.beats, newId).ifEmpty { listOf(emptyList()) }.mapIndexed { i, beats ->
-                val cards = who.mapNotNull(people::get) + who.mapNotNull(clothes::get) + listOfNotNull(place) + beats + draft.how + listOfNotNull(story.style)
-                carriedOn = if (i == 0 && moved) 0 else carriedOn + 1
-                val fresh = carriedOn == MOST_CARRIED_ON
-                if (fresh) carriedOn = 0
-                Scene(newId(), Board(cards), seconds = SceneTime.seconds(cards), link = if (fresh) SceneLink.NEW_SHOT else SceneLink.AUTO, title = draft.title)
-            }
+            draft.place = place
+        }
+        val timed = story.seconds > 0
+        val pieces = drafts.filterNot { it.again || it.beats.isEmpty() && it.how.isEmpty() }.flatMap { draft ->
+            val split = if (timed) SceneTime.split(draft.beats, newId, FilmLength.LONG.toFloat(), FilmLength.CROWDED) else SceneTime.split(draft.beats, newId)
+            split.ifEmpty { listOf(emptyList()) }.map { FilmLength.Piece(listOf(draft), it) }
+        }.let { all -> if (timed) FilmLength.fit(all, FilmLength.clips(story.seconds)) { a, b -> a.place?.id == b.place?.id } else all }
+        val lengths = if (timed) FilmLength.each(story.seconds, pieces.map { SceneTime.needed(it.beats) }) else pieces.map { SceneTime.seconds(it.beats) }
+        place = null
+        val scenes = pieces.mapIndexed { i, piece ->
+            val who = piece.of.flatMap { it.who }.distinct().filter { id -> cast.none { it.id == id && it.out } }
+            val here = piece.of.first().place
+            carriedOn = if (here != null && here.id != place?.id) 0 else carriedOn + 1
+            place = here
+            val how = piece.of.flatMap { it.how }.distinctBy { it.section }
+            val cards = who.mapNotNull(people::get) + who.mapNotNull(clothes::get) + listOfNotNull(here) + piece.beats + how + listOfNotNull(story.style)
+            val fresh = carriedOn == MOST_CARRIED_ON
+            if (fresh) carriedOn = 0
+            val title = piece.of.map { it.title }.filter { it.isNotEmpty() }.distinct().joinToString("; ")
+            Scene(newId(), Board(cards), seconds = lengths[i], link = if (fresh) SceneLink.NEW_SHOT else SceneLink.AUTO, title = title)
         }
         return Plan(story.copy(cast = cast, places = places), scenes)
     }
@@ -405,6 +450,12 @@ object StoryPlan {
     private fun pairs(text: String): Set<String> = plain(text).let { words -> words.toSet() + words.zipWithNext { a, b -> "$a $b" } }
 
     private fun telling(card: Card): String = "${card.by} ${plain(card.text).joinToString(" ")}"
+
+    /** The marks speech begins with */
+    private const val OPENING = "\"“„«"
+
+    /** Only that somebody speaks */
+    private val speaks = Regex("(?:then )?(?:says?|asks?|shouts?|repl(?:y|ies)|answers?|whispers?|yells?|tells?|calls?|mutters?)(?: \\S+){0,4}[:,]?", RegexOption.IGNORE_CASE)
 
     private val saying = Regex("(?:^|,? and |, )(?:then )?(?:says?|asks?|shouts?|replies|answers|whispers?|yells|tells|calls|mutters)\\b(.*)$", RegexOption.IGNORE_CASE)
 

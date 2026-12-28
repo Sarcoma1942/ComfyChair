@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,12 +48,14 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Theaters
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -106,6 +109,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
+import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTime
 import sh.hnet.comfychair.model.Sex
@@ -150,6 +154,8 @@ private const val MOST_BYTES = 8 * 1024 * 1024
 /** A scene's length, for the guess before there are any */
 private const val SECONDS_A_SCENE = 6.5f
 private const val SAVE_MS = 600L
+/** The lengths of a film to tap, in minutes */
+private val MINUTES = listOf(1, 2, 3, 5, 10, 15, 20, 30)
 
 private enum class Step(val label: Int) { TEXT(R.string.tale_step_text), PEOPLE(R.string.tale_step_people), SCENES(R.string.tale_step_scenes) }
 
@@ -285,7 +291,7 @@ private fun Progress(text: String, done: Int, count: Int, asked: Asked, onStop: 
 
 // The story itself
 
-/** The story, pasted, typed or opened from a file, and how closely it's to be filmed. */
+/** The story, pasted, typed or opened from a file. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TextStep(story: Story, asked: Asked) {
@@ -365,28 +371,14 @@ private fun TextStep(story: Story, asked: Asked) {
                 modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             ) { itemsIndexed(lines) { _, line -> Text(line, style = MaterialTheme.typography.bodyMedium) } }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            listOf(false to R.string.tale_moments, true to R.string.tale_highlights).forEach { (highlights, label) ->
-                FilterChip(
-                    selected = story.highlights == highlights,
-                    onClick = { StoryMaker.change(story.id) { it.copy(highlights = highlights) } },
-                    label = { Text(stringResource(label)) },
-                    leadingIcon = if (story.highlights == highlights) ({ Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null
-                )
-            }
+        val size by produceState<Pair<Int, Int>?>(null, text) {
+            value = withContext(Dispatchers.Default) { StoryText.words(text) to StoryText.chapters(StoryText.clean(text)).size }
         }
-        val size by produceState<Triple<Int, Int, Int>?>(null, text, story.highlights) {
-            value = withContext(Dispatchers.Default) {
-                val chapters = StoryText.chapters(StoryText.clean(text))
-                Triple(StoryText.words(text), chapters.size, chapters.sumOf { StoryText.scenes(it.second, story.highlights) })
-            }
-        }
-        size?.takeIf { it.first > 0 }?.let { (words, chapters, scenes) ->
+        size?.takeIf { it.first > 0 }?.let { (words, chapters) ->
             Text(
                 listOfNotNull(
                     pluralStringResource(R.plurals.tale_words, words, words),
-                    if (chapters > 1) pluralStringResource(R.plurals.tale_chapters, chapters, chapters) else null,
-                    stringResource(R.string.tale_guess, scenes, DateUtils.formatElapsedTime((scenes * SECONDS_A_SCENE).toLong()))
+                    if (chapters > 1) pluralStringResource(R.plurals.tale_chapters, chapters, chapters) else null
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -448,6 +440,7 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
     var opened by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var measuring by remember { mutableStateOf(false) }
     var place by remember { mutableStateOf<Card?>(null) }
     val laidOut = story.chapters.any { it.begun || it.boardId != null }
     fun play(id: String, personId: String) {
@@ -518,22 +511,12 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
                             Text(stringResource(R.string.people_new), modifier = Modifier.padding(start = 4.dp))
                         }
                     }
-                    if (!laidOut && story.chapters.size > 1) OutlinedButton(
-                        onClick = {
-                            StoryMaker.layOut(story.id, listOf(story.chapters.first().id))
-                            onScenes()
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    ) { Text(stringResource(R.string.tale_first_only)) }
                     Button(
-                        onClick = {
-                            if (!laidOut) StoryMaker.layOut(story.id, story.chapters.map { it.id })
-                            onScenes()
-                        },
+                        onClick = { if (laidOut) onScenes() else measuring = true },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 56.dp)
                     ) {
                         Icon(Icons.Rounded.Theaters, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text(stringResource(if (laidOut) R.string.tale_to_scenes else R.string.tale_lay_out), modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(if (laidOut) R.string.tale_to_scenes else R.string.tale_to_length), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -546,6 +529,10 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
     }
     story.character(opened.orEmpty())?.let { CharacterSheet(story, it, people, onDismiss = { opened = null }) }
     if (creating) PersonSheet(null, onDismiss = { creating = false })
+    if (measuring) LengthSheet(story, onDismiss = { measuring = false }) {
+        measuring = false
+        onScenes()
+    }
     place?.let { card ->
         CardSheet(card, title = stringResource(if (card.section == "Style") R.string.tale_look else R.string.tale_places), onDismiss = { place = null }, onSave = { new ->
             place = null
@@ -651,6 +638,81 @@ private fun CharacterSheet(story: Story, character: Character, people: List<Peop
     }
 }
 
+// How long it is
+
+/**
+ * How long the film is to be, and how many clips that makes, before its scenes are laid out ([onPlanned]).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LengthSheet(story: Story, onDismiss: () -> Unit, onPlanned: () -> Unit) {
+    val laidOut = story.chapters.any { it.begun || it.boardId != null }
+    var free by remember { mutableStateOf(laidOut && story.seconds == 0) }
+    var highlights by remember { mutableStateOf(story.highlights) }
+    val measured by produceState<Measured?>(null, story.text) {
+        value = withContext(Dispatchers.Default) {
+            val chapters = StoryText.chapters(story.text).map { it.second }
+            Measured(FilmLength.range(chapters.sumOf(StoryText::words)), chapters.size, chapters.sumOf { StoryText.scenes(it, false) }, chapters.sumOf { StoryText.scenes(it, true) })
+        }
+    }
+    var asked by remember { mutableStateOf(story.seconds.takeIf { it > 0 } ?: FilmLength.USUAL) }
+    CardSheetFrame(stringResource(R.string.tale_length), onDismiss = onDismiss) {
+        val size = measured ?: return@CardSheetFrame LinearProgressIndicator(Modifier.fillMaxWidth())
+        val seconds = asked.coerceIn(size.range)
+        fun time(length: Int) = DateUtils.formatElapsedTime(length.toLong())
+        val every = time((size.moments * SECONDS_A_SCENE).toInt())
+        if (laidOut) Text(stringResource(R.string.tale_length_again), style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            Choice(!free, R.string.tale_length_pick) { free = false }
+            Choice(free, R.string.tale_length_free) { free = true }
+        }
+        if (free) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                Choice(!highlights, R.string.tale_moments) { highlights = false }
+                Choice(highlights, R.string.tale_highlights) { highlights = true }
+            }
+            val scenes = if (highlights) size.highlights else size.moments
+            Text(stringResource(R.string.tale_guess, scenes, time((scenes * SECONDS_A_SCENE).toInt())), style = MaterialTheme.typography.titleMedium)
+        } else {
+            val clips = FilmLength.clips(seconds)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalIconButton(onClick = { asked = seconds - FilmLength.STEP }, enabled = seconds > size.range.first, modifier = Modifier.size(56.dp)) {
+                    Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.tale_shorter))
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(time(FilmLength.total(seconds)), style = MaterialTheme.typography.displaySmall)
+                    Text(pluralStringResource(R.plurals.tale_clips, clips, clips), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+                }
+                FilledTonalIconButton(onClick = { asked = seconds + FilmLength.STEP }, enabled = seconds < size.range.last, modifier = Modifier.size(56.dp)) {
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.tale_longer))
+                }
+            }
+            val lengths = MINUTES.map { it * 60 }.filter { it in size.range }
+            if (lengths.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                lengths.forEach { length -> FilterChip(selected = seconds == length, onClick = { asked = length }, label = { Text(time(length)) }) }
+            }
+            Text(stringResource(R.string.tale_length_every, every), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val open = story.cast.filter { !it.out && it.personId == null }
+        if (open.isNotEmpty()) Text(stringResource(R.string.tale_open_roles, open.joinToString(", ") { it.name }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        fun plan(firstOnly: Boolean) {
+            StoryMaker.plan(story.id, if (free) 0 else seconds, highlights, firstOnly)
+            onPlanned()
+        }
+        if (free && size.chapters > 1) OutlinedButton(onClick = { plan(true) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.tale_first_only)) }
+        WideButton(Icons.Rounded.Theaters, R.string.tale_lay_out) { plan(false) }
+    }
+}
+
+/** What there is to choose a length by: those that suit the story, its chapters, and the scenes when every moment or only its highlights are filmed */
+private class Measured(val range: IntRange, val chapters: Int, val moments: Int, val highlights: Int)
+
+@Composable
+private fun Choice(selected: Boolean, label: Int, onClick: () -> Unit) = FilterChip(
+    selected = selected, onClick = onClick, label = { Text(stringResource(label)) },
+    leadingIcon = if (selected) ({ Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }) else null
+)
+
 // Its scenes
 
 private fun length(boards: List<Storyboard>): String = DateUtils.formatElapsedTime(boards.sumOf { b -> b.scenes.sumOf { it.seconds } }.toLong())
@@ -666,20 +728,29 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
     val boards = story.chapters.mapNotNull { c -> all.firstOrNull { it.id == c.boardId } }
     var closed by rememberSaveable(story.id) { mutableStateOf(emptyList<String>()) }
     var anew by remember { mutableStateOf<Chapter?>(null) }
+    var measuring by remember { mutableStateOf(false) }
     fun open(board: Storyboard, scene: Scene?) {
         storyboards.openStoryboard(board.id, scene?.id)
         navigate(MainRoute.Storyboard)
     }
 
+    // The film's length stays in sight when it turns up above the chapters
+    val list = rememberLazyListState()
+    LaunchedEffect(boards.isNotEmpty()) { if (list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
+
     fun watch(board: Storyboard) = mediaViewer.openVideo(Uri.fromFile(FilmMaker.film(board)))
 
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (boards.isNotEmpty()) item(key = "film") {
                 val scenes = boards.sumOf { it.scenes.size }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-                    Text(pluralStringResource(R.plurals.tale_film_length, scenes, scenes, length(boards)), style = MaterialTheme.typography.titleMedium)
+                    val long = boards.sumOf { b -> b.scenes.sumOf { it.seconds } }
+                    Text(pluralStringResource(if (story.seconds > 0) R.plurals.tale_film_clips else R.plurals.tale_film_length, scenes, scenes, length(boards)), style = MaterialTheme.typography.titleMedium)
+                    val wanted = FilmLength.total(story.seconds)
+                    if (story.seconds > 0 && kotlin.math.abs(long - wanted) >= FilmLength.LONG) Text(stringResource(R.string.tale_length_asked, DateUtils.formatElapsedTime(wanted.toLong())), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.tale_scenes_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (boards.none { it.making || it.trying }) OutlinedButton(onClick = { measuring = true }) { Text(stringResource(R.string.tale_change_length)) }
                 }
             }
             story.chapters.forEachIndexed { number, chapter ->
@@ -714,7 +785,11 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                         Text(stringResource(R.string.story_status_joining), style = MaterialTheme.typography.titleSmall)
                         LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
                     }
-                    left.isNotEmpty() -> WideButton(Icons.Rounded.Movie, if (single != null) R.string.story_make else R.string.tale_film_all, state.modelsLoaded) { storyboards.makeFilms(left.map { it.id }) }
+                    left.isNotEmpty() -> {
+                        // How many it's going to make, before it does
+                        val clips = left.sumOf { it.toMake().size }
+                        WideButton(Icons.Rounded.Movie, pluralStringResource(R.plurals.tale_make_clips, clips, clips), state.modelsLoaded) { storyboards.makeFilms(left.map { it.id }) }
+                    }
                     single != null && single.joined == single.takes -> WideButton(Icons.Rounded.PlayArrow, R.string.films_watch) { watch(single) }
                     single != null -> WideButton(Icons.Rounded.Movie, R.string.story_join, state.modelsLoaded) { storyboards.makeFilms(listOf(single.id)) }
                     // The film of all chapters, once every one of them is there
@@ -724,6 +799,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
             }
         }
     }
+    if (measuring) LengthSheet(story, onDismiss = { measuring = false }) { measuring = false }
     anew?.let { chapter ->
         ConfirmDialog(
             title = stringResource(R.string.tale_again),
@@ -741,9 +817,12 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
 
 /** The one big button at the bottom. */
 @Composable
-private fun WideButton(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) = Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+private fun WideButton(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) = WideButton(icon, stringResource(label), enabled, onClick)
+
+@Composable
+private fun WideButton(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) = Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
     Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-    Text(stringResource(label), modifier = Modifier.padding(start = 8.dp))
+    Text(label, modifier = Modifier.padding(start = 8.dp))
 }
 
 @Composable
@@ -760,7 +839,7 @@ private fun ChapterHeader(
                         chapter.title.ifEmpty { if (story.chapters.size == 1) stringResource(R.string.tale_step_scenes) else stringResource(R.string.tale_chapter, number + 1) },
                         style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
-                    if (board != null) Text(pluralStringResource(R.plurals.tale_film_length, board.scenes.size, board.scenes.size, length(listOf(board))), style = MaterialTheme.typography.bodySmall)
+                    if (board != null) Text(pluralStringResource(if (story.seconds > 0) R.plurals.tale_film_clips else R.plurals.tale_film_length, board.scenes.size, board.scenes.size, length(listOf(board))), style = MaterialTheme.typography.bodySmall)
                 }
                 if (board != null) {
                     IconButton(onClick = onToggle) { Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = stringResource(if (open) R.string.tale_close else R.string.tale_expand)) }

@@ -146,7 +146,7 @@ data class Scene(
         const val DEFAULT_SECONDS = 5
 
         /** The lengths to choose from: H3 makes up to 15 seconds in one go */
-        val SECONDS = listOf(5, 6, 8, 10, 12, 14)
+        val SECONDS = listOf(5, 6, 8, 9, 10, 12, 14)
 
         fun fromJson(o: JSONObject): Scene? {
             val promptId = o.optString("promptId").ifEmpty { null }

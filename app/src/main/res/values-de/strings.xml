@@ -1840,7 +1840,6 @@
     <string name="tale_done">Fertig</string>
     <string name="tale_scenes_hint">Tippe eine Szene an, um sie zu ändern, oder verbinde, teile oder entferne sie über ihr Menü.</string>
     <string name="tale_filming">Dreh läuft: %1$d von %2$d Szenen fertig</string>
-    <string name="tale_film_all">Alle filmen</string>
     <string name="tale_film_chapter">Dieses Kapitel filmen</string>
     <string name="tale_join_all">Kapitel zu einem Film verbinden</string>
     <string name="tale_watch_all">Die ganze Geschichte ansehen</string>
@@ -1857,6 +1856,29 @@
     <string name="tale_change">Ändern</string>
     <string name="tale_join_next">Mit der nächsten Szene verbinden</string>
     <string name="tale_cut">In zwei teilen</string>
+    <string name="tale_to_length">Länge des Films wählen</string>
+    <string name="tale_length">Wie lang soll der Film sein?</string>
+    <string name="tale_length_pick">Länge wählen</string>
+    <string name="tale_length_free">So lang wie nötig</string>
+    <string name="tale_length_every">Jeden Moment zu filmen würde etwa %1$s dauern. In kürzerer Zeit werden die wichtigsten Momente ausgewählt.</string>
+    <string name="tale_open_roles">Noch nicht besetzt: %1$s. Sie werden nach ihrer Beschreibung erfunden.</string>
+    <string name="tale_length_again">Die Szenen werden neu angelegt. Szenen, zu denen es schon Clips gibt, bleiben im Storyboard.</string>
+    <string name="tale_length_asked">Gewünscht waren %1$s. Näher kam die Geschichte nicht heran.</string>
+    <string name="tale_change_length">Länge ändern</string>
+    <string name="tale_shorter">Kürzer</string>
+    <string name="tale_longer">Länger</string>
+    <plurals name="tale_clips">
+        <item quantity="one">%1$d Clip von 8 oder 9 Sekunden</item>
+        <item quantity="other">%1$d Clips von 8 oder 9 Sekunden</item>
+    </plurals>
+    <plurals name="tale_film_clips">
+        <item quantity="one">%1$d Clip, %2$s</item>
+        <item quantity="other">%1$d Clips, %2$s</item>
+    </plurals>
+    <plurals name="tale_make_clips">
+        <item quantity="one">Film erstellen: %1$d Clip</item>
+        <item quantity="other">Film erstellen: %1$d Clips</item>
+    </plurals>
     <plurals name="tale_words">
         <item quantity="one">%1$d Wort</item>
         <item quantity="other">%1$d Wörter</item>

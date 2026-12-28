@@ -14,6 +14,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
+import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Story
 import sh.hnet.comfychair.model.StoryPart
 import sh.hnet.comfychair.model.StoryPlan
@@ -126,6 +127,21 @@ object StoryMaker {
         goOn(id)
     }
 
+    /**
+     * Has the story [id] laid out from the start: as one film of [seconds], or with 0 chapter by chapter for as long as it
+     * needs, every moment of it or its [highlights], and maybe only the first. Scenes there were with clips made already
+     * stay in the storyboard.
+     */
+    fun plan(id: String, seconds: Int, highlights: Boolean = false, firstOnly: Boolean = false) {
+        val story = story(id) ?: return
+        stop(id)
+        boards(story).filter { board -> !board.making && board.scenes.all { it.takes.isEmpty() && it.tries.isEmpty() } }.forEach { FilmMaker.remove(it.id) }
+        val chapters = if (seconds > 0) listOf("" to StoryText.whole(story.text)) else StoryText.chapters(story.text)
+        change(id) { it.copy(seconds = seconds, highlights = highlights, chapters = chapters.map { (title, body) -> Chapter(FilmMaker.newId(), title, body) }) }
+        val all = story(id)?.chapters.orEmpty().map { it.id }
+        layOut(id, if (firstOnly) all.take(1) else all)
+    }
+
     /** Has [chapterIds] of the story [id] laid out as scenes, anew if they were before. */
     fun layOut(id: String, chapterIds: List<String>) {
         val story = story(id) ?: return
@@ -133,7 +149,7 @@ object StoryMaker {
         chapterIds.forEach { stop(id, it) }
         change(id) { s ->
             s.copy(chapters = s.chapters.map { c ->
-                if (c.id in chapterIds) c.copy(parts = StoryText.parts(c.text, s.highlights).map { StoryPart(it) }, boardId = null) else c
+                if (c.id in chapterIds) c.copy(parts = if (s.seconds > 0) FilmLength.parts(c.text, FilmLength.clips(s.seconds)) else StoryText.parts(c.text, s.highlights).map { StoryPart(it) }, boardId = null) else c
             })
         }
         old.filter { board -> FilmMaker.boards.value.any { it.id == board } }.forEach(FilmMaker::remove)
@@ -157,7 +173,7 @@ object StoryMaker {
                 }
                 for (chapter in story.chapters) chapter.parts.forEachIndexed { i, part ->
                     val before = if (i > 0) StoryText.ending(chapter.parts[i - 1].text) else ""
-                    if (part.answer == null) ask(key(id, chapter.id) + i, StoryPlan.scenesQuestion(story, part.text, before), StoryPlan.SCENES_LENGTH)
+                    if (part.answer == null) ask(key(id, chapter.id) + i, StoryPlan.scenesQuestion(story, part.text, before, part.clips), StoryPlan.SCENES_LENGTH)
                 }
             } finally {
                 _asking.update { it - id }
