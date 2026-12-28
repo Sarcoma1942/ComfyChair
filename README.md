@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 180:** An Edwardian card among the ready-made time periods.
 - **Build 179:** **Set your clips and films in another time.** New indigo cards under Where, each with an hourglass: 20 ready-made periods from the Stone Age to the far future, which you can edit, and you can make your own or just type a year. A period works together with a style, such as the 1920s in Claymation. Clothes you choose always win; otherwise people are dressed for the time. On the Storyboard one period goes on every scene, and changing it in one scene asks whether to change the whole film or only that scene, for a flashback. In Story, the app spots when your story is set, and you can choose another time under Who's who.
 - **Build 177:** **Turn a story into a film as long as you like.** On the Story tab, once your people have their parts, the app asks **how long the film should be** and says how many clips that takes: two minutes is 14 clips of 8 or 9 seconds.
   - The story is split into that many clips, with the most important moments picked when there isn't time for them all, and more time taken over each when there is. What people say stays in the story's own words, with lesser lines left out when time is short.

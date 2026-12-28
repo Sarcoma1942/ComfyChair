@@ -265,13 +265,13 @@ data class Card(
         ) + TO_SOMEONE + Looks.READY_MADE.map { (name, text) -> words("Style", name, text) } + PERIODS
 
         /** How many times ready-made cards were added; a library remembers which of them it has been given. */
-        const val READY = 3
+        const val READY = 4
 
         /** [cards] of a library given the first [given] lots of ready-made cards, with the later ones; what the user made of it stays. */
         fun withLater(cards: List<Card>, given: Int): List<Card> {
             val had = cards.mapTo(HashSet()) { it.section to it.name.trim().lowercase() }
             val ids = cards.mapTo(HashSet()) { it.id }
-            val later = (if (given < 1) Looks.READY_MADE.map { (name, text) -> words("Style", name, text) } else emptyList()) + (if (given < 2) TO_SOMEONE else emptyList()) + (if (given < 3) PERIODS else emptyList())
+            val later = (if (given < 1) Looks.READY_MADE.map { (name, text) -> words("Style", name, text) } else emptyList()) + (if (given < 2) TO_SOMEONE else emptyList()) + PERIODS.filter { given < 3 || (given < 4 && it.name == "Edwardian") }
             return cards.map { if (given < 1 && it.text == OLD_ANIME) it.copy(text = ANIME) else it } +
                 later.filter { (it.section to it.name.lowercase()) !in had && it.id !in ids }
         }
