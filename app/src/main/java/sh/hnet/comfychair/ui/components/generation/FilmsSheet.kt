@@ -106,7 +106,8 @@ fun FilmsSheet(onDismiss: () -> Unit, onUseAsSource: UseAsSource, pendingClip: B
 
     // Read again as each clip chosen inside a film arrives
     val waiting by ClipAdder.waiting.collectAsState()
-    val films by produceState(emptyList<FilmStorage.Film>(), version, waiting) {
+    val done by ClipAdder.done.collectAsState()
+    val films by produceState(emptyList<FilmStorage.Film>(), version, waiting, done) {
         value = withContext(Dispatchers.IO) { storage.films() }
     }
 
