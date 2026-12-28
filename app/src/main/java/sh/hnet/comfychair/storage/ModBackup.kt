@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import sh.hnet.comfychair.ComfyUIClient
+import sh.hnet.comfychair.util.Narrator
 import sh.hnet.comfychair.util.PhotoReader
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
@@ -63,7 +64,8 @@ object ModBackup {
     private val PREFS = listOf(
         "ReferenceToVideoFragmentPrefs", "H3StillPrefs", "StoryboardPrefs", "ServerStatusPrefs",
         // LoRA notes, the prompt history and compositions, and every app setting (some only the mod has)
-        LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections"
+        // (and where the narrator's voices are)
+        Narrator.PREFS, LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections"
     )
 
     /**

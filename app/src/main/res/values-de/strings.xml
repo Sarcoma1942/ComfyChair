@@ -1934,4 +1934,35 @@
     <string name="finish_music_bad">Diese Datei lässt sich nicht als Musik verwenden.</string>
     <string name="finish_music_loud">Lautstärke der Musik</string>
     <string name="finish_clips_loud">Lautstärke der Clips</string>
+
+    <!-- The narrator of a film -->
+    <string name="narrator_title">Erzähler</string>
+    <string name="narrator_hint">Eine Stimme liest über den Szenen vor, was in der Geschichte niemand laut sagt. Währenddessen werden die anderen Töne leiser.</string>
+    <string name="narrator_add">Erzähler hinzufügen</string>
+    <string name="narrator_address">Adresse von Voice Bridge</string>
+    <string name="narrator_address_hint">Dieselbe wie in den Einstellungen von Tavern Phone. Voice Bridge muss auf dem Laptop laufen.</string>
+    <string name="narrator_find">Meine Stimmen suchen</string>
+    <string name="narrator_choose">Stimme auswählen</string>
+    <string name="narrator_sample">Es war einmal eine Lampe, die brannte die ganze Nacht, obwohl niemand mehr die Straße entlangkam.</string>
+    <string name="narrator_hear">Stimme anhören</string>
+    <string name="narrator_hear_line">Zeile %1$d anhören</string>
+    <string name="narrator_none">Kein Erzähler</string>
+    <string name="narrator_loud">Lautstärke des Erzählers</string>
+    <string name="narrator_write">Für mich schreiben</string>
+    <string name="narrator_write_again">Neu schreiben</string>
+    <string name="narrator_writing">Der Text des Erzählers wird geschrieben…</string>
+    <string name="narrator_silent">Sagt hier nichts</string>
+    <string name="narrator_no_room">Hier wird gesprochen, für den Erzähler ist keine Zeit.</string>
+    <string name="narrator_too_long">%1$d Wörter, aber es ist nur Zeit für etwa %2$d</string>
+    <string name="narrator_no_address">Gib zuerst an, wo Voice Bridge ist.</string>
+    <string name="narrator_no_answer">Voice Bridge antwortet nicht. Läuft es auf dem Laptop?</string>
+    <string name="narrator_not_ready">Diese Stimme ist auf dem Laptop noch nicht bereit. Versuche es gleich noch einmal oder nimm eine andere.</string>
+    <plurals name="narrator_room">
+        <item quantity="one">Zeit für %1$d Wort</item>
+        <item quantity="other">Zeit für etwa %1$d Wörter</item>
+    </plurals>
+    <plurals name="narrator_chosen">
+        <item quantity="one">%1$s, %2$d Zeile</item>
+        <item quantity="other">%1$s, %2$d Zeilen</item>
+    </plurals>
 </resources>

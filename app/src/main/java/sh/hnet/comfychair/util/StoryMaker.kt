@@ -16,6 +16,7 @@ import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Finish
+import sh.hnet.comfychair.model.NarratedScene
 import sh.hnet.comfychair.model.Story
 import sh.hnet.comfychair.model.StoryPart
 import sh.hnet.comfychair.model.StoryPlan
@@ -269,6 +270,11 @@ object StoryMaker {
 
     fun boards(story: Story): List<Storyboard> = story.chapters.mapNotNull(::board)
 
+    /** The scenes of each of [boards], with the words of the chapter it was laid out from; none for one that wasn't. */
+    fun narrated(boards: List<Storyboard>): List<Pair<String, List<NarratedScene>>> {
+        return boards.map { board -> _stories.value.firstNotNullOfOrNull { story -> story.chapters.firstOrNull { it.boardId == board.id } }?.text.orEmpty() to FilmMaker.narrated(board) }
+    }
+
     /** Joins the clips of every chapter into the film of the whole story. */
     fun join(story: Story) {
         val boards = boards(story)
@@ -282,7 +288,7 @@ object StoryMaker {
             before + board.scenes.size
         }
         val output = storage.film(story.id)
-        FilmJoiner.start(app, story.id, boards.flatMap { it.takes }.map(FilmMaker::clip), output, touches = FilmFinisher(finish, finishing.music(finish), straightOn)) {
+        FilmJoiner.start(app, story.id, boards.flatMap { it.takes }.map(FilmMaker::clip), output, touches = FilmFinisher(finish, finishing.music(finish), straightOn, boards.flatMap(FilmMaker::narrated))) {
             // Not the film that's wanted if its finishing touches were changed meanwhile
             if (finishing.of(story.id) != finish) output.delete()
         }

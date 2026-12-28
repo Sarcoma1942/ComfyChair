@@ -5,6 +5,10 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.util.DebugLogger
@@ -18,6 +22,10 @@ class FinishStorage(context: Context) {
         const val DIR = "finishing"
         private const val FILE = "finishing.json"
         private val LOCK = Any()
+
+        private val _changes = MutableStateFlow(0)
+        /** Goes up with every change, whoever made it */
+        val changes: StateFlow<Int> = _changes.asStateFlow()
     }
 
     private val app = context.applicationContext
@@ -75,6 +83,7 @@ class FinishStorage(context: Context) {
             val temp = File(folder, "$FILE.tmp")
             temp.writeText(JSONObject().apply { after.forEach { (id, finish) -> put(id, finish.toJson()) } }.toString())
             temp.renameTo(File(folder, FILE))
+            _changes.update { it + 1 }
             // Music no film has any more
             val used = after.values.mapNotNull { it.music }.toSet()
             before.values.mapNotNull { it.music }.filter { it !in used }.forEach(::discard)

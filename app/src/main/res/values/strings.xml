@@ -1969,4 +1969,35 @@
     <string name="finish_music_bad">This file can\'t be used as music.</string>
     <string name="finish_music_loud">How loud the music is</string>
     <string name="finish_clips_loud">How loud the clips are</string>
+
+    <!-- The narrator of a film -->
+    <string name="narrator_title">Narrator</string>
+    <string name="narrator_hint">A voice reads the parts of the story that nobody says out loud, over the scenes. The other sounds go quieter while it talks.</string>
+    <string name="narrator_add">Add a narrator</string>
+    <string name="narrator_address">Voice Bridge address</string>
+    <string name="narrator_address_hint">The same one as in Tavern Phone\'s settings. Voice Bridge has to be running on your laptop.</string>
+    <string name="narrator_find">Find my voices</string>
+    <string name="narrator_choose">Choose a voice</string>
+    <string name="narrator_sample">Once upon a time there was a lamp that burned all night, though nobody came down the road any more.</string>
+    <string name="narrator_hear">Hear the voice</string>
+    <string name="narrator_hear_line">Hear line %1$d</string>
+    <string name="narrator_none">No narrator</string>
+    <string name="narrator_loud">How loud the narrator is</string>
+    <string name="narrator_write">Write it for me</string>
+    <string name="narrator_write_again">Write it again</string>
+    <string name="narrator_writing">Writing what the narrator says…</string>
+    <string name="narrator_silent">Says nothing here</string>
+    <string name="narrator_no_room">People talk here, so there\'s no time for the narrator.</string>
+    <string name="narrator_too_long">%1$d words, but there\'s only time for about %2$d</string>
+    <string name="narrator_no_address">First say where Voice Bridge is.</string>
+    <string name="narrator_no_answer">Voice Bridge doesn\'t answer. Is it running on your laptop?</string>
+    <string name="narrator_not_ready">That voice isn\'t ready on your laptop yet. Try again in a minute, or choose another.</string>
+    <plurals name="narrator_room">
+        <item quantity="one">Time for %1$d word</item>
+        <item quantity="other">Time for about %1$d words</item>
+    </plurals>
+    <plurals name="narrator_chosen">
+        <item quantity="one">%1$s, %2$d line</item>
+        <item quantity="other">%1$s, %2$d lines</item>
+    </plurals>
 </resources>

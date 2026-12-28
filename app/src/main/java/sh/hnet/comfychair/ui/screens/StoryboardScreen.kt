@@ -88,6 +88,7 @@ import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.ui.components.generation.TextDialog
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
 
@@ -171,7 +172,7 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
         if (!typing) FilmRow(board, enabled = state.modelsLoaded, viewModel, onFilm = { showFilm = true }, onFinish = { finishing = true }, onOptions = { optionsOpen = true })
     }
     if (finishing) FinishSheet(
-        id = board.id, name = board.name, cast = { Finish.cast(board.scenes.map { it.board }) },
+        id = board.id, name = board.name, cast = { Finish.cast(board.scenes.map { it.board }) }, stories = { StoryMaker.narrated(listOf(board)) },
         onSave = { FilmMaker.finish(board.id, it) }, onDismiss = { finishing = false }
     )
     if (showFilm) FilmsSheet(onDismiss = { showFilm = false }, onScenes = {}, filmId = board.film?.id)

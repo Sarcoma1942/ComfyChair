@@ -1890,4 +1890,33 @@
     <string name="finish_music_bad">这个文件不能用作音乐。</string>
     <string name="finish_music_loud">音乐音量</string>
     <string name="finish_clips_loud">片段音量</string>
+
+    <!-- The narrator of a film -->
+    <string name="narrator_title">旁白</string>
+    <string name="narrator_hint">由一个声音在画面上朗读故事中没人说出口的部分。它说话时，其他声音会变轻。</string>
+    <string name="narrator_add">添加旁白</string>
+    <string name="narrator_address">Voice Bridge 地址</string>
+    <string name="narrator_address_hint">与 Tavern Phone 设置中的相同。笔记本电脑上需要运行 Voice Bridge。</string>
+    <string name="narrator_find">查找我的声音</string>
+    <string name="narrator_choose">选择声音</string>
+    <string name="narrator_sample">从前有一盏灯，整夜亮着，尽管那条路上早已没有人经过。</string>
+    <string name="narrator_hear">试听声音</string>
+    <string name="narrator_hear_line">试听第 %1$d 句</string>
+    <string name="narrator_none">不要旁白</string>
+    <string name="narrator_loud">旁白音量</string>
+    <string name="narrator_write">帮我写</string>
+    <string name="narrator_write_again">重新写</string>
+    <string name="narrator_writing">正在写旁白…</string>
+    <string name="narrator_silent">这里不说话</string>
+    <string name="narrator_no_room">这里有人说话，没有时间给旁白。</string>
+    <string name="narrator_too_long">%1$d 个词，但时间只够约 %2$d 个</string>
+    <string name="narrator_no_address">请先填写 Voice Bridge 的地址。</string>
+    <string name="narrator_no_answer">Voice Bridge 没有回应。它在笔记本电脑上运行了吗？</string>
+    <string name="narrator_not_ready">这个声音在笔记本电脑上还没准备好。请稍后再试，或换一个。</string>
+    <plurals name="narrator_room">
+        <item quantity="other">时间够说约 %1$d 个词</item>
+    </plurals>
+    <plurals name="narrator_chosen">
+        <item quantity="other">%1$s，%2$d 句</item>
+    </plurals>
 </resources>

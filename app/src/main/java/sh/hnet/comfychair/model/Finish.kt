@@ -12,6 +12,10 @@ import org.json.JSONObject
  * @param musicName What that file was called where it was chosen
  * @param musicLoud How loud the music is, 0 to 1
  * @param clipsLoud How loud the clips' own sound is, 0 to 1
+ * @param voice The narrator's voice, one of Voice Bridge's; empty for no narrator
+ * @param voiceName What that voice is called
+ * @param voiceLoud How loud the narrator is, 0 to 1
+ * @param lines What the narrator says, by the scene's id or the clip's name
  */
 data class Finish(
     val title: String = "",
@@ -20,10 +24,17 @@ data class Finish(
     val music: String? = null,
     val musicName: String = "",
     val musicLoud: Float = MUSIC_LOUD,
-    val clipsLoud: Float = 1f
+    val clipsLoud: Float = 1f,
+    val voice: String = "",
+    val voiceName: String = "",
+    val voiceLoud: Float = 1f,
+    val lines: Map<String, String> = emptyMap()
 ) {
+    /** There's a narrator, who has something to say */
+    val isNarrated: Boolean get() = voice.isNotEmpty() && lines.values.any { it.isNotBlank() }
+
     /** The clips can go into the film as they are */
-    val isPlain: Boolean get() = title.isBlank() && credits.isBlank() && !fades && music == null && clipsLoud >= 1f
+    val isPlain: Boolean get() = title.isBlank() && credits.isBlank() && !fades && music == null && clipsLoud >= 1f && !isNarrated
 
     /** The credits a page at a time: a paragraph each, and long ones split. */
     val pages: List<String>
@@ -33,6 +44,7 @@ data class Finish(
 
     fun toJson(): JSONObject = JSONObject().put("title", title).put("credits", credits).put("fades", fades)
         .put("musicName", musicName).put("musicLoud", musicLoud.toDouble()).put("clipsLoud", clipsLoud.toDouble())
+        .put("voice", voice).put("voiceName", voiceName).put("voiceLoud", voiceLoud.toDouble()).put("lines", JSONObject(lines))
         .apply { music?.let { put("music", it) } }
 
     /** A stretch of the music: from [startMs] in the film, for [lengthMs], from the beginning of its file. */
@@ -55,7 +67,11 @@ data class Finish(
             music = o.optString("music").ifEmpty { null },
             musicName = o.optString("musicName"),
             musicLoud = o.optDouble("musicLoud", MUSIC_LOUD.toDouble()).toFloat().coerceIn(0f, 1f),
-            clipsLoud = o.optDouble("clipsLoud", 1.0).toFloat().coerceIn(0f, 1f)
+            clipsLoud = o.optDouble("clipsLoud", 1.0).toFloat().coerceIn(0f, 1f),
+            voice = o.optString("voice"),
+            voiceName = o.optString("voiceName"),
+            voiceLoud = o.optDouble("voiceLoud", 1.0).toFloat().coerceIn(0f, 1f),
+            lines = o.optJSONObject("lines")?.let { l -> l.keys().asSequence().associateWith { l.optString(it) } }.orEmpty()
         )
 
         /** How long a page of credits stays: long enough to read it. */

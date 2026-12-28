@@ -12,6 +12,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.GainProcessor
@@ -26,6 +27,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import sh.hnet.comfychair.model.Finish
+import sh.hnet.comfychair.model.NarratedScene
+import sh.hnet.comfychair.model.Narration
 
 /**
  * A film's finishing touches for [FilmJoiner]: the title and the credits as pictures before and after its clips, the
@@ -33,21 +36,28 @@ import sh.hnet.comfychair.model.Finish
  *
  * @param music The music's file, if there is any
  * @param straightOn The clips, by their place, that go straight on from the one before and aren't faded apart
+ * @param scenes The clips' scenes, by their place, for the narrator to know what to say where
  */
-class FilmFinisher(private val finish: Finish, private val music: File?, private val straightOn: Set<Int>) {
-    val isPlain: Boolean get() = finish.copy(music = finish.music.takeIf { music != null }).isPlain
+class FilmFinisher(private val finish: Finish, private val music: File?, private val straightOn: Set<Int>, scenes: List<NarratedScene>) {
+    /** What's said over each clip, and whether that's at its end */
+    private val lines: List<Pair<String, Boolean>?> = scenes.map { scene -> finish.lines[scene.key]?.trim()?.takeIf { it.isNotEmpty() && finish.voice.isNotEmpty() }?.let { it to scene.late } }
+
+    val isPlain: Boolean get() = finish.copy(music = finish.music.takeIf { music != null }, voice = "").isPlain && lines.all { it == null }
+
+    /** Has all the narrator's lines said: the files of them, by the place of their clip. */
+    suspend fun voices(context: Context): Map<Int, File> = lines.withIndex().mapNotNull { (i, line) -> line?.let { i to Narrator.say(context, it.first, finish.voice) } }.toMap()
 
     private class Look(val width: Int, val height: Int, val rate: Int)
 
     /** How long a file's pictures go on, and all of it */
     private class Length(val picturesMs: Long, val wholeMs: Long)
 
-    /** The film's parts one after another, the music beside them, and the pictures made for it, to be deleted after. */
-    class Parts(val film: EditedMediaItemSequence, val music: EditedMediaItemSequence?, val cards: List<File>)
+    /** The film's parts one after another, the sounds beside them, and the pictures made for it, to be deleted after. */
+    class Parts(val film: EditedMediaItemSequence, val sounds: List<EditedMediaItemSequence>, val cards: List<File>)
 
-    /** Reads the clips and draws the cards: not for the main thread. */
+    /** Reads the clips and draws the cards, with the narrator's lines in [voices]: not for the main thread. */
     @OptIn(UnstableApi::class)
-    fun parts(context: Context, clips: List<File>, ends: Map<File, Long>): Parts {
+    fun parts(context: Context, clips: List<File>, ends: Map<File, Long>, voices: Map<Int, File>): Parts {
         val look = look(clips.first())
         val folder = File(context.cacheDir, "film_cards").apply { mkdirs() }
         val cards = mutableListOf<File>()
@@ -64,11 +74,21 @@ class FilmFinisher(private val finish: Finish, private val music: File?, private
                 .build()
         }
 
+        // When the narrator talks has to be known before the sounds that make way for it
+        val lengths = clips.map { clip -> length(clip).let { all -> ends[clip]?.let { Length(min(all.picturesMs, it), min(all.wholeMs, it)) } ?: all } }
+        val opening = if (finish.title.isNotBlank()) Finish.TITLE_MS else 0
+        val closing = finish.pages.sumOf { Finish.pageMs(it) }
+        val begin = lengths.runningFold(opening) { at, it -> at + it.wholeMs }
+        val said = voices.toSortedMap().filterKeys { it in clips.indices }.map { (i, file) -> file to Narration.Line(begin[i], lengths[i].wholeMs, length(file).wholeMs, lines[i]?.second == true) }
+        val starts = Narration.starts(said.map { it.second }, begin.last() + closing - 100)
+        val spans = said.mapIndexed { i, (_, line) -> starts[i]..starts[i] + line.lengthMs }
+
         val items = mutableListOf<EditedMediaItem>()
         if (finish.title.isNotBlank()) items += card(finish.title.trim(), title = true, Finish.TITLE_MS)
         clips.forEachIndexed { i, clip ->
             val end = ends[clip]
-            val length = length(clip).let { if (end == null) it else Length(min(it.picturesMs, end), min(it.wholeMs, end)) }
+            val length = lengths[i]
+            val startMs = filmMs
             filmMs += length.wholeMs
             val fade = if (finish.fades) Finish.fadeMs(length.picturesMs) else 0
             val fadeIn = if (i in straightOn) 0 else fade
@@ -76,7 +96,9 @@ class FilmFinisher(private val finish: Finish, private val music: File?, private
             val item = MediaItem.Builder().setUri(Uri.fromFile(clip))
             if (end != null) item.setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(end).build())
             val sound = mutableListOf<AudioProcessor>()
-            if (fade > 0 || finish.clipsLoud < 1f) sound += loudness { ms -> finish.clipsLoud * Finish.level(ms, length.picturesMs, fadeIn, fadeOut) }
+            if (fade > 0 || finish.clipsLoud < 1f || spans.isNotEmpty()) sound += loudness { ms ->
+                finish.clipsLoud * Finish.level(ms, length.picturesMs, fadeIn, fadeOut) * Narration.under(startMs + ms, spans, Narration.CLIPS_UNDER)
+            }
             items += EditedMediaItem.Builder(item.build())
                 .setEffects(Effects(sound, if (fadeIn + fadeOut > 0) listOf(Fade(length.picturesMs, fadeIn, fadeOut)) else emptyList()))
                 .build()
@@ -90,11 +112,22 @@ class FilmFinisher(private val finish: Finish, private val music: File?, private
                     MediaItem.Builder().setUri(Uri.fromFile(file))
                         .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(stretch.lengthMs).build()).build()
                 ).setRemoveVideo(true)
-                    .setEffects(Effects(listOf(loudness { ms -> finish.musicLoud * Finish.musicLevel(stretch.startMs + ms, filmMs) }), emptyList()))
+                    .setEffects(Effects(listOf(loudness { ms -> finish.musicLoud * Finish.musicLevel(stretch.startMs + ms, filmMs) * Narration.under(stretch.startMs + ms, spans, Narration.MUSIC_UNDER) }), emptyList()))
                     .build()
             }
         }?.takeIf { it.isNotEmpty() }
-        return Parts(EditedMediaItemSequence.withAudioAndVideoFrom(items), under?.let { EditedMediaItemSequence.withAudioFrom(it) }, cards)
+        val narrator = if (said.isEmpty()) null else EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).apply {
+            var at = 0L
+            said.forEachIndexed { i, (file, line) ->
+                if (starts[i] > at) addGap((starts[i] - at) * 1000)
+                addItem(
+                    EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(file))).setRemoveVideo(true)
+                        .setEffects(Effects(if (finish.voiceLoud < 1f) listOf(loudness { finish.voiceLoud }) else emptyList(), emptyList())).build()
+                )
+                at = starts[i] + line.lengthMs
+            }
+        }.build()
+        return Parts(EditedMediaItemSequence.withAudioAndVideoFrom(items), listOfNotNull(under?.let { EditedMediaItemSequence.withAudioFrom(it) }, narrator), cards)
     }
 
     /** Darkens the pictures of one part of the film at its start and its end. */
@@ -119,7 +152,9 @@ class FilmFinisher(private val finish: Finish, private val music: File?, private
         private const val WHITE = 0xFFF2F2F2.toInt()
 
         /** Whether the file has sound this device can put in a film. */
-        fun isMusic(file: File): Boolean = length(file).let { it.wholeMs >= 1000 } && formats(file).any { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") && channels(it) <= 2 }
+        fun isMusic(file: File): Boolean = length(file).wholeMs >= 1000 && isSound(file)
+
+        fun isSound(file: File): Boolean = formats(file).any { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") && channels(it) <= 2 }
 
         private fun channels(format: MediaFormat) = if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
 
@@ -143,6 +178,8 @@ class FilmFinisher(private val finish: Finish, private val music: File?, private
             return Length(tracks.firstOrNull { it.first.startsWith("video/") }?.second ?: whole, whole)
         }
 
+        fun lengthMs(file: File): Long = length(file).wholeMs
+
         private fun look(clip: File): Look {
             val video = formats(clip).firstOrNull { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("video/") }
             val width = video?.number(MediaFormat.KEY_WIDTH) ?: 1280
@@ -157,7 +194,7 @@ class FilmFinisher(private val finish: Finish, private val music: File?, private
             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float =
                 level(samplePosition * 1000f / sampleRate).coerceIn(0f, 0.9999f)
 
-            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = androidx.media3.common.C.TIME_UNSET
+            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = C.TIME_UNSET
         })
 
         /** [text] in the middle of a black picture, as big as fits. A [title]'s first line is bigger than the rest. */
