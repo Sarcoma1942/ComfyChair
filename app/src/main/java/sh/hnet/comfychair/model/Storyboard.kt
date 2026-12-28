@@ -80,7 +80,8 @@ data class Scene(
 
     private val ownPrompt: OwnPrompt? get() = board.own?.takeIf { it.on }
 
-    val isEmpty: Boolean get() = board.cards.isEmpty() && ownPrompt?.text.isNullOrBlank()
+    /** The time alone, which goes on every scene of a film, is nothing to make */
+    val isEmpty: Boolean get() = board.cards.none { it.section != Periods.SECTION } && ownPrompt?.text.isNullOrBlank()
 
     private fun images(): List<String> = (0 until references.length()).mapNotNull { references.optJSONObject(it) }
         .filter { it.optString("kind") == "IMAGE" }.map { it.optString("id") }
@@ -245,6 +246,20 @@ data class Storyboard(
         index == 0 -> true
         else -> take.from == null
     }
+
+    /**
+     * The other scenes still to be made that have the time [before] the scene [sceneId] had; without one, all of them
+     * if none has any.
+     */
+    fun sameTime(sceneId: String, before: Card?): List<String> {
+        val others = scenes.drop(firstNew).filter { it.id != sceneId }
+        val same = others.filter { Periods.of(it.board)?.text == before?.text }
+        return if (before == null && same.size < others.size) emptyList() else same.map { it.id }
+    }
+
+    /** The scenes [ids] set in the time [period]; null: in none. */
+    fun inTime(ids: List<String>, period: Card?): Storyboard =
+        copy(scenes = scenes.map { if (it.id in ids) it.copy(board = Periods.set(it.board, period)) else it })
 
     /** The scenes without a clip that still fits: new or changed ones, and those that carry on from one of them. */
     fun toMake(): List<Int> {

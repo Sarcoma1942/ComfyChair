@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Female
 import androidx.compose.material.icons.rounded.Male
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Place
@@ -46,6 +47,7 @@ import java.io.File
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardRow
+import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.PeopleStorage
@@ -79,12 +81,17 @@ enum class RowLook(
     }
 }
 
-/** Whole styles have a colour of their own within the How row, so they stand out from camera and light. */
-object StyleLook {
-    val icon = Icons.Rounded.Palette
-    val color = Color(0xFF6FDDE0)
-    val tone = Color(0xFF00686D)
-    val ink = Color(0xFFD5FBFC)
+/** Kinds of card with a colour and a row of their own within the row they belong to, so they stand out there. */
+enum class OwnLook(val section: String, val row: CardRow, @param:StringRes val shelf: Int, @param:StringRes val new: Int, val icon: ImageVector, val color: Color, val tone: Color, val ink: Color) {
+    /** Whole styles, beside camera and light */
+    STYLE("Style", CardRow.HOW, R.string.shelf_styles, R.string.card_new_style, Icons.Rounded.Palette, Color(0xFF6FDDE0), Color(0xFF00686D), Color(0xFFD5FBFC)),
+    /** Times, beside places */
+    PERIOD(Periods.SECTION, CardRow.WHERE, R.string.shelf_periods, R.string.card_new_period, Icons.Rounded.HourglassBottom, Color(0xFFBDBBFF), Color(0xFF403E99), Color(0xFFE5E3FF));
+
+    companion object {
+        fun of(section: String): OwnLook? = entries.firstOrNull { it.section == section }
+        fun of(row: CardRow): OwnLook? = entries.firstOrNull { it.row == row }
+    }
 }
 
 /** A person's colours: blue for a man, pink for a woman, the Who row's own when it isn't said. */
@@ -107,6 +114,7 @@ class PersonColors(val tone: Color, val ink: Color, val symbol: Color) {
 fun sectionLabel(section: String): Int = when (section) {
     "People" -> R.string.section_people
     "Scene" -> R.string.section_scene
+    Periods.SECTION -> R.string.section_period
     "Actions" -> R.string.section_actions
     "Camera" -> R.string.section_camera
     "Lighting" -> R.string.section_lighting
@@ -184,9 +192,9 @@ fun CardChip(
 ) {
     val look = RowLook.of(card.row)
     val colors = PersonColors.of(card.sex)
-    val isStyle = card.section == "Style"
-    val tone = if (card.isPerson) colors.tone else if (isStyle) StyleLook.tone else look.tone
-    val ink = if (card.isPerson) colors.ink else if (isStyle) StyleLook.ink else look.ink
+    val own = OwnLook.of(card.section)
+    val tone = if (card.isPerson) colors.tone else own?.tone ?: look.tone
+    val ink = if (card.isPerson) colors.ink else own?.ink ?: look.ink
     val shape = RoundedCornerShape(if (card.isPerson) 24.dp else 12.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -199,11 +207,11 @@ fun CardChip(
         if (card.isPerson) {
             Face(card.personId, card.sex, people, 32.dp, Modifier.padding(start = 4.dp))
         }
-        if (isStyle && card.picture == null) Icon(StyleLook.icon, contentDescription = null, tint = StyleLook.color, modifier = Modifier.padding(start = 10.dp).size(18.dp))
+        if (own != null && card.picture == null) Icon(own.icon, contentDescription = null, tint = own.color, modifier = Modifier.padding(start = 10.dp).size(18.dp))
         CardPicture(card, 32.dp, Modifier.padding(start = 4.dp).clip(RoundedCornerShape(8.dp)))
         // A person with what they have on from their wardrobe
         val worn = people.firstOrNull { it.id == card.personId }?.wardrobe?.let { listOfNotNull(it.outfit(card.outfit), it.hairstyle(card.hair)) }.orEmpty()
-        Column(Modifier.padding(start = if (card.isPerson) 8.dp else if (isStyle) 6.dp else 12.dp, end = 4.dp).widthIn(max = 150.dp)) {
+        Column(Modifier.padding(start = if (card.isPerson) 8.dp else if (own != null) 6.dp else 12.dp, end = 4.dp).widthIn(max = 150.dp)) {
             Text(card.name, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (worn.isNotEmpty()) {
                 Text(worn.joinToString(", ") { it.name }, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

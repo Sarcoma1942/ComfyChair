@@ -236,16 +236,23 @@ object StoryMaker {
         change(id, edit)
         val story = story(id) ?: return
         val changed = story.cast.filter { c -> before.character(c.id).let { it != null && it != c } }
-        if (changed.isEmpty()) return
+        fun worn(of: Story, id: String) = of.character(id)?.let { of.dressed(it).clothes }
+        val dressed = story.cast.filter { c -> before.character(c.id) != null && worn(before, c.id) != worn(story, c.id) }
+        val sameTime = before.period?.text == story.period?.text && before.period?.name == story.period?.name
+        if (changed.isEmpty() && dressed.isEmpty() && sameTime) return
         scope.launch {
             val people = people().associateBy { it.personId }
             boards(story).forEach { board ->
                 FilmMaker.changeBoard(board.id) { b ->
-                    changed.fold(b) { all, c -> all.recast(card(c, people)).let { if (before.character(c.id)?.clothes != c.clothes) it.dress(c, FilmMaker::newId) else it } }
+                    val timed = if (sameTime) b else b.inTime(b.sameTime("", before.period), story.period)
+                    dressed.fold(changed.fold(timed) { all, c -> all.recast(card(c, people)) }) { all, c -> all.dress(story.dressed(c), FilmMaker::newId) }
                 }
             }
         }
     }
+
+    /** The time the story [id] is set in, and with it the scenes laid out already. */
+    fun setPeriod(id: String, period: Card?) = cast(id) { it.copy(period = period) }
 
     private fun card(character: Character, people: Map<String?, Card>): Card = character.card(character.personId?.let(people::get))
 

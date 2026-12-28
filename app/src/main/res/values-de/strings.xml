@@ -1504,7 +1504,7 @@
     <string name="board_how">Wie</string>
     <string name="board_sounds">Ton</string>
     <string name="board_hint_who">Zieh ein Gesicht von unten hoch</string>
-    <string name="board_hint_where">Tippe hier für Orte</string>
+    <string name="board_hint_where">Tippe hier für Orte und Zeiten</string>
     <string name="board_hint_what">Tippe hier für Aktionen</string>
     <string name="board_hint_how">Kamera, Licht oder Stil hierher ziehen</string>
     <string name="board_hint_sounds">Tippe hier für Geräusche und Sprache</string>
@@ -1652,6 +1652,18 @@
     <string name="shelf_actions">Aktionen</string>
     <string name="shelf_how">Kamera und Licht</string>
     <string name="shelf_styles">Stile</string>
+    <string name="section_period">Zeit</string>
+    <string name="shelf_periods">Zeiten</string>
+    <string name="card_new_period">Neue Zeit</string>
+    <string name="card_words_period">Das Jahr oder die Zeit, etwa: 1923 oder Victorian London</string>
+    <string name="period_none">Keine bestimmte Zeit</string>
+    <string name="period_whole_film_text">Deine anderen Szenen spielen in derselben Zeit wie diese bisher. Sollen sie sich auch ändern?</string>
+    <string name="period_whole_film">Ganzer Film</string>
+    <string name="period_this_scene">Nur diese Szene</string>
+    <string name="tale_period">Wann es spielt</string>
+    <string name="period_choose">Zeit wählen</string>
+    <string name="period_other">Eine andere</string>
+    <string name="period_clothes">Kleidung, die sich die App ausgedacht hat, ändert sich mit der Zeit. Was du selbst geschrieben hast, bleibt.</string>
     <string name="shelf_sounds">Geräusche, Musik und Sprache</string>
     <string name="watch_title">Videos für mich ansehen</string>
     <string name="watch_hint">Füge Videos oder GIFs hinzu, und dein PC schreibt auf, was passiert, als Karten zum Ändern und Verwenden. Starte alle und lass es auch über Nacht laufen.</string>

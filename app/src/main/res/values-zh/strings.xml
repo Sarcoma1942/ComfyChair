@@ -1473,7 +1473,7 @@
     <string name="board_how">镜头</string>
     <string name="board_sounds">声音</string>
     <string name="board_hint_who">从下方拖一张脸上来</string>
-    <string name="board_hint_where">点此选择地点</string>
+    <string name="board_hint_where">点此选择地点和时代</string>
     <string name="board_hint_what">点此选择动作</string>
     <string name="board_hint_how">拖入镜头、光线或风格</string>
     <string name="board_hint_sounds">点此选择音效和对白</string>
@@ -1616,6 +1616,18 @@
     <string name="shelf_actions">动作</string>
     <string name="shelf_how">镜头与光线</string>
     <string name="shelf_styles">风格</string>
+    <string name="section_period">时代</string>
+    <string name="shelf_periods">时代</string>
+    <string name="card_new_period">新建时代</string>
+    <string name="card_words_period">年份或时代，例如：1923，或 Victorian London</string>
+    <string name="period_none">不限时代</string>
+    <string name="period_whole_film_text">其他场景与此场景原来的时代相同。也一起更改吗？</string>
+    <string name="period_whole_film">整部影片</string>
+    <string name="period_this_scene">仅此场景</string>
+    <string name="tale_period">故事发生的时代</string>
+    <string name="period_choose">选择时代</string>
+    <string name="period_other">换一个</string>
+    <string name="period_clothes">应用设想的服装会随时代改变，您自己填写的服装保持不变。</string>
     <string name="shelf_sounds">音效、音乐与对白</string>
     <string name="watch_title">替我看视频</string>
     <string name="watch_hint">添加视频或 GIF，电脑会把发生的事写成可修改、可使用的卡片。可以全部开始并整夜运行。</string>

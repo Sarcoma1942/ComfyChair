@@ -106,7 +106,7 @@ class AimTest {
         assertEquals(1, mix.targetsOf(card).size)
         // Given the styles already: only what came later
         val later = Card.withLater(emptyList(), 1)
-        assertTrue(later.isNotEmpty() && later.all { it.aimed })
+        assertTrue(later.any { it.aimed } && later.none { it.section == "Style" })
         assertEquals(later, Card.withLater(later, 1))
         assertTrue("exactly that word" in Polish.question("Actions", "", "pats on the back", aimed = true))
         assertFalse("exactly that word" in Polish.question("Actions", "", "waves"))

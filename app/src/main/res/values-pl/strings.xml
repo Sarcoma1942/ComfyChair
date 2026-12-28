@@ -1578,7 +1578,7 @@
     <string name="board_how">Jak</string>
     <string name="board_sounds">Dźwięk</string>
     <string name="board_hint_who">Przeciągnij twarz z dołu</string>
-    <string name="board_hint_where">Dotknij, aby zobaczyć miejsca</string>
+    <string name="board_hint_where">Dotknij, aby zobaczyć miejsca i czasy</string>
     <string name="board_hint_what">Dotknij, aby zobaczyć czynności</string>
     <string name="board_hint_how">Przeciągnij kamerę, światło lub styl</string>
     <string name="board_hint_sounds">Dotknij, aby dodać dźwięki i mowę</string>
@@ -1736,6 +1736,18 @@
     <string name="shelf_actions">Czynności</string>
     <string name="shelf_how">Kamera i światło</string>
     <string name="shelf_styles">Style</string>
+    <string name="section_period">Czas</string>
+    <string name="shelf_periods">Epoki</string>
+    <string name="card_new_period">Nowa epoka</string>
+    <string name="card_words_period">Rok lub epoka, np.: 1923 albo Victorian London</string>
+    <string name="period_none">Bez epoki</string>
+    <string name="period_whole_film_text">Pozostałe sceny dzieją się w tym samym czasie co ta dotychczas. Zmienić je też?</string>
+    <string name="period_whole_film">Cały film</string>
+    <string name="period_this_scene">Tylko ta scena</string>
+    <string name="tale_period">Kiedy to się dzieje</string>
+    <string name="period_choose">Wybierz epokę</string>
+    <string name="period_other">Inna</string>
+    <string name="period_clothes">Ubrania wymyślone przez aplikację zmieniają się wraz z epoką. Te, które wpiszesz, zostają.</string>
     <string name="shelf_sounds">Dźwięki, muzyka i mowa</string>
     <string name="watch_title">Obejrzyj wideo za mnie</string>
     <string name="watch_hint">Dodaj filmy lub GIF-y, a komputer zapisze, co się dzieje, jako karty do zmiany i użycia. Uruchom wszystkie i zostaw na noc.</string>

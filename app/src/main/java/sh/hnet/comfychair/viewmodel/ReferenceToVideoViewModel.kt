@@ -429,7 +429,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     }
 
     /** Changes the cards of the section shown; [undoable] steps can be taken back. */
-    fun changeBoard(undoable: Boolean = true, change: (Board) -> Board) {
+    open fun changeBoard(undoable: Boolean = true, change: (Board) -> Board) {
         val state = _uiState.value
         val old = if (state.editMode) state.editBoard else state.createBoard
         val new = Moments.settle(change(old))

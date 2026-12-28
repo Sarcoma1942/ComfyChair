@@ -1539,7 +1539,7 @@
     <string name="board_how">Cómo</string>
     <string name="board_sounds">Sonido</string>
     <string name="board_hint_who">Arrastra una cara desde abajo</string>
-    <string name="board_hint_where">Toca aquí para ver lugares</string>
+    <string name="board_hint_where">Toca aquí para ver lugares y épocas</string>
     <string name="board_hint_what">Toca aquí para ver acciones</string>
     <string name="board_hint_how">Arrastra cámara, luz o estilo</string>
     <string name="board_hint_sounds">Toca aquí para ruidos y voces</string>
@@ -1688,6 +1688,18 @@
     <string name="shelf_actions">Acciones</string>
     <string name="shelf_how">Cámara y luz</string>
     <string name="shelf_styles">Estilos</string>
+    <string name="section_period">Época</string>
+    <string name="shelf_periods">Épocas</string>
+    <string name="card_new_period">Nueva época</string>
+    <string name="card_words_period">El año o la época, por ejemplo: 1923 o Victorian London</string>
+    <string name="period_none">Sin época</string>
+    <string name="period_whole_film_text">Tus otras escenas están en la misma época que tenía esta. ¿Las cambio también?</string>
+    <string name="period_whole_film">Toda la película</string>
+    <string name="period_this_scene">Solo esta escena</string>
+    <string name="tale_period">Cuándo transcurre</string>
+    <string name="period_choose">Elegir una época</string>
+    <string name="period_other">Otra</string>
+    <string name="period_clothes">La ropa que inventó la aplicación cambia con la época. La que escribiste tú se queda.</string>
     <string name="shelf_sounds">Sonidos, música y voz</string>
     <string name="watch_title">Mira vídeos por mí</string>
     <string name="watch_hint">Añade vídeos o GIF y tu PC anotará lo que ocurre, en tarjetas que puedes cambiar y usar. Ponlos todos en marcha y déjalo de noche si quieres.</string>

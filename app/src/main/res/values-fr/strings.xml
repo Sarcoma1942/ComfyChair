@@ -1539,7 +1539,7 @@
     <string name="board_how">Comment</string>
     <string name="board_sounds">Sons</string>
     <string name="board_hint_who">Glisse un visage depuis le bas</string>
-    <string name="board_hint_where">Touche ici pour les lieux</string>
+    <string name="board_hint_where">Touche ici pour les lieux et les époques</string>
     <string name="board_hint_what">Touche ici pour les actions</string>
     <string name="board_hint_how">Glisse caméra, lumière ou style</string>
     <string name="board_hint_sounds">Touche ici pour les bruits et la parole</string>
@@ -1688,6 +1688,18 @@
     <string name="shelf_actions">Actions</string>
     <string name="shelf_how">Caméra et lumière</string>
     <string name="shelf_styles">Styles</string>
+    <string name="section_period">Époque</string>
+    <string name="shelf_periods">Époques</string>
+    <string name="card_new_period">Nouvelle époque</string>
+    <string name="card_words_period">L\'année ou l\'époque, par exemple : 1923 ou Victorian London</string>
+    <string name="period_none">Aucune époque</string>
+    <string name="period_whole_film_text">Tes autres scènes se passent à la même époque que celle-ci jusqu\'ici. Les changer aussi ?</string>
+    <string name="period_whole_film">Tout le film</string>
+    <string name="period_this_scene">Cette scène seulement</string>
+    <string name="tale_period">Quand ça se passe</string>
+    <string name="period_choose">Choisir une époque</string>
+    <string name="period_other">Une autre</string>
+    <string name="period_clothes">Les vêtements imaginés par l\'application changent avec l\'époque. Ceux que tu as écrits restent.</string>
     <string name="shelf_sounds">Sons, musique et parole</string>
     <string name="watch_title">Regarder des vidéos pour moi</string>
     <string name="watch_hint">Ajoute des vidéos ou des GIF et ton PC note ce qui s\'y passe, en cartes à modifier et utiliser. Lance tout et laisse tourner la nuit si tu veux.</string>

@@ -9,7 +9,7 @@ package sh.hnet.comfychair.model
  */
 object PromptSections {
     /** The sections, in the order they're written in a prompt. */
-    val ALL = listOf("People", "Scene", "Actions", "Dialogue", "Camera", "Lighting", "Style", "Sound", "Music")
+    val ALL = listOf("People", "Period", "Scene", "Actions", "Dialogue", "Camera", "Lighting", "Style", "Sound", "Music")
 
     /** The sections a new prompt starts with. */
     val MAIN = listOf("People", "Scene", "Actions")

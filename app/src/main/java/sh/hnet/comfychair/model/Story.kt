@@ -11,6 +11,7 @@ import org.json.JSONObject
  * @param aliases The other names the story has for them
  * @param personId Who plays them
  * @param out Left out of the film
+ * @param read The clothes the model gave them when it read the story
  */
 data class Character(
     val id: String,
@@ -20,7 +21,8 @@ data class Character(
     val clothes: String = "",
     val aliases: List<String> = emptyList(),
     val personId: String? = null,
-    val out: Boolean = false
+    val out: Boolean = false,
+    val read: String = ""
 ) {
     /** All they're called */
     val names: List<String> get() = (listOf(name) + aliases).map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
@@ -29,7 +31,7 @@ data class Character(
     fun card(actor: Card?): Card = (actor ?: Card(id, "People", name, look.trim().trimEnd('.'), kind = CardKind.PERSON, sex = sex)).copy(id = id, roles = names)
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("sex", sex.name).put("look", look).put("clothes", clothes)
-        .put("aliases", JSONArray(aliases)).put("out", out).apply { personId?.let { put("personId", it) } }
+        .put("aliases", JSONArray(aliases)).put("out", out).put("read", read).apply { personId?.let { put("personId", it) } }
 
     companion object {
         fun fromJson(o: JSONObject): Character? = Character(
@@ -40,7 +42,8 @@ data class Character(
             clothes = o.optString("clothes"),
             aliases = o.optJSONArray("aliases")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
             personId = o.optString("personId").ifEmpty { null },
-            out = o.optBoolean("out")
+            out = o.optBoolean("out"),
+            read = o.optString("read")
         )
     }
 }
@@ -91,6 +94,8 @@ data class Chapter(val id: String, val title: String, val text: String, val part
  * @param cast Who's in it
  * @param places Where it plays, as cards every scene there shares
  * @param style The look of the whole film
+ * @param period The time it's set in; null for no time in particular
+ * @param periodRead What the model said that is, when it read the story
  * @param seconds How long the whole film is to be; 0 for as long as the story needs, chapter by chapter
  */
 data class Story(
@@ -103,8 +108,21 @@ data class Story(
     val places: List<Card> = emptyList(),
     val style: Card? = null,
     val chapters: List<Chapter> = emptyList(),
-    val seconds: Int = 0
+    val seconds: Int = 0,
+    val period: Card? = null,
+    val periodRead: String = ""
 ) {
+    /** The user chose the time themselves, or that there's none */
+    private val ownPeriod: Boolean get() = period?.text.orEmpty() != periodRead
+
+    /** [character] in what they wear: clothes the model thought of for another time give way to the time chosen. */
+    fun dressed(character: Character): Character =
+        if (period != null && ownPeriod && character.clothes == character.read) character.copy(clothes = "") else character
+
+    /** Read again: with [found], unless the user chose the time. */
+    fun withTime(found: Card?): Story = if (ownPeriod) copy(periodRead = found?.text.orEmpty()) else copy(period = found, periodRead = found?.text.orEmpty())
+
+
     /** It has been read to the end */
     val isRead: Boolean get() = reading.isNotEmpty() && reading.all { it.answer != null }
 
@@ -132,6 +150,7 @@ data class Story(
             sex = if (other.sex == Sex.UNSET) one.sex else other.sex,
             look = other.look.ifBlank { one.look },
             clothes = other.clothes.ifBlank { one.clothes },
+            read = if (other.clothes.isBlank()) one.read else other.read,
             aliases = (other.names + one.names).drop(1).distinctBy { it.lowercase() },
             personId = other.personId ?: one.personId
         )
@@ -143,7 +162,11 @@ data class Story(
         .put("cast", JSONArray().apply { cast.forEach { put(it.toJson()) } })
         .put("places", Card.listToJson(places))
         .put("chapters", JSONArray().apply { chapters.forEach { put(it.toJson()) } })
-        .apply { style?.let { put("style", it.toJson()) } }
+        .put("periodRead", periodRead)
+        .apply {
+            style?.let { put("style", it.toJson()) }
+            period?.let { put("period", it.toJson()) }
+        }
 
     companion object {
         fun fromJson(o: JSONObject): Story? = Story(
@@ -156,6 +179,8 @@ data class Story(
             cast = o.objects("cast").mapNotNull(Character::fromJson),
             places = Card.listFromJson(o.optJSONArray("places")),
             style = o.optJSONObject("style")?.let(Card::fromJson),
+            period = o.optJSONObject("period")?.let(Card::fromJson),
+            periodRead = o.optString("periodRead"),
             chapters = o.objects("chapters").mapNotNull(Chapter::fromJson)
         )
     }

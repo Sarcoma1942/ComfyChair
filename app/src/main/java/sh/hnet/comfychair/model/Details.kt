@@ -162,6 +162,9 @@ object Details {
         if (Looks.redraws(PromptSections.sections(prompt)["Style"].orEmpty())) {
             append("- The whole video is made in the style of the plan, though the pictures are photographs: describe people, place and light as they look in that style, and call nothing realistic or photographic.\n")
         }
+        if (PromptSections.sections(prompt)[Periods.SECTION] != null) {
+            append("- Everything belongs to the time period of the plan: the place, the objects and all clothes the plan doesn't describe, whatever the pictures show. Nothing from a later time.\n")
+        }
         val action = if (steps.isEmpty()) "ACTION | $each: what happens, step by step, with hands, face, eyes and how clothes and hair move"
         else steps.mapIndexed { i, step ->
             val atOnce = step.split(TOGETHER).size

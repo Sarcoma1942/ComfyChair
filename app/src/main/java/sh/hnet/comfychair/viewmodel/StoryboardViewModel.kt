@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.viewModelScope
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -20,8 +22,11 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.WorkflowManager
 import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.Board
+import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.MadeWith
+import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTake
@@ -77,6 +82,33 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     override fun arriving(state: ReferenceToVideoUiState): Set<String> {
         val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == state.sceneId } } ?: return emptySet()
         return board.with(state.sceneId.orEmpty()) { it.copy(board = state.createBoard) }.arriving(board.scenes.indexOfFirst { it.id == state.sceneId })
+    }
+
+    /** A time the scene shown was just set in ([period]; null: in none), that the scenes [others] may be set in too. */
+    class TimeChange(val storyboardId: String, val others: List<String>, val period: Card?)
+
+    private val _timeChange = MutableStateFlow<TimeChange?>(null)
+    val timeChange: StateFlow<TimeChange?> = _timeChange
+
+    /** The time of a film is that of all its scenes; only once it has one is it asked whether another is for all of them. */
+    override fun changeBoard(undoable: Boolean, change: (Board) -> Board) {
+        val before = Periods.of(_uiState.value.createBoard)
+        super.changeBoard(undoable, change)
+        val state = _uiState.value
+        val now = Periods.of(state.createBoard)
+        val id = state.sceneId ?: return
+        if (now?.text == before?.text && now?.name == before?.name) return
+        val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == id } } ?: return
+        val others = board.sameTime(id, before).ifEmpty { return }
+        if (before == null) FilmMaker.changeBoard(board.id) { it.inTime(others, now) }
+        else _timeChange.value = TimeChange(board.id, others, now)
+    }
+
+    /** The answer to [timeChange]: whether it's for the whole film. */
+    fun changeTime(all: Boolean) {
+        val change = _timeChange.value ?: return
+        _timeChange.value = null
+        if (all) FilmMaker.changeBoard(change.storyboardId) { it.inTime(change.others, change.period) }
     }
 
     /** Whether the person of the card [cardId] comes in during the scene shown, or is there from its start. */

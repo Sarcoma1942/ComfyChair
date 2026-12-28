@@ -110,6 +110,7 @@ import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.FilmLength
+import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTime
 import sh.hnet.comfychair.model.Sex
@@ -121,6 +122,7 @@ import sh.hnet.comfychair.model.canJoin
 import sh.hnet.comfychair.model.cut
 import sh.hnet.comfychair.model.joinNext
 import sh.hnet.comfychair.navigation.MainRoute
+import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.cards.BoardDrag
 import sh.hnet.comfychair.ui.components.cards.CardChip
@@ -128,11 +130,14 @@ import sh.hnet.comfychair.ui.components.cards.CardSheet
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.ui.components.cards.Face
 import sh.hnet.comfychair.ui.components.cards.Held
+import sh.hnet.comfychair.ui.components.cards.OwnLook
 import sh.hnet.comfychair.ui.components.cards.PersonColors
 import sh.hnet.comfychair.ui.components.cards.SexSymbol
 import sh.hnet.comfychair.ui.components.cards.card
 import sh.hnet.comfychair.ui.components.cards.dragSource
 import sh.hnet.comfychair.ui.components.cards.dropTarget
+import sh.hnet.comfychair.ui.components.cards.forBoard
+import sh.hnet.comfychair.ui.components.cards.newCard
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.ui.components.generation.SexChoice
@@ -442,6 +447,7 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
     var creating by remember { mutableStateOf(false) }
     var measuring by remember { mutableStateOf(false) }
     var place by remember { mutableStateOf<Card?>(null) }
+    var choosingTime by remember { mutableStateOf(false) }
     val laidOut = story.chapters.any { it.begun || it.boardId != null }
     fun play(id: String, personId: String) {
         picked = null
@@ -478,6 +484,19 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
                         story.style?.let { style ->
                             Text(stringResource(R.string.tale_look), style = MaterialTheme.typography.titleSmall)
                             CardChip(style, people, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { place = style })
+                        }
+                        Text(stringResource(R.string.tale_period), style = MaterialTheme.typography.titleSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            story.period?.let { period ->
+                                CardChip(
+                                    period, people, onRemove = { StoryMaker.setPeriod(story.id, null) },
+                                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { place = period }
+                                )
+                            }
+                            OutlinedButton(onClick = { choosingTime = true }) { Text(stringResource(if (story.period == null) R.string.period_choose else R.string.period_other)) }
+                        }
+                        if (story.period != null) {
+                            Text(stringResource(R.string.period_clothes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -534,10 +553,51 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
         onScenes()
     }
     place?.let { card ->
-        CardSheet(card, title = stringResource(if (card.section == "Style") R.string.tale_look else R.string.tale_places), onDismiss = { place = null }, onSave = { new ->
+        val title = when (card.section) {
+            "Style" -> R.string.tale_look
+            Periods.SECTION -> R.string.tale_period
+            else -> R.string.tale_places
+        }
+        CardSheet(card, title = stringResource(title), onDismiss = { place = null }, onSave = { edited ->
             place = null
-            StoryMaker.change(story.id) { s -> if (new.section == "Style") s.copy(style = new) else s.copy(places = s.places.map { if (it.id == new.id) new else it }) }
+            val new = edited.copy(section = card.section)
+            if (card.section == Periods.SECTION) StoryMaker.setPeriod(story.id, new)
+            else StoryMaker.change(story.id) { s -> if (new.section == "Style") s.copy(style = new) else s.copy(places = s.places.map { if (it.id == new.id) new else it }) }
         })
+    }
+    if (choosingTime) PeriodSheet(people, onDismiss = { choosingTime = false }) { period ->
+        choosingTime = false
+        StoryMaker.setPeriod(story.id, period)
+    }
+}
+
+/** The library's times to choose from, or a new one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PeriodSheet(people: List<PeopleStorage.Person>, onDismiss: () -> Unit, onChoose: (Card) -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
+    val library by CardLibrary.cards.collectAsState()
+    var new by remember { mutableStateOf<Card?>(null) }
+    val card = new
+    if (card != null) {
+        CardSheet(card, title = stringResource(OwnLook.PERIOD.new), onDismiss = onDismiss, onSave = { made ->
+            val period = made.copy(section = Periods.SECTION)
+            CardLibrary.save(period)
+            onChoose(period.forBoard())
+        })
+        return
+    }
+    CardSheetFrame(stringResource(R.string.tale_period), onDismiss) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            library.filter { it.section == Periods.SECTION }.forEach { period ->
+                CardChip(period, people, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onChoose(period.forBoard()) })
+            }
+        }
+        OutlinedButton(onClick = { new = newCard(OwnLook.PERIOD) }) {
+            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(OwnLook.PERIOD.new), modifier = Modifier.padding(start = 4.dp))
+        }
     }
 }
 

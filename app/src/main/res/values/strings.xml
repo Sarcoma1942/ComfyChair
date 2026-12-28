@@ -1539,7 +1539,7 @@
     <string name="board_how">How</string>
     <string name="board_sounds">Sounds</string>
     <string name="board_hint_who">Drag a face up from below</string>
-    <string name="board_hint_where">Tap here for places</string>
+    <string name="board_hint_where">Tap here for places and times</string>
     <string name="board_hint_what">Tap here for actions</string>
     <string name="board_hint_how">Drag in camera, light or style</string>
     <string name="board_hint_sounds">Tap here for noises and speech</string>
@@ -1687,6 +1687,18 @@
     <string name="shelf_actions">Actions</string>
     <string name="shelf_how">Camera and light</string>
     <string name="shelf_styles">Styles</string>
+    <string name="section_period">Time</string>
+    <string name="shelf_periods">Time periods</string>
+    <string name="card_new_period">New period</string>
+    <string name="card_words_period">The year or time, like: 1923, or Victorian London</string>
+    <string name="period_none">No time period</string>
+    <string name="period_whole_film_text">Your other scenes are set in the same time as this one was. Change them too?</string>
+    <string name="period_whole_film">Whole film</string>
+    <string name="period_this_scene">Only this scene</string>
+    <string name="tale_period">When it\'s set</string>
+    <string name="period_choose">Choose a time period</string>
+    <string name="period_other">Another one</string>
+    <string name="period_clothes">Clothes the app thought up change with the time. Clothes you typed yourself stay.</string>
     <string name="shelf_sounds">Sounds, music and speech</string>
     <string name="watch_title">Watch videos for me</string>
     <string name="watch_hint">Add videos or GIFs and your PC writes down what happens, as cards you can change and use. Start them all and leave it overnight if you like.</string>

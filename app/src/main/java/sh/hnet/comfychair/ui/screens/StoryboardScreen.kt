@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -38,6 +39,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -178,6 +180,16 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     takesOf?.let { id ->
         if (board.scenes.none { it.id == id }) takesOf = null
         else TakesSheet(board, id, enabled = state.modelsLoaded, onMake = { viewModel.makeTakes(id, it) }, onDismiss = { takesOf = null })
+    }
+    val timeChange by viewModel.timeChange.collectAsState()
+    timeChange?.let { change ->
+        AlertDialog(
+            onDismissRequest = { viewModel.changeTime(all = false) },
+            title = { Text(change.period?.name ?: stringResource(R.string.period_none)) },
+            text = { Text(stringResource(R.string.period_whole_film_text)) },
+            confirmButton = { TextButton(onClick = { viewModel.changeTime(all = true) }) { Text(stringResource(R.string.period_whole_film)) } },
+            dismissButton = { TextButton(onClick = { viewModel.changeTime(all = false) }) { Text(stringResource(R.string.period_this_scene)) } }
+        )
     }
     removing?.let { gone ->
         ConfirmDialog(

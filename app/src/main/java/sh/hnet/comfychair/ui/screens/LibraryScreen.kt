@@ -50,11 +50,10 @@ import sh.hnet.comfychair.ui.components.cards.CardChip
 import sh.hnet.comfychair.ui.components.cards.CardSheet
 import sh.hnet.comfychair.ui.components.cards.PhotoButtons
 import sh.hnet.comfychair.ui.components.cards.Face
+import sh.hnet.comfychair.ui.components.cards.OwnLook
 import sh.hnet.comfychair.ui.components.cards.RowLook
 import sh.hnet.comfychair.ui.components.cards.SexSymbol
-import sh.hnet.comfychair.ui.components.cards.StyleLook
 import sh.hnet.comfychair.ui.components.cards.newCard
-import sh.hnet.comfychair.ui.components.cards.newStyle
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.ui.navigation.LocalTabReselects
 
@@ -120,21 +119,21 @@ fun LibraryScreen() {
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                cards.filter { it.row == look.row && it.section != "Style" }.forEach { card ->
+                cards.filter { it.row == look.row && OwnLook.of(it.section) == null }.forEach { card ->
                     CardChip(card, people, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { editing = card to false })
                 }
             }
-            if (look == RowLook.HOW) {
+            OwnLook.of(look.row)?.let { own ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Icon(StyleLook.icon, contentDescription = null, tint = StyleLook.color, modifier = Modifier.size(22.dp))
-                    Text(stringResource(R.string.shelf_styles), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                    TextButton(onClick = { editing = newStyle() to true }) {
+                    Icon(own.icon, contentDescription = null, tint = own.color, modifier = Modifier.size(22.dp))
+                    Text(stringResource(own.shelf), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                    TextButton(onClick = { editing = newCard(own) to true }) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.card_new_style), modifier = Modifier.padding(start = 4.dp))
+                        Text(stringResource(own.new), modifier = Modifier.padding(start = 4.dp))
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    cards.filter { it.section == "Style" }.forEach { card ->
+                    cards.filter { it.section == own.section }.forEach { card ->
                         CardChip(card, people, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { editing = card to false })
                     }
                 }

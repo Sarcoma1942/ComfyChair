@@ -35,13 +35,15 @@ object StoryPlan {
             |
             |Answer in English, only with lines in these forms, the parts separated by |, nothing else:
             |TITLE | a title of at most five words
-            |STYLE | short name | the look of the whole film in one sentence: colours, light, the time it's set in
+            |STYLE | short name | the look of the whole film in one sentence: colours and light
+            |TIME | the years or age it's set in, in at most four words, such as 1950s, or - when it plays today or the story doesn't say | one sentence on what people wear then, the buildings, the vehicles and the things around them
             |PERSON | name | man, woman, boy, girl, or the kind of animal | their other names in the story, separated by commas, or - | what they look like, in at most 20 words | the clothes they wear, in at most 15 words
             |PLACE | short name | what it looks like, in one sentence
             |
             |For another story that would be:
             |TITLE | The Lighthouse Keeper
-            |STYLE | Cold sea light | Muted blues and greys under a pale winter sky, in the 1950s.
+            |STYLE | Cold sea light | Muted blues and greys under a pale winter sky.
+            |TIME | 1950s | People wear wool coats, headscarves and flat caps, among oil lamps, wooden boats and small rounded cars.
             |PERSON | Tom | man | Thomas, Dad, I | in his forties, broad shoulders, short grey beard, tired eyes | a navy wool jumper and black oilskin trousers
             |PERSON | Rosie | girl | the little one | about eight, freckles, long red plaits | a yellow raincoat and red wellies
             |PERSON | Skipper | dog | - | a shaggy black sheepdog with one white paw | -
@@ -52,7 +54,7 @@ object StoryPlan {
     }
 
     /** What an answer says of a story. */
-    class Found(val title: String, val style: Card?, val cast: List<Character>, val places: List<Card>) {
+    class Found(val title: String, val style: Card?, val cast: List<Character>, val places: List<Card>, val period: Card? = null) {
         val isEmpty: Boolean get() = cast.isEmpty() && places.isEmpty()
     }
 
@@ -77,6 +79,7 @@ object StoryPlan {
     fun readCast(answer: String, newId: () -> String): Found {
         var title = ""
         var style: Card? = null
+        var period: Card? = null
         val cast = mutableListOf<Character>()
         val places = mutableListOf<Card>()
         for (parts in lines(answer)) {
@@ -84,6 +87,7 @@ object StoryPlan {
             when (parts[0]) {
                 "TITLE" -> title = parts[1].trim('"', '“', '”', '.', ' ')
                 "STYLE" -> style = Card(newId(), "Style", name(parts), parts.last())
+                "TIME", "PERIOD" -> if (!none(parts[1])) period = Periods.found(newId(), parts[1], parts.getOrElse(2) { "" }.takeUnless(::none).orEmpty())
                 "PERSON" -> {
                     val name = parts[1].trim('"', '.', ' ')
                     val kind = parts.getOrElse(2) { "" }.trim('.', ' ')
@@ -91,13 +95,14 @@ object StoryPlan {
                     val aliases = parts.getOrElse(3) { "" }.split(',', ';', '/').map { it.trim().trim('"', '“', '”', '.', '(', ')') }
                         .filter { !none(it) && !it.equals(name, ignoreCase = true) && it.length <= 40 && key(it) !in noNames }
                     cast += Character(newId(), name, sexOf(kind), look(parts.getOrElse(4) { "" }.takeUnless(::none).orEmpty(), kind), parts.getOrElse(5) { "" }.takeUnless(::none).orEmpty().trimEnd('.'), aliases)
+                        .let { it.copy(read = it.clothes) }
                 }
                 "PLACE" -> if (!none(parts[1])) places += parts.filterNot(::none).let { Card(newId(), "Scene", name(it), it.last()) }
             }
         }
         // Read a line at a time, so somebody given two is one already
         val merged = cast.fold(emptyList<Character>()) { all, one -> meet(all, one) }
-        return Found(title, style, merged, places.distinctBy { key(it.name) })
+        return Found(title, style, merged, places.distinctBy { key(it.name) }, period)
     }
 
     /** What someone looks like, saying what they are unless that's plainly a man or a woman. */
@@ -143,6 +148,7 @@ object StoryPlan {
             sex = if (known.sex == Sex.UNSET) one.sex else known.sex,
             look = known.look.ifBlank { one.look },
             clothes = known.clothes.ifBlank { one.clothes },
+            read = if (known.clothes.isBlank()) one.read else known.read,
             aliases = (known.names + one.names).distinctBy(::key).drop(1)
         )
         return cast.map { if (it.id == known.id) both else it }
@@ -180,7 +186,7 @@ object StoryPlan {
             style = answers.firstNotNullOfOrNull { it.style },
             cast = cast,
             places = answers.flatMap { it.places }.distinctBy { key(it.name) }
-        )
+        ).withTime(answers.firstNotNullOfOrNull { it.period })
     }
 
     // Its scenes
@@ -207,6 +213,7 @@ object StoryPlan {
             story.places.forEach { append("- ${it.name}: ${it.text}\n") }
             append("\n")
         }
+        story.period?.let { append("THE TIME IT'S SET IN: write nothing that belongs to a later one\n${Periods.said(it.text)}\n\n") }
         if (before.isNotEmpty()) append("JUST BEFORE THIS (filmed already, only so you know where everybody is: don't film any of it)\n${before.trim()}\n\n")
         append("FILM THIS PART OF THE STORY\n${part.trim()}\n\n")
         val scenes = StoryText.scenes(part, story.highlights)
@@ -414,7 +421,7 @@ object StoryPlan {
         }
 
         val people = cast.associate { c -> c.id to c.card(c.personId?.let(actor)) }
-        val clothes = cast.filter { it.clothes.isNotBlank() }.associate { c -> c.id to clothes(c, newId) }
+        val clothes = cast.map(story::dressed).filter { it.clothes.isNotBlank() }.associate { c -> c.id to clothes(c, newId) }
         // A scene in which nothing is said of the place goes on where the last one was
         var place: Card? = null
         var carriedOn = 0
@@ -435,7 +442,7 @@ object StoryPlan {
             carriedOn = if (here != null && here.id != place?.id) 0 else carriedOn + 1
             place = here
             val how = piece.of.flatMap { it.how }.distinctBy { it.section }
-            val cards = who.mapNotNull(people::get) + who.mapNotNull(clothes::get) + listOfNotNull(here) + piece.beats + how + listOfNotNull(story.style)
+            val cards = who.mapNotNull(people::get) + who.mapNotNull(clothes::get) + listOfNotNull(here, story.period) + piece.beats + how + listOfNotNull(story.style)
             val fresh = carriedOn == MOST_CARRIED_ON
             if (fresh) carriedOn = 0
             val title = piece.of.map { it.title }.filter { it.isNotEmpty() }.distinct().joinToString("; ")
