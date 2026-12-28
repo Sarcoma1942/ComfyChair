@@ -184,7 +184,7 @@ def finished():
     check('the narrator talks over the first clip only', v[4.2] > -30 and v[5.4] > -30 and v[1] < -50 and v[6.4] < -45 and v[9] < -45); check('the clip goes quieter', 6 < c[8] - c[4.5] < 12); check('the music too', 2 < m[8] - m[4.5] < 7)
 def nowhere():
     tap('Finishing touches'); time.sleep(1); seen('Rose (acted)*'); tap('Rose (acted)*'); time.sleep(2); x, y = mid(find('It began with rain.')); sh(f'input tap {x} {y}'); sh('input keyevent KEYCODE_MOVE_END'); sh('input text %sAgain.'); back(); 
-DOWN.append(1)
+    DOWN.append(1)
     seen('Done'); tap('Done', last=True); time.sleep(1); seen('Done'); tap('Done', last=True); time.sleep(1); tap('Join and save video'); time.sleep(1.5); shot('laptop-off'); time.sleep(8); check('no film without its narrator', not has('Watch the film') and has('Join and save video'))
 def off(): tap('Finishing touches'); time.sleep(1); seen('Take the music out'); shot('louder'); tap('Take the music out'); check('taken out', has('Choose music')); seen('Done'); tap('Done'); time.sleep(1); print(touches()); check('its file is gone', '.audio' not in sh(f'ls /data/data/{PKG}/files/finishing'))
 def gone(): tap('Delete'); time.sleep(1); tap('Delete', last=True); time.sleep(2); print(touches()); check('touches go with the film', 'f1' not in touches())
