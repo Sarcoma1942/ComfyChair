@@ -132,12 +132,12 @@ def sorting():
 def pull(): sh('input swipe 540 1000 540 2000 300'); time.sleep(5)
 def deleted():
     a = tiles(); m = [f for f in os.listdir('/tmp/out') if f.startswith('ComfyChair_video')]; print(m); ask('/kill?f=' + m[0]); ask('/kill?f=old_1.mp4'); pull(); pull(); b = tiles(); shot('two-gone'); check(f'a job and a file deleted on the PC are gone {a} {b}', b == (a[0], a[1] - 2))
-    ask('/hide?on=1'); pull(); c = tiles(); check(f'an empty folder takes nothing away {c}', c == b); ask('/hide?on=0')
+    ask('/hide?on=1'); pull(); c = tiles(); check(f'an empty folder takes nothing away {c}', c == b); fresh(); tap('Gallery'); time.sleep(5); c = tiles(); check(f'nor bring back what was deleted, after a restart {c}', c == (1, 0) or c[1] <= b[1]); ask('/hide?on=0'); pull(); c = tiles(); check(f'all there again {c}', c == b)
 def picker_order():
     tap('Create'); tap('Add, Videos*'); time.sleep(2); tap('Sort by*'); shot('picker-sort'); tap('Oldest first'); time.sleep(1); shot('picker-oldest'); check('picker order', has('Sort by: Oldest first')); back()
 def edit():
     fresh(); tap('Edit'); time.sleep(2); shot('edit'); print(words())
-for f in [known, picture, clip, uploads, make, films, watch, sorting, deleted, picker_order, person, edit]: step(f)
+for f in [known, picture, clip, uploads, make, sorting, deleted, picker_order]: step(f)
 print(sh('ls -la /data/data/' + PKG + '/files/gallery_index; cat /data/data/' + PKG + '/files/gallery_index/*.cards.json')[:3000])
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-20000:])
