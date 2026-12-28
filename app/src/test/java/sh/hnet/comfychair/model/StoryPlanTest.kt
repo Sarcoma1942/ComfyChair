@@ -98,6 +98,13 @@ class StoryPlanTest {
     """.trimIndent()
 
     @Test
+    fun aTitleMakesNobodyElse() {
+        val text = "\"You are late, Mr. Bob,\" said Finch. \"Sorry,\" said Bob. Mr Reed and Tom Reed laughed."
+        val names = StoryPlan.withCast(Story("s", text = text), listOf(found("PERSON | Bob | man | - | tall | a coat\nPERSON | Finch | man | - | - | -")), emptyList()).cast.map { it.name }
+        assertEquals(listOf("Bob", "Finch", "Mr Reed"), names)
+    }
+
+    @Test
     fun aChapterBecomesScenes() {
         val story = story()
         val plan = StoryPlan.readScenes(story, listOf(scenes, "SCENE | Home\nACTION | Ellie waves | runs in | Biscuit follows her"), emptyList(), { null }, newId)
