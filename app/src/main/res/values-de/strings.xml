@@ -1926,6 +1926,48 @@
     <string name="find_cards_reading">Ältere Dateien werden durchgesehen: noch %1$d</string>
     <string name="find_cards_sorted">%1$d von %2$d lassen sich über ihre Karten finden</string>
     <string name="find_cards_show">%1$d anzeigen</string>
+    <!-- Film check -->
+    <string name="check_title">Filmprüfung</string>
+    <string name="check_intro">Qwen kann sich die Clips ansehen und dir sagen, welche misslungen sind: jemand fehlt, falsche Kleidung, ein Arm zu viel.</string>
+    <string name="check_hint">Qwen kann sich irren. Sieh dir einen Clip an, bevor du ihn neu erstellst. Auf den Ton achtet es nicht.</string>
+    <string name="check_automatic">Neue Clips von selbst prüfen</string>
+    <string name="check_more">Szenen, die daran anschließen, werden auch neu erstellt.</string>
+    <string name="check_tick">Hake an, was neu erstellt werden soll</string>
+    <string name="check_fine">Passt so</string>
+    <string name="check_play">%1$s abspielen</string>
+    <string name="check_look">Sieh es dir an</string>
+    <string name="check_person">%1$s fehlt</string>
+    <string name="check_clothes">%1$s: falsche Kleidung</string>
+    <string name="check_action">Nicht passiert: %1$s</string>
+    <string name="check_place">Nicht der richtige Ort: %1$s</string>
+    <string name="check_period">Nicht die richtige Zeit: %1$s</string>
+    <string name="check_style">Nicht der richtige Stil: %1$s</string>
+    <string name="check_bodies">Ein Körper, Gesicht oder eine Hand sieht falsch aus</string>
+    <string name="check_cuts">Das Bild springt oder ist gestört</string>
+    <plurals name="check_flagged">
+        <item quantity="one">%1$d von %2$d Clip solltest du ansehen</item>
+        <item quantity="other">%1$d von %2$d Clips solltest du ansehen</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="one">%1$d Clip geprüft, sieht gut aus</item>
+        <item quantity="other">%1$d Clips geprüft, alle sehen gut aus</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="one">%1$d Clip wird geprüft</item>
+        <item quantity="other">%1$d Clips werden geprüft</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="one">%1$d Clip konnte nicht geprüft werden</item>
+        <item quantity="other">%1$d Clips konnten nicht geprüft werden</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="one">%1$d Clip prüfen</item>
+        <item quantity="other">%1$d Clips prüfen</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="one">%1$d Clip neu erstellen</item>
+        <item quantity="other">%1$d Clips neu erstellen</item>
+    </plurals>
 
     <!-- A film's finishing touches -->
     <string name="finish_title">Letzter Schliff</string>

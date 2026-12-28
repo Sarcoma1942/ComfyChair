@@ -171,7 +171,7 @@ private fun TakeTile(number: Int, clip: File, chosen: Boolean, heard: Boolean, o
  */
 @OptIn(UnstableApi::class)
 @Composable
-private fun LoopingClip(clip: File, sound: Boolean, modifier: Modifier = Modifier) {
+internal fun LoopingClip(clip: File, sound: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var failed by remember(clip) { mutableStateOf(false) }
     val player = remember(clip) {

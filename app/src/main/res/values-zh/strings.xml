@@ -1882,6 +1882,42 @@
     <string name="find_cards_reading">正在查看较早的文件：还剩 %1$d 个</string>
     <string name="find_cards_sorted">%2$d 个中有 %1$d 个可以按卡片找到</string>
     <string name="find_cards_show">显示 %1$d 个</string>
+    <!-- Film check -->
+    <string name="check_title">影片检查</string>
+    <string name="check_intro">Qwen 可以观看片段，告诉你哪些出了问题：少了人、衣服不对、多了一只手臂。</string>
+    <string name="check_hint">Qwen 也会出错，重新制作前请先播放片段。它不会检查声音。</string>
+    <string name="check_automatic">自动检查新片段</string>
+    <string name="check_more">接着这些场景的后续场景也会重新制作。</string>
+    <string name="check_tick">勾选要重新制作的片段</string>
+    <string name="check_fine">没问题</string>
+    <string name="check_play">播放%1$s</string>
+    <string name="check_look">值得一看</string>
+    <string name="check_person">缺少%1$s</string>
+    <string name="check_clothes">%1$s：衣服不对</string>
+    <string name="check_action">没有发生：%1$s</string>
+    <string name="check_place">地点不对：%1$s</string>
+    <string name="check_period">年代不对：%1$s</string>
+    <string name="check_style">风格不对：%1$s</string>
+    <string name="check_bodies">身体、脸或手看起来不对</string>
+    <string name="check_cuts">画面跳动或损坏</string>
+    <plurals name="check_flagged">
+        <item quantity="other">%2$d 个片段中有 %1$d 个值得一看</item>
+    </plurals>
+    <plurals name="check_all_good">
+        <item quantity="other">已检查 %1$d 个片段，看起来都没问题</item>
+    </plurals>
+    <plurals name="check_busy">
+        <item quantity="other">正在检查 %1$d 个片段</item>
+    </plurals>
+    <plurals name="check_failed">
+        <item quantity="other">%1$d 个片段无法检查</item>
+    </plurals>
+    <plurals name="check_these">
+        <item quantity="other">检查 %1$d 个片段</item>
+    </plurals>
+    <plurals name="check_again">
+        <item quantity="other">重新制作 %1$d 个片段</item>
+    </plurals>
 
     <!-- A film's finishing touches -->
     <string name="finish_title">最后润色</string>
