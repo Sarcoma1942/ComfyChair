@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -179,7 +180,7 @@ fun CardSheet(
                 others.forEach { person ->
                     CardChip(
                         person, people, highlighted = person.id in shown,
-                        modifier = Modifier.clickable {
+                        modifier = Modifier.alpha(if (person.id in shown) 1f else NOT_CHOSEN).clickable {
                             // One the app chose gives way to the user's own choice
                             to = if (person.id !in shown) to + person.id else shown - person.id
                             aimed = to.isNotEmpty()
@@ -212,11 +213,14 @@ fun CardSheet(
     }
 }
 
+/** How much of someone who isn't chosen is seen: the border alone is easily missed. */
+private const val NOT_CHOSEN = 0.45f
+
 /** The people of a board to choose from. */
 @Composable
 private fun PeopleChips(all: List<Card>, people: List<PeopleStorage.Person>, chosen: List<String>, onToggle: (Card) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        all.forEach { person -> CardChip(person, people, highlighted = person.id in chosen, modifier = Modifier.clickable { onToggle(person) }) }
+        all.forEach { person -> CardChip(person, people, highlighted = person.id in chosen, modifier = Modifier.alpha(if (person.id in chosen) 1f else NOT_CHOSEN).clickable { onToggle(person) }) }
     }
 }
 

@@ -417,7 +417,7 @@ def new_one():
     y = mid([b for t, b in nodes() if t == 'Show them all'][-1])[1]
     for _ in range(12):
         if 'New card' in names(): break
-        sh(f'input swipe 950 {y + 60} 150 {y + 60} 250'); time.sleep(.6)
+        sh(f'input swipe 950 {y} 200 {y} 250'); time.sleep(.6)
     tap('New card'); time.sleep(1); shot('new'); print('SHEET', names()); tap('What they do*'); sh('input text "tickles%ssomeone"'); time.sleep(1); sh('input keyevent 111'); time.sleep(1); shot('typed'); tap('Someone else'); time.sleep(1); shot('someone')
     y1 = find('Who to?')[1]; x, y = mid([b for t, b in nodes() if t.startswith('Anna') and mid(b)[1] > y1][0]); sh(f'input tap {x} {y}'); time.sleep(1); shot('to-anna'); tap('Save'); time.sleep(2); shot('new-on-board')
     c = [c for c in lib_json()['cards'] if 'tickles' in c['text']]; print('CARD', c); assert c and c[0]['aimed'] and 'to' not in c[0]; t = told(); back(); print('TOLD', t[:1800]); assert 'Subject 2&gt; tickles &lt;Subject 1&gt;' in t or 'Subject 2> tickles <Subject 1>' in t, t
