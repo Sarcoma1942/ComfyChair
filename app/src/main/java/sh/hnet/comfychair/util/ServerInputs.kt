@@ -93,11 +93,12 @@ object ServerInputs {
      */
     suspend fun listOutput(client: ComfyUIClient): List<String>? {
         val listing = client.getText("/internal/files/output", MAX_LIST_BYTES) as? ComfyUIClient.TextResult.Ok ?: return null
-        return parseListing(listing.text)?.filter {
-            val ext = it.substringAfterLast('.').lowercase()
-            ext in IMAGE_EXTENSIONS || ext in VIDEO_EXTENSIONS
-        }
+        return parseListing(listing.text)?.filter(::isListed)
     }
+
+    /** Whether a file is of a kind [listOutput] lists. */
+    fun isListed(name: String): Boolean =
+        name.substringAfterLast('.').lowercase().let { it in IMAGE_EXTENSIONS || it in VIDEO_EXTENSIONS }
 
     /** The file listing's names ("name [input]"), without the folder mark; null if it isn't one. */
     internal fun parseListing(text: String): List<String>? = try {

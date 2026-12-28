@@ -728,6 +728,10 @@
     </plurals>
     <string name="source_offline">offline</string>
     <string name="source_uploads">Uploads</string>
+    <string name="sort_by">Sort by: %1$s</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="sort_name">Name, A to Z</string>
     <string name="source_from_device">From device</string>
     <string name="source_empty_images">No images on the server yet</string>
     <string name="source_empty_videos">No videos on the server yet</string>
@@ -1716,7 +1720,7 @@
     <string name="watch_all_hint">This goes for every video on the list. You can still open one and change just that one.</string>
     <string name="watch_all_again">Watch the finished ones again too</string>
     <string name="watch_all_use">Use for all %1$d</string>
-    <string name="source_from_gallery">From gallery</string>
+    <string name="source_from_gallery">Phone gallery</string>
     <string name="source_from_files">From files</string>
     <string name="source_several_hint">Tap as many as you like. In Files, hold the first one, then tap the others.</string>
     <string name="source_add_ticked">Add %1$d</string>

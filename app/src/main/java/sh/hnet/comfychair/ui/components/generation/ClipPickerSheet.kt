@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -20,6 +21,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,13 +39,15 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.viewmodel.GalleryItem
 
 /**
- * Videos to put into a film: the phone's own first ([onPhone] opens its picker), then the Gallery's, newest first and
+ * Videos to put into a film: the phone's own first ([onPhone] opens its picker), then the Gallery's, sorted and
  * narrowed down by cards if need be, any number of them ticked and added in the order they were ticked.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ClipPickerSheet(onDismiss: () -> Unit, onPhone: () -> Unit, onAdd: (List<GalleryItem>) -> Unit) {
     val pick = rememberGalleryPick(video = true)
+    val grid = rememberLazyGridState()
+    LaunchedEffect(PickFrom.cards, PickFrom.sort) { grid.scrollToItem(0) }
     var ticked by remember { mutableStateOf<List<GalleryItem>>(emptyList()) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -57,6 +61,7 @@ internal fun ClipPickerSheet(onDismiss: () -> Unit, onPhone: () -> Unit, onAdd: 
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         LazyVerticalGrid(
+            state = grid,
             columns = GridCells.Fixed(3),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),

@@ -627,6 +627,10 @@
     </plurals>
     <string name="source_offline">hors ligne</string>
     <string name="source_uploads">Envoyés</string>
+    <string name="sort_by">Trier par : %1$s</string>
+    <string name="sort_newest">Plus récents d’abord</string>
+    <string name="sort_oldest">Plus anciens d’abord</string>
+    <string name="sort_name">Nom, de A à Z</string>
     <string name="source_from_device">Depuis l’appareil</string>
     <string name="source_empty_images">Aucune image sur le serveur pour l’instant</string>
     <string name="source_empty_videos">Aucune vidéo sur le serveur pour l’instant</string>
@@ -1717,7 +1721,7 @@
     <string name="watch_all_hint">Vaut pour toutes les vidéos de la liste. Vous pouvez toujours en ouvrir une et ne modifier que celle-là.</string>
     <string name="watch_all_again">Regarder aussi à nouveau celles déjà terminées</string>
     <string name="watch_all_use">Utiliser pour les %1$d</string>
-    <string name="source_from_gallery">Depuis la galerie</string>
+    <string name="source_from_gallery">Galerie du téléphone</string>
     <string name="source_from_files">Depuis les fichiers</string>
     <string name="source_several_hint">Touchez-en autant que vous voulez. Dans Fichiers, maintenez la première, puis touchez les autres.</string>
     <string name="source_add_ticked">Ajouter %1$d</string>

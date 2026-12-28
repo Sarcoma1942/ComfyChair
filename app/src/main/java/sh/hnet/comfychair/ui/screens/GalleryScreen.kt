@@ -38,9 +38,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -65,6 +67,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -107,6 +110,8 @@ import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.ui.components.LocalAppSnackbarHostState
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
+import sh.hnet.comfychair.ui.components.SortMenu
+import sh.hnet.comfychair.ui.components.sortLabel
 import sh.hnet.comfychair.ui.components.UseAsSource
 import sh.hnet.comfychair.ui.components.cards.FindByCardsButton
 import sh.hnet.comfychair.ui.components.cards.FindByCardsSheet
@@ -269,6 +274,15 @@ fun GalleryScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var showFilms by remember { mutableStateOf(false) }
     var showCards by remember { mutableStateOf(false) }
+    val sort by galleryViewModel.sort.collectAsState()
+    LaunchedEffect(Unit) { galleryViewModel.loadSort(context) }
+    // Another order starts at its top; the list in it comes a moment later
+    var sortShown by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(uiState.items, sort) {
+        val before = sortShown
+        sortShown = sort.name
+        if (before != null && before != sort.name) gridState.requestScrollToItem(0)
+    }
     // The cards of older files, read from the files themselves while the Gallery is on screen
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(connectionStatus, lifecycle) {
@@ -393,8 +407,8 @@ fun GalleryScreen(
                         gridColumns = columns
                         tilePx = cellPx
                     }
-                    // Room under the last row for what floats over it: Films and the cards' button, or the selection toolbar
-                    val bottomPadding = 96.dp
+                    // Room under the last row for what floats over it: Films, the cards' button and the order above it, or the selection toolbar
+                    val bottomPadding = 152.dp
 
                     // The pinch between steps (as the family's Gallery): past a threshold the step changes, every tile
                     // visible in either step moving from its place in one to its place in the other in a layer over
@@ -629,12 +643,27 @@ fun GalleryScreen(
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomStart).mainActionPlace(systemBar = false)
         ) {
-            FindByCardsButton(
-                filter = uiState.cards,
-                choices = uiState.choices,
-                onOpen = { showCards = true },
-                onClear = { galleryViewModel.onCardsChange(CardFilter()) }
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    var sorting by remember { mutableStateOf(false) }
+                    val label = sortLabel(sort)
+                    val description = stringResource(R.string.sort_by, label)
+                    SmallExtendedFloatingActionButton(
+                        onClick = { sorting = true },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        icon = { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Sort, contentDescription = description) },
+                        text = { Text(label) }
+                    )
+                    SortMenu(sorting, sort, onPick = { galleryViewModel.onSortChange(context, it) }, onDismiss = { sorting = false })
+                }
+                FindByCardsButton(
+                    filter = uiState.cards,
+                    choices = uiState.choices,
+                    onOpen = { showCards = true },
+                    onClear = { galleryViewModel.onCardsChange(CardFilter()) }
+                )
+            }
         }
 
         // Selection actions, where the navigation bar was: Delete apart from Save and Share; above a showing snackbar

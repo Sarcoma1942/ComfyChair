@@ -269,9 +269,14 @@ class GalleryRepository private constructor() {
             // Files in the output folder that no job shows (made before the gallery was kept, or elsewhere)
             if (context != null && serverId != null) {
                 val names = runCatching { sh.hnet.comfychair.util.ServerInputs.listOutput(client) }.getOrNull()
-                if (names != null) {
-                    val server = items
-                    val hidden = withContext(Dispatchers.IO) { KeptGallery.hidden(context, serverId) }
+                val hidden = withContext(Dispatchers.IO) { KeptGallery.hidden(context, serverId) }
+                if (names.isNullOrEmpty()) {
+                    // No listing, or an empty one (a drive that isn't there): what was seen before stays
+                    val earlier = _galleryItems.value.filter { it.promptId.startsWith(KeptGallery.OUTPUT_PREFIX) && it.filename !in hidden }
+                    items = KeptGallery.merge(items, earlier, deletionsSnapshot)
+                } else {
+                    // Files deleted on the server leave the Gallery too
+                    val server = KeptGallery.withoutGone(items, names, sh.hnet.comfychair.util.ServerInputs::isListed)
                     items = KeptGallery.withOutputFolder(server, names, hidden + deletionsSnapshot.map { it.removePrefix(KeptGallery.OUTPUT_PREFIX) }) {
                         sh.hnet.comfychair.util.ServerInputs.isVideoName(it)
                     }

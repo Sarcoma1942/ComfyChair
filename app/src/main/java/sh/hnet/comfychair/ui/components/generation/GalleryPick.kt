@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.FilledTonalButton
@@ -50,14 +51,17 @@ import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.Thumb
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.CardFilter
+import sh.hnet.comfychair.model.GallerySort
 import sh.hnet.comfychair.repository.GalleryRepository
 import sh.hnet.comfychair.storage.GalleryTags
+import sh.hnet.comfychair.ui.components.SortMenu
 import sh.hnet.comfychair.ui.components.cards.FindByCardsSheet
 import sh.hnet.comfychair.ui.components.cards.findByCardsLabel
 import sh.hnet.comfychair.ui.components.formatPlaybackTime
 import sh.hnet.comfychair.ui.components.shared.SelectableFrame
 import sh.hnet.comfychair.ui.components.shared.SelectionState
 import sh.hnet.comfychair.ui.components.shared.TileMark
+import sh.hnet.comfychair.ui.components.sortLabel
 import sh.hnet.comfychair.viewmodel.GalleryItem
 
 /** How files are looked for where one is added, the same everywhere until the app is closed: several often go together. */
@@ -65,12 +69,13 @@ internal object PickFrom {
     /** From the Gallery, or from what was uploaded to the server */
     var gallery by mutableStateOf(true)
     var cards by mutableStateOf(CardFilter())
+    var sort by mutableStateOf(GallerySort.NEWEST)
 }
 
 /**
  * The Gallery's pictures or videos to pick from.
  *
- * @param items Those made with the cards looked for, newest first
+ * @param items Those made with the cards looked for, in the order chosen
  * @param sorted How many of all [total] have cards to go by
  */
 internal class GalleryPick(
@@ -95,9 +100,10 @@ internal fun rememberGalleryPick(video: Boolean): GalleryPick {
     }
     val filter = PickFrom.cards
     val busy = loading || refreshing
-    val found by produceState(GalleryPick(), all, made, filter, video, busy) {
+    val sort = PickFrom.sort
+    val found by produceState(GalleryPick(), all, made, filter, sort, video, busy) {
         value = withContext(Dispatchers.Default) {
-            val items = all.filter { it.isVideo == video }
+            val items = sort.of(all.filter { it.isVideo == video })
             val cards = items.map { made[it.promptId]?.of(it.filename) }
             GalleryPick(
                 if (filter.isEmpty) items else items.filterIndexed { i, _ -> filter.matches(cards[i]) },
@@ -108,7 +114,7 @@ internal fun rememberGalleryPick(video: Boolean): GalleryPick {
     return found
 }
 
-/** "Find by cards" for a sheet that picks from the Gallery; narrowed down, it says to what, with a button to end that. */
+/** "Find by cards" for a sheet that picks from the Gallery; narrowed down, it says to what, with a button to end that. The order is beside it. */
 @Composable
 internal fun FindInGallery(pick: GalleryPick, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
@@ -120,6 +126,13 @@ internal fun FindInGallery(pick: GalleryPick, modifier: Modifier = Modifier) {
         }
         if (!filter.isEmpty) IconButton(onClick = { PickFrom.cards = CardFilter() }) {
             Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.find_cards_all))
+        }
+        Box {
+            var sorting by remember { mutableStateOf(false) }
+            IconButton(onClick = { sorting = true }) {
+                Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = stringResource(R.string.sort_by, sortLabel(PickFrom.sort)))
+            }
+            SortMenu(sorting, PickFrom.sort, onPick = { PickFrom.sort = it }, onDismiss = { sorting = false })
         }
     }
     if (open) {

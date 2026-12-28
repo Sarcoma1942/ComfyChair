@@ -595,6 +595,10 @@
     </plurals>
     <string name="source_offline">离线</string>
     <string name="source_uploads">已上传</string>
+    <string name="sort_by">排序方式：%1$s</string>
+    <string name="sort_newest">最新在前</string>
+    <string name="sort_oldest">最旧在前</string>
+    <string name="sort_name">名称 A 到 Z</string>
     <string name="source_from_device">从设备</string>
     <string name="source_empty_images">服务器上还没有图像</string>
     <string name="source_empty_videos">服务器上还没有视频</string>
@@ -1645,7 +1649,7 @@
     <string name="watch_all_hint">适用于列表中的每个视频。之后仍可打开某一个单独修改。</string>
     <string name="watch_all_again">已看完的也重新观看</string>
     <string name="watch_all_use">用于全部 %1$d 个</string>
-    <string name="source_from_gallery">从图库</string>
+    <string name="source_from_gallery">手机相册</string>
     <string name="source_from_files">从文件</string>
     <string name="source_several_hint">想选多少就点多少。在“文件”中，先长按第一个，再点其他的。</string>
     <string name="source_add_ticked">添加 %1$d 个</string>

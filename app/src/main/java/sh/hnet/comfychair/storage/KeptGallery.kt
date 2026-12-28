@@ -106,10 +106,12 @@ object KeptGallery {
         val firstAnchor = names.firstNotNullOfOrNull { n -> timeOf[n]?.takeIf { it > 0 } }
         var anchor = firstAnchor?.plus(1) ?: 0L
         val extra = ArrayList<GalleryItem>()
+        // Known files whose job's time isn't: they get theirs the same way
+        val timeless = HashMap<String, Long>()
         for (name in names) {
             val known = timeOf[name]
             if (known != null) {
-                if (known > 0) anchor = known
+                if (known > 0) anchor = known else timeless[name] = anchor
                 continue
             }
             if (name in hidden) continue
@@ -120,10 +122,21 @@ object KeptGallery {
                 isVideo = isVideo(name), time = anchor
             )
         }
-        val all = (items + extra).withIndex()
+        val timed = items.map { item -> if (item.time > 0 || item.subfolder.isNotEmpty()) item else timeless[item.filename]?.let { item.copy(time = it) } ?: item }
+        val all = (timed + extra).withIndex()
             .sortedWith(compareByDescending<IndexedValue<GalleryItem>> { it.value.time }.thenBy { it.index })
             .map { it.value }
         return all.mapIndexed { i, item -> item.copy(index = all.size - i) }
+    }
+
+    /**
+     * [items] without those whose file was deleted on the server: it isn't among [names], all there is in the output
+     * folder. Only left out, not forgotten, so whatever comes back is there again. What [names] can't tell stays: files
+     * in subfolders, which the listing leaves out, and other kinds than [listed].
+     */
+    fun withoutGone(items: List<GalleryItem>, names: List<String>, listed: (String) -> Boolean): List<GalleryItem> {
+        val there = names.toHashSet()
+        return items.filter { it.type != "output" || it.subfolder.isNotEmpty() || it.filename in there || !listed(it.filename) }
     }
 
     /**

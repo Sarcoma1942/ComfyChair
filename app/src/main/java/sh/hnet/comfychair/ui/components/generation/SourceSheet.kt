@@ -159,7 +159,7 @@ fun SourceSheet(
     val fromGallery = PickFrom.gallery
     val pick = rememberGalleryPick(video)
     val grid = rememberLazyGridState()
-    LaunchedEffect(fromGallery, PickFrom.cards) { grid.scrollToItem(0) }
+    LaunchedEffect(fromGallery, PickFrom.cards, PickFrom.sort) { grid.scrollToItem(0) }
     LaunchedEffect(fromGallery) {
         val client = ConnectionManager.clientOrNull
         if (client == null || AppSettings.isOfflineMode(context)) {
