@@ -62,7 +62,7 @@ def looks(g, _=None):
         q = g[v['inputs']['text'][0]]['inputs']; asked += 1; print('ASKED', asked, sorted(q), q['prompt'], flush=True)
         points = re.findall(r'^(\d+)\. (.*)$', q['prompt'], re.M); answer = []
         for i, p in points:
-            bad = (asked == 2 and ('can be seen' in p or 'laugh' in p.lower() or 'wave' in p.lower())) or (asked == 3 and 'Every body' in p)
+            bad = (asked == 2 and ('can be seen' in p or 'danc' in p.lower() or 'wave' in p.lower())) or (asked == 3 and 'Every body' in p)
             answer.append(f"{i} | " + ('NO - The room is empty, only a table and a window can be seen.' if bad and asked == 2 else 'A third arm shows up by the table for a moment. | NO' if bad else 'It is there the whole time. | YES'))
         f = '/tmp/out/' + v['inputs']['filename_prefix'] + '_00001.txt'; os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'w').write('\n'.join(answer))
 def tell(g):

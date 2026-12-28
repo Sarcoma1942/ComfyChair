@@ -119,7 +119,7 @@ def made(secs=60):
     end = time.time() + secs
     while time.time() < end and not has('Watch the film'): time.sleep(1)
 def plan():
-    tap('Create'); tap('Storyboard'); tap('Anna', last=True); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Laughs')
+    tap('Create'); tap('Storyboard'); tap('Anna', last=True); tap('Where', last=True); tap('Cosy kitchen'); tap('What', last=True); tap('Dances')
     tap('Next scene'); time.sleep(1); tap('Next scene'); time.sleep(1); tap('New shot') if has('New shot') else tap('Carries on*'); time.sleep(1); shot('planned'); print(words())
 def filming():
     tap('Make the film'); time.sleep(26); shot('checking'); print(words()); made(); time.sleep(4); shot('film-made'); print(words())
@@ -141,7 +141,7 @@ def unasked():
     n = log().count('ASKED'); tap('Story 1'); tap('Make every scene again'); time.sleep(1); tap('Make the film'); made(80); check('not looked at when off', log().count('ASKED') == n)
     tap('Story 1'); tap('Film check'); time.sleep(1.5); shot('unchecked'); print(words()); check('can be asked for', has('Check 3 clips')); tap('Check 3 clips'); time.sleep(2); shot('asked'); time.sleep(16); shot('answered'); print(words()); check('answered', has('3 clips checked*')); check('uploaded', 'check' in log()); tap('Check new clips by itself'); time.sleep(1); back()
 def refused():
-    open('/tmp/refuse', 'w').close(); n = log().count('FILM JOB'); tap('Story 1'); tap('Make every scene again'); time.sleep(1); tap('Make the film'); time.sleep(3); shot('refused'); print(words()); made(); check('made all the same', has('Watch the film') and 'REFUSED' in log() and log().count('FILM JOB') == n + 1); os.remove('/tmp/refuse')
+    n = log().count('FILM JOB'); tap('Story 1'); tap('Make every scene again'); time.sleep(1); open('/tmp/refuse', 'w').close(); tap('Make the film'); time.sleep(3); shot('refused'); print(words()); made(); check('made all the same', has('Watch the film') and 'REFUSED' in log() and log().count('FILM JOB') == n + 1); os.remove('/tmp/refuse')
 def restart():
     n = len(kept()['checks']); sh(f'am force-stop {PKG}'); start(); print('KEPT', n, len(kept()['checks'])); check('still there', len(kept()['checks']) > 0)
 def films():
