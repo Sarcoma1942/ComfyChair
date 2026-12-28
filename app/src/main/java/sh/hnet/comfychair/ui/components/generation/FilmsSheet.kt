@@ -425,9 +425,7 @@ private fun FilmEditor(
             onClick = {
                 val output = File(File(context.cacheDir, "films_export").apply { mkdirs() }, "film.mp4")
                 joined = null
-                FilmMaker.joinFilm(film, output) { ok ->
-                    if (ok) joined = output
-                }
+                scope.launch { FilmMaker.joinFilm(film, output) { ok -> if (ok) joined = output } }
             },
             enabled = !joining && waiting == 0 && film.clips.isNotEmpty(),
             modifier = Modifier.fillMaxWidth()
@@ -466,7 +464,7 @@ private fun FilmEditor(
     }
 
     if (finishing) FinishSheet(
-        id = film.id, name = film.name, cast = { FilmMaker.castOf(film) },
+        id = film.id, name = film.name, cast = { FilmMaker.castOf(film) }, stories = { listOf("" to FilmMaker.narrated(film)) },
         onSave = {
             FinishStorage(context).save(film.id, it)
             // It has to be joined again

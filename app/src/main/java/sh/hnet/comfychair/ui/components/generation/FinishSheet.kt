@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -23,6 +24,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -32,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,25 +47,39 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Finish
+import sh.hnet.comfychair.model.NarratedScene
 import sh.hnet.comfychair.storage.FinishStorage
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.util.FilmFinisher
+import sh.hnet.comfychair.util.Narrator
 
 /**
  * The finishing touches of the film [id]: its title, credits, fades and music.
  *
  * @param name What the film is called, offered as its title
  * @param cast Who's in it and whom they play, offered as its credits
+ * @param stories Its scenes for the narrator, see [NarratorSheet]
  * @param onSave Called when it's closed and something has changed
  */
 @Composable
-fun FinishSheet(id: String, name: String, cast: suspend () -> List<Pair<String, String?>>, onSave: (Finish) -> Unit, onDismiss: () -> Unit) {
+fun FinishSheet(id: String, name: String, cast: suspend () -> List<Pair<String, String?>>, stories: suspend () -> List<Pair<String, List<NarratedScene>>>, onSave: (Finish) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val storage = remember { FinishStorage(context) }
-    val before = remember(id) { storage.of(id) }
+    var before by remember(id) { mutableStateOf(storage.of(id)) }
     var finish by remember(id) { mutableStateOf(before) }
     val people by produceState(emptyList<Pair<String, String?>>(), id) { value = cast() }
+
+    val scenes by produceState(emptyList<Pair<String, List<NarratedScene>>>(), id) { value = stories() }
+    var narrating by remember { mutableStateOf(false) }
+    // The narrator's lines come in while this is open
+    val changes by FinishStorage.changes.collectAsState()
+    LaunchedEffect(changes) {
+        val there = storage.of(id)
+        if (there.lines == before.lines) return@LaunchedEffect
+        finish = finish.copy(lines = finish.lines + there.lines.filter { (key, line) -> before.lines[key] != line })
+        before = there
+    }
 
     /** Another piece of music, or none; one brought here just now and not kept goes again. */
     fun setMusic(file: String?, called: String) {
@@ -70,7 +88,10 @@ fun FinishSheet(id: String, name: String, cast: suspend () -> List<Pair<String, 
     }
 
     fun done() {
-        if (finish != before) onSave(finish)
+        if (finish != before) {
+            onSave(finish)
+            Narrator.rehearse(context, finish)
+        }
         onDismiss()
     }
 
@@ -132,16 +153,27 @@ fun FinishSheet(id: String, name: String, cast: suspend () -> List<Pair<String, 
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.finish_music_none))
             }
         }
-        if (finish.music != null) {
-            Loudness(stringResource(R.string.finish_music_loud), finish.musicLoud) { finish = finish.copy(musicLoud = it) }
-            Loudness(stringResource(R.string.finish_clips_loud), finish.clipsLoud) { finish = finish.copy(clipsLoud = it) }
+        if (finish.music != null) Loudness(stringResource(R.string.finish_music_loud), finish.musicLoud) { finish = finish.copy(musicLoud = it) }
+        Column {
+            Text(stringResource(R.string.narrator_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.narrator_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        FilledTonalButton(onClick = { narrating = true }, enabled = scenes.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, modifier = Modifier.size(18.dp))
+            val said = scenes.sumOf { (_, all) -> all.count { !finish.lines[it.key].isNullOrBlank() } }
+            Text(
+                if (finish.voice.isEmpty()) stringResource(R.string.narrator_add) else pluralStringResource(R.plurals.narrator_chosen, said, finish.voiceName, said),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+        if (finish.music != null || finish.voice.isNotEmpty()) Loudness(stringResource(R.string.finish_clips_loud), finish.clipsLoud) { finish = finish.copy(clipsLoud = it) }
         Button(onClick = ::done, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.tale_done)) }
     }
+    if (narrating) NarratorSheet(id, name, finish, scenes, onChange = { finish = it(finish) }, onDismiss = { narrating = false })
 }
 
 @Composable
-private fun Loudness(label: String, value: Float, onChange: (Float) -> Unit) = Column {
+internal fun Loudness(label: String, value: Float, onChange: (Float) -> Unit) = Column {
     Text("$label: ${Math.round(value * 100)}%", style = MaterialTheme.typography.bodyMedium)
     Slider(value, onChange, modifier = Modifier.fillMaxWidth().semantics { contentDescription = label })
 }

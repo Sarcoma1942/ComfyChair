@@ -937,7 +937,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
     if (finishing && boards.isNotEmpty()) {
         val single = boards.singleOrNull()?.takeIf { story.chapters.size == 1 }
         FinishSheet(
-            id = single?.id ?: story.id, name = story.title, cast = { Finish.cast(boards.flatMap { b -> b.scenes.map { it.board } }) },
+            id = single?.id ?: story.id, name = story.title, cast = { Finish.cast(boards.flatMap { b -> b.scenes.map { it.board } }) }, stories = { StoryMaker.narrated(boards) },
             onSave = { if (single != null) FilmMaker.finish(single.id, it) else StoryMaker.finish(story.id, it) }, onDismiss = { finishing = false }
         )
     }

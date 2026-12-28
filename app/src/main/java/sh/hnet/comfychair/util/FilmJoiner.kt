@@ -59,11 +59,20 @@ object FilmJoiner {
         val app = context.applicationContext
         _current.value = Progress(filmId, -1f)
         scope.launch {
+            val finisher = touches?.takeIf { !it.isPlain }
+            val voices = try {
+                finisher?.voices(app).orEmpty()
+            } catch (e: Narrator.NoVoice) {
+                // Not without the narrator: it would look finished
+                _current.value = null
+                Toast.makeText(app, e.text, Toast.LENGTH_LONG).show()
+                onDone(false)
+                return@launch
+            }
             // As they are first; if their formats don't match, re-encoded
             // A cut can only be made on the exact frame by re-encoding
-            val finisher = touches?.takeIf { !it.isPlain }
             val alike = finisher == null && ends.isEmpty() && withContext(Dispatchers.IO) { clips.map(::tracks).distinct().size == 1 }
-            val ok = (alike && join(app, clips, output, transmux = true)) || join(app, clips, output, transmux = false, ends, finisher)
+            val ok = (alike && join(app, clips, output, transmux = true)) || join(app, clips, output, transmux = false, ends, finisher, voices)
             val saved = ok && MediaExport.saveVideo(app, Uri.fromFile(output), "ComfyChair-film")
             _current.value = null
             Toast.makeText(
@@ -113,7 +122,7 @@ object FilmJoiner {
     }
 
     @OptIn(UnstableApi::class)
-    private suspend fun join(context: Context, clips: List<File>, output: File, transmux: Boolean, ends: Map<File, Long> = emptyMap(), finisher: FilmFinisher? = null): Boolean =
+    private suspend fun join(context: Context, clips: List<File>, output: File, transmux: Boolean, ends: Map<File, Long> = emptyMap(), finisher: FilmFinisher? = null, voices: Map<Int, File> = emptyMap()): Boolean =
         withContext(Dispatchers.Main) {
             output.delete()
             val items = clips.map { clip ->
@@ -123,7 +132,7 @@ object FilmJoiner {
             }
             val bitrate = if (transmux) 0 else withContext(Dispatchers.IO) { bitrate(clips) }
             val parts = try {
-                finisher?.let { withContext(Dispatchers.IO) { it.parts(context, clips, ends) } }
+                finisher?.let { withContext(Dispatchers.IO) { it.parts(context, clips, ends, voices) } }
             } catch (e: Exception) {
                 DebugLogger.w(TAG, "Finishing touches not made: ${e.javaClass.simpleName}")
                 return@withContext false
@@ -133,7 +142,7 @@ object FilmJoiner {
             } else {
                 parts?.film ?: EditedMediaItemSequence.withAudioAndVideoFrom(items)
             }
-            val composition = Composition.Builder(listOfNotNull(sequence, parts?.music))
+            val composition = Composition.Builder(listOf(sequence) + parts?.sounds.orEmpty())
                 .setTransmuxVideo(transmux)
                 .setTransmuxAudio(transmux)
                 .build()

@@ -2038,4 +2038,38 @@
     <string name="finish_music_bad">Este archivo no se puede usar como música.</string>
     <string name="finish_music_loud">Volumen de la música</string>
     <string name="finish_clips_loud">Volumen de los clips</string>
+
+    <!-- The narrator of a film -->
+    <string name="narrator_title">Narrador</string>
+    <string name="narrator_hint">Una voz lee sobre las escenas lo que nadie dice en voz alta en la historia. Mientras habla, los demás sonidos bajan.</string>
+    <string name="narrator_add">Añadir un narrador</string>
+    <string name="narrator_address">Dirección de Voice Bridge</string>
+    <string name="narrator_address_hint">La misma que en los ajustes de Tavern Phone. Voice Bridge tiene que estar en marcha en el portátil.</string>
+    <string name="narrator_find">Buscar mis voces</string>
+    <string name="narrator_choose">Elegir una voz</string>
+    <string name="narrator_sample">Érase una vez una lámpara que ardía toda la noche, aunque ya nadie pasaba por el camino.</string>
+    <string name="narrator_hear">Oír la voz</string>
+    <string name="narrator_hear_line">Oír la línea %1$d</string>
+    <string name="narrator_none">Sin narrador</string>
+    <string name="narrator_loud">Volumen del narrador</string>
+    <string name="narrator_write">Escribirlo por mí</string>
+    <string name="narrator_write_again">Escribirlo otra vez</string>
+    <string name="narrator_writing">Escribiendo lo que dice el narrador…</string>
+    <string name="narrator_silent">Aquí no dice nada</string>
+    <string name="narrator_short">Este clip es demasiado corto para más de una o dos palabras.</string>
+    <string name="narrator_no_room">Aquí hablan, así que no hay tiempo para el narrador.</string>
+    <string name="narrator_too_long">%1$d palabras, pero solo hay tiempo para unas %2$d</string>
+    <string name="narrator_no_address">Primero indica dónde está Voice Bridge.</string>
+    <string name="narrator_no_answer">Voice Bridge no responde. ¿Está en marcha en el portátil?</string>
+    <string name="narrator_not_ready">Esa voz aún no está lista en el portátil. Prueba en un minuto o elige otra.</string>
+    <plurals name="narrator_room">
+        <item quantity="one">Tiempo para %1$d palabra</item>
+        <item quantity="many">Tiempo para unas %1$d palabras</item>
+        <item quantity="other">Tiempo para unas %1$d palabras</item>
+    </plurals>
+    <plurals name="narrator_chosen">
+        <item quantity="one">%1$s, %2$d línea</item>
+        <item quantity="many">%1$s, %2$d líneas</item>
+        <item quantity="other">%1$s, %2$d líneas</item>
+    </plurals>
 </resources>

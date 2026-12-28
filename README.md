@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 205:** **A narrator for your films.** In **Finishing touches**, a voice reads the parts of the story that nobody says out loud, over the scenes:
+  - It uses the voices of Voice Bridge, the acted ones too. Put in the same address as in Tavern Phone once, then choose a voice and hear it.
+  - **Write it for me** has the text model write a line for every scene, in the story's own words where they fit and no longer than there's time for. Scenes full of talk stay without.
+  - Every line can be changed, emptied or heard on its own, and you can write them all yourself.
+  - The clips and the music go quieter while the narrator talks.
 - **Build 202:** **Film check.** Qwen now watches every clip of a film once it's made and tells you which went wrong, so in the morning you know what to make again.
   - It looks for people who are missing, the wrong clothes, actions that didn't happen, the wrong place, time or style, odd bodies, faces or hands, and pictures that jump or break up.
   - Clips that are **worth a look** get an amber sign on the Storyboard and in Films. Tap it to see what's wrong, play the clip, and say **It's fine** or tick it to be **made again**.

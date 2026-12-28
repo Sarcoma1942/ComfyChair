@@ -2100,4 +2100,40 @@
     <string name="finish_music_bad">Tego pliku nie można użyć jako muzyki.</string>
     <string name="finish_music_loud">Głośność muzyki</string>
     <string name="finish_clips_loud">Głośność klipów</string>
+
+    <!-- The narrator of a film -->
+    <string name="narrator_title">Narrator</string>
+    <string name="narrator_hint">Głos czyta na tle scen to, czego nikt w opowieści nie mówi na głos. Gdy mówi, inne dźwięki cichną.</string>
+    <string name="narrator_add">Dodaj narratora</string>
+    <string name="narrator_address">Adres Voice Bridge</string>
+    <string name="narrator_address_hint">Ten sam co w ustawieniach Tavern Phone. Voice Bridge musi działać na laptopie.</string>
+    <string name="narrator_find">Znajdź moje głosy</string>
+    <string name="narrator_choose">Wybierz głos</string>
+    <string name="narrator_sample">Dawno, dawno temu była lampa, która paliła się całą noc, choć nikt już nie chodził tą drogą.</string>
+    <string name="narrator_hear">Posłuchaj głosu</string>
+    <string name="narrator_hear_line">Posłuchaj kwestii %1$d</string>
+    <string name="narrator_none">Bez narratora</string>
+    <string name="narrator_loud">Głośność narratora</string>
+    <string name="narrator_write">Napisz za mnie</string>
+    <string name="narrator_write_again">Napisz jeszcze raz</string>
+    <string name="narrator_writing">Powstaje tekst narratora…</string>
+    <string name="narrator_silent">Tu nic nie mówi</string>
+    <string name="narrator_short">Ten klip jest za krótki na więcej niż słowo lub dwa.</string>
+    <string name="narrator_no_room">Tu ktoś mówi, więc nie ma czasu na narratora.</string>
+    <string name="narrator_too_long">Słów: %1$d, a czasu starczy na około %2$d</string>
+    <string name="narrator_no_address">Najpierw podaj, gdzie jest Voice Bridge.</string>
+    <string name="narrator_no_answer">Voice Bridge nie odpowiada. Czy działa na laptopie?</string>
+    <string name="narrator_not_ready">Ten głos nie jest jeszcze gotowy na laptopie. Spróbuj za minutę albo wybierz inny.</string>
+    <plurals name="narrator_room">
+        <item quantity="one">Czas na %1$d słowo</item>
+        <item quantity="few">Czas na około %1$d słowa</item>
+        <item quantity="many">Czas na około %1$d słów</item>
+        <item quantity="other">Czas na około %1$d słowa</item>
+    </plurals>
+    <plurals name="narrator_chosen">
+        <item quantity="one">%1$s, %2$d kwestia</item>
+        <item quantity="few">%1$s, %2$d kwestie</item>
+        <item quantity="many">%1$s, %2$d kwestii</item>
+        <item quantity="other">%1$s, %2$d kwestii</item>
+    </plurals>
 </resources>
