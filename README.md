@@ -18,6 +18,9 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 160:** **Find by cards is quick with a big Gallery.** Looking through older files for their cards was slow with thousands of them.
+  - It reads several files at a time, fetches much less of each, and only writes down what's new, so the phone has far less to do.
+  - Everything already read is kept, and it goes on where it stopped.
 - **Build 157:** **Films, and carrying on from any frame.** Films has its own button in the Gallery, bottom right.
   - **Add clips** inside a film: tick as many videos from the gallery as you like, or pick them from the phone. Tap a clip to watch it, **hold it to carry on from where it ends** on the Create tab, with all your cards.
   - **Animate from here:** pause a video on any frame and tap it. That frame starts the next clip, and the part before it can go straight into a film with the rest cut off. The original video isn't touched, and **Use it all** in the film takes the cut back.

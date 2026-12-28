@@ -186,20 +186,38 @@ data class CardFilter(val sexes: Set<Sex> = emptySet(), val people: Set<String> 
     class Choices(val sexes: Map<Sex, Int>, val people: List<Pair<MadeWith.Who, Int>>, val cards: Map<String, List<Pair<MadeWith.Used, Int>>>)
 
     fun choices(all: List<MadeWith>): Choices {
-        val matching = all.filter(::matches)
+        class Count<T>(val what: T) { var n = 0 }
+        val picked = cards.groupBy({ it.first }, { it.second })
+        val bySex = Sex.entries.associateWith { Count(it) }
+        val byPerson = HashMap<String, Count<MadeWith.Who>>()
+        val byCard = LinkedHashMap<String, LinkedHashMap<String, Count<MadeWith.Used>>>()
+        // Once through them, as there may be tens of thousands
+        for (made in all) {
+            val who = sexes.all { sex -> made.people.any { it.sex == sex } } && people.all { id -> made.people.any { it.id == id } }
+            // The sections it has none of the picked cards of: only their own cards could still lead to it
+            val missing = picked.filter { (section, names) -> made.cards.none { it.section == section && it.name in names } }.keys
+            val matches = who && missing.isEmpty()
+            if (matches) bySex.forEach { (sex, count) -> if (made.people.any { it.sex == sex }) count.n++ }
+            made.people.forEachIndexed { i, person ->
+                // A person with another name or sex in some files is still one person
+                if (person.id.isEmpty() || made.people.subList(0, i).any { it.id == person.id }) return@forEachIndexed
+                val count = byPerson.getOrPut(person.id) { Count(person) }
+                if (matches) count.n++
+            }
+            made.cards.forEachIndexed { i, card ->
+                if (made.cards.subList(0, i).any { it.section == card.section && it.name == card.name }) return@forEachIndexed
+                val count = byCard.getOrPut(card.section) { LinkedHashMap() }.getOrPut(card.name) { Count(card) }
+                if (who && missing.all { it == card.section }) count.n++
+            }
+        }
         val byName = NameOrder()
-        fun count(sex: Sex) = matching.count { made -> made.people.any { it.sex == sex } }
-        // A person with another name or sex in some files is still one person
-        val known = all.flatMap { it.people }.filter { it.id.isNotEmpty() }.associateBy { it.id }.values
-        val faces = known.filter { sexes.isEmpty() || it.sex in sexes || it.id in people }
-            .map { who -> who to matching.count { made -> made.people.any { it.id == who.id } } }
-            .filter { (who, n) -> n > 0 || who.id in people }.sortedWith(compareBy(byName) { it.first.name })
-        val rest = all.flatMap { it.cards }.groupBy { it.section }.mapValues { (section, used) ->
-            val others = copy(cards = cards.filterNot { it.first == section }.toSet())
-            val here = all.filter(others::matches)
-            used.distinctBy { it.name }.map { card -> card to here.count { made -> made.cards.any { it.section == section && it.name == card.name } } }
-                .filter { (card, n) -> n > 0 || section to card.name in cards }.sortedWith(compareBy(byName) { it.first.name })
-        }.filterValues { it.isNotEmpty() }
-        return Choices(listOf(Sex.FEMALE, Sex.MALE).associateWith(::count).filter { (sex, n) -> n > 0 || sex in sexes }, faces, rest)
+        return Choices(
+            listOf(Sex.FEMALE, Sex.MALE).associateWith { bySex.getValue(it).n }.filter { (sex, n) -> n > 0 || sex in sexes },
+            byPerson.values.filter { (it.what.id in people) || it.n > 0 && (sexes.isEmpty() || it.what.sex in sexes) }
+                .map { it.what to it.n }.sortedWith(compareBy(byName) { it.first.name }),
+            byCard.mapValues { (section, counts) ->
+                counts.values.filter { it.n > 0 || section to it.what.name in cards }.map { it.what to it.n }.sortedWith(compareBy(byName) { it.first.name })
+            }.filterValues { it.isNotEmpty() }
+        )
     }
 }

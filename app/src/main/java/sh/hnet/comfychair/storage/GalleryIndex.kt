@@ -31,13 +31,16 @@ object GalleryIndex {
     private fun file(context: Context, serverId: String, kind: String) =
         File(File(context.filesDir, DIR).apply { mkdirs() }, "${serverId.replace(Regex("[^A-Za-z0-9_-]"), "_")}.$kind.json")
 
+    /** The prompts, a line a job. It ends in "json" as the backup keeps those files in the backup itself. */
+    private fun promptNotes(context: Context, serverId: String) =
+        JobNotes(file(context, serverId, "prompts.lines"), file(context, serverId, "prompts"))
+
     @Synchronized
     fun ensureLoaded(context: Context, serverId: String) {
         if (loadedFor == serverId) return
         loadedFor = serverId
         _prompts.value = try {
-            val o = JSONObject(file(context, serverId, "prompts").takeIf { it.exists() }?.readText() ?: "{}")
-            o.keys().asSequence().associateWith { o.optString(it) }
+            promptNotes(context, serverId).read { it as? String }
         } catch (_: Exception) {
             emptyMap()
         }
@@ -71,7 +74,7 @@ object GalleryIndex {
         ensureLoaded(context, serverId)
         _prompts.value = _prompts.value + found
         try {
-            file(context, serverId, "prompts").writeText(JSONObject(_prompts.value as Map<*, *>).toString())
+            promptNotes(context, serverId).add(found)
         } catch (e: Exception) {
             DebugLogger.w(TAG, "Prompts not saved: ${e.javaClass.simpleName}")
         }
