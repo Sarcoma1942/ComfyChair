@@ -1259,6 +1259,11 @@
     <string name="films_add_to_title">将片段添加到影片</string>
     <string name="films_new">新建影片</string>
     <string name="films_empty">还没有影片。先新建一个，再从图库或手机添加片段。</string>
+    <string name="films_from_stories">来自你的故事</string>
+    <string name="films_yours">你的影片</string>
+    <string name="films_story_so_far">已制作 %1$d/%2$d 个片段，点按继续</string>
+    <string name="films_story_to_join">所有片段已完成，点按进行合并</string>
+    <string name="films_open_story">打开故事</string>
     <string name="films_name_title">影片名称</string>
     <string name="films_hint">片段按此顺序播放。点按可观看，长按可制作它之后的场景。</string>
     <string name="films_add_clips">添加片段</string>

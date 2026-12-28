@@ -1354,6 +1354,11 @@
     <string name="films_add_to_title">Dodaj klip do filmu</string>
     <string name="films_new">Nowy film</string>
     <string name="films_empty">Nie ma jeszcze filmów. Utwórz jeden, a potem dodaj klipy z galerii lub telefonu.</string>
+    <string name="films_from_stories">Z twoich historii</string>
+    <string name="films_yours">Twoje filmy</string>
+    <string name="films_story_so_far">Gotowe klipy: %1$d z %2$d. Dotknij, aby kontynuować</string>
+    <string name="films_story_to_join">Wszystkie klipy są gotowe. Dotknij, aby je połączyć</string>
+    <string name="films_open_story">Otwórz historię</string>
     <string name="films_name_title">Nazwa filmu</string>
     <string name="films_hint">Klipy są odtwarzane w tej kolejności. Dotknij klipu, aby go obejrzeć, lub przytrzymaj, aby stworzyć scenę po nim.</string>
     <string name="films_add_clips">Dodaj klipy</string>

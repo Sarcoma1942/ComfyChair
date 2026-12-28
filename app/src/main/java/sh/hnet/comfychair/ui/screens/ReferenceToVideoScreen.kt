@@ -213,7 +213,7 @@ fun ReferenceToVideoScreen(
         )
     }
     if (showFilms) {
-        FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) })
+        FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) }, onStory = { navigate(MainRoute.Story) })
     }
     if (showPeople) {
         PeopleSheet(

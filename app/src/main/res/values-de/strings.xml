@@ -1288,6 +1288,11 @@
     <string name="films_add_to_title">Clip zum Film hinzufügen</string>
     <string name="films_new">Neuer Film</string>
     <string name="films_empty">Noch keine Filme. Erstelle einen und füge dann Clips aus der Galerie oder vom Handy hinzu.</string>
+    <string name="films_from_stories">Aus deinen Geschichten</string>
+    <string name="films_yours">Deine Filme</string>
+    <string name="films_story_so_far">%1$d von %2$d Clips fertig. Zum Weitermachen antippen</string>
+    <string name="films_story_to_join">Alle Clips sind fertig. Zum Zusammenfügen antippen</string>
+    <string name="films_open_story">Geschichte öffnen</string>
     <string name="films_name_title">Filmname</string>
     <string name="films_hint">Clips werden in dieser Reihenfolge abgespielt. Tippe einen an, um ihn anzusehen, oder halte ihn gedrückt, um die Szene danach zu erstellen.</string>
     <string name="films_add_clips">Clips hinzufügen</string>

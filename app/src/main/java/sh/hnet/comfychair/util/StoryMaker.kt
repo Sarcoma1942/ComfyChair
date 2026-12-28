@@ -309,6 +309,20 @@ object StoryMaker {
 
     fun boards(story: Story): List<Storyboard> = story.chapters.mapNotNull(::board)
 
+    /** A film made of a story, or one being made, for the list of films. */
+    class Made(val story: Story, val clips: Int, val of: Int, val film: File?, val cover: File?)
+
+    /** The stories that have been laid out, the newest first, with their films as far as they are. */
+    fun made(): List<Made> = _stories.value.asReversed().mapNotNull { story ->
+        val boards = boards(story).ifEmpty { return@mapNotNull null }
+        val takes = boards.flatMap { it.takes }
+        val single = boards.singleOrNull()?.takeIf { story.chapters.size == 1 }
+        val whole = boards.size == story.chapters.size && boards.all { it.complete }
+        val film = if (single != null) FilmMaker.film(single).takeIf { single.joined == single.takes }
+        else storage.film(story.id).takeIf { it.lastModified() >= (takes.maxOfOrNull(FilmMaker::clipTime) ?: 0L) }
+        Made(story, takes.size, boards.sumOf { it.scenes.size }, film?.takeIf { whole && it.exists() }, takes.firstOrNull()?.let(FilmMaker::clip))
+    }
+
     /** The scenes of each of [boards], with the words of the chapter it was laid out from; none for one that wasn't. */
     fun narrated(boards: List<Storyboard>): List<Pair<String, List<NarratedScene>>> {
         return boards.map { board -> _stories.value.firstNotNullOfOrNull { story -> story.chapters.firstOrNull { it.boardId == board.id } }?.text.orEmpty() to FilmMaker.narrated(board) }

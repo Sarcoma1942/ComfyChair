@@ -1323,6 +1323,11 @@
     <string name="films_add_to_title">Add clip to film</string>
     <string name="films_new">New film</string>
     <string name="films_empty">No films yet. Make one, then add clips from your gallery or your phone.</string>
+    <string name="films_from_stories">From your stories</string>
+    <string name="films_yours">Your films</string>
+    <string name="films_story_so_far">%1$d of %2$d clips made. Tap to go on</string>
+    <string name="films_story_to_join">All clips are made. Tap to join them</string>
+    <string name="films_open_story">Open the story</string>
     <string name="films_name_title">Film name</string>
     <string name="films_hint">Clips play in this order. Tap one to watch it, or hold it to make the scene that comes after it.</string>
     <string name="films_add_clips">Add clips</string>
