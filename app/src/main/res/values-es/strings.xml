@@ -590,6 +590,8 @@
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
     <string name="video_previous_frame">Fotograma anterior</string>
     <string name="video_next_frame">Fotograma siguiente</string>
+    <string name="video_sharpen">Nitidez</string>
+    <string name="video_sharpen_compare">Comparar</string>
     <string name="video_loop">Repetir</string>
     <string name="video_loop_on">Activado</string>
     <string name="video_loop_off">Desactivado</string>

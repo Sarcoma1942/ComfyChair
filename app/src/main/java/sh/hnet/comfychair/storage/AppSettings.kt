@@ -16,6 +16,7 @@ object AppSettings {
     private const val KEY_MEMORY_FIRST_CACHE = "memory_first_cache"
     private const val KEY_LIVE_PREVIEW_ENABLED = "live_preview_enabled"
     private const val KEY_VIEWER_LOOP = "viewer_loop"
+    private const val KEY_VIEWER_SHARPEN = "viewer_sharpen"
     private const val KEY_DEBUG_LOGGING_ENABLED = "debug_logging_enabled"
     private const val KEY_AUTO_CONNECT = "autoConnect"
     private const val KEY_DISABLED_WORKFLOWS = "disabled_workflows"
@@ -51,6 +52,14 @@ object AppSettings {
 
     fun setViewerLoop(context: Context, loop: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_VIEWER_LOOP, loop).apply()
+    }
+
+    /** Whether the media viewer sharpens videos while they play; off by default. */
+    fun isViewerSharpen(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_VIEWER_SHARPEN, false)
+
+    fun setViewerSharpen(context: Context, sharpen: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_VIEWER_SHARPEN, sharpen).apply()
     }
 
     fun setLivePreviewEnabled(context: Context, enabled: Boolean) {

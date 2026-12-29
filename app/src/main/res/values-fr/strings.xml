@@ -590,6 +590,8 @@
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
     <string name="video_previous_frame">Image précédente</string>
     <string name="video_next_frame">Image suivante</string>
+    <string name="video_sharpen">Netteté</string>
+    <string name="video_sharpen_compare">Comparer</string>
     <string name="video_loop">Boucle</string>
     <string name="video_loop_on">Activée</string>
     <string name="video_loop_off">Désactivée</string>
