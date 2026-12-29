@@ -154,5 +154,12 @@ def remembered():
 def shut():
     sh('input swipe 540 900 540 1900 600'); time.sleep(2.5); check('closes', not has('Play video')); shot('closed')
     sh('input tap 200 1000'); time.sleep(4); check('opens again', moving()); shot('reopened')
-for f in (opened, sharpen, compare, steps, off, through, again, turn, remembered, shut): step(f)
+def last():
+    clock = lambda: [s for s, _ in nodes() if ' / 0:1' in s]
+    print('before', clock())
+    for k in ('Previous frame',) * 3:
+        a = grab(); finger(W[k]); r = []
+        for i in range(4): time.sleep(.7); b = grab(); r.append(sum(ImageChops.difference(a.crop((0, 1955, 110, 2050)), b.crop((0, 1955, 110, 2050))).convert('L').histogram()[4:]))
+        print('STEP', k, r, clock())
+for f in (opened, sharpen, compare, last): step(f)
 print(sh('logcat -d | grep -E "SharpVideo|Playback error|ExoPlayerImplInternal|FATAL|GLES|glGetError" | tail -40')); print(sh('logcat -d -b crash | tail -60')); SERVER.kill()

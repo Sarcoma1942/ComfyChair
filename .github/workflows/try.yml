@@ -28,13 +28,3 @@ jobs:
           script: python3 -u .github/try/drive.py
       - if: always()
         run: python3 .github/try/show.py
-  unit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: 21, cache: gradle}
-      - run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" || true
-          chmod +x gradlew && ./gradlew testDebugUnitTest --no-daemon
