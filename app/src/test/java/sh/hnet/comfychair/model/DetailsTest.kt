@@ -125,6 +125,13 @@ class DetailsTest {
     }
 
     @Test
+    fun aFrightStaysAFright() {
+        fun tone(actions: String) = "Keep the tone of the plan" in Details.question("Actions: $actions", emptyList(), 8, ahead = true)
+        assertTrue(tone("A zombie bites <Subject 1>'s arm.") && tone("<Subject 1> punches <Subject 2>."))
+        assertTrue(!tone("<Subject 1> brushes his teeth.") && !tone("[Shot 2] <Subject 1> waves."))
+    }
+
+    @Test
     fun aSceneThatGoesOnHasNoStart() {
         val prompt = "Actions: <Subject 1> takes off his coat."
         val asked = Details.question(prompt, emptyList(), 8, goesOn = true, ahead = true)

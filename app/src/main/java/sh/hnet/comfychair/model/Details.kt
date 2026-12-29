@@ -41,6 +41,9 @@ object Details {
     /** Clothes coming off or going on, which H3 makes slide away by themselves unless it's told how */
     private val changing = Regex("\\b(?:undress|unbutton|unzip|unlac|button(?:s|ing) up|zip(?:s|ping) up|get(?:s|ting)? (?:un)?dressed|strip|(?:tak(?:e|es|ing)|pull(?:s|ing)?|slip(?:s|ping)?|kick(?:s|ing)?|put(?:s|ting)?) (?:[^.]{0,40} )?(?:off|on)\\b|remov(?:e|es|ing))", RegexOption.IGNORE_CASE)
 
+    /** Fights and horror, which a careful language model may water down */
+    private val violent = Regex("\\b(?:blood|bleed|gor[ey]|wound|zombie|monster|vampire|werewol|horror|terrif|scream|fight|fought|punch|stab|slash|shoot|shot\\b(?! \\d)|kill|murder|corpse|dead\\b|attack|bit(?:e|es|ing)\\b|knife|sword|axe\\b|gun)", RegexOption.IGNORE_CASE)
+
     private fun speaks(text: String) = "<d>" in text
 
     /**
@@ -176,6 +179,9 @@ object Details {
         if (ahead && steps.any(changing::containsMatchIn)) append(
             "- Clothes come off or go on the way they really do: say what the garment is, which buttons, zip or laces the fingers undo and in which order, how it slides from each shoulder and which arm leaves which sleeve first, and where it ends up. " +
                 "Where the plan doesn't say what comes off, it's the outer layer, such as a shirt worn over a T-shirt. Whatever it says, write only as far as everyone is still covered by the clothes beneath, and say what those are.\n"
+        )
+        if (ahead && violent.containsMatchIn(prompt)) append(
+            "- Keep the tone of the plan. Its fights, frights, blood and wounds are meant: show them as plainly and as strongly as it does, don't soften or leave out any of it, and add none that it doesn't have. Don't dwell on torn bodies.\n"
         )
         val each = when (steps.size) {
             0, 1 -> "six to eight sentences"

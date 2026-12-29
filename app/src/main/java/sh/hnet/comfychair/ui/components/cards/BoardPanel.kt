@@ -140,7 +140,7 @@ fun BoardPanel(
     // Details written for these cards, also while another screen or scene was shown
     val written by TextWriter.jobs.collectAsState()
     // Written out in full before it's made, or to see it
-    val writingFull = SceneWriter.works.collectAsState().value[viewModel.ownerId]
+    val writingFull = SceneWriter.works.collectAsState().value[viewModel.writesFor]
     val fullTexts by SceneWriter.written.collectAsState()
     val writesFull by SceneWriter.automatic.collectAsState()
     val writingDetails = !state.editMode && written.any { it.key == viewModel.detailsKey(state) && it.running }
@@ -228,7 +228,7 @@ fun BoardPanel(
                         )
                         // Where it's always seen, however little room the rows have
                         if (writingDetails) DetailsButton(state, viewModel, Modifier.weight(1f))
-                        else if (writingFull != null) WritingFirst(viewModel.ownerId, writingFull, Modifier.weight(1f))
+                        else if (writingFull != null) WritingFirst(viewModel.writesFor, writingFull, Modifier.weight(1f))
                         else Text(
                             if (missing.isEmpty()) stringResource(RowLook.of(tab).trayHint)
                             else stringResource(R.string.board_thin, missing.take(2).map { stringResource(sectionLabel(it)) }.joinToString(", ")),

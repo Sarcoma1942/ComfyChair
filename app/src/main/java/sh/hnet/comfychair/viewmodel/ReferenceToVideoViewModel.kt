@@ -459,6 +459,9 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /** How long the video is that the cards are for, in seconds. */
     protected open fun shotSeconds(state: ReferenceToVideoUiState): Int = ((state.params.length.toIntOrNull() ?: 0) / ClipLength.H3_FPS.toDouble()).roundToInt().coerceAtLeast(1)
 
+    /** Who [SceneWriter] writes for when this screen asks. */
+    val writesFor: String get() = ownerId
+
     /** The scene of [state] carries straight on from another. */
     protected open fun goesOn(state: ReferenceToVideoUiState): Boolean = false
 
