@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import sh.hnet.comfychair.R
@@ -72,8 +70,7 @@ fun MetadataBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        sheetState = sheetState
     ) {
         NoOverscrollContainer {
             Column(
@@ -189,7 +186,7 @@ fun MetadataBottomSheet(
 }
 
 /**
- * A single row in the metadata sheet.
+ * A single row in the metadata sheet, with the whole value however long it is.
  *
  * @param label The label to display
  * @param value The value to display
@@ -205,37 +202,48 @@ private fun MetadataRow(
     onCopy: () -> Unit,
     onSave: (() -> Unit)? = null
 ) {
+    val buttons = @Composable {
+        if (onSave != null) {
+            TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_bookmark_add), stringResource(R.string.metadata_save_prompt), onSave)
+        }
+        TooltipIconButton(
+            ImageVector.vectorResource(R.drawable.ic_content_copy),
+            stringResource(R.string.content_description_copy_value, label),
+            onCopy
+        )
+    }
+    // A long value goes under its label and buttons, over the full width
+    val long = value.length > LONG_VALUE
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(2.dp))
+        Column(modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = if (long) 4.dp else 12.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!long) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(text = value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                buttons()
+            }
+            if (long) {
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 5,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.padding(end = 12.dp)
                 )
             }
-            if (onSave != null) {
-                TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_bookmark_add), stringResource(R.string.metadata_save_prompt), onSave)
-            }
-            TooltipIconButton(
-                ImageVector.vectorResource(R.drawable.ic_content_copy),
-                stringResource(R.string.content_description_copy_value, label),
-                onCopy
-            )
         }
     }
 }
+
+/** Longer values than this (prompts) get the row's full width */
+private const val LONG_VALUE = 120
 
 /**
  * Data class for metadata item display.
@@ -254,18 +262,6 @@ private data class MetadataItem(
  */
 private fun buildMetadataItems(metadata: GenerationMetadata, context: Context): List<MetadataItem> {
     val items = mutableListOf<MetadataItem>()
-
-    metadata.positivePrompt?.let {
-        items.add(MetadataItem(
-            label = context.getString(R.string.metadata_positive_prompt),
-            value = it,
-            isPositivePrompt = true
-        ))
-    }
-
-    metadata.negativePrompt?.let {
-        items.add(MetadataItem(context.getString(R.string.metadata_negative_prompt), it))
-    }
 
     metadata.models.forEach { model ->
         items.add(MetadataItem(context.getString(R.string.metadata_model), model))
@@ -317,6 +313,19 @@ private fun buildMetadataItems(metadata: GenerationMetadata, context: Context): 
         items.add(MetadataItem(context.getString(R.string.metadata_vae), vae))
     }
 
+    // The prompts last: a long one would push everything else screens down
+    metadata.positivePrompt?.let {
+        items.add(MetadataItem(
+            label = context.getString(R.string.metadata_positive_prompt),
+            value = it,
+            isPositivePrompt = true
+        ))
+    }
+
+    metadata.negativePrompt?.let {
+        items.add(MetadataItem(context.getString(R.string.metadata_negative_prompt), it))
+    }
+
     return items
 }
 
@@ -340,8 +349,7 @@ fun FileStatsSheet(stats: sh.hnet.comfychair.util.FileStats?, failed: Boolean, o
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier

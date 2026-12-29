@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 272:** **The Info button shows the whole prompt.** It used to stop after five lines. The model, seed and the other settings now come first, and the prompt follows underneath in full, over the whole width. **File info** works for videos again too; it could say "Couldn't read this file".
 - **Build 266:** **Sharpen has learned real faces, and there's a lot more to play with.** The small AI network was made for cartoons. It has now been taught on 2,800 real photos, mostly of people, so eyes, hair and skin come out clearly crisper. The new button next to **Sharpen** opens all of its controls:
   - **Clean up** smooths blocky and noisy patches as it sharpens, so higher amounts look less gritty.
   - **Colour pop** gives richer colour and contrast, and goes easy on skin. **Film grain** adds a light sprinkle that hides the plastic look. Each has its own plus and minus.
