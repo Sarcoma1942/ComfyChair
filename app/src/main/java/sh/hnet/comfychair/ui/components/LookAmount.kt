@@ -17,21 +17,33 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
-import sh.hnet.comfychair.util.SharpVideo
 
-/** How strongly videos are sharpened: minus, the amount (+1 to +10), plus. In the player and in the settings. */
+/**
+ * How much of something videos get while they play: minus, the amount (up to +10), plus. In the player and in the
+ * settings.
+ *
+ * @param label What it's an amount of, for the buttons to say
+ */
 @Composable
-fun SharpenAmount(amount: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, buttonSize: Dp = 40.dp) {
+fun LookAmount(
+    label: String,
+    amount: Int,
+    range: IntRange,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    buttonSize: Dp = 40.dp
+) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = { onChange(amount - 1) },
-            enabled = enabled && amount > SharpVideo.AMOUNTS.first,
+            enabled = enabled && amount > range.first,
             modifier = Modifier.size(buttonSize)
         ) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_remove), stringResource(R.string.video_sharpen_less), Modifier.size(20.dp))
+            Icon(ImageVector.vectorResource(R.drawable.ic_remove), stringResource(R.string.video_look_less, label), Modifier.size(20.dp))
         }
         Text(
-            "+$amount",
+            if (amount == 0) "0" else "+$amount",
             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -40,10 +52,10 @@ fun SharpenAmount(amount: Int, onChange: (Int) -> Unit, modifier: Modifier = Mod
         )
         IconButton(
             onClick = { onChange(amount + 1) },
-            enabled = enabled && amount < SharpVideo.AMOUNTS.last,
+            enabled = enabled && amount < range.last,
             modifier = Modifier.size(buttonSize)
         ) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_add), stringResource(R.string.video_sharpen_more), Modifier.size(20.dp))
+            Icon(ImageVector.vectorResource(R.drawable.ic_add), stringResource(R.string.video_look_more, label), Modifier.size(20.dp))
         }
     }
 }

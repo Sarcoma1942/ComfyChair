@@ -303,6 +303,11 @@ fun VideoPlayer(
                                 }
                         )
 
+                        // Side by side: the line between the halves, to be moved
+                        if (surface == SharedVideoPlayer.Surface.VIEWER && !presentationState.coverSurface) {
+                            CompareLine(Modifier.aspectRatio(playerVideoAspectRatio).fillMaxSize())
+                        }
+
                         // Shutter overlay - show until surface is ready (first frame rendered)
                         if (presentationState.coverSurface) {
                             if (currentThumbnail != null) {

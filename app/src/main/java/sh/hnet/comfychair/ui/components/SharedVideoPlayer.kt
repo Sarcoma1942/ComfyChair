@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import sh.hnet.comfychair.cache.InMemoryVideo
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.util.SharpEffect
+import sh.hnet.comfychair.util.SharpLook
 import sh.hnet.comfychair.util.SharpVideo
 
 /**
@@ -53,8 +54,9 @@ object SharedVideoPlayer {
      * @param frameRate Frames per second of the video track, null when the container doesn't say
      * @param ended Stopped on the last frame (only with looping off, in the viewer)
      * @param sharpen The viewer sharpens the video while it plays ([SharpVideo])
-     * @param sharpenAmount How strongly
-     * @param compare Only its right half, next to the left as it was
+     * @param look How it does that
+     * @param compare Only right of [split], next to the rest as it was
+     * @param tuning The controls for the look are open; they stay open from one video to the next
      */
     data class State(
         val isLoading: Boolean = true,
@@ -66,8 +68,10 @@ object SharedVideoPlayer {
         val loop: Boolean = true,
         val ended: Boolean = false,
         val sharpen: Boolean = false,
-        val sharpenAmount: Int = SharpVideo.DEFAULT_AMOUNT,
-        val compare: Boolean = false
+        val look: SharpLook = SharpLook(),
+        val compare: Boolean = false,
+        val split: Float = 0.5f,
+        val tuning: Boolean = false
     )
 
     private val _state = MutableStateFlow(State())
@@ -89,6 +93,7 @@ object SharedVideoPlayer {
     private var consumerCount = 0
     private val handler = Handler(Looper.getMainLooper())
     private var pendingStopRunnable: Runnable? = null
+    private var splitRedraw: Runnable? = null
 
     /**
      * Get or create the shared ExoPlayer instance.
@@ -172,7 +177,7 @@ object SharedVideoPlayer {
             Player.REPEAT_MODE_OFF
         }
         applySound(player, muted = if (surface == Surface.PREVIEW) previewSoundUri != uri else viewerMuted)
-        _state.update { it.copy(sharpen = AppSettings.isViewerSharpen(context), sharpenAmount = AppSettings.getViewerSharpenAmount(context)) }
+        _state.update { it.copy(sharpen = AppSettings.isViewerSharpen(context), look = AppSettings.getViewerLook(context)) }
         val sharpStarts = applySharp(player)
 
         if (currentUri != uri || sharpStarts) {
@@ -217,7 +222,8 @@ object SharedVideoPlayer {
     fun startViewerSession() {
         viewerMuted = false
         viewerPositions.clear()
-        _state.update { it.copy(compare = false) }
+        _state.update { it.copy(compare = false, split = 0.5f) }
+        SharpVideo.split = 0.5f
     }
 
     private fun rememberViewerPosition() {
@@ -240,17 +246,31 @@ object SharedVideoPlayer {
         sharpChanged()
     }
 
-    /** How strongly it sharpens: remembered app-wide, and seen at once. */
-    fun setSharpenAmount(context: Context, amount: Int) {
-        AppSettings.setViewerSharpenAmount(context, amount)
-        _state.update { it.copy(sharpenAmount = AppSettings.getViewerSharpenAmount(context)) }
+    /** How it sharpens: remembered app-wide, and seen at once. */
+    fun setLook(context: Context, look: SharpLook) {
+        AppSettings.setViewerLook(context, look)
+        _state.update { it.copy(look = AppSettings.getViewerLook(context)) }
         sharpChanged()
     }
+
+    fun setTuning(tuning: Boolean) = _state.update { it.copy(tuning = tuning) }
 
     /** Sharpened next to how it was, for this viewer session. */
     fun setCompare(compare: Boolean) {
         _state.update { it.copy(compare = compare) }
         sharpChanged()
+    }
+
+    /** Where the two halves meet, following the finger. */
+    fun setSplit(split: Float) {
+        _state.update { it.copy(split = split.coerceIn(0f, 1f)) }
+        SharpVideo.split = _state.value.split
+        // Playing, the next frame has it. Stopped, the frame is drawn again, but not for each of the finger's movements
+        if (exoPlayer?.isPlaying != false || splitRedraw != null) return
+        splitRedraw = Runnable {
+            splitRedraw = null
+            exoPlayer?.let { if (!it.isPlaying) redraw(it) }
+        }.also { handler.postDelayed(it, SPLIT_REDRAW_MS) }
     }
 
     private fun sharpChanged() {
@@ -271,7 +291,7 @@ object SharedVideoPlayer {
     @OptIn(UnstableApi::class)
     private fun applySharp(player: ExoPlayer): Boolean {
         val shown = _state.value
-        SharpVideo.amount = shown.sharpenAmount
+        SharpVideo.look = shown.look
         SharpVideo.mode = when {
             surface != Surface.VIEWER || !shown.sharpen -> SharpVideo.Mode.OFF
             shown.compare -> SharpVideo.Mode.COMPARE
@@ -407,7 +427,7 @@ object SharedVideoPlayer {
             val tracks = player.currentTracks
             val known = !tracks.isEmpty
             val videoFormat = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }?.takeIf { it.length > 0 }?.getTrackFormat(0)
-            _state.value = State(
+            _state.value = _state.value.copy(
                 // Not tied to a known length: some videos (e.g. MiniMax H3 with sound) report none, and the controls
                 // would otherwise stay disabled while the video plays
                 isLoading = (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE) &&
@@ -418,10 +438,7 @@ object SharedVideoPlayer {
                 frameRate = videoFormat?.frameRate?.takeIf { it > 0f },
                 muted = player.volume == 0f,
                 loop = player.repeatMode != Player.REPEAT_MODE_OFF,
-                ended = player.playbackState == Player.STATE_ENDED,
-                sharpen = _state.value.sharpen,
-                sharpenAmount = _state.value.sharpenAmount,
-                compare = _state.value.compare
+                ended = player.playbackState == Player.STATE_ENDED
             )
         }
     }
@@ -478,4 +495,5 @@ object SharedVideoPlayer {
 
     // Assumed when the video track doesn't give its frame rate
     private const val DEFAULT_FRAME_RATE = 24.0
+    private const val SPLIT_REDRAW_MS = 100L
 }

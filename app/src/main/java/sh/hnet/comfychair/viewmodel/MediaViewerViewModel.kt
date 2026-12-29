@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.cache.InMemoryVideo
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
 import sh.hnet.comfychair.connection.ConnectionManager
@@ -27,6 +28,8 @@ import sh.hnet.comfychair.ui.components.SharedVideoPlayer
 import sh.hnet.comfychair.ui.components.SourceMedia
 import sh.hnet.comfychair.ui.components.mediaOriginKey
 import sh.hnet.comfychair.ui.components.readShownVideo
+import sh.hnet.comfychair.util.SharpCopy
+import sh.hnet.comfychair.util.SharpLook
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.GenerationMetadata
@@ -695,6 +698,23 @@ class MediaViewerViewModel : ViewModel() {
                     else -> R.string.error_save_image
                 }
             ))
+        }
+    }
+
+    /** A copy that looks as it does sharpened in the player, saved or shared. */
+    fun sharpCopy(look: SharpLook, share: Boolean) {
+        val context = applicationContext ?: return
+        val state = _uiState.value
+        if (!state.showsVideo()) return
+        SharpCopy.make(context, look, share) { file ->
+            val shown = state.currentVideoUri
+            val item = state.currentItem
+            if (shown != null) {
+                InMemoryVideo.openInputStream(context, shown)?.use { from -> file.outputStream().use { from.copyTo(it) } } != null
+            } else {
+                val bytes = item?.let { MediaCache.fetchVideoBytes(it.toCacheKey(), it.subfolder, it.type) }
+                bytes?.let { file.writeBytes(it) } != null
+            }
         }
     }
 
