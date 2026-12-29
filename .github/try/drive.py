@@ -111,7 +111,12 @@ def first():
     time.sleep(1); shot('writing'); texts(); wait('Read it while you wait', 60); time.sleep(1); shot('casting'); tap('Read it while you wait'); time.sleep(1); shot('reading'); t = texts(); assert any('hall 1' in w for w in t) and any(w.startswith('Climb') for w in t)
     tap('Hide the words'); wait('Filming this page', 90); time.sleep(4); shot('filming'); texts(); wait('Full screen', 90); time.sleep(1); shot('playing'); t = texts(); assert ('Show the choices' in t) != any(w.startswith('Climb') for w in t)
     wait('What do you do?', 30); time.sleep(1); shot('choices'); t = texts(); assert 'Something else…' in t and 'Play it again' in t
-def fullscreen(): tap('Full screen'); time.sleep(1.5); shot('full'); texts(); tap('Climb*'); time.sleep(1.5); shot('second'); t = texts(); assert any('You chose: Climb' in w for w in t)
+def lit(name):
+    im = Image.open(sorted(glob.glob(f'/tmp/shots/*-{name}.png'))[-1]).convert('RGB'); w, h = im.size
+    c = im.getpixel((w // 2, h // 5 * 2)); print(name, c); assert sum(c) > 60
+def fullscreen():
+    tap('Full screen'); time.sleep(2); shot('full'); lit('full'); tap('Close full screen'); time.sleep(1.5); shot('small-again'); lit('small-again')
+    tap('Play it again'); time.sleep(1); shot('replayed'); wait('Play it again', 40); tap('Full screen'); time.sleep(1.5); texts(); tap('Climb*'); time.sleep(1.5); shot('second'); t = texts(); assert any('You chose: Climb' in w for w in t)
 def watch(): wait('Full screen', 120); wait('What do you do?', 30); time.sleep(1)
 def second(): watch(); shot('second-choices'); t = texts(); assert 'Page 2' in t
 def fatal(): tap('Open door*'); wait('Full screen', 120); wait('That was the wrong', 30); time.sleep(1); shot('dead'); t = texts(); assert 'Make it one film' in t and not any(w.startswith('Climb') for w in t)

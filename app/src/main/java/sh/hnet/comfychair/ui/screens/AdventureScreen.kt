@@ -439,6 +439,13 @@ private class PagePlayer(val player: ExoPlayer) {
         if (ended) player.seekTo(0, 0)
         if (playing) player.pause() else player.play()
     }
+
+    /** What's played to the end isn't drawn anew where it's shown next (full screen and back), so its last picture is asked for. */
+    fun showLast() {
+        if (!ended || player.duration == C.TIME_UNSET) return
+        player.pause()
+        player.seekTo((player.duration - 60).coerceAtLeast(0))
+    }
 }
 
 @Composable
@@ -456,11 +463,13 @@ private fun rememberPagePlayer(pageId: String, clips: List<File>, onEnded: () ->
         page.player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 page.playing = isPlaying
+                if (isPlaying) page.ended = false
             }
 
             override fun onPlaybackStateChanged(state: Int) {
-                page.ended = state == Player.STATE_ENDED
-                if (page.ended) ended()
+                if (state != Player.STATE_ENDED) return
+                page.ended = true
+                ended()
             }
 
             override fun onVideoSizeChanged(size: VideoSize) {
@@ -490,6 +499,7 @@ private fun PageFilm(page: PagePlayer, modifier: Modifier) {
         view.keepScreenOn = page.playing
         onDispose { view.keepScreenOn = false }
     }
+    LaunchedEffect(page) { page.showLast() }
     Box(modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = page::toggle), contentAlignment = Alignment.Center) {
         if (!page.failed) PlayerSurface(player = page.player, surfaceType = SURFACE_TYPE_TEXTURE_VIEW, modifier = Modifier.aspectRatio(page.shape))
         if (!page.playing && !page.failed) Icon(
