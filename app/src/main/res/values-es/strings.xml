@@ -1812,7 +1812,8 @@
     <string name="photo_button_change">Cambiar este botón</string>
     <string name="photo_button_name">Nombre del botón</string>
     <string name="photo_button_look">En qué fijarse</string>
-    <string name="photo_button_look_hint">Por ejemplo: cada tatuaje, dónde está y qué muestra</string>
+    <string name="photo_button_look_hint">Dilo a tu manera, por ejemplo: cada tatuaje, dónde está y qué muestra</string>
+    <string name="photo_button_polish">Aclarar mis palabras</string>
     <string name="photo_button_section">Qué son sus tarjetas</string>
     <string name="photo_section_person">Aspecto de una persona</string>
     <string name="photo_reading">Mirando para: %1$s</string>

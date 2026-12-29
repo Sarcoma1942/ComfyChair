@@ -14,6 +14,9 @@ object Polish {
     /** [section] of [question] for somebody rather than something */
     const val PERSON = "Person"
 
+    /** [section] of [read] for what a photo button is to look for in a picture, asked with [lookQuestion] */
+    const val LOOK = "Look"
+
     /** What was made of the words, and a name for the card where one was given. */
     data class Answer(val name: String, val words: String)
 
@@ -66,6 +69,54 @@ object Polish {
         append("\n\nAnswer in this form and nothing else: a short name of at most four words, then the sign |, then the description.")
     }
 
+    /** What cards of a section are about, for the model to know which side of a picture is meant. */
+    private fun about(section: String): String = when (section) {
+        "People" -> "how the person in the picture looks"
+        "Scene" -> "the place in the picture, without the people"
+        "Actions" -> "how the person in the picture holds their body and what they do"
+        "Camera" -> "how the picture was taken: distance, height, angle and what is sharp"
+        "Lighting" -> "the light in the picture"
+        else -> "the look of the picture as a whole"
+    }
+
+    /**
+     * What the model is asked, to make a clear request of the [rough] words on a photo button. It's for any picture, so
+     * nothing may be made up about what is in one.
+     *
+     * @param section Where the button's cards go, one of [PhotoButton.SECTIONS]
+     */
+    fun lookQuestion(section: String, name: String, rough: String): String = buildString {
+        append("Someone tells a vision model, in rough words, which part of a picture to describe. The model gets a different picture each time. Rewrite the rough words as a clear request it can't misunderstand.\n\n")
+        append("- First work out which thing they mean. Rough words are often misspelt or roundabout; call the thing by its usual name, such as a necklace for a shiny thing round the neck.\n")
+        append("- Ask for that thing only, never for the rest of the picture. Then list the four to seven details of it that matter most for drawing it again.\n")
+        append("- Keep everything they ask for. If they leave something out, end with a sentence that says so. If they leave nothing out, don't either.\n")
+        append("- You haven't seen the picture, so don't say what is in it.\n")
+        append("- Plain English, one to three short sentences, all in one request, whatever language the rough words are in.\n")
+        append(if (Telling.saidIn(rough)) "- Keep what they say about how much to write.\n\n" else "- Say nothing about how long the description is to be.\n\n")
+        // Without examples the model asks for the whole person, whatever was meant
+        append("Examples:\n")
+        append("Rough words: wat there wearin on there hed\n")
+        append("Headwear | Whatever the person wears on their head, such as a hat, cap, scarf or helmet: its kind, shape, colour, material, trimmings and the angle it is worn at.\n")
+        append("Rough words: them wall things n how knackerd it all is, not the floor\n")
+        append("Walls and wear | The walls and what hangs on them: colour, material, pictures, shelves and lamps, and every sign of age, such as cracks, stains, peeling paint or damp. Leave the floor out.\n")
+        append("Rough words: fingers n the rings, how there holdin the cup\n")
+        append("Hands and rings | The person's hands: how each finger is placed, how they grip the cup, the length and colour of the nails, and every ring, with its finger, metal and stone.\n\n")
+        append("Now this one. It is for a card about ${about(section)}, but the rough words decide what is meant.\n")
+        if (name.isNotBlank()) append("Called: ${name.trim()}\n")
+        append("Rough words: ${rough.trim()}\n\n")
+        append("Answer with one line in the form of the examples and nothing else: a short name of at most three words, then the sign |, then the request.")
+    }
+
+    /** What the user said about how much to write mustn't be lost, and what they didn't say mustn't be added: it goes before the button's own choice. */
+    private fun sameLength(words: String, rough: String): String {
+        fun sentences(text: String) = text.split(Regex("(?<=[.!?])\\s+")).filter { it.isNotBlank() }
+        return when {
+            Telling.saidIn(rough) == Telling.saidIn(words) -> words
+            Telling.saidIn(rough) -> "$words ${sentences(rough.trim()).filter(Telling::saidIn).joinToString(" ")}"
+            else -> sentences(words).filterNot(Telling::saidIn).joinToString(" ").ifEmpty { words }
+        }
+    }
+
     /** The model's [answer] to the [rough] words, or null when there is nothing in it. */
     fun read(answer: String, section: String, rough: String): Answer? {
         val lines = answer.lines().map { it.replace("*", "").trim() }.filter { it.trim('|', ' ', '-').isNotEmpty() }
@@ -79,6 +130,7 @@ object Polish {
         if (words.none(Char::isLetter)) return null
         when (section) {
             PERSON -> words = words.replaceFirstChar { it.lowercase() }.trimEnd('.')
+            LOOK -> words = sameLength(words.replaceFirst(Regex("^request\\s*:\\s*", RegexOption.IGNORE_CASE), "").replaceFirstChar { it.uppercase() }, rough)
             "People", "Actions" -> {
                 // "They dance" said of one person is "dances"
                 words = Regex("^They (\\w+)", RegexOption.IGNORE_CASE).replace(words) { it.value.dropLast(it.groupValues[1].length) + ofOne(it.groupValues[1]) }

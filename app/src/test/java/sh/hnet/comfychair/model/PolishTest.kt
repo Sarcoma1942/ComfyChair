@@ -49,4 +49,20 @@ class PolishTest {
         assertEquals("The room in <Picture 2> Green tiles.", Polish.read("Room | green tiles.", "Scene", "The room in <Picture 2>")!!.words)
         assertEquals("The room in <Picture 2> has green tiles.", Polish.read("Room | The room in <Picture 2> has green tiles.", "Scene", "room <Picture 2>")!!.words)
     }
+
+    @Test
+    fun clearRequests() {
+        val q = Polish.lookQuestion("People", "", "there shoos n that")
+        assertTrue("Rough words: there shoos n that" in q && "how the person in the picture looks" in q && "Say nothing about how long" in q)
+        assertFalse("Called:" in q)
+        assertTrue("Keep what they say about how much" in Polish.lookQuestion("Style", "Colours", "the colors in 2 paragraphs"))
+        fun look(answer: String, rough: String) = Polish.read(answer, Polish.LOOK, rough)!!
+        val a = look("Footwear | the person's shoes: type, colour and material.", "there shoos n that")
+        assertEquals("Footwear", a.name)
+        assertEquals("The person's shoes: type, colour and material.", a.words)
+        // How much to write is the user's to say
+        assertEquals("The person's shoes.", look("Shoes | The person's shoes. Write three sentences.", "shoos").words)
+        assertEquals("The colours. do it in 2 paragraphs", look("Colours | The colours.", "colors. do it in 2 paragraphs").words)
+        assertEquals("The colours, in two paragraphs.", look("Colours | The colours, in two paragraphs.", "colors in 2 paragraphs").words)
+    }
 }

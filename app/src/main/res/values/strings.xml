@@ -1811,7 +1811,8 @@
     <string name="photo_button_change">Change this button</string>
     <string name="photo_button_name">Button name</string>
     <string name="photo_button_look">What to look for</string>
-    <string name="photo_button_look_hint">For example: every tattoo, where it is and what it shows</string>
+    <string name="photo_button_look_hint">Say it your own way, for example: every tattoo, where it is and what it shows</string>
+    <string name="photo_button_polish">Make my wording clear</string>
     <string name="photo_button_section">What its cards are</string>
     <string name="photo_section_person">How someone looks</string>
     <string name="photo_reading">Looking at it for: %1$s</string>
