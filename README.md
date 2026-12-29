@@ -18,6 +18,16 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build @@:** **Sharpen has learned real faces, and there's a lot more to play with.** The small AI network was made for cartoons. It has now been taught on 2,800 real photos, mostly of people, so eyes, hair and skin come out clearly crisper. The new button next to **Sharpen** opens all of its controls:
+  - **Clean up** smooths blocky and noisy patches as it sharpens, so higher amounts look less gritty.
+  - **Colour pop** gives richer colour and contrast, and goes easy on skin. **Film grain** adds a light sprinkle that hides the plastic look. Each has its own plus and minus.
+  - **Save sharpened copy** makes a copy of the clip that looks the same everywhere, up to twice as large, and puts it in your phone's gallery. The button next to it shares it. The clip itself isn't changed.
+  - The line of **Side by side** can be dragged across the picture.
+  - It says how long your phone takes for each picture. If that's too long to play smoothly, it goes over to a lighter network by itself.
+  - Everything is remembered, is in the backup, and is in **Settings > Generation** too.
+- **Build 256:** **Tonight's films: line up several stories and wake up to finished films.** On a story's scenes, tap **Make it tonight**, add other stories, put them in order and pick a time. At that time the phone wakes up by itself, sends everything to your PC and goes back to sleep. Now and then it looks in to fetch the clips and has anything that went wrong made once more. At the end it joins the films and leaves a quiet notification.
+  - Leave your PC on and the phone on Wi-Fi. If the app offers **Let it run at night**, tap it, so the phone doesn't put it to sleep before the start.
+  - The menu with your stories has **Tonight's films** too. It shows how far each film is, and you can stop them all there.
 - **Build 250:** **Choose how strong Sharpen is, from +1 to +10.** There's a plus and minus next to **Sharpen** in the full screen player, so you can see each step as you tap, and the same in **Settings > Generation**. +1 is what it did before. Sharpen is now on by default, at +3, and the app remembers the amount you pick. It's in the backup too.
 - **Build 246:** **Sharper videos while they play.** The full screen player has a **Sharpen** button. Your phone's own graphics chip then doubles each picture with a small AI network and sharpens it as the clip plays, so there's nothing to wait for and your PC does nothing.
   - **Side by side** shows the left half as it was and the right half sharper, playing or paused, so you can see what it does.
@@ -279,7 +289,7 @@ The app ID is `sh.hnet.comfychair.mod`, so it installs alongside the original. B
 ## License
 Same as upstream (see `LICENSE`). 
 
-Sharpen uses the Upscale CNN x2 (M) network of [Anime4K](https://github.com/bloc97/Anime4K) (MIT, Copyright (c) 2019-2021 bloc97) and RCAS from AMD FidelityFX Super Resolution 1.0 (MIT, Copyright (c) 2021 Advanced Micro Devices, Inc.).
+Sharpen uses the Upscale CNN x2 networks (VL and M) of [Anime4K](https://github.com/bloc97/Anime4K) (MIT, Copyright (c) 2019-2021 bloc97), taught further on photos from [Open Images](https://storage.googleapis.com/openimages/web/index.html) (CC BY 2.0), and RCAS from AMD FidelityFX Super Resolution 1.0 (MIT, Copyright (c) 2021 Advanced Micro Devices, Inc.).
 
 # <img src="metadata/en-US/icon.png" width="42"/> ComfyChair
 
