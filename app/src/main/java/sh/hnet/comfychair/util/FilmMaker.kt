@@ -213,6 +213,18 @@ object FilmMaker {
 
     fun hasJobs(): Boolean = _boards.value.any { b -> b.scenes.any { scene -> scene.promptId != null || scene.tries.any { it.promptId != null } } }
 
+    /** The clips of [takes] are to be checked once nothing is being made any more. */
+    fun watchLater(takes: Set<String>) = changeScenes { scene -> scene.copy(making = scene.making?.let { if (it.id in takes) it.copy(unseen = true) else it }) }
+
+    /** Has the clips checked that waited for the others to be made. */
+    fun watchUnseen() {
+        val scenes = _boards.value.flatMap { it.scenes }
+        val unseen = scenes.filter { it.take?.unseen == true }
+        if (unseen.isEmpty() || scenes.any { it.making != null || it.tries.isNotEmpty() } || ConnectionManager.clientOrNull == null) return
+        changeScenes { scene -> if (scene.take?.unseen == true) scene.copy(take = scene.take.copy(unseen = false)) else scene }
+        if (ClipChecker.automatic.value) ClipChecker.check(unseen.map { scene -> scene.take!!.let { ClipChecker.Clip(it.id, clip(it)) { scene.board } } })
+    }
+
     /** Asks the server how the jobs are getting on, and brings back the clips that are done. */
     suspend fun refresh() = refreshing.withLock {
         val client = ConnectionManager.clientOrNull

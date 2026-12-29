@@ -1882,6 +1882,16 @@
     <string name="tale_change">Ändern</string>
     <string name="tale_join_next">Mit der nächsten Szene verbinden</string>
     <string name="tale_cut">In zwei teilen</string>
+    <string name="tale_scene_rewrite">Diese Szene neu schreiben</string>
+    <string name="tale_scene_writing">Qwen schreibt diese Szene neu…</string>
+    <string name="tale_scene_failed">Daraus wurde keine Szene. Versuch es noch einmal.</string>
+    <string name="tale_scene_repeats">Zeigt dasselbe wie Szene %1$d</string>
+    <string name="tale_scene_renew">Neu schreiben</string>
+    <string name="tale_scene_back">Neufassung rückgängig machen</string>
+    <string name="tale_scene_wish">Was soll darin passieren?</string>
+    <string name="tale_scene_wish_hint">Anna stolpert stattdessen über den Hund</string>
+    <string name="tale_scene_wish_empty">Lass es leer, dann denkt sich Qwen etwas aus, das in den anderen Szenen noch nicht vorkommt. Der Rest der Geschichte bleibt, wie er ist.</string>
+    <string name="tale_scenes_renew">Die %1$d Wiederholungen neu schreiben</string>
     <string name="tale_to_length">Länge des Films wählen</string>
     <string name="tale_length">Wie lang soll der Film sein?</string>
     <string name="tale_length_pick">Länge wählen</string>

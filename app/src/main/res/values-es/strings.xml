@@ -1919,6 +1919,16 @@
     <string name="tale_change">Cambiarla</string>
     <string name="tale_join_next">Unir con la escena siguiente</string>
     <string name="tale_cut">Cortar en dos</string>
+    <string name="tale_scene_rewrite">Reescribir esta escena</string>
+    <string name="tale_scene_writing">Qwen está reescribiendo esta escena…</string>
+    <string name="tale_scene_failed">De eso no salió una escena. Inténtalo de nuevo.</string>
+    <string name="tale_scene_repeats">Muestra lo mismo que la escena %1$d</string>
+    <string name="tale_scene_renew">Reescribir</string>
+    <string name="tale_scene_back">Deshacer la reescritura</string>
+    <string name="tale_scene_wish">¿Qué debe pasar en ella?</string>
+    <string name="tale_scene_wish_hint">Anna tropieza con el perro</string>
+    <string name="tale_scene_wish_empty">Déjalo vacío y Qwen pensará algo que aún no esté en las otras escenas. El resto de la historia queda como está.</string>
+    <string name="tale_scenes_renew">Reescribir las %1$d que se repiten</string>
     <string name="tale_to_length">Elegir la duración de la película</string>
     <string name="tale_length">¿Cuánto debe durar la película?</string>
     <string name="tale_length_pick">Elegir duración</string>

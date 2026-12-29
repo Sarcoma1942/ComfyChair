@@ -258,10 +258,13 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 return@launch
             }
             val watcher = if (ClipChecker.automatic.value) VideoWatcher.modelIfThere() else null
+            // Clips made in several jobs are looked at after the last of them, so H3 and Qwen don't take turns
+            val later = watcher != null && films.all { (board, _) -> board.film == null } && films.sumOf { (board, takes) -> board.groups(takes.keys.toList()).size } > 1
+            if (later) FilmMaker.watchLater(films.flatMap { (_, takes) -> takes.values.map { it.id } }.toSet())
             for ((board, takes) in films) for (group in board.groups(takes.keys.toList())) {
                 val made = group.map(takes::getValue)
                 val job = try {
-                    job(context, client, board, group, takes, anySeed, watcher)
+                    job(context, client, board, group, takes, anySeed, watcher.takeUnless { later })
                 } catch (e: Exception) {
                     DebugLogger.w(tag, "Scenes not prepared: ${e.javaClass.simpleName}")
                     null

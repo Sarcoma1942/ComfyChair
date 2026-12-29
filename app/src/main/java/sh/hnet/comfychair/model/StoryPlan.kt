@@ -63,12 +63,12 @@ object StoryPlan {
         val line = raw.replace("*", "").replace("`", "").trim().trimStart('-', '•', '#', ' ').trim()
         val parts = line.split('|').map { it.trim() }.dropWhile { it.isEmpty() }.dropLastWhile { it.isEmpty() }
         if (parts.isEmpty()) return@mapNotNull null
-        // "PLACE: Kitchen | …" is as good
-        val label = Regex("^([A-Za-z]+)(?:\\s*\\d+)?\\s*(?::\\s*(.*))?$").find(parts[0])
+        // "PLACE: Kitchen | …" is as good, and so is "SCENE 7 (Kitchen): …"
+        val label = Regex("^([A-Za-z]+)(?:\\s*\\d+)?(?:\\s*\\([^)]*\\))?\\s*(?::\\s*(.*))?$").find(parts[0])
         if (label == null) null else listOf(label.groupValues[1].uppercase()) + listOf(label.groupValues[2]).filter { it.isNotEmpty() } + parts.drop(1)
     }
 
-    private fun none(text: String): Boolean = text.trim('.', ' ', '"', '(', ')').lowercase() in listOf("", "-", "–", "—", "none", "n/a", "na", "unknown", "not specified", "not mentioned", "no other names")
+    private fun none(text: String): Boolean = text.trim('.', ' ', '"', '(', ')').lowercase() in listOf("", "-", "–", "—", "none", "n/a", "na", "unknown", "not specified", "not mentioned", "no other names", "no dialogue", "no speech", "no lines")
 
     private fun sexOf(text: String): Sex = when {
         Regex("\\b(?:woman|girl|female|lady)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text) -> Sex.FEMALE
@@ -201,8 +201,9 @@ object StoryPlan {
      *
      * @param before The end of what comes before it, which isn't filmed again
      * @param clips How many it's to be told in; 0 for as many as it needs
+     * @param after How it goes on, which another question is about
      */
-    fun scenesQuestion(story: Story, part: String, before: String, clips: Int = 0): String = buildString {
+    fun scenesQuestion(story: Story, part: String, before: String, clips: Int = 0, after: String = ""): String = buildString {
         val people = story.cast.filter { !it.out }
         append("You turn a story into a film, scene by scene. Each scene is one short continuous shot for a video model.\n\n")
         if (people.isNotEmpty()) {
@@ -221,6 +222,8 @@ object StoryPlan {
         story.period?.let { append("THE TIME IT'S SET IN: write nothing that belongs to a later one\n${Periods.said(it.text)}\n\n") }
         if (before.isNotEmpty()) append("JUST BEFORE THIS (filmed already, only so you know where everybody is: don't film any of it)\n${before.trim()}\n\n")
         append("FILM THIS PART OF THE STORY\n${part.trim()}\n\n")
+        // Left to guess how it goes on, it films that as well, and then it's there twice
+        if (after.isNotEmpty()) append("WHAT COMES AFTER IT (somebody else films that: stop before any of it happens)\n${after.trim()}\n\n")
         val scenes = StoryText.scenes(part, story.highlights)
         val timed = clips > 0
         if (timed) append(
@@ -244,6 +247,7 @@ object StoryPlan {
             |- Every ACTION line has what one person does, or several together. What somebody else does goes in an ACTION line of its own, with their name first.
             |- An ACTION line is something to see, done with the body. Never write in it that somebody says, asks, tells, explains or whispers something: words go only in a SAYS line. A SAYS line has only the words out of somebody's mouth, never what they do.
             |- Nothing happens and nothing is said that the text doesn't tell.
+            |- Every scene shows something the others don't. Never have the same person do the same thing in two scenes, not in other words either.
             |- Don't film what is only remembered, planned or told about.
             |
             |Answer in English, but leave what people say as it is, only with lines in these forms, the parts separated by |, nothing else. For every scene:
@@ -274,7 +278,7 @@ object StoryPlan {
         // Counted, it keeps to it better
         if (timed) append(
             if (clips == 1) "\n\nWrite only this one scene, SCENE 1, and stop after it."
-            else "\n\nNumber the scenes: SCENE 1 | ..., SCENE 2 | ..., up to SCENE $clips, which has the end of this part of the story. Stop after SCENE $clips."
+            else "\n\nNumber the scenes: SCENE 1 | ..., SCENE 2 | ..., up to SCENE $clips, which has the end of this part of the story: \"${StoryText.sentences(part.replace(Regex("\\s+"), " ")).last()}\" Go no further than that, and stop after SCENE $clips."
         )
     }
 
@@ -359,8 +363,10 @@ object StoryPlan {
             var rest = part
             // Another one's turn within what's told of the first: "hums; Ben comes in"
             while (true) {
-                val turn = Regex(";\\s*(?:and |then |while )*").findAll(rest).firstOrNull { m ->
+                val turn = Regex("[;,]\\s*(?:and |then |while )*").findAll(rest).firstOrNull { m ->
                     val next = rest.substring(m.range.last + 1)
+                    // After a comma, only where they do something: not in "looks at Anna, Ben and Tom"
+                    if (m.value.startsWith(",")) return@firstOrNull cast.any { c -> c.names.any { Regex("^(?:the )?${Regex.escape(it)} [a-z]{2,}s(?![\\p{L}'’])").containsMatchIn(next) } }
                     cast.any { c -> c.names.any { Regex("^(?:the )?${Regex.escape(it)}(?![\\p{L}\\d'’])", RegexOption.IGNORE_CASE).containsMatchIn(next) } } || i < parts.lastIndex && aName.matches(next)
                 } ?: break
                 done += rest.substring(0, turn.range.first)
@@ -392,10 +398,13 @@ object StoryPlan {
 
         answers.forEachIndexed { n, answer ->
             val text = texts.getOrElse(n) { "" }
-            val spoken = StoryText.spoken(text)?.flatMap(::pairs)?.toSet()
+            // Where people talk elsewhere in the story, nobody does in a piece without any speech
+            val spoken = (StoryText.spoken(text) ?: if (StoryText.spoken(story.text) != null) emptyList() else null)?.flatMap(::pairs)?.toSet()
 
             /** What [one] says, if the story has it */
             fun say(scene: Draft, one: Character, line: String) {
+                // "(growls softly)", "(silence)"
+                if (line.trim().let { it.startsWith("(") && it.endsWith(")") }) return
                 val words = quoted(line)
                 val by = listOfNotNull(one.takeIf { !it.out }?.id)
                 scene.who += by

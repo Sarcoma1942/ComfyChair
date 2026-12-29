@@ -1845,6 +1845,16 @@
     <string name="tale_change">修改</string>
     <string name="tale_join_next">与下一场景合并</string>
     <string name="tale_cut">拆成两个</string>
+    <string name="tale_scene_rewrite">重写这个场景</string>
+    <string name="tale_scene_writing">Qwen 正在重写这个场景…</string>
+    <string name="tale_scene_failed">没能写成场景，请重试。</string>
+    <string name="tale_scene_repeats">与场景 %1$d 内容相同</string>
+    <string name="tale_scene_renew">重写</string>
+    <string name="tale_scene_back">撤销重写</string>
+    <string name="tale_scene_wish">场景里应该发生什么？</string>
+    <string name="tale_scene_wish_hint">安娜被狗绊倒</string>
+    <string name="tale_scene_wish_empty">留空的话，Qwen 会想出其他场景里还没有的内容。故事的其余部分保持不变。</string>
+    <string name="tale_scenes_renew">重写重复的 %1$d 个场景</string>
     <string name="tale_to_length">选择影片长度</string>
     <string name="tale_length">影片要多长？</string>
     <string name="tale_length_pick">选择长度</string>

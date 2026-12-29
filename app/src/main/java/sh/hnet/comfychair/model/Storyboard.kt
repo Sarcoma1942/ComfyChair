@@ -20,14 +20,18 @@ enum class SceneLink {
  * @param made What the scene was like then ([Scene.look]): the clip is out of date once that has changed
  * @param from The take of the scene before that it carries on from; null for a new shot
  * @param at When it was asked for
+ * @param unseen It's still to be checked, once all the clips asked for with it are made
  */
-data class SceneTake(val id: String, val made: String, val from: String? = null, val at: Long = 0) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("made", made).put("at", at).apply { from?.let { put("from", it) } }
+data class SceneTake(val id: String, val made: String, val from: String? = null, val at: Long = 0, val unseen: Boolean = false) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("made", made).put("at", at).apply {
+        from?.let { put("from", it) }
+        if (unseen) put("unseen", true)
+    }
 
     companion object {
         fun fromJson(o: JSONObject?): SceneTake? {
             val id = o?.optString("id").orEmpty().ifEmpty { return null }
-            return SceneTake(id, o!!.optString("made"), o.optString("from").ifEmpty { null }, o.optLong("at"))
+            return SceneTake(id, o!!.optString("made"), o.optString("from").ifEmpty { null }, o.optLong("at"), o.optBoolean("unseen"))
         }
     }
 }

@@ -18,6 +18,9 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 240:** **Scenes of a story no longer keep showing the same thing.** When a story is laid out, each scene is told what comes after it, so it's less likely to run ahead. A scene that still shows what another one did is rewritten by Qwen by itself. If one is left, it says "Shows the same as scene 3" with a **Rewrite** button.
+  - **Rewrite this scene** is in every scene's menu. Say what should happen in it, or leave it empty and Qwen thinks of something the other scenes don't have. The rest of the story stays as it is, and **Undo the rewrite** brings the old one back.
+  - **The Film check waits for the whole film.** All the clips are made first, and then Qwen watches them, so your PC no longer goes back and forth between the two each time the story changes place.
 - **Build 231:** **Plus and minus for the film's length work for short stories too.** A short story could only be 30 seconds long, so both buttons were off. Any story can now be told in anything from one clip to at least 2 minutes. Below a minute the buttons go up and down by one clip, and the app says so when there isn't much in the story for the length you pick.
 - **Build 229:** **See how far your film is and when it's ready.** The clip being made shows a ring with the percentage done, clips waiting for their turn show a clock, and under the film it says about how long is left and what time it will be ready. The first film is needed to learn how fast your PC is; after that the time is there sooner. The same goes for storyboards.
   - A film being made no longer shows up in the queue as another client's nameless "Job". It's listed among your own jobs by its name, with how far it is. What Qwen is writing or watching for you is named too.

@@ -396,6 +396,7 @@ fun MainNavHost(
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 if (FilmMaker.hasJobs()) FilmMaker.refresh()
+                FilmMaker.watchUnseen()
                 if (sh.hnet.comfychair.util.ClipChecker.hasJobs()) sh.hnet.comfychair.util.ClipChecker.refresh()
                 if (sh.hnet.comfychair.util.TextWriter.hasJobs()) sh.hnet.comfychair.util.TextWriter.refresh()
                 delay(FILM_REFRESH_MS)

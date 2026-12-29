@@ -349,6 +349,9 @@ object StoryText {
         return last.joinToString(" ")
     }
 
+    /** The start of [text], to be told what comes after. */
+    fun beginning(text: String): String = sentences(text.replace(Regex("\\s+"), " "), BEFORE_WORDS).firstOrNull().orEmpty()
+
     /**
      * What's said aloud in [text], by the marks around it; null when nobody seems to talk. Some write 'like this', which
      * is told from an apostrophe by how it ends.

@@ -1968,6 +1968,16 @@
     <string name="tale_change">Zmień</string>
     <string name="tale_join_next">Połącz z następną sceną</string>
     <string name="tale_cut">Podziel na dwie</string>
+    <string name="tale_scene_rewrite">Napisz tę scenę od nowa</string>
+    <string name="tale_scene_writing">Qwen pisze tę scenę od nowa…</string>
+    <string name="tale_scene_failed">Nie wyszła z tego scena. Spróbuj ponownie.</string>
+    <string name="tale_scene_repeats">Pokazuje to samo co scena %1$d</string>
+    <string name="tale_scene_renew">Napisz od nowa</string>
+    <string name="tale_scene_back">Cofnij nową wersję</string>
+    <string name="tale_scene_wish">Co ma się w niej wydarzyć?</string>
+    <string name="tale_scene_wish_hint">Anna potyka się o psa</string>
+    <string name="tale_scene_wish_empty">Zostaw puste, a Qwen wymyśli coś, czego nie ma jeszcze w innych scenach. Reszta historii się nie zmieni.</string>
+    <string name="tale_scenes_renew">Napisz od nowa powtórzone sceny (%1$d)</string>
     <string name="tale_to_length">Wybierz długość filmu</string>
     <string name="tale_length">Jak długi ma być film?</string>
     <string name="tale_length_pick">Wybierz długość</string>

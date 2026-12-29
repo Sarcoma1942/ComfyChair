@@ -1917,6 +1917,16 @@
     <string name="tale_change">Change it</string>
     <string name="tale_join_next">Join with the next scene</string>
     <string name="tale_cut">Cut in two</string>
+    <string name="tale_scene_rewrite">Rewrite this scene</string>
+    <string name="tale_scene_writing">Qwen is rewriting this scene…</string>
+    <string name="tale_scene_failed">That didn\'t turn into a scene. Try again.</string>
+    <string name="tale_scene_repeats">Shows the same as scene %1$d</string>
+    <string name="tale_scene_renew">Rewrite</string>
+    <string name="tale_scene_back">Undo the rewrite</string>
+    <string name="tale_scene_wish">What should happen in it?</string>
+    <string name="tale_scene_wish_hint">Anna trips over the dog instead</string>
+    <string name="tale_scene_wish_empty">Leave it empty, and Qwen thinks of something that isn\'t in the other scenes yet. The rest of the story stays as it is.</string>
+    <string name="tale_scenes_renew">Rewrite the %1$d that repeat</string>
     <string name="tale_to_length">Choose how long the film is</string>
     <string name="tale_length">How long should the film be?</string>
     <string name="tale_length_pick">Pick a length</string>

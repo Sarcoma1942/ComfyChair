@@ -116,6 +116,7 @@ import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.Scene
+import sh.hnet.comfychair.model.SceneRewrite
 import sh.hnet.comfychair.model.SceneTime
 import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.model.Story
@@ -934,6 +935,8 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
     val navigate = LocalScreenNavigator.current
     val boards = story.chapters.mapNotNull { c -> all.firstOrNull { it.id == c.boardId } }
     val clock = rememberFilmClock(boards)
+    val repeats = remember(boards) { boards.associate { it.id to SceneRewrite.repeats(it) } }
+    val writingScene = rememberWritingScene(story.id)
     var closed by rememberSaveable(story.id) { mutableStateOf(emptyList<String>()) }
     var anew by remember { mutableStateOf<Chapter?>(null) }
     var measuring by remember { mutableStateOf(false) }
@@ -962,6 +965,9 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                     if (boards.none { it.making || it.trying }) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { measuring = true }) { Text(stringResource(R.string.tale_change_length)) }
                         OutlinedButton(onClick = { finishing = true }) { Text(stringResource(R.string.finish_title)) }
+                        val again = boards.filter { repeats[it.id].orEmpty().keys.any { i -> it.scenes[i].take == null } }
+                        val count = again.sumOf { b -> repeats[b.id].orEmpty().keys.count { b.scenes[it].take == null } }
+                        if (count > 1 && !writingScene) OutlinedButton(onClick = { again.forEach { StoryMaker.renew(story.id, it.id) } }) { Text(stringResource(R.string.tale_scenes_renew, count)) }
                     }
                 }
             }
@@ -975,7 +981,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                         onOpen = { board?.let { open(it, null) } }, onAnew = { if (board == null) StoryMaker.layOut(story.id, listOf(chapter.id)) else anew = chapter })
                 }
                 if (board != null && open) itemsIndexed(board.scenes, key = { _, scene -> scene.id }) { i, scene ->
-                    SceneItem(board, i, scene, people, clock, onOpen = { open(board, scene) }, onPlay = { scene.take?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.clip(it))) } })
+                    SceneItem(story, board, i, scene, repeats[board.id]?.get(i), people, clock, onOpen = { open(board, scene) }, onPlay = { scene.take?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.clip(it))) } })
                 }
             }
         }
@@ -1113,11 +1119,24 @@ private fun ChapterHeader(
     }
 }
 
+/** Whether a scene of the story [id] is being written again. */
+@Composable
+private fun rememberWritingScene(id: String): Boolean {
+    val jobs by TextWriter.jobs.collectAsState()
+    return jobs.any { it.running && it.key.startsWith("${StoryMaker.SCENE}$id/") }
+}
+
 /** A scene in the list: what happens and what's said in it, how long it is, and what can be done with it. */
 @Composable
-private fun SceneItem(board: Storyboard, index: Int, scene: Scene, people: List<PeopleStorage.Person>, clock: FilmClock.Reading?, onOpen: () -> Unit, onPlay: () -> Unit) {
+private fun SceneItem(story: Story, board: Storyboard, index: Int, scene: Scene, repeat: SceneRewrite.Repeat?, people: List<PeopleStorage.Person>, clock: FilmClock.Reading?, onOpen: () -> Unit, onPlay: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var rewriting by remember { mutableStateOf(false) }
+    val jobs by TextWriter.jobs.collectAsState()
+    val older by StoryMaker.older.collectAsState()
+    val writing = jobs.lastOrNull { it.key == StoryMaker.sceneKey(story.id, scene.id) }
+    // Words of one's own aren't made from the cards
+    val own = scene.board.own?.on == true
     val busy = scene.making != null || scene.tries.isNotEmpty()
     fun name(card: Card) = card.roles.firstOrNull() ?: card.name
     Row(
@@ -1147,6 +1166,17 @@ private fun SceneItem(board: Storyboard, index: Int, scene: Scene, people: List<
             )
             if (scene.board.people.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { scene.board.people.forEach { Face(it.personId, it.sex, people, 28.dp) } }
             scene.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            when {
+                writing?.running == true -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.tale_scene_writing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+                writing?.error != null -> Text(stringResource(R.string.tale_scene_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            if (repeat != null && !busy && writing?.running != true) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.tale_scene_repeats, repeat.before + 1), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.weight(1f))
+                TextButton(onClick = { StoryMaker.rewriteScene(story.id, scene.id, "") }) { Text(stringResource(R.string.tale_scene_renew)) }
+            }
         }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.tale_scene_more, index + 1)) }
@@ -1159,6 +1189,8 @@ private fun SceneItem(board: Storyboard, index: Int, scene: Scene, people: List<
                     }
                 )
                 if (scene.take != null) choice(R.string.story_play, onClick = onPlay)
+                if (!busy && !own && writing?.running != true) choice(R.string.tale_scene_rewrite, Icons.Rounded.AutoAwesome) { rewriting = true }
+                if (!busy && scene.id in older) choice(R.string.tale_scene_back) { StoryMaker.putSceneBack(scene.id) }
                 choice(R.string.tale_change, onClick = onOpen)
                 if (board.canJoin(index)) choice(R.string.tale_join_next) { FilmMaker.changeBoard(board.id) { it.joinNext(it.scenes.indexOfFirst { s -> s.id == scene.id }) } }
                 if (board.canCut(index)) choice(R.string.tale_cut) {
@@ -1166,6 +1198,20 @@ private fun SceneItem(board: Storyboard, index: Int, scene: Scene, people: List<
                     FilmMaker.changeBoard(board.id) { b -> b.cut(b.scenes.indexOfFirst { it.id == scene.id }, own, FilmMaker::newId) }
                 }
                 if (!busy && board.scenes.size > 1) choice(R.string.story_remove_scene, Icons.Rounded.Delete) { removing = true }
+            }
+        }
+    }
+    if (rewriting) {
+        var wish by rememberSaveable { mutableStateOf("") }
+        CardSheetFrame(stringResource(R.string.tale_scene_rewrite), onDismiss = { rewriting = false }) {
+            OutlinedTextField(
+                wish, { wish = it }, minLines = 2, maxLines = 6, modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.tale_scene_wish)) }, placeholder = { Text(stringResource(R.string.tale_scene_wish_hint)) }
+            )
+            Text(stringResource(R.string.tale_scene_wish_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            WideButton(Icons.Rounded.AutoAwesome, R.string.tale_scene_renew) {
+                StoryMaker.rewriteScene(story.id, scene.id, wish)
+                rewriting = false
             }
         }
     }
