@@ -40,7 +40,7 @@ import sh.hnet.comfychair.R
 
 /**
  * The line between a video as it was and as it's sharpened, over the video itself ([modifier] gives it its size). It
- * can be taken anywhere along its length and moved sideways; the handle, low enough for the thumb, only shows that.
+ * can be taken anywhere along its length and moved sideways; the handle only shows that.
  */
 @Composable
 fun CompareLine(modifier: Modifier = Modifier) {
@@ -93,7 +93,7 @@ fun CompareLine(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .offset { IntOffset(0, (size.height * 0.6f - HANDLE.toPx() / 2).roundToInt()) }
+                    .offset { IntOffset(0, (size.height * HANDLE_AT - HANDLE.toPx() / 2).roundToInt()) }
                     .size(HANDLE)
                     .background(Color.White, CircleShape)
             ) {
@@ -105,6 +105,9 @@ fun CompareLine(modifier: Modifier = Modifier) {
 }
 
 private val HANDLE = 36.dp
+
+/** How far down the handle is: as low as the controls below leave it in sight. */
+private const val HANDLE_AT = 0.42f
 
 /** How far from the line a finger still takes it. */
 private val GRAB = 28.dp

@@ -613,7 +613,7 @@
     <string name="desc_film_grain">Ein Hauch Korn gegen den Plastiklook, bis +10</string>
     <string name="video_pace">Dein Handy braucht %1$s ms pro Bild.</string>
     <string name="video_pace_unknown">Spiel das Video ab, um zu sehen, wie schnell dein Handy ist.</string>
-    <string name="video_pace_eased">Das war anfangs zu langsam, deshalb läuft jetzt eine leichtere Version.</string>
+    <string name="video_pace_eased">Anfangs war es zu langsam, deshalb läuft jetzt eine leichtere Version.</string>
     <string name="video_loop">Wiederholen</string>
     <string name="video_loop_on">An</string>
     <string name="video_loop_off">Aus</string>
