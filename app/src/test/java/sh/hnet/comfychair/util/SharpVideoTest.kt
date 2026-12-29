@@ -30,4 +30,13 @@ class SharpVideoTest {
         assertTrue(SharpVideo.doubles(1088, 1920))
         assertFalse(SharpVideo.doubles(1440, 2560))
     }
+
+    @Test
+    fun `a video is drawn as large as the screen shows it`() {
+        assertEquals(1440 to 2560, SharpVideo.drawnAt(720, 1280, 1440, 3136))
+        assertEquals(1440 to 810, SharpVideo.drawnAt(1280, 720, 1440, 3136))
+        // Never smaller than it is, and a large one as it is
+        assertEquals(1920 to 1080, SharpVideo.drawnAt(1920, 1080, 1440, 3136))
+        assertEquals(1440 to 2560, SharpVideo.drawnAt(1440, 2560, 1080, 2400))
+    }
 }

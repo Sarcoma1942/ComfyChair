@@ -85,7 +85,7 @@ start(); shot('start'); print(sorted({s for s, _ in nodes() if s}))
 from PIL import ImageChops
 def grab(): return Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p').stdout)).convert('RGB')
 def differs(a, b, box, by=40): return sum(ImageChops.difference(a.crop(box), b.crop(box)).convert('L').histogram()[by:]) > 30
-PICTURE = (100, 1340, 980, 1600); FACE = (0, 260, 1080, 1300); BAND = (100, 1700, 980, 1900)
+PICTURE = (820, 1650, 940, 1820); FACE = (0, 260, 1080, 1300); BAND = (100, 1700, 980, 1900)
 def moving():
     a = grab(); time.sleep(1.3); return differs(a, grab(), PICTURE)
 def finger(b):
@@ -137,11 +137,13 @@ def compare():
     check('left as it was, right sharper, redrawn while paused', abs(n[0] - o[0]) < o[0] * .06 and n[1] > o[1] * 1.1)
 def steps():
     for k in ('Previous frame', 'Previous frame', 'Next frame'):
-        a = grab(); finger(W[k]); time.sleep(.8); check(k, differs(a, grab(), (100, 1340, 980, 1880), 4))
+        a = grab(); finger(W[k]); time.sleep(.8); check(k, differs(a, grab(), (0, 1955, 110, 2050), 4))
     b = W['Position']; y = mid(b)[1]; a = grab(); sh(f'input swipe {b[0]+60} {y} {mid(b)[0]} {y} 700'); time.sleep(1.5); check('slider moves the picture', differs(a, grab(), PICTURE)); shot('slid')
 def off():
     a = grab(); tap('Sharpen'); time.sleep(1.5); c = crop('off-again'); print('off again', halves(c)); check('off again while paused', abs(halves(c)[1] - halves(OFF)[1]) < halves(OFF)[1] * .06)
     check('the frame stays', not differs(a, grab(), PICTURE, 60)); check('compare went away', not has('Side by side'))
+def through():
+    finger(W['Play video']); time.sleep(1); check('plays with it off', moving()); time.sleep(11); shot('ended-while-off'); print([s for s, _ in nodes() if '0:1' in s])
 def again():
     tap('Sharpen'); time.sleep(1.5); finger(W['Play video']); time.sleep(1); check('plays', moving()); time.sleep(12); shot('ended'); c = crop('ended'); print('ended', halves(c)); check('sharp at the end', halves(c)[0] > halves(OFF)[0] * 1.1)
     tap('Side by side'); time.sleep(1.5); print(halves(crop('ended-compare'))); check('still at the end', not moving())
@@ -152,5 +154,5 @@ def remembered():
 def shut():
     sh('input swipe 540 900 540 1900 600'); time.sleep(2.5); check('closes', not has('Play video')); shot('closed')
     sh('input tap 200 1000'); time.sleep(4); check('opens again', moving()); shot('reopened')
-for f in (opened, sharpen, compare, steps, off, again, turn, remembered, shut): step(f)
+for f in (opened, sharpen, compare, steps, off, through, again, turn, remembered, shut): step(f)
 print(sh('logcat -d | grep -E "SharpVideo|Playback error|ExoPlayerImplInternal|FATAL|GLES|glGetError" | tail -40')); print(sh('logcat -d -b crash | tail -60')); SERVER.kill()

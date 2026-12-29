@@ -10,6 +10,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
+import kotlin.math.roundToInt
 import sh.hnet.comfychair.R
 
 /**
@@ -28,6 +29,16 @@ object SharpVideo {
     const val MAX_PIXELS_TO_DOUBLE = 2_100_000L
 
     fun doubles(width: Int, height: Int): Boolean = width.toLong() * height <= MAX_PIXELS_TO_DOUBLE
+
+    /**
+     * The size to draw a video at: as large as the screen shows it, so nothing blurs it afterwards and the half that's
+     * left as it was looks just as it does without sharpening.
+     */
+    fun drawnAt(width: Int, height: Int, screenWidth: Int, screenHeight: Int): Pair<Int, Int> {
+        if (!doubles(width, height)) return width to height
+        val scale = minOf(screenWidth.toFloat() / width, screenHeight.toFloat() / height).coerceIn(1f, 3f)
+        return (width * scale).roundToInt() to (height * scale).roundToInt()
+    }
 
     /** The network's layers as fragment shaders, in the order they run; the last one reads what all the others made. */
     fun shaders(weights: String): List<String> {
@@ -77,6 +88,7 @@ class SharpEffect : GlEffect {
 
 @OptIn(UnstableApi::class)
 private class SharpProgram(context: Context, private val hdr: Boolean) : BaseGlShaderProgram(hdr, 1) {
+    private val screen = context.resources.displayMetrics
     private val net: IntArray
     private val join: Int
     private val finish: Int
@@ -111,7 +123,8 @@ private class SharpProgram(context: Context, private val hdr: Boolean) : BaseGlS
         width = inputWidth
         height = inputHeight
         doubled = netWorks && SharpVideo.doubles(width, height)
-        if (!doubled) return Size(width, height)
+        val (outWidth, outHeight) = SharpVideo.drawnAt(width, height, screen.widthPixels, screen.heightPixels)
+        if (!doubled) return Size(outWidth, outHeight)
         try {
             repeat(net.size) { target(width, height, GLES30.GL_RGBA16F, GLES30.GL_HALF_FLOAT, GLES20.GL_NEAREST) }
             target(width * 2, height * 2, GLES30.GL_RGBA8, GLES20.GL_UNSIGNED_BYTE, GLES20.GL_LINEAR)
@@ -121,9 +134,8 @@ private class SharpProgram(context: Context, private val hdr: Boolean) : BaseGlS
             DebugLogger.w("SharpVideo", "No room for the network: ${width}x$height")
             freeTextures()
             doubled = false
-            return Size(width, height)
         }
-        return Size(width * 2, height * 2)
+        return Size(outWidth, outHeight)
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
