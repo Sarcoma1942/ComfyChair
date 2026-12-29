@@ -53,6 +53,7 @@ object SharedVideoPlayer {
      * @param frameRate Frames per second of the video track, null when the container doesn't say
      * @param ended Stopped on the last frame (only with looping off, in the viewer)
      * @param sharpen The viewer sharpens the video while it plays ([SharpVideo])
+     * @param sharpenAmount How strongly
      * @param compare Only its right half, next to the left as it was
      */
     data class State(
@@ -65,6 +66,7 @@ object SharedVideoPlayer {
         val loop: Boolean = true,
         val ended: Boolean = false,
         val sharpen: Boolean = false,
+        val sharpenAmount: Int = SharpVideo.DEFAULT_AMOUNT,
         val compare: Boolean = false
     )
 
@@ -170,7 +172,7 @@ object SharedVideoPlayer {
             Player.REPEAT_MODE_OFF
         }
         applySound(player, muted = if (surface == Surface.PREVIEW) previewSoundUri != uri else viewerMuted)
-        _state.update { it.copy(sharpen = AppSettings.isViewerSharpen(context)) }
+        _state.update { it.copy(sharpen = AppSettings.isViewerSharpen(context), sharpenAmount = AppSettings.getViewerSharpenAmount(context)) }
         val sharpStarts = applySharp(player)
 
         if (currentUri != uri || sharpStarts) {
@@ -238,6 +240,13 @@ object SharedVideoPlayer {
         sharpChanged()
     }
 
+    /** How strongly it sharpens: remembered app-wide, and seen at once. */
+    fun setSharpenAmount(context: Context, amount: Int) {
+        AppSettings.setViewerSharpenAmount(context, amount)
+        _state.update { it.copy(sharpenAmount = AppSettings.getViewerSharpenAmount(context)) }
+        sharpChanged()
+    }
+
     /** Sharpened next to how it was, for this viewer session. */
     fun setCompare(compare: Boolean) {
         _state.update { it.copy(compare = compare) }
@@ -262,6 +271,7 @@ object SharedVideoPlayer {
     @OptIn(UnstableApi::class)
     private fun applySharp(player: ExoPlayer): Boolean {
         val shown = _state.value
+        SharpVideo.amount = shown.sharpenAmount
         SharpVideo.mode = when {
             surface != Surface.VIEWER || !shown.sharpen -> SharpVideo.Mode.OFF
             shown.compare -> SharpVideo.Mode.COMPARE
@@ -410,6 +420,7 @@ object SharedVideoPlayer {
                 loop = player.repeatMode != Player.REPEAT_MODE_OFF,
                 ended = player.playbackState == Player.STATE_ENDED,
                 sharpen = _state.value.sharpen,
+                sharpenAmount = _state.value.sharpenAmount,
                 compare = _state.value.compare
             )
         }

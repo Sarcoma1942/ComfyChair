@@ -14,6 +14,7 @@ import sh.hnet.comfychair.model.Server
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.GridStep
 import sh.hnet.comfychair.util.Obfuscator
+import sh.hnet.comfychair.util.SharpVideo
 
 /**
  * Result of a restore operation.
@@ -262,7 +263,8 @@ class BackupManager(private val context: Context) {
             put("autoConnectEnabled", prefs.getBoolean("autoConnect", true))
             put("livePreviewEnabled", prefs.getBoolean("live_preview_enabled", true))
             put("viewerLoop", prefs.getBoolean("viewer_loop", true))
-            put("viewerSharpen", prefs.getBoolean("viewer_sharpen", false))
+            put("viewerSharpening", AppSettings.isViewerSharpen(context))
+            put("viewerSharpenAmount", AppSettings.getViewerSharpenAmount(context))
             val storageMode = AppSettings.getMediaStorageMode(context)
             put("mediaStorageMode", storageMode.key)
             // Equivalent former switches, so older app versions restore the same behavior
@@ -418,8 +420,11 @@ class BackupManager(private val context: Context) {
         if (json.has("viewerLoop")) {
             editor.putBoolean("viewer_loop", json.optBoolean("viewerLoop", true))
         }
-        if (json.has("viewerSharpen")) {
-            editor.putBoolean("viewer_sharpen", json.optBoolean("viewerSharpen", false))
+        if (json.has("viewerSharpening")) {
+            editor.putBoolean("viewer_sharpening", json.optBoolean("viewerSharpening", true))
+        }
+        if (json.has("viewerSharpenAmount")) {
+            editor.putInt("viewer_sharpen_amount", json.optInt("viewerSharpenAmount", SharpVideo.DEFAULT_AMOUNT).coerceIn(SharpVideo.AMOUNTS))
         }
         if (json.has("livePreviewEnabled")) {
             editor.putBoolean("live_preview_enabled", json.optBoolean("livePreviewEnabled", true))

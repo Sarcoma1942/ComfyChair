@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -18,11 +19,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.storage.MediaStorageMode
+import sh.hnet.comfychair.ui.components.SharpenAmount
 import sh.hnet.comfychair.ui.components.settings.ConfirmDestructiveDialog
 import sh.hnet.comfychair.ui.components.settings.SettingsDescription
 import sh.hnet.comfychair.ui.components.settings.SettingsGroup
+import sh.hnet.comfychair.ui.components.settings.SettingsInfoRow
 import sh.hnet.comfychair.ui.components.settings.SettingsPage
 import sh.hnet.comfychair.ui.components.settings.SettingsRadioRow
 import sh.hnet.comfychair.ui.components.settings.SettingsSwitchRow
@@ -64,7 +69,7 @@ fun ConnectionSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> U
     }
 }
 
-/** Generation: live preview and prompt spell check. */
+/** Generation: live preview, prompt spell check, and how the finished videos are sharpened while they play. */
 @Composable
 fun GenerationSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> Unit) {
     val context = LocalContext.current
@@ -89,6 +94,41 @@ fun GenerationSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> U
                     supporting = stringResource(R.string.desc_prompt_spell_check),
                     checked = spellCheck,
                     onCheckedChange = { viewModel.setPromptSpellCheckEnabled(context, it) }
+                )
+            }
+        }
+        // The player's own buttons, which set the same
+        var sharpen by remember { mutableStateOf(AppSettings.isViewerSharpen(context)) }
+        var amount by remember { mutableIntStateOf(AppSettings.getViewerSharpenAmount(context)) }
+        SettingsGroup {
+            row { shapes ->
+                SettingsSwitchRow(
+                    shapes = shapes,
+                    title = stringResource(R.string.label_sharpen_videos),
+                    supporting = stringResource(R.string.desc_sharpen_videos),
+                    checked = sharpen,
+                    onCheckedChange = {
+                        AppSettings.setViewerSharpen(context, it)
+                        sharpen = it
+                    }
+                )
+            }
+            row { shapes ->
+                SettingsInfoRow(
+                    shapes = shapes,
+                    title = stringResource(R.string.label_sharpen_amount),
+                    value = stringResource(R.string.desc_sharpen_amount),
+                    trailing = {
+                        SharpenAmount(
+                            amount = amount,
+                            onChange = {
+                                AppSettings.setViewerSharpenAmount(context, it)
+                                amount = AppSettings.getViewerSharpenAmount(context)
+                            },
+                            enabled = sharpen,
+                            buttonSize = 48.dp
+                        )
+                    }
                 )
             }
         }

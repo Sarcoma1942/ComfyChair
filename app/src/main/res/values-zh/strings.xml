@@ -358,7 +358,7 @@
     <string name="title_settings_language_page">语言</string>
     <string name="title_settings_cache_page">缓存</string>
     <string name="title_settings_debug_log">调试日志</string>
-    <string name="desc_settings_generation_row">实时预览、拼写检查</string>
+    <string name="desc_settings_generation_row">实时预览、拼写检查、锐化</string>
     <string name="state_enabled">已开启</string>
     <string name="state_disabled">已关闭</string>
     <string name="desc_settings_cache_page">清除缓存会删除设备上保存的结果和预览以及内存中的媒体。</string>
@@ -564,6 +564,12 @@
     <string name="video_next_frame">下一帧</string>
     <string name="video_sharpen">锐化</string>
     <string name="video_sharpen_compare">对比</string>
+    <string name="video_sharpen_less">降低锐度</string>
+    <string name="video_sharpen_more">提高锐度</string>
+    <string name="label_sharpen_videos">锐化视频</string>
+    <string name="desc_sharpen_videos">全屏播放时在手机上锐化视频。文件不会改变。</string>
+    <string name="label_sharpen_amount">强度</string>
+    <string name="desc_sharpen_amount">从 +1 到 +10</string>
     <string name="video_loop">循环</string>
     <string name="video_loop_on">开</string>
     <string name="video_loop_off">关</string>

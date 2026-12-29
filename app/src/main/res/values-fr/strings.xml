@@ -374,7 +374,7 @@
     <string name="title_settings_language_page">Langue</string>
     <string name="title_settings_cache_page">Cache</string>
     <string name="title_settings_debug_log">Journal de débogage</string>
-    <string name="desc_settings_generation_row">Aperçu en direct, correcteur orthographique</string>
+    <string name="desc_settings_generation_row">Aperçu en direct, correcteur orthographique, netteté</string>
     <string name="state_enabled">Activé</string>
     <string name="state_disabled">Désactivé</string>
     <string name="desc_settings_cache_page">Vider le cache supprime les résultats et aperçus enregistrés sur l’appareil ainsi que les médias en mémoire.</string>
@@ -592,6 +592,12 @@
     <string name="video_next_frame">Image suivante</string>
     <string name="video_sharpen">Netteté</string>
     <string name="video_sharpen_compare">Comparer</string>
+    <string name="video_sharpen_less">Moins net</string>
+    <string name="video_sharpen_more">Plus net</string>
+    <string name="label_sharpen_videos">Rendre les vidéos plus nettes</string>
+    <string name="desc_sharpen_videos">Accentue la netteté des vidéos sur votre téléphone pendant la lecture en plein écran. Les fichiers ne changent pas.</string>
+    <string name="label_sharpen_amount">Intensité</string>
+    <string name="desc_sharpen_amount">De +1 à +10</string>
     <string name="video_loop">Boucle</string>
     <string name="video_loop_on">Activée</string>
     <string name="video_loop_off">Désactivée</string>

@@ -25,6 +25,16 @@ object SharpVideo {
     @Volatile
     var mode = Mode.OFF
 
+    /** What there is to choose from, shown as +1 to +10: the network with RCAS as it is, up to very strong. */
+    val AMOUNTS = 1..10
+    const val DEFAULT_AMOUNT = 3
+
+    @Volatile
+    var amount = DEFAULT_AMOUNT
+
+    /** How much is added on top of RCAS, which stops by itself where it would overdo it: nothing at +1. */
+    fun strength(amount: Int): Float = (amount.coerceIn(AMOUNTS) - 1) * 0.4f
+
     /** Above this many pixels (a bit over 1080p) there's nothing left to double on a phone: only sharpened. */
     const val MAX_PIXELS_TO_DOUBLE = 2_100_000L
 
@@ -159,6 +169,7 @@ private class SharpProgram(context: Context, private val hdr: Boolean) : BaseGlS
         }
         GLES20.glUseProgram(finish)
         GLES20.glUniform1i(GLES20.glGetUniformLocation(finish, "mode"), mode.ordinal)
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(finish, "strength"), SharpVideo.strength(SharpVideo.amount))
         draw(finish, framebuffer[0], viewport[2], viewport[3], listOf(inputTexId, sharper), viewport[0], viewport[1])
         check("drawing")
     }
@@ -261,7 +272,8 @@ void main() {
 
         /**
          * RCAS, from AMD FidelityFX Super Resolution 1.0: MIT License, Copyright (c) 2021 Advanced Micro Devices, Inc.
-         * t0 is the picture as it was, t1 the enlarged one.
+         * t0 is the picture as it was, t1 the enlarged one. On top of it, by [strength], how the brightness differs from
+         * a little further around: that's what shows on a small, dense screen. It levels off, so edges get no bright rims.
          */
         const val FINISH = """#version 300 es
 precision highp float;
@@ -269,7 +281,9 @@ in vec2 uv;
 uniform mediump sampler2D t0;
 uniform mediump sampler2D t1;
 uniform int mode;
+uniform float strength;
 out vec4 color;
+vec3 around(vec2 p, vec2 d) { return texture(t1, p + d).rgb + texture(t1, p - d).rgb; }
 void main() {
   float side = (uv.x - 0.5) * float(textureSize(t1, 0).x);
   if (mode == 0 || (mode == 2 && side < 0.0)) {
@@ -287,7 +301,15 @@ void main() {
     vec3 hitHigh = (1.0 - max(high, e)) / (4.0 * low - 4.0 - 1e-5);
     vec3 lobes = max(-hitLow, hitHigh);
     float lobe = clamp(max(lobes.r, max(lobes.g, lobes.b)), -0.1875, 0.0) * 0.87;
-    color = vec4(clamp((lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0), 0.0, 1.0), 1.0);
+    vec3 sharp = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
+    if (strength > 0.0) {
+      vec3 near = b + d + e + f + h + around(uv, vec2(3.0, 0.0) * px) + around(uv, vec2(0.0, 3.0) * px) +
+        around(uv, vec2(2.0, 2.0) * px) + around(uv, vec2(2.0, -2.0) * px);
+      float more = dot(e - near / 13.0, vec3(0.299, 0.587, 0.114)) * strength * 0.6;
+      float most = 0.02 + 0.05 * strength;
+      sharp += most * tanh(more / most);
+    }
+    color = vec4(clamp(sharp, 0.0, 1.0), 1.0);
   }
   if (mode == 2 && abs(side) < 1.5) color = vec4(1.0);
 }

@@ -39,4 +39,11 @@ class SharpVideoTest {
         assertEquals(1920 to 1080, SharpVideo.drawnAt(1920, 1080, 1440, 3136))
         assertEquals(1440 to 2560, SharpVideo.drawnAt(1440, 2560, 1080, 2400))
     }
+
+    @Test
+    fun `each amount is stronger than the one before`() {
+        assertEquals(0f, SharpVideo.strength(1), 0f)
+        SharpVideo.AMOUNTS.zipWithNext { a, b -> assertTrue(SharpVideo.strength(b) > SharpVideo.strength(a)) }
+        assertEquals(SharpVideo.strength(10), SharpVideo.strength(99), 0f)
+    }
 }

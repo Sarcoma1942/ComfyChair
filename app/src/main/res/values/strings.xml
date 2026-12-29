@@ -375,7 +375,7 @@
     <string name="title_settings_language_page">Language</string>
     <string name="title_settings_cache_page">Cache</string>
     <string name="title_settings_debug_log">Debug log</string>
-    <string name="desc_settings_generation_row">Live preview, spell check</string>
+    <string name="desc_settings_generation_row">Live preview, spell check, sharpening</string>
     <string name="state_enabled">On</string>
     <string name="state_disabled">Off</string>
     <string name="desc_settings_cache_page">Clearing the cache deletes results and previews stored on the device and media held in memory.</string>
@@ -695,6 +695,12 @@
     <string name="video_next_frame">Next frame</string>
     <string name="video_sharpen">Sharpen</string>
     <string name="video_sharpen_compare">Side by side</string>
+    <string name="video_sharpen_less">Less sharp</string>
+    <string name="video_sharpen_more">Sharper</string>
+    <string name="label_sharpen_videos">Sharpen videos</string>
+    <string name="desc_sharpen_videos">Sharpens videos on your phone while they play full screen. The files stay as they are.</string>
+    <string name="label_sharpen_amount">Amount</string>
+    <string name="desc_sharpen_amount">How strongly, from +1 to +10</string>
     <string name="video_loop">Loop</string>
     <string name="video_loop_on">On</string>
     <string name="video_loop_off">Off</string>

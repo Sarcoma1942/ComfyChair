@@ -5,6 +5,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,7 +72,7 @@ import sh.hnet.comfychair.R
  * @param onAnimate Makes the next clip from the frame shown; offered while the video is stopped
  * @param onDraggingChange The slider is held (no auto-hide meanwhile)
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ViewerPlaybackCard(
     onInteraction: () -> Unit,
@@ -131,11 +133,18 @@ fun ViewerPlaybackCard(
             }
             // Sharper while it plays, and next to how it was
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides CHIP_HEIGHT) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                // Onto two lines where the words are long
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp)
                 ) {
                     if (state.sharpen) {
+                        SharpenAmount(
+                            amount = state.sharpenAmount,
+                            onChange = { amount -> act { SharedVideoPlayer.setSharpenAmount(context, amount) } },
+                            enabled = !loading
+                        )
                         FilterChip(
                             selected = state.compare,
                             onClick = { act { SharedVideoPlayer.setCompare(!state.compare) } },
@@ -147,10 +156,7 @@ fun ViewerPlaybackCard(
                         selected = state.sharpen,
                         onClick = { act { SharedVideoPlayer.setSharpen(context, !state.sharpen) } },
                         enabled = !loading,
-                        label = { Text(stringResource(R.string.video_sharpen)) },
-                        leadingIcon = {
-                            Icon(ImageVector.vectorResource(R.drawable.ic_auto_awesome), contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
+                        label = { Text(stringResource(R.string.video_sharpen)) }
                     )
                 }
             }
