@@ -156,7 +156,7 @@ def line():
     sh('input motionevent UP 880 %d' % y); time.sleep(1.5); shot('line-right'); b = find('Line between before and after'); print('line', b)
     check('line follows the finger', abs(mid(b)[0] - 880) < 25); check('still this video', has('Side by side')); c = crop('line-right')
     gap = (600, 100, 820, 900); print(edges(c, gap), edges(C['off'], gap), edges(C['3'], gap)); check('as it was up to the line', abs(edges(c, gap) - edges(C['off'], gap)) < .3)
-    W['Play video'] = find('Play video'); finger(W['Play video']); time.sleep(1); check('plays', moving()); paused()
+    W['Play video'] = find('Play video'); shot('before-play'); finger(W['Play video']); time.sleep(1); a = grab(); time.sleep(6); shot('playing-split'); check('plays', differs(a, grab(), (0, 1700, 40, 1900), 20) or differs(a, grab(), PICTURE)); print([s for s, _ in nodes() if 'video' in s])
 def remembered():
     for i in range(2): tap('Colour pop: more')
     tap('Film grain: more'); tap('Sharpen: more'); v = values(); print(v); shot('before-restart')
@@ -180,7 +180,7 @@ def copy():
         time.sleep(5)
     print(f, int(time.time() - BEGAN)); shot('copied'); time.sleep(3); adb('pull', '/sdcard/Movies/ComfyChair/' + f[0], '/tmp/copy.mp4')
     p = subprocess.run('ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,nb_frames,bit_rate,duration -of csv /tmp/copy.mp4; ffmpeg -y -loglevel error -ss 1 -i /tmp/copy.mp4 -frames:v 1 /tmp/shots/98-copy.png; ffmpeg -y -loglevel error -ss 1 -i /tmp/clip.mp4 -frames:v 1 /tmp/shots/99-original.png', shell=True, capture_output=True, text=True); print(p.stdout, p.stderr)
-    check('copy is twice as large', '720,' in p.stdout and '1280' in p.stdout); check('with its sound', 'audio' in p.stdout); check('the button is back', bool(find('Save sharpened copy')))
+    check('copy is twice as large', '720,1280' in p.stdout); check('with its sound', 'audio' in p.stdout); check('the button is back', bool(find('Save sharpened copy')))
 for f in (opened, basis, looks, line, remembered, settings) if KIND == 'look' else (opened, eases, copy): step(f)
 print(sh('logcat -d | grep -E "SharpVideo|SharpCopy|Playback error|FATAL" | tail -40')); print(sh('logcat -d -b crash | tail -60'))
 SERVER.kill()
