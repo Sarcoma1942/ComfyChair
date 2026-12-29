@@ -2199,8 +2199,8 @@
         <item quantity="other">%1$s, %2$d kwestii</item>
     </plurals>
     <!-- Scenes written out in full before they're made -->
-    <string name="full_writing">Szczegółowe opisywanie sceny…</string>
-    <string name="full_writing_of">Szczegółowe opisywanie sceny %1$d z %2$d…</string>
+    <string name="full_writing_of">Opisywanie sceny %1$d z %2$d…</string>
+    <string name="full_leave">Możesz odłożyć telefon, ale nie zamykaj aplikacji, dopóki to się nie skończy</string>
     <string name="full_automatic">Najpierw szczegółowo opisuj sceny</string>
     <string name="full_automatic_hint">Dłonie, twarz, ubranie i każdy drobny ruch, zanim powstanie film</string>
     <string name="full_now">Opisz teraz</string>

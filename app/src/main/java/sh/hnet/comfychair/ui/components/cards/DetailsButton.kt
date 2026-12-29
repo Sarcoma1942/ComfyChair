@@ -48,7 +48,7 @@ fun WritingFirst(owner: String, work: SceneWriter.Work, modifier: Modifier = Mod
 /** How far the writing is, in words. */
 @Composable
 fun writingFirst(work: SceneWriter.Work): String =
-    if (work.all == 1) stringResource(R.string.full_writing) else stringResource(R.string.full_writing_of, (work.done + 1).coerceAtMost(work.all), work.all)
+    if (work.all == 1) stringResource(R.string.details_writing) else stringResource(R.string.full_writing_of, (work.done + 1).coerceAtMost(work.all), work.all)
 
 /** Whether scenes are written out in full before they're made, and the one shown written now, or anew. */
 @Composable

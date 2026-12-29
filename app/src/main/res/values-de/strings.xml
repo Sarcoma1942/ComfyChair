@@ -2081,8 +2081,8 @@
         <item quantity="other">%1$s, %2$d Zeilen</item>
     </plurals>
     <!-- Scenes written out in full before they're made -->
-    <string name="full_writing">Die Szene wird ausführlich beschrieben…</string>
-    <string name="full_writing_of">Szene %1$d von %2$d wird ausführlich beschrieben…</string>
+    <string name="full_writing_of">Szene %1$d von %2$d wird beschrieben…</string>
+    <string name="full_leave">Du kannst das Handy weglegen, aber wische die App erst weg, wenn das fertig ist</string>
     <string name="full_automatic">Szenen vorher ausführlich beschreiben</string>
     <string name="full_automatic_hint">Hände, Gesicht, Kleidung und jede kleine Bewegung, bevor ein Video entsteht</string>
     <string name="full_now">Jetzt beschreiben</string>

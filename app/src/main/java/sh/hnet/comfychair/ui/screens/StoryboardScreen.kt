@@ -429,7 +429,7 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
                     )
                     timeLeft(clock)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     clock?.done?.let { done -> LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth()) } ?: LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(if (work != null) R.string.full_leave else R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 OutlinedButton(onClick = { FilmMaker.stop(board.id) }) { Text(stringResource(R.string.story_stop)) }
                 return@Row

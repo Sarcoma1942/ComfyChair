@@ -2028,8 +2028,8 @@
         <item quantity="other">%1$s，%2$d 句</item>
     </plurals>
     <!-- Scenes written out in full before they're made -->
-    <string name="full_writing">正在详细描写场景…</string>
-    <string name="full_writing_of">正在详细描写第 %1$d 个场景（共 %2$d 个）…</string>
+    <string name="full_writing_of">正在描写第 %1$d 个场景（共 %2$d 个）…</string>
+    <string name="full_leave">你可以放下手机，但在完成之前不要划掉应用</string>
     <string name="full_automatic">先把场景写详细</string>
     <string name="full_automatic_hint">制作视频前，写清手部、表情、衣服和每个小动作</string>
     <string name="full_now">现在就写</string>

@@ -2116,8 +2116,8 @@
         <item quantity="other">%1$s, %2$d lines</item>
     </plurals>
     <!-- Scenes written out in full before they're made -->
-    <string name="full_writing">Writing the scene out in full…</string>
-    <string name="full_writing_of">Writing scene %1$d of %2$d out in full…</string>
+    <string name="full_writing_of">Writing scene %1$d of %2$d…</string>
+    <string name="full_leave">You can put your phone away, but don\'t swipe the app closed until this is done</string>
     <string name="full_automatic">Write scenes out in full first</string>
     <string name="full_automatic_hint">Hands, face, clothes and every small movement, before a video is made</string>
     <string name="full_now">Write it out now</string>
