@@ -88,6 +88,7 @@ import sh.hnet.comfychair.util.ClipAdder
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.AdventureMaker
 import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.util.VideoFrames
 
@@ -124,12 +125,12 @@ fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, onStory: (() -> Unit
     }
 
     // What was made of stories is watched here too, and changed where it was made
-    remember { if (onStory != null) StoryMaker.ensureLoaded(context) }
+    remember { if (onStory != null) { StoryMaker.ensureLoaded(context); AdventureMaker.ensureLoaded(context) } }
     val stories by StoryMaker.stories.collectAsState()
     val boards by FilmMaker.boards.collectAsState()
     val joining by FilmJoiner.current.collectAsState()
     val told by produceState(emptyList<StoryMaker.Made>(), stories, boards, joining) {
-        if (onStory != null) value = withContext(Dispatchers.IO) { StoryMaker.made() }
+        if (onStory != null) value = withContext(Dispatchers.IO) { AdventureMaker.made() + StoryMaker.made() }
     }
 
     fun addPendingTo(id: String) {
@@ -195,7 +196,10 @@ fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, onStory: (() -> Unit
                             item(key = "stories") { ListHeading(stringResource(R.string.films_from_stories)) }
                             items(told, key = { "story_" + it.story.id }) { made ->
                                 StoryRow(made, onWatch = { playFile(context, it) }, onOpen = {
-                                    StoryMaker.show(made.story.id)
+                                    if (!AdventureMaker.show(made.story.id)) {
+                                        AdventureMaker.show("")
+                                        StoryMaker.show(made.story.id)
+                                    }
                                     onDismiss()
                                     onStory?.invoke()
                                 })

@@ -190,9 +190,10 @@ data class FilmPlace(val id: String, val after: String? = null)
  *
  * @param joined The takes the film was last put together from
  * @param film The film that gets each clip as soon as it's made; null for a storyboard with a film of its own
+ * @param page It's a page of an adventure, which has a film only together with others
  */
 data class Storyboard(
-    val id: String, val name: String, val scenes: List<Scene>, val joined: List<String> = emptyList(), val film: FilmPlace? = null
+    val id: String, val name: String, val scenes: List<Scene>, val joined: List<String> = emptyList(), val film: FilmPlace? = null, val page: Boolean = false
 ) {
     /** Where the scenes still to be made begin: the first of a [film]'s may be the clip they go on from */
     val firstNew: Int get() = if (film?.after != null) 1 else 0
@@ -330,7 +331,7 @@ data class Storyboard(
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("joined", JSONArray(joined))
         .apply { film?.let { put("film", JSONObject().put("id", it.id).put("after", it.after.orEmpty())) } }
-        .put("scenes", JSONArray().apply { scenes.forEach { put(it.toJson()) } })
+        .put("scenes", JSONArray().apply { scenes.forEach { put(it.toJson()) } }).apply { if (page) put("page", true) }
 
     companion object {
         fun fromJson(o: JSONObject): Storyboard? {
@@ -341,7 +342,8 @@ data class Storyboard(
                 name = o.optString("name"),
                 scenes = (0 until scenes.length()).mapNotNull { i -> scenes.optJSONObject(i)?.let(Scene::fromJson) },
                 joined = (0 until joined.length()).map { joined.optString(it) },
-                film = o.optJSONObject("film")?.let { FilmPlace(it.optString("id"), it.optString("after").ifEmpty { null }) }
+                film = o.optJSONObject("film")?.let { FilmPlace(it.optString("id"), it.optString("after").ifEmpty { null }) },
+                page = o.optBoolean("page")
             )
         }
     }

@@ -280,7 +280,7 @@ private fun StoryboardMenu(board: Storyboard, boards: List<Storyboard>, viewMode
                 DropdownMenuItem(text = { Text(stringResource(R.string.films_open)) }, leadingIcon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null) }, onClick = then(onFilm))
                 HorizontalDivider()
             }
-            boards.filter { it.id != board.id && it.film == null }.forEach { other ->
+            boards.filter { it.id != board.id && it.film == null && !it.page }.forEach { other ->
                 DropdownMenuItem(text = { Text(other.name) }, leadingIcon = { Icon(Icons.Rounded.Movie, contentDescription = null) }, onClick = then { viewModel.openStoryboard(other.id) })
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.story_new)) }, leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) }, onClick = then(viewModel::newStoryboard))

@@ -106,10 +106,10 @@ object FilmMaker {
     }
 
     /** A new storyboard with one empty scene, or [scenes]; returns its id. */
-    fun add(title: String = "", scenes: List<Scene> = listOf(Scene(newId())), show: Boolean = true): String {
+    fun add(title: String = "", scenes: List<Scene> = listOf(Scene(newId())), show: Boolean = true, page: Boolean = false): String {
         val names = _boards.value.map { it.name }.toSet()
         val name = title.ifBlank { generateSequence(1) { it + 1 }.map { app.getString(R.string.story_name, it) }.first { it !in names } }
-        val board = Storyboard(newId(), name, scenes)
+        val board = Storyboard(newId(), name, scenes, page = page)
         change { it + board }
         if (show) show(board.id)
         return board.id
@@ -123,7 +123,7 @@ object FilmMaker {
     /** Takes the storyboard [id] away; another one is shown, a new one if it was the last. */
     fun remove(id: String) {
         stop(id)
-        if (_openId.value == id) _boards.value.firstOrNull { it.id != id && it.film == null }?.let { show(it.id) } ?: add()
+        if (_openId.value == id) _boards.value.firstOrNull { it.id != id && it.film == null && !it.page }?.let { show(it.id) } ?: add()
         change { list -> list.filterNot { it.id == id } }
         FinishStorage(app).forget(listOf(id))
     }
@@ -252,7 +252,7 @@ object FilmMaker {
                     val promptId = more.promptId ?: continue
                     if (promptId !in pending) follow(client, promptId, listOf(more.take), promptId in running)
                 }
-                if (jobs.isNotEmpty()) _boards.value.firstOrNull { it.id == board.id }?.let { if (it.film == null && it.complete && !it.making) join(it.id) }
+                if (jobs.isNotEmpty()) _boards.value.firstOrNull { it.id == board.id }?.let { if (it.film == null && !it.page && it.complete && !it.making) join(it.id) }
             }
         }
     }
