@@ -34,6 +34,7 @@ import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.SceneTake
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.model.Tagged
+import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.storage.StoryboardStorage
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.ClipChecker
@@ -66,6 +67,9 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     override fun currentVideoPromptId(): String? = null
     override fun clearCurrentVideoPromptId() = Unit
     override fun onClearShownMedia() = Unit
+
+    /** Nobody looks at it, see [workAlone] */
+    private var alone = false
 
     /** Opening a scene reads its pictures: one after another, so the last one chosen is the one shown */
     private val opening = Mutex()
@@ -268,7 +272,33 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         val context = savedContext ?: return
         val films = ids.mapNotNull { id -> prepareFilm(context, id) }
         if (films.isEmpty()) return
-        SceneWriter.scope.launch { SceneWriter.awake {
+        SceneWriter.scope.launch { sendFilms(context, films, anySeed) }
+    }
+
+    /**
+     * Without a screen, and maybe beside the one that's shown: no scene is opened, so nothing is ever put back over what's
+     * changed there.
+     */
+    suspend fun workAlone(context: Context, client: ComfyUIClient) {
+        alone = true
+        savedContext = context.applicationContext
+        restored = true
+        FilmMaker.ensureLoaded(context)
+        val people = withContext(Dispatchers.IO) { PeopleStorage(context).people() }
+        _uiState.update { it.copy(people = people, sceneId = null) }
+        initialize(context, client)
+        refreshSettings()
+    }
+
+    /** As [makeFilms]; returns once all is with the server. */
+    suspend fun makeAndWait(ids: List<String>) {
+        val context = savedContext ?: return
+        val films = ids.mapNotNull { id -> prepareFilm(context, id) }
+        if (films.isNotEmpty()) sendFilms(context, films, anySeed = false)
+    }
+
+    private suspend fun sendFilms(context: Context, films: List<Pair<Storyboard, Map<Int, SceneTake>>>, anySeed: Boolean) {
+        SceneWriter.awake {
             val client = ready(context, films.any { (board, takes) -> takes.keys.any { board.carriesOn(it) } })
             if (client == null) {
                 films.forEach { (_, takes) -> FilmMaker.fail(takes.values.toList(), null) }
@@ -290,7 +320,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 }
                 if (job == null) FilmMaker.fail(made, context.getString(R.string.story_error_send)) else FilmMaker.send(client, made, job)
             }
-        } }
+        }
     }
 
     /** The scenes of the storyboard [id] still to be made, by their place in it; null when there's nothing to send. */
@@ -305,7 +335,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         }
         indices.sort()
         indices.firstOrNull { board.scenes[it].isEmpty }?.let { empty ->
-            if (board.id == FilmMaker.open().id) openScene(board.scenes[empty].id)
+            if (board.id == FilmMaker.open().id && !alone) openScene(board.scenes[empty].id)
             AppErrors.report(context.getString(R.string.story_scene_empty, empty + 1 + FilmMaker.numbersBefore(board)))
             return null
         }

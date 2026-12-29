@@ -2154,4 +2154,41 @@
     <string name="notify_channel_writing">Descripción de escenas</string>
     <string name="notify_writing">Describiendo tus escenas al detalle</string>
     <string name="notify_writing_text">En cuanto acabe se envían para hacerlas</string>
+    <!-- Tonight's films -->
+    <string name="night_title">Películas de esta noche</string>
+    <string name="night_make">Hacerla esta noche</string>
+    <string name="night_chip">Esta noche a las %1$s</string>
+    <string name="night_going">Se están haciendo las películas de esta noche</string>
+    <string name="night_hint">Pon tus historias en fila y elige una hora. Se hacen una tras otra mientras duermes. Deja el PC encendido y el wifi del teléfono activado.</string>
+    <string name="night_none">Todavía no hay nada en la lista.</string>
+    <string name="night_add">Añadir una historia</string>
+    <string name="night_lay_out">Primero divide sus escenas</string>
+    <string name="night_up">Hacerla antes</string>
+    <string name="night_down">Hacerla después</string>
+    <string name="night_remove">Quitarla</string>
+    <string name="night_time">Empieza a las</string>
+    <string name="night_set">Hacerlas a las %1$s</string>
+    <string name="night_now">Empezar ahora</string>
+    <string name="night_cancel">Esta noche no</string>
+    <string name="night_is_set">Todo listo. Empiezan a las %1$s.</string>
+    <string name="night_sending">Preparando las escenas…</string>
+    <string name="night_making">Tu PC las está haciendo. El teléfono mira de vez en cuando.</string>
+    <string name="night_stop">Parar todas</string>
+    <string name="night_again">Planear otra noche</string>
+    <string name="night_clips">%1$d de %2$d clips</string>
+    <string name="night_waiting">En espera</string>
+    <string name="night_joining">Los clips están listos</string>
+    <string name="night_film_ready">Lista para ver</string>
+    <string name="night_missing">%1$d de %2$d clips hechos. Abre la historia para hacer el resto.</string>
+    <string name="night_no_server">Tu PC no respondió, así que no se pudo hacer nada más.</string>
+    <string name="night_some_ready">%1$d de %2$d películas están listas para ver.</string>
+    <string name="night_battery">El teléfono puede dormir la app por la noche y perderse el inicio.</string>
+    <string name="night_battery_allow">Dejar que funcione de noche</string>
+    <string name="night_working">Haciendo tus películas</string>
+    <string name="notify_channel_night">Películas de esta noche (mientras trabaja)</string>
+    <plurals name="night_ready">
+        <item quantity="one">Tu película está lista para ver.</item>
+        <item quantity="many">Las %1$d películas están listas para ver.</item>
+        <item quantity="other">Las %1$d películas están listas para ver.</item>
+    </plurals>
 </resources>
