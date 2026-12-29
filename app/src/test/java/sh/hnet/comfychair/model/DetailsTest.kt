@@ -136,10 +136,10 @@ class DetailsTest {
         val prompt = "Actions: <Subject 1> takes off his coat."
         val asked = Details.question(prompt, emptyList(), 8, goesOn = true, ahead = true)
         assertTrue(asked, "\nSTART |" !in asked && "exactly these 6 lines" in asked && "straight on from the last moment" in asked)
-        assertTrue(asked, "which buttons, zip or laces" in asked)
+        assertTrue(asked, "opened first, button by button" in asked)
         // Nothing about clothes where none come off, or where the user asks for the details
-        assertTrue("which buttons" !in Details.question("Actions: <Subject 1> waves.", emptyList(), 8, ahead = true))
-        assertTrue("which buttons" !in Details.question(prompt, emptyList(), 8))
+        assertTrue("button by button" !in Details.question("Actions: <Subject 1> waves.", emptyList(), 8, ahead = true))
+        assertTrue("button by button" !in Details.question(prompt, emptyList(), 8))
         assertTrue("\nSTART | " in Details.question(prompt, emptyList(), 8))
     }
 

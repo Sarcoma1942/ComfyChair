@@ -503,11 +503,11 @@ def full():
     until(lambda: len(h3()) > n, 40); l = h3()[-1]; print('SENT', l[:4000]); assert 'Copper pans' in l and 'which hand takes which object' in asked()[-1], asked()[-1]
     sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); sh(f'am start -n {PKG}/.MainContainerActivity'); time.sleep(3); shot('back'); print('BACK', names()); print('SERVICE AFTER', sh(f'dumpsys activity services {PKG} | grep -i foreground')[:300])
 def shown():
-    [tap(b) for b in ('Source',) if b in names()]
+    [tap(b) for b in ('Cards',) if b in names()]
     tap('What H3 will be told'); time.sleep(1); shot('told-full'); print('TOLD', names()); assert any('Copper pans' in x for x in names()); sh('input swipe 540 1900 540 700 300'); time.sleep(1); shot('told-more'); print('MORE', names()); find('Write it out again'); find('Write scenes out in full first')
 def switched_off():
     a, n = len(asked()), len(h3()); tap('Write scenes out in full first'); time.sleep(1); shot('off'); back(); tap('Generate'); until(lambda: len(h3()) > n, 15); assert 'Copper pans' not in h3()[-1] and len(asked()) == a, h3()[-1]
-    time.sleep(12); [tap(b) for b in ('Source',) if b in names()]; tap('What H3 will be told'); sh('input swipe 540 1900 540 700 300'); time.sleep(1); tap('Write scenes out in full first'); back(); n = len(h3()); tap('Generate'); until(lambda: len(h3()) > n, 15); assert 'Copper pans' in h3()[-1] and len(asked()) == a, h3()[-1]
+    time.sleep(12); [tap(b) for b in ('Cards',) if b in names()]; tap('What H3 will be told'); sh('input swipe 540 1900 540 700 300'); time.sleep(1); tap('Write scenes out in full first'); back(); n = len(h3()); tap('Generate'); until(lambda: len(h3()) > n, 15); assert 'Copper pans' in h3()[-1] and len(asked()) == a, h3()[-1]
 def film_first():
     time.sleep(10); a = len(log()); film(); tap('Make the film'); time.sleep(1); shot('film-writing'); print('FILM', names()); until(lambda: any('FILM JOB' in l for l in log()[a:]), 60)
     time.sleep(3); kinds = [('ask' if l.startswith('ASKED') else 'h3') for l in log()[a:] if l.startswith('ASKED') or l.startswith('FILM JOB')]; print('ORDER', kinds); shot('film-made'); assert kinds[:2] == ['ask', 'ask'] and 'h3' == kinds[-1], kinds

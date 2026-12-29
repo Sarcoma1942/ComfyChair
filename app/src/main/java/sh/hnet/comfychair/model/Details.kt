@@ -44,6 +44,9 @@ object Details {
     /** Fights and horror, which a careful language model may water down */
     private val violent = Regex("\\b(?:blood|bleed|gor[ey]|wound|zombie|monster|vampire|werewol|horror|terrif|scream|fight|fought|punch|stab|slash|shoot|shot\\b(?! \\d)|kill|murder|corpse|dead\\b|attack|bit(?:e|es|ing)\\b|knife|sword|axe\\b|gun)", RegexOption.IGNORE_CASE)
 
+    private const val TEA = "Plan: \"<Subject 1> pours a cup of tea.\" Written out: \"<Subject 1> curls the right hand around the handle of the white teapot and lifts it, the left fingertips resting on its lid. The wrist tips slowly forward and a thin amber stream runs into the cup, steam curling up past the knuckles. The eyes follow the rising tea, the lips pressed lightly together. The wrist turns back, a last drop falls from the spout, and the pot is set down beside the cup.\""
+    private const val SHIRT = "Plan: \"<Subject 1> takes off the green shirt.\" Written out: \"<Subject 1> looks down, pinches the top button of the green shirt between right thumb and forefinger and pushes it through its hole, the left hand holding the edge taut. The fingers move down button by button and the shirt falls open over a plain white T-shirt. The left shoulder rolls back and the sleeve slides down the arm, the right hand tugging the cuff over the wrist. The right arm slips out behind the back, and the shirt is dropped over a chair.\""
+
     private fun speaks(text: String) = "<d>" in text
 
     /**
@@ -143,6 +146,7 @@ object Details {
      * @param ahead It's written by itself before the video is made, not because the user asked for the details
      */
     fun question(prompt: String, pictures: List<String>, seconds: Int?, goesOn: Boolean = false, ahead: Boolean = false): String = buildString {
+        val steps = steps(PromptSections.sections(prompt)["Actions"].orEmpty()).filterNot(::speaks)
         append("You write detailed prompts for ${if (seconds == null) "an image" else "a video"} model. Below is a short plan for one ")
         append(if (seconds == null) "picture.\n" else "shot of about $seconds seconds.\n")
         append("Write the same shot out in full, so that somebody could film it without asking anything.\n\nTHE PLAN\n")
@@ -169,16 +173,16 @@ object Details {
         if (seconds != null) append(
             """
             |- The video model doesn't know how anything is done. Naming an action isn't enough: show it as a chain of small movements, one after the other, each in its own words. Say which hand takes which object and from where, how the fingers hold it, how wrist, arm, shoulders and head move, how the object or cloth answers, and what eyes, brows and mouth do meanwhile. A movement that repeats, such as brushing or stirring, is described as it repeats.
-            |- That is how closely to look, with another action. Plan: "<Subject 1> pours a cup of tea." Written out: "<Subject 1> curls the right hand around the handle of the white teapot and lifts it, the left fingertips resting on its lid. The wrist tips slowly forward and a thin amber stream runs into the cup, steam curling up past the knuckles. The eyes follow the rising tea, the lips pressed lightly together. The wrist turns back, a last drop falls from the spout, and the pot is set down beside the cup."
+            |- That is how closely to look, with another plan. ${if (ahead && steps.any(changing::containsMatchIn)) SHIRT else TEA}
             |- At natural speed one small movement takes about a second: write no more of them than fit.
             |
             """.trimMargin()
         )
-        val steps = steps(PromptSections.sections(prompt)["Actions"].orEmpty()).filterNot(::speaks)
+        if (ahead) append("- People wear all of what the plan says they wear, in every line, until it says otherwise.\n")
         if (goesOn) append("- The shot carries straight on from the last moment of the one before it, in the same place: go right into the first movement, and don't say how anyone sat, stood or lay before.\n")
         if (ahead && steps.any(changing::containsMatchIn)) append(
-            "- Clothes come off or go on the way they really do: say what the garment is, which buttons, zip or laces the fingers undo and in which order, how it slides from each shoulder and which arm leaves which sleeve first, and where it ends up. " +
-                "Where the plan doesn't say what comes off, it's the outer layer, such as a shirt worn over a T-shirt. Whatever it says, write only as far as everyone is still covered by the clothes beneath, and say what those are.\n"
+            "- Clothes come off or go on the way they really do. What has buttons or a zip is opened first, button by button, and slides off the shoulders and out of one sleeve after the other; it is never pulled over the head. Say where it ends up. " +
+                "Where the plan doesn't say what comes off, it's the outer layer, such as a shirt worn over a T-shirt. Whatever it says, write only of the outer layer coming off: trousers or skirt and the top beneath stay on and in place, so everyone is still covered, and say what they are.\n"
         )
         if (ahead && violent.containsMatchIn(prompt)) append(
             "- Keep the tone of the plan. Its fights, frights, blood and wounds are meant: show them as plainly and as strongly as it does, don't soften or leave out any of it, and add none that it doesn't have. Don't dwell on torn bodies.\n"
