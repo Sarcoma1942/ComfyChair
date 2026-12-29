@@ -221,7 +221,7 @@ object AdventureWriter {
         append("\n")
         append(
             """
-            |- Only what can be seen and heard, in simple sentences: no thoughts and nothing that's explained. Tell it from outside, with names, never as "you" or "I".
+            |- Only what can be seen and heard, in simple sentences: no thoughts, nothing that's explained, and never a word about a camera. Tell it from outside, with names, never as "you" or "I".
             |- One place, or two at the most. Say in a few words what a new one looks like. A new person gets a name or is always called the same.
             |- People talk, in "double quotes", at most 12 words at a time, and it says who.
             |- It's not a children's book: danger is real, people get hurt and can die, they swear when they would, and those who are nasty are really nasty. Nobody learns a lesson. A funny idea stays funny. Leave out nudity and sex, and don't linger on wounds.
