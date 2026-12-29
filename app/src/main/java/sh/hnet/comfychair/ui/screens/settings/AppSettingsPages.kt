@@ -11,7 +11,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,7 +22,8 @@ import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.storage.MediaStorageMode
-import sh.hnet.comfychair.ui.components.SharpenAmount
+import sh.hnet.comfychair.ui.components.LookAmount
+import sh.hnet.comfychair.ui.components.settings.SettingsGroupScope
 import sh.hnet.comfychair.ui.components.settings.ConfirmDestructiveDialog
 import sh.hnet.comfychair.ui.components.settings.SettingsDescription
 import sh.hnet.comfychair.ui.components.settings.SettingsGroup
@@ -31,6 +31,8 @@ import sh.hnet.comfychair.ui.components.settings.SettingsInfoRow
 import sh.hnet.comfychair.ui.components.settings.SettingsPage
 import sh.hnet.comfychair.ui.components.settings.SettingsRadioRow
 import sh.hnet.comfychair.ui.components.settings.SettingsSwitchRow
+import sh.hnet.comfychair.util.SharpLook
+import sh.hnet.comfychair.util.SharpVideo
 import sh.hnet.comfychair.viewmodel.SettingsViewModel
 
 /** Connection: auto-connect, and offline mode (only with media stored on the device, where its cache lives). */
@@ -99,7 +101,11 @@ fun GenerationSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> U
         }
         // The player's own buttons, which set the same
         var sharpen by remember { mutableStateOf(AppSettings.isViewerSharpen(context)) }
-        var amount by remember { mutableIntStateOf(AppSettings.getViewerSharpenAmount(context)) }
+        var look by remember { mutableStateOf(AppSettings.getViewerLook(context)) }
+        fun change(to: SharpLook) {
+            AppSettings.setViewerLook(context, to)
+            look = to
+        }
         SettingsGroup {
             row { shapes ->
                 SettingsSwitchRow(
@@ -113,25 +119,30 @@ fun GenerationSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> U
                     }
                 )
             }
+            amountRow(R.string.label_sharpen_amount, R.string.desc_sharpen_amount, look.amount, SharpVideo.AMOUNTS, sharpen) { change(look.copy(amount = it)) }
             row { shapes ->
-                SettingsInfoRow(
+                SettingsSwitchRow(
                     shapes = shapes,
-                    title = stringResource(R.string.label_sharpen_amount),
-                    value = stringResource(R.string.desc_sharpen_amount),
-                    trailing = {
-                        SharpenAmount(
-                            amount = amount,
-                            onChange = {
-                                AppSettings.setViewerSharpenAmount(context, it)
-                                amount = AppSettings.getViewerSharpenAmount(context)
-                            },
-                            enabled = sharpen,
-                            buttonSize = 48.dp
-                        )
-                    }
+                    title = stringResource(R.string.label_clean_up),
+                    supporting = stringResource(R.string.desc_clean_up),
+                    checked = look.cleanUp,
+                    onCheckedChange = { change(look.copy(cleanUp = it)) }
                 )
             }
+            amountRow(R.string.label_colour_pop, R.string.desc_colour_pop, look.colour, SharpVideo.EXTRAS, sharpen) { change(look.copy(colour = it)) }
+            amountRow(R.string.label_film_grain, R.string.desc_film_grain, look.grain, SharpVideo.EXTRAS, sharpen) { change(look.copy(grain = it)) }
         }
+    }
+}
+
+private fun SettingsGroupScope.amountRow(title: Int, description: Int, amount: Int, range: IntRange, enabled: Boolean, onChange: (Int) -> Unit) {
+    row { shapes ->
+        SettingsInfoRow(
+            shapes = shapes,
+            title = stringResource(title),
+            value = stringResource(description),
+            trailing = { LookAmount(stringResource(title), amount, range, onChange, enabled = enabled, buttonSize = 48.dp) }
+        )
     }
 }
 

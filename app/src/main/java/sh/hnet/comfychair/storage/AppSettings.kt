@@ -3,6 +3,7 @@ package sh.hnet.comfychair.storage
 import android.content.Context
 import sh.hnet.comfychair.model.GallerySort
 import sh.hnet.comfychair.util.GridStep
+import sh.hnet.comfychair.util.SharpLook
 import sh.hnet.comfychair.util.SharpVideo
 
 /**
@@ -19,6 +20,9 @@ object AppSettings {
     private const val KEY_VIEWER_LOOP = "viewer_loop"
     private const val KEY_VIEWER_SHARPEN = "viewer_sharpening"
     private const val KEY_VIEWER_SHARPEN_AMOUNT = "viewer_sharpen_amount"
+    private const val KEY_VIEWER_CLEAN_UP = "viewer_clean_up"
+    private const val KEY_VIEWER_COLOUR = "viewer_colour"
+    private const val KEY_VIEWER_GRAIN = "viewer_grain"
     private const val KEY_DEBUG_LOGGING_ENABLED = "debug_logging_enabled"
     private const val KEY_AUTO_CONNECT = "autoConnect"
     private const val KEY_DISABLED_WORKFLOWS = "disabled_workflows"
@@ -64,14 +68,24 @@ object AppSettings {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_VIEWER_SHARPEN, sharpen).apply()
     }
 
-    /** How strongly, see [SharpVideo.strength]. */
-    fun getViewerSharpenAmount(context: Context): Int =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_VIEWER_SHARPEN_AMOUNT, SharpVideo.DEFAULT_AMOUNT)
-            .coerceIn(SharpVideo.AMOUNTS)
+    /** How it does that: how strongly, and what's done on top. */
+    fun getViewerLook(context: Context): SharpLook {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return SharpLook(
+            amount = prefs.getInt(KEY_VIEWER_SHARPEN_AMOUNT, SharpVideo.DEFAULT_AMOUNT).coerceIn(SharpVideo.AMOUNTS),
+            cleanUp = prefs.getBoolean(KEY_VIEWER_CLEAN_UP, false),
+            colour = prefs.getInt(KEY_VIEWER_COLOUR, 0).coerceIn(SharpVideo.EXTRAS),
+            grain = prefs.getInt(KEY_VIEWER_GRAIN, 0).coerceIn(SharpVideo.EXTRAS)
+        )
+    }
 
-    fun setViewerSharpenAmount(context: Context, amount: Int) {
+    fun setViewerLook(context: Context, look: SharpLook) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putInt(KEY_VIEWER_SHARPEN_AMOUNT, amount.coerceIn(SharpVideo.AMOUNTS)).apply()
+            .putInt(KEY_VIEWER_SHARPEN_AMOUNT, look.amount.coerceIn(SharpVideo.AMOUNTS))
+            .putBoolean(KEY_VIEWER_CLEAN_UP, look.cleanUp)
+            .putInt(KEY_VIEWER_COLOUR, look.colour.coerceIn(SharpVideo.EXTRAS))
+            .putInt(KEY_VIEWER_GRAIN, look.grain.coerceIn(SharpVideo.EXTRAS))
+            .apply()
     }
 
     fun setLivePreviewEnabled(context: Context, enabled: Boolean) {

@@ -264,7 +264,11 @@ class BackupManager(private val context: Context) {
             put("livePreviewEnabled", prefs.getBoolean("live_preview_enabled", true))
             put("viewerLoop", prefs.getBoolean("viewer_loop", true))
             put("viewerSharpening", AppSettings.isViewerSharpen(context))
-            put("viewerSharpenAmount", AppSettings.getViewerSharpenAmount(context))
+            val look = AppSettings.getViewerLook(context)
+            put("viewerSharpenAmount", look.amount)
+            put("viewerCleanUp", look.cleanUp)
+            put("viewerColour", look.colour)
+            put("viewerGrain", look.grain)
             val storageMode = AppSettings.getMediaStorageMode(context)
             put("mediaStorageMode", storageMode.key)
             // Equivalent former switches, so older app versions restore the same behavior
@@ -426,6 +430,9 @@ class BackupManager(private val context: Context) {
         if (json.has("viewerSharpenAmount")) {
             editor.putInt("viewer_sharpen_amount", json.optInt("viewerSharpenAmount", SharpVideo.DEFAULT_AMOUNT).coerceIn(SharpVideo.AMOUNTS))
         }
+        if (json.has("viewerCleanUp")) editor.putBoolean("viewer_clean_up", json.optBoolean("viewerCleanUp", false))
+        if (json.has("viewerColour")) editor.putInt("viewer_colour", json.optInt("viewerColour", 0).coerceIn(SharpVideo.EXTRAS))
+        if (json.has("viewerGrain")) editor.putInt("viewer_grain", json.optInt("viewerGrain", 0).coerceIn(SharpVideo.EXTRAS))
         if (json.has("livePreviewEnabled")) {
             editor.putBoolean("live_preview_enabled", json.optBoolean("livePreviewEnabled", true))
         }

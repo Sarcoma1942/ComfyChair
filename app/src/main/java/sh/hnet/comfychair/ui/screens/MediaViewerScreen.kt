@@ -605,6 +605,10 @@ fun MediaViewerScreen(
                             }
                         }
                     },
+                    onCopy = { share ->
+                        SharedVideoPlayer.pause()
+                        viewModel.sharpCopy(SharedVideoPlayer.state.value.look, share)
+                    },
                     modifier = Modifier.keepFromDismiss(dismiss)
                 )
             }

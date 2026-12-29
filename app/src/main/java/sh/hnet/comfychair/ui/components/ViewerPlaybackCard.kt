@@ -69,6 +69,7 @@ import sh.hnet.comfychair.R
  *
  * @param onInteraction Any use of a control (restarts the overlays' auto-hide)
  * @param actionsShown The item's actions (save, share, delete...) are open; [onActions] opens or closes them
+ * @param onCopy Makes a copy with the look it has here, to save or (true) to share
  * @param onAnimate Makes the next clip from the frame shown; offered while the video is stopped
  * @param onDraggingChange The slider is held (no auto-hide meanwhile)
  */
@@ -80,6 +81,7 @@ fun ViewerPlaybackCard(
     actionsShown: Boolean,
     onActions: () -> Unit,
     onAnimate: () -> Unit,
+    onCopy: (share: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -133,6 +135,9 @@ fun ViewerPlaybackCard(
             }
             // Sharper while it plays, and next to how it was
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides CHIP_HEIGHT) {
+                if (state.sharpen && state.tuning) {
+                    LookControls(state.look, enabled = !loading, onChange = { look -> act { SharedVideoPlayer.setLook(context, look) } }, onCopy = { share -> act { onCopy(share) } })
+                }
                 // Onto two lines where the words are long
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
@@ -140,11 +145,6 @@ fun ViewerPlaybackCard(
                     modifier = Modifier.fillMaxWidth().padding(end = 8.dp)
                 ) {
                     if (state.sharpen) {
-                        SharpenAmount(
-                            amount = state.sharpenAmount,
-                            onChange = { amount -> act { SharedVideoPlayer.setSharpenAmount(context, amount) } },
-                            enabled = !loading
-                        )
                         FilterChip(
                             selected = state.compare,
                             onClick = { act { SharedVideoPlayer.setCompare(!state.compare) } },
@@ -156,8 +156,18 @@ fun ViewerPlaybackCard(
                         selected = state.sharpen,
                         onClick = { act { SharedVideoPlayer.setSharpen(context, !state.sharpen) } },
                         enabled = !loading,
-                        label = { Text(stringResource(R.string.video_sharpen)) }
+                        // How strongly, without having to open the controls for it
+                        label = { Text(stringResource(R.string.video_sharpen) + if (state.sharpen) " +${state.look.amount}" else "") }
                     )
+                    if (state.sharpen) {
+                        IconToggleButton(
+                            checked = state.tuning,
+                            onCheckedChange = { open -> act { SharedVideoPlayer.setTuning(open) } },
+                            modifier = Modifier.size(CHIP_HEIGHT)
+                        ) {
+                            Icon(ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.video_look))
+                        }
+                    }
                 }
             }
             // Row 1: seeking
