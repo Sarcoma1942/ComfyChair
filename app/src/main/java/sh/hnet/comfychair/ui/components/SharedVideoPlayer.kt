@@ -247,8 +247,8 @@ object SharedVideoPlayer {
     private fun sharpChanged() {
         val player = exoPlayer ?: return
         if (applySharp(player)) {
-            // The video starts anew on the longer way, from where it was
-            val position = player.currentPosition
+            // The video starts anew on the longer way, from where it was (one that ended, from the beginning)
+            val position = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition
             currentUri?.let { viewerPositions[it] = position }
             player.stop()
             player.seekTo(position)
@@ -273,13 +273,22 @@ object SharedVideoPlayer {
         return true
     }
 
+    private fun lastFrame(fps: Double): Int? =
+        _state.value.durationMs?.let { (kotlin.math.ceil(it * fps / 1000.0).toInt() - 1).coerceAtLeast(0) }
+
+    /** Stopped on the last frame without having ended: stepped, slid or redrawn there. */
+    private fun onLastFrame(player: ExoPlayer): Boolean {
+        val fps = _state.value.frameRate?.toDouble() ?: DEFAULT_FRAME_RATE
+        return !player.playWhenReady && lastFrame(fps)?.let { it > 0 && frameIndexAt(player.currentPosition, fps) >= it } == true
+    }
+
     /** The frame shown once more. A seek to the very position is ignored, so it goes away and back. */
     private fun redraw(player: ExoPlayer) {
         // One that ended still means to play, and would run on
         player.pause()
         val fps = _state.value.frameRate?.toDouble() ?: DEFAULT_FRAME_RATE
-        val duration = _state.value.durationMs ?: return
-        val lastFrame = (kotlin.math.ceil(duration * fps / 1000.0).toInt() - 1).coerceAtLeast(0)
+        // Some videos don't tell their length
+        val lastFrame = lastFrame(fps) ?: Int.MAX_VALUE
         val start = frameStartMs(frameIndexAt(player.currentPosition, fps).coerceAtMost(lastFrame), fps)
         seekTo(start + 1, exact = true)
         seekTo(start, exact = true)
@@ -293,7 +302,7 @@ object SharedVideoPlayer {
     fun togglePlayback() {
         val player = exoPlayer ?: return
         when {
-            player.playbackState == Player.STATE_ENDED -> {
+            player.playbackState == Player.STATE_ENDED || onLastFrame(player) -> {
                 player.seekTo(0)
                 player.play()
             }
