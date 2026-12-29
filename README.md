@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 250:** **Choose how strong Sharpen is, from +1 to +10.** There's a plus and minus next to **Sharpen** in the full screen player, so you can see each step as you tap, and the same in **Settings > Generation**. +1 is what it did before. Sharpen is now on by default, at +3, and the app remembers the amount you pick. It's in the backup too.
 - **Build 246:** **Sharper videos while they play.** The full screen player has a **Sharpen** button. Your phone's own graphics chip then doubles each picture with a small AI network and sharpens it as the clip plays, so there's nothing to wait for and your PC does nothing.
   - **Side by side** shows the left half as it was and the right half sharper, playing or paused, so you can see what it does.
   - It stays on until you turn it off. It makes what's in the picture crisper; it doesn't invent new detail the way Upscale on the PC does. Videos larger than about 1080p are only sharpened. The saved file isn't changed.

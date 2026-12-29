@@ -449,7 +449,13 @@ fun SettingsActionRow(
  * @param icon In the same tonal container as the other rows' icons, so a group with icons lines up
  */
 @Composable
-fun SettingsInfoRow(shapes: ListItemShapes, title: String, value: String, icon: ImageVector? = null) {
+fun SettingsInfoRow(
+    shapes: ListItemShapes,
+    title: String,
+    value: String,
+    icon: ImageVector? = null,
+    trailing: (@Composable () -> Unit)? = null
+) {
     Surface(
         shape = shapes.shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -461,10 +467,11 @@ fun SettingsInfoRow(shapes: ListItemShapes, title: String, value: String, icon: 
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             icon?.let { RowIcon(it) }
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            trailing?.invoke()
         }
     }
 }

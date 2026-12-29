@@ -3,6 +3,7 @@ package sh.hnet.comfychair.storage
 import android.content.Context
 import sh.hnet.comfychair.model.GallerySort
 import sh.hnet.comfychair.util.GridStep
+import sh.hnet.comfychair.util.SharpVideo
 
 /**
  * Global app settings singleton.
@@ -16,7 +17,8 @@ object AppSettings {
     private const val KEY_MEMORY_FIRST_CACHE = "memory_first_cache"
     private const val KEY_LIVE_PREVIEW_ENABLED = "live_preview_enabled"
     private const val KEY_VIEWER_LOOP = "viewer_loop"
-    private const val KEY_VIEWER_SHARPEN = "viewer_sharpen"
+    private const val KEY_VIEWER_SHARPEN = "viewer_sharpening"
+    private const val KEY_VIEWER_SHARPEN_AMOUNT = "viewer_sharpen_amount"
     private const val KEY_DEBUG_LOGGING_ENABLED = "debug_logging_enabled"
     private const val KEY_AUTO_CONNECT = "autoConnect"
     private const val KEY_DISABLED_WORKFLOWS = "disabled_workflows"
@@ -54,12 +56,22 @@ object AppSettings {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_VIEWER_LOOP, loop).apply()
     }
 
-    /** Whether the media viewer sharpens videos while they play; off by default. */
+    /** Whether the media viewer sharpens videos while they play; on by default. */
     fun isViewerSharpen(context: Context): Boolean =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_VIEWER_SHARPEN, false)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_VIEWER_SHARPEN, true)
 
     fun setViewerSharpen(context: Context, sharpen: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_VIEWER_SHARPEN, sharpen).apply()
+    }
+
+    /** How strongly, see [SharpVideo.strength]. */
+    fun getViewerSharpenAmount(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_VIEWER_SHARPEN_AMOUNT, SharpVideo.DEFAULT_AMOUNT)
+            .coerceIn(SharpVideo.AMOUNTS)
+
+    fun setViewerSharpenAmount(context: Context, amount: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_VIEWER_SHARPEN_AMOUNT, amount.coerceIn(SharpVideo.AMOUNTS)).apply()
     }
 
     fun setLivePreviewEnabled(context: Context, enabled: Boolean) {

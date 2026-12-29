@@ -374,7 +374,7 @@
     <string name="title_settings_language_page">Idioma</string>
     <string name="title_settings_cache_page">Caché</string>
     <string name="title_settings_debug_log">Registro de depuración</string>
-    <string name="desc_settings_generation_row">Vista previa en vivo, corrector ortográfico</string>
+    <string name="desc_settings_generation_row">Vista previa en vivo, corrector ortográfico, nitidez</string>
     <string name="state_enabled">Activado</string>
     <string name="state_disabled">Desactivado</string>
     <string name="desc_settings_cache_page">Vaciar la caché elimina los resultados y vistas previas guardados en el dispositivo y los archivos multimedia en memoria.</string>
@@ -592,6 +592,12 @@
     <string name="video_next_frame">Fotograma siguiente</string>
     <string name="video_sharpen">Nitidez</string>
     <string name="video_sharpen_compare">Comparar</string>
+    <string name="video_sharpen_less">Menos nítido</string>
+    <string name="video_sharpen_more">Más nítido</string>
+    <string name="label_sharpen_videos">Dar nitidez a los vídeos</string>
+    <string name="desc_sharpen_videos">Da nitidez a los vídeos en tu teléfono mientras se reproducen a pantalla completa. Los archivos no cambian.</string>
+    <string name="label_sharpen_amount">Intensidad</string>
+    <string name="desc_sharpen_amount">Con qué fuerza, de +1 a +10</string>
     <string name="video_loop">Repetir</string>
     <string name="video_loop_on">Activado</string>
     <string name="video_loop_off">Desactivado</string>

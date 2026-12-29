@@ -380,7 +380,7 @@
     <string name="title_settings_language_page">Sprache</string>
     <string name="title_settings_cache_page">Cache</string>
     <string name="title_settings_debug_log">Debug-Protokoll</string>
-    <string name="desc_settings_generation_row">Live-Vorschau, Rechtschreibprüfung</string>
+    <string name="desc_settings_generation_row">Live-Vorschau, Rechtschreibprüfung, Schärfen</string>
     <string name="state_enabled">Ein</string>
     <string name="state_disabled">Aus</string>
     <string name="desc_settings_cache_page">Das Leeren des Caches löscht auf dem Gerät gespeicherte Ergebnisse und Vorschauen sowie Medien im Speicher.</string>
@@ -592,6 +592,12 @@
     <string name="video_next_frame">Nächstes Bild</string>
     <string name="video_sharpen">Schärfen</string>
     <string name="video_sharpen_compare">Vergleich</string>
+    <string name="video_sharpen_less">Weniger scharf</string>
+    <string name="video_sharpen_more">Schärfer</string>
+    <string name="label_sharpen_videos">Videos schärfen</string>
+    <string name="desc_sharpen_videos">Schärft Videos auf deinem Handy, während sie im Vollbild laufen. Die Dateien bleiben unverändert.</string>
+    <string name="label_sharpen_amount">Stärke</string>
+    <string name="desc_sharpen_amount">Wie stark, von +1 bis +10</string>
     <string name="video_loop">Wiederholen</string>
     <string name="video_loop_on">An</string>
     <string name="video_loop_off">Aus</string>
