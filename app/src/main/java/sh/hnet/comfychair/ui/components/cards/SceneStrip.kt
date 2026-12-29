@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -68,6 +67,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Scene
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.ui.components.generation.rememberClipFrame
+import sh.hnet.comfychair.util.FilmClock
 import sh.hnet.comfychair.util.FilmMaker
 
 private val TileWidth = 92.dp
@@ -98,6 +98,7 @@ fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifi
     // A scene added at the end comes into view
     LaunchedEffect(board.id, board.scenes.size) { scroll.animateScrollTo(if (openId == board.scenes.last().id) scroll.maxValue else scroll.value) }
     val stale = remember(board) { board.toMake().toSet() }
+    val clock = rememberFilmClock(listOf(board))
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 16.dp)
@@ -116,7 +117,7 @@ fun SceneStrip(board: Storyboard, openId: String?, actions: SceneActions, modifi
                     }
                 }
                 if (i < board.firstNew) FilmClipTile(before, i + numbered + 1) { actions.onPlay(scene) }
-                else SceneTile(i, i + numbered + 1, board.firstNew, scene, board.scenes.size, open = scene.id == openId, fresh = i !in stale, actions, inFilm = board.film != null, flagged = scene.take?.id in flagged)
+                else SceneTile(i, i + numbered + 1, board.firstNew, scene, board.scenes.size, open = scene.id == openId, fresh = i !in stale, actions, inFilm = board.film != null, flagged = scene.take?.id in flagged, clock = clock)
             }
         }
         val label = stringResource(R.string.story_add_scene)
@@ -171,7 +172,7 @@ private fun TileNumber(number: Int) = Text(
 )
 
 @Composable
-private fun SceneTile(index: Int, number: Int, first: Int, scene: Scene, count: Int, open: Boolean, fresh: Boolean, actions: SceneActions, inFilm: Boolean, flagged: Boolean) {
+private fun SceneTile(index: Int, number: Int, first: Int, scene: Scene, count: Int, open: Boolean, fresh: Boolean, actions: SceneActions, inFilm: Boolean, flagged: Boolean, clock: FilmClock.Reading?) {
     val haptics = LocalHapticFeedback.current
     val step = with(LocalDensity.current) { (TileWidth + LinkWidth).toPx() }
     var slid by remember { mutableFloatStateOf(0f) }
@@ -236,11 +237,11 @@ private fun SceneTile(index: Int, number: Int, first: Int, scene: Scene, count: 
             )
         }
         TileNumber(number)
-        Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp)) {
+        if (scene.making != null || scene.tries.isNotEmpty()) ClipRing(
+            now = clock?.clip != null && (scene.making?.id == clock.clip || scene.tries.any { it.take.id == clock.clip }), done = clock?.done,
+            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+        ) else Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp)) {
             when {
-                scene.making != null -> if (scene.running) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
-                else CircularProgressIndicator(progress = { 0.25f }, strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
-                scene.tries.isNotEmpty() -> CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
                 scene.error != null -> Icon(Icons.Rounded.ErrorOutline, contentDescription = stringResource(R.string.story_failed), tint = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxSize())
                 flagged && fresh -> Icon(
                     Icons.Rounded.WarningAmber, contentDescription = stringResource(R.string.check_look), tint = Color.Black,

@@ -1819,6 +1819,15 @@
     <string name="tale_leave_out">不出现在影片中</string>
     <string name="tale_done">完成</string>
     <string name="tale_scenes_hint">点按场景可修改，也可用菜单合并、拆分或删除。</string>
+    <string name="clock_minutes">大约还需 %1$d 分钟，预计 %2$s 完成</string>
+    <string name="clock_hours">大约还需 %1$d 小时 %2$d 分钟，预计 %3$s 完成</string>
+    <string name="clock_nearly">不到一分钟</string>
+    <string name="clock_soon">正在估算所需时间…</string>
+    <string name="clock_waiting">等待中</string>
+    <string name="clock_percent">%1$d%%</string>
+    <string name="queue_film">影片：%1$s</string>
+    <string name="queue_writing">Qwen 正在写作</string>
+    <string name="queue_watching">Qwen 正在观看片段</string>
     <string name="tale_filming">拍摄中：已完成 %1$d/%2$d 个场景</string>
     <string name="tale_film_chapter">拍摄本章</string>
     <string name="tale_join_all">把各章合成一部影片</string>

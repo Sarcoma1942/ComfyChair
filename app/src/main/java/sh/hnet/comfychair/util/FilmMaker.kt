@@ -69,6 +69,7 @@ object FilmMaker {
         val saved = store.load()
         _boards.value = saved.boards.filter { it.scenes.isNotEmpty() }
         storage = store
+        FilmClock.ensureLoaded(app)
         val open = saved.boards.firstOrNull { it.id == saved.openId } ?: _boards.value.firstOrNull()
         if (open != null) _openId.value = open.id else add()
         // A clip that came in just before the app ended
@@ -221,6 +222,11 @@ object FilmMaker {
             fun ids(key: String) = queue.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONArray(it)?.optString(1) } }.orEmpty().toSet()
             val running = ids("queue_running")
             val pending = ids("queue_pending")
+            val all = _boards.value.flatMap { it.scenes }
+            FilmClock.queue(
+                queue, all.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().toSet(),
+                all.flatMap { scene -> (scene.tries.map { it.take.id } + listOfNotNull(scene.making?.id)).map { it to scene.seconds } }.toMap()
+            )
             for (board in _boards.value) {
                 val jobs = board.scenes.filter { it.promptId != null }.groupBy { it.promptId!! }
                 for ((promptId, scenes) in jobs) {

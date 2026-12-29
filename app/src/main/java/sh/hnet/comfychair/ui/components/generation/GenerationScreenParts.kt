@@ -248,10 +248,11 @@ fun GenerationTopBar(
     val queueState by JobRegistry.queueState.collectAsState()
     val isConnecting by ConnectionManager.isConnecting.collectAsState()
     val isOfflineMode = remember { AppSettings.isOfflineMode(context) }
+    val helpers = rememberHelperJobs().keys.count { it !in queueState.ownJobs }.coerceAtMost(queueState.otherJobCount)
     val queueChipState = when {
         isOfflineMode -> QueueChipState.Offline
         isConnecting -> QueueChipState.Connecting
-        else -> QueueChipState.Counts(own = queueState.ownActiveJobCount, others = queueState.otherJobCount)
+        else -> QueueChipState.Counts(own = queueState.ownActiveJobCount + helpers, others = queueState.otherJobCount - helpers)
     }
 
     if (!editing) MakerSwitch(screen)

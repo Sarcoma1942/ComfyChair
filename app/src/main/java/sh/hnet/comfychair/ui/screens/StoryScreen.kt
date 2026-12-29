@@ -129,6 +129,9 @@ import sh.hnet.comfychair.model.joinNext
 import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.CardLibrary
 import sh.hnet.comfychair.storage.PeopleStorage
+import sh.hnet.comfychair.ui.components.cards.ClipRing
+import sh.hnet.comfychair.ui.components.cards.rememberFilmClock
+import sh.hnet.comfychair.ui.components.cards.timeLeft
 import sh.hnet.comfychair.ui.components.cards.BoardDrag
 import sh.hnet.comfychair.ui.components.cards.CardChip
 import sh.hnet.comfychair.ui.components.cards.CardSheet
@@ -153,6 +156,7 @@ import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.FilmJoiner
+import sh.hnet.comfychair.util.FilmClock
 import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.util.TextWriter
@@ -283,12 +287,13 @@ private fun StoryMenu(story: Story, stories: List<Story>) {
 
 /** What a part is waiting for: how far it is, or what's still to be asked again. */
 @Composable
-private fun Progress(text: String, done: Int, count: Int, asked: Asked, onStop: () -> Unit, onGoOn: () -> Unit, modifier: Modifier = Modifier) {
+private fun Progress(text: String, done: Int, count: Int, asked: Asked, more: Float = 0f, left: String? = null, onStop: () -> Unit, onGoOn: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (asked.running) {
                 Text(text, style = MaterialTheme.typography.titleSmall)
-                if (done > 0) LinearProgressIndicator(progress = { done / count.toFloat() }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+                left?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                if (done + more > 0) LinearProgressIndicator(progress = { (done + more) / count }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Text(stringResource(R.string.tale_stopped, done, count), style = MaterialTheme.typography.titleSmall)
@@ -926,6 +931,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
     val mediaViewer = LocalMediaViewer.current
     val navigate = LocalScreenNavigator.current
     val boards = story.chapters.mapNotNull { c -> all.firstOrNull { it.id == c.boardId } }
+    val clock = rememberFilmClock(boards)
     var closed by rememberSaveable(story.id) { mutableStateOf(emptyList<String>()) }
     var anew by remember { mutableStateOf<Chapter?>(null) }
     var measuring by remember { mutableStateOf(false) }
@@ -967,7 +973,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                         onOpen = { board?.let { open(it, null) } }, onAnew = { if (board == null) StoryMaker.layOut(story.id, listOf(chapter.id)) else anew = chapter })
                 }
                 if (board != null && open) itemsIndexed(board.scenes, key = { _, scene -> scene.id }) { i, scene ->
-                    SceneItem(board, i, scene, people, onOpen = { open(board, scene) }, onPlay = { scene.take?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.clip(it))) } })
+                    SceneItem(board, i, scene, people, clock, onOpen = { open(board, scene) }, onPlay = { scene.take?.let { mediaViewer.openVideo(Uri.fromFile(FilmMaker.clip(it))) } })
                 }
             }
         }
@@ -983,7 +989,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                     making.isNotEmpty() -> {
                         val scenes = boards.sumOf { it.scenes.size }
                         val done = boards.sumOf { b -> b.scenes.size - b.toMake().size }
-                        Progress(stringResource(R.string.tale_filming, done, scenes), done, scenes, Asked(true, null), onStop = { making.forEach { FilmMaker.stop(it.id) } }, onGoOn = {})
+                        Progress(stringResource(R.string.tale_filming, done, scenes), done, scenes, Asked(true, null), more = clock?.done ?: 0f, left = timeLeft(clock) ?: stringResource(R.string.clock_soon), onStop = { making.forEach { FilmMaker.stop(it.id) } }, onGoOn = {})
                     }
                     joining != null && joining?.filmId == (single?.id ?: story.id) -> {
                         Text(stringResource(R.string.story_status_joining), style = MaterialTheme.typography.titleSmall)
@@ -1080,8 +1086,9 @@ private fun ChapterHeader(
                 }
                 board == null -> FilledTonalButton(onClick = onAnew, modifier = end) { Text(stringResource(R.string.tale_lay_out)) }
                 board.making -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = end) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     val at = board.scenes.indexOfFirst { it.making != null && it.running }
+                    val clock = rememberFilmClock(listOf(board))
+                    if (at >= 0) ClipRing(now = true, done = clock?.done) else CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Text(
                         if (at >= 0) stringResource(R.string.story_status_making, at + 1, board.scenes.size) else stringResource(R.string.story_status_queued),
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f)
@@ -1106,7 +1113,7 @@ private fun ChapterHeader(
 
 /** A scene in the list: what happens and what's said in it, how long it is, and what can be done with it. */
 @Composable
-private fun SceneItem(board: Storyboard, index: Int, scene: Scene, people: List<PeopleStorage.Person>, onOpen: () -> Unit, onPlay: () -> Unit) {
+private fun SceneItem(board: Storyboard, index: Int, scene: Scene, people: List<PeopleStorage.Person>, clock: FilmClock.Reading?, onOpen: () -> Unit, onPlay: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val busy = scene.making != null || scene.tries.isNotEmpty()
@@ -1118,7 +1125,7 @@ private fun SceneItem(board: Storyboard, index: Int, scene: Scene, people: List<
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(34.dp)) {
             Text("${index + 1}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             when {
-                busy -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                busy -> ClipRing(now = clock?.clip != null && (scene.making?.id == clock.clip || scene.tries.any { it.take.id == clock.clip }), done = clock?.done)
                 scene.take?.let { board.fits(index, it) } == true -> Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.story_made), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
         }

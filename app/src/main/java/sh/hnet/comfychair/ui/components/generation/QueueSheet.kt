@@ -51,11 +51,14 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.queue.JobDescription
 import sh.hnet.comfychair.queue.JobRegistry
 import sh.hnet.comfychair.queue.QueueSnapshot
+import sh.hnet.comfychair.ui.components.cards.rememberFilmClock
+import sh.hnet.comfychair.ui.components.cards.timeLeft
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.settings.RowIconCircle
 import sh.hnet.comfychair.ui.components.settings.SettingsActionButton
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.util.AppErrors
+import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 
 /** Whether the queue sheet is open. One screen is shown at a time, and it hosts the sheet. */
@@ -107,9 +110,13 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
     val own = queueState.ownJobs
     val current = snapshot
     val runningOwn = current?.running?.filter { it in own }.orEmpty()
-    val runningOther = current?.running?.filterNot { it in own }.orEmpty()
+    val helpers = rememberHelperJobs().filterKeys { it !in own }
+    val boards by FilmMaker.boards.collectAsState()
+    val runningHelpers = current?.running?.filter { it in helpers }.orEmpty()
+    val runningOther = current?.running?.filterNot { it in own || it in helpers }.orEmpty()
     val waitingOwn = current?.pending?.filter { it in own }.orEmpty()
-    val waitingOther = current?.pending?.filterNot { it in own }.orEmpty()
+    val waitingHelpers = current?.pending?.filter { it in helpers }.orEmpty()
+    val waitingOther = current?.pending?.filterNot { it in own || it in helpers }.orEmpty()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden)) {
         LazyColumn(
@@ -180,6 +187,25 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
                 }
             }
 
+            if (runningHelpers.isNotEmpty()) {
+                if (runningOwn.isEmpty()) item { SectionHeader(stringResource(R.string.label_queue_running_yours)) }
+                items(runningHelpers, key = { "run-helper-$it" }) { promptId ->
+                    val clock = rememberFilmClock(listOfNotNull(boardOf(boards, promptId)))
+                    QueueRow(
+                        leading = { HelperIcon() },
+                        headline = helpers[promptId].orEmpty(),
+                        supporting = {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                val done = clock?.done
+                                if (done != null) LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                                else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                                timeLeft(clock)?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+                            }
+                        }
+                    )
+                }
+            }
+
             // Other clients' jobs: each with its prompt, as the server shares it with every client; no actions (their
             // work), and no progress (the server sends it only to the client that queued the job)
             if (runningOther.isNotEmpty()) {
@@ -194,7 +220,7 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
             }
 
             if (waitingOwn.isNotEmpty()) {
-                item { SectionHeader(stringResource(R.string.label_queue_waiting_yours, waitingOwn.size)) }
+                item { SectionHeader(stringResource(R.string.label_queue_waiting_yours, waitingOwn.size + waitingHelpers.size)) }
                 items(waitingOwn, key = { "wait-$it" }) { promptId ->
                     val owner = ownerInfo(own[promptId]?.ownerId)
                     val title = jobTitle(owner, JobRegistry.description(promptId))
@@ -224,6 +250,19 @@ fun QueueSheet(generationViewModel: GenerationViewModel, onDismiss: () -> Unit) 
                                 stringResource(R.string.content_description_remove_job, title),
                                 { generationViewModel.removeFromQueue(promptId) { reportFailure(it) } }
                             )
+                        }
+                    )
+                }
+            }
+
+            if (waitingHelpers.isNotEmpty()) {
+                if (waitingOwn.isEmpty()) item { SectionHeader(stringResource(R.string.label_queue_waiting_yours, waitingHelpers.size)) }
+                items(waitingHelpers, key = { "wait-helper-$it" }) { promptId ->
+                    QueueRow(
+                        leading = { HelperIcon() },
+                        headline = helpers[promptId].orEmpty(),
+                        supporting = {
+                            Text(stringResource(R.string.label_queue_other_position, current?.positionOf(promptId) ?: 0), style = MaterialTheme.typography.bodySmall)
                         }
                     )
                 }
@@ -308,6 +347,14 @@ private fun jobTitle(owner: OwnerInfo?, description: JobDescription?): String = 
 @Composable
 private fun otherJobTitle(prompt: String?): String =
     prompt?.lineSequence()?.firstOrNull()?.takeIf(String::isNotBlank) ?: stringResource(R.string.label_queue_running_other_job)
+
+/** A film's or Qwen's job. */
+@Composable
+private fun HelperIcon() {
+    RowIconCircle {
+        Icon(ImageVector.vectorResource(R.drawable.ic_auto_awesome), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}
 
 /** Another client's job: the group icon where our jobs have their screen's. */
 @Composable

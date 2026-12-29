@@ -1942,6 +1942,15 @@
     <string name="tale_leave_out">Pomiń w filmie</string>
     <string name="tale_done">Gotowe</string>
     <string name="tale_scenes_hint">Dotknij sceny, aby ją zmienić, lub połącz, podziel albo usuń ją w menu.</string>
+    <string name="clock_minutes">Zostało około %1$d min, gotowe około %2$s</string>
+    <string name="clock_hours">Zostało około %1$d godz. %2$d min, gotowe około %3$s</string>
+    <string name="clock_nearly">Została mniej niż minuta</string>
+    <string name="clock_soon">Obliczanie czasu…</string>
+    <string name="clock_waiting">Czeka na swoją kolej</string>
+    <string name="clock_percent">%1$d%%</string>
+    <string name="queue_film">Film: %1$s</string>
+    <string name="queue_writing">Qwen pisze</string>
+    <string name="queue_watching">Qwen ogląda klip</string>
     <string name="tale_filming">Kręcenie: %1$d z %2$d scen gotowych</string>
     <string name="tale_film_chapter">Nakręć ten rozdział</string>
     <string name="tale_join_all">Połącz rozdziały w jeden film</string>

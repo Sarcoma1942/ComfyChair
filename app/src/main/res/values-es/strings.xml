@@ -1893,6 +1893,15 @@
     <string name="tale_leave_out">Dejar fuera de la película</string>
     <string name="tale_done">Listo</string>
     <string name="tale_scenes_hint">Toca una escena para cambiarla, o únela, córtala o quítala desde su menú.</string>
+    <string name="clock_minutes">Quedan unos %1$d minutos, listo hacia las %2$s</string>
+    <string name="clock_hours">Quedan unas %1$d h %2$d min, listo hacia las %3$s</string>
+    <string name="clock_nearly">Queda menos de un minuto</string>
+    <string name="clock_soon">Calculando cuánto tardará…</string>
+    <string name="clock_waiting">Esperando su turno</string>
+    <string name="clock_percent">%1$d%%</string>
+    <string name="queue_film">Película: %1$s</string>
+    <string name="queue_writing">Qwen está escribiendo</string>
+    <string name="queue_watching">Qwen está viendo un clip</string>
     <string name="tale_filming">Filmando: %1$d de %2$d escenas hechas</string>
     <string name="tale_film_chapter">Filmar este capítulo</string>
     <string name="tale_join_all">Unir los capítulos en una película</string>

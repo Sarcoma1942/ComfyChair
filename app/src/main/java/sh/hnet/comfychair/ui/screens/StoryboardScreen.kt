@@ -72,6 +72,8 @@ import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.FilmStorage
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
+import sh.hnet.comfychair.ui.components.cards.rememberFilmClock
+import sh.hnet.comfychair.ui.components.cards.timeLeft
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
 import sh.hnet.comfychair.ui.components.cards.CheckAgain
 import sh.hnet.comfychair.ui.components.cards.CheckAmber
@@ -406,7 +408,8 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
         val wide = Modifier.weight(1f).heightIn(min = 56.dp)
         when {
             board.making || board.trying -> {
-                val at = board.scenes.indexOfFirst { it.making != null && it.running }
+                val clock = rememberFilmClock(listOf(board))
+                val at = board.scenes.indexOfFirst { it.making != null && it.making.id == clock?.clip }.takeIf { it >= 0 } ?: board.scenes.indexOfFirst { it.making != null && it.running }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         when {
@@ -420,7 +423,8 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
                         },
                         style = MaterialTheme.typography.titleSmall
                     )
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    timeLeft(clock)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    clock?.done?.let { done -> LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth()) } ?: LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(stringResource(R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 OutlinedButton(onClick = { FilmMaker.stop(board.id) }) { Text(stringResource(R.string.story_stop)) }
