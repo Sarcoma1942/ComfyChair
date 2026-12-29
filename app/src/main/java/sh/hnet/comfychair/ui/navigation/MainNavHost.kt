@@ -390,6 +390,7 @@ fun MainNavHost(
     remember { sh.hnet.comfychair.util.SceneWriter.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.StoryMaker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.Narrator.ensureLoaded(context) }
+    remember { sh.hnet.comfychair.util.Tonight.ensureLoaded(context) }
     val writingJobs by sh.hnet.comfychair.util.TextWriter.jobs.collectAsState()
     val storyboards by FilmMaker.boards.collectAsState()
     val lifecycle = LocalLifecycleOwner.current
@@ -398,6 +399,7 @@ fun MainNavHost(
             while (true) {
                 if (FilmMaker.hasJobs()) FilmMaker.refresh()
                 FilmMaker.watchUnseen()
+                sh.hnet.comfychair.util.Tonight.nudge()
                 if (sh.hnet.comfychair.util.ClipChecker.hasJobs()) sh.hnet.comfychair.util.ClipChecker.refresh()
                 if (sh.hnet.comfychair.util.TextWriter.hasJobs()) sh.hnet.comfychair.util.TextWriter.refresh()
                 delay(FILM_REFRESH_MS)

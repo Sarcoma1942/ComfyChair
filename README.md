@@ -25,6 +25,9 @@ From build 37 every release has all three. Each install updates itself from its 
   - The line of **Side by side** can be dragged across the picture.
   - It says how long your phone takes for each picture. If that's too long to play smoothly, it goes over to a lighter network by itself.
   - Everything is remembered, is in the backup, and is in **Settings > Generation** too.
+- **Build 256:** **Tonight's films: line up several stories and wake up to finished films.** On a story's scenes, tap **Make it tonight**, add other stories, put them in order and pick a time. At that time the phone wakes up by itself, sends everything to your PC and goes back to sleep. Now and then it looks in to fetch the clips and has anything that went wrong made once more. At the end it joins the films and leaves a quiet notification.
+  - Leave your PC on and the phone on Wi-Fi. If the app offers **Let it run at night**, tap it, so the phone doesn't put it to sleep before the start.
+  - The menu with your stories has **Tonight's films** too. It shows how far each film is, and you can stop them all there.
 - **Build 250:** **Choose how strong Sharpen is, from +1 to +10.** There's a plus and minus next to **Sharpen** in the full screen player, so you can see each step as you tap, and the same in **Settings > Generation**. +1 is what it did before. Sharpen is now on by default, at +3, and the app remembers the amount you pick. It's in the backup too.
 - **Build 246:** **Sharper videos while they play.** The full screen player has a **Sharpen** button. Your phone's own graphics chip then doubles each picture with a small AI network and sharpens it as the clip plays, so there's nothing to wait for and your PC does nothing.
   - **Side by side** shows the left half as it was and the right half sharper, playing or paused, so you can see what it does.

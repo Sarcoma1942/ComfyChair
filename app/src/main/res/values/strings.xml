@@ -2152,4 +2152,40 @@
     <string name="notify_channel_writing">Writing scenes</string>
     <string name="notify_writing">Writing your scenes out in full</string>
     <string name="notify_writing_text">They\'re sent to be made as soon as that\'s done</string>
+    <!-- Tonight's films -->
+    <string name="night_title">Tonight\'s films</string>
+    <string name="night_make">Make it tonight</string>
+    <string name="night_chip">Tonight at %1$s</string>
+    <string name="night_going">Tonight\'s films are being made</string>
+    <string name="night_hint">Line up your stories and pick a time. They\'re made one after another while you sleep. Leave your PC on, and your phone with Wi-Fi on.</string>
+    <string name="night_none">Nothing is lined up yet.</string>
+    <string name="night_add">Add a story</string>
+    <string name="night_lay_out">Lay out its scenes first</string>
+    <string name="night_up">Make it earlier</string>
+    <string name="night_down">Make it later</string>
+    <string name="night_remove">Take it out</string>
+    <string name="night_time">Starts at</string>
+    <string name="night_set">Make them at %1$s</string>
+    <string name="night_now">Start now</string>
+    <string name="night_cancel">Not tonight</string>
+    <string name="night_is_set">All set. They start at %1$s.</string>
+    <string name="night_sending">Getting the scenes ready…</string>
+    <string name="night_making">Your PC is making them. The phone looks in every now and then.</string>
+    <string name="night_stop">Stop them all</string>
+    <string name="night_again">Plan another night</string>
+    <string name="night_clips">%1$d of %2$d clips</string>
+    <string name="night_waiting">Waiting</string>
+    <string name="night_joining">Clips are ready</string>
+    <string name="night_film_ready">Ready to watch</string>
+    <string name="night_missing">%1$d of %2$d clips made. Open the story to make the rest.</string>
+    <string name="night_no_server">Your PC didn\'t answer, so nothing more could be made.</string>
+    <string name="night_some_ready">%1$d of %2$d films are ready to watch.</string>
+    <string name="night_battery">Your phone may put the app to sleep at night and miss the start.</string>
+    <string name="night_battery_allow">Let it run at night</string>
+    <string name="night_working">Getting your films made</string>
+    <string name="notify_channel_night">Tonight\'s films (while working)</string>
+    <plurals name="night_ready">
+        <item quantity="one">Your film is ready to watch.</item>
+        <item quantity="other">Your %1$d films are ready to watch.</item>
+    </plurals>
 </resources>
