@@ -389,6 +389,7 @@ fun MainNavHost(
     // So do the answers about a story
     remember { sh.hnet.comfychair.util.SceneWriter.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.StoryMaker.ensureLoaded(context) }
+    remember { sh.hnet.comfychair.util.AdventureMaker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.Narrator.ensureLoaded(context) }
     val writingJobs by sh.hnet.comfychair.util.TextWriter.jobs.collectAsState()
     val storyboards by FilmMaker.boards.collectAsState()

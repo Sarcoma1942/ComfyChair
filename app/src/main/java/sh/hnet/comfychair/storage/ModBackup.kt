@@ -62,6 +62,8 @@ object ModBackup {
         StoryboardStorage.DIR, StoryboardStorage.REFERENCES_DIR,
         // The stories, who plays in them and the films of them
         StoryStorage.DIR,
+        // The adventures, every way taken through them
+        AdventureStorage.DIR,
         // What was found in the clips
         ClipChecker.DIR,
         // The films' titles, credits and music
