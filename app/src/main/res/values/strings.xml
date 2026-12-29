@@ -716,7 +716,7 @@
     <string name="desc_film_grain">A light sprinkle that hides the plastic look, up to +10</string>
     <string name="video_pace">Your phone takes %1$s ms a picture.</string>
     <string name="video_pace_unknown">Play the video to see how fast your phone is.</string>
-    <string name="video_pace_eased">That was too slow at first, so it uses a lighter version now.</string>
+    <string name="video_pace_eased">It was too slow at first, so a lighter version is on now.</string>
     <string name="video_loop">Loop</string>
     <string name="video_loop_on">On</string>
     <string name="video_loop_off">Off</string>

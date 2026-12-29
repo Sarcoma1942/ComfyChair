@@ -97,6 +97,8 @@ object SharpCopy {
             try {
                 suspendCancellableCoroutine { continuation ->
                     val created = Transformer.Builder(context)
+                        // Upright videos as such, not on their side with a note to turn them, which some apps miss
+                        .setPortraitEncodingEnabled(true)
                         .setEncoderFactory(
                             DefaultEncoderFactory.Builder(context)
                                 .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate).build())

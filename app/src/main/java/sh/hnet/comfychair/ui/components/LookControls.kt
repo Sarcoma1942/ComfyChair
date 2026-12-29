@@ -93,9 +93,10 @@ private fun PaceLine() {
             delay(1000)
         }
     }
-    val time = ms?.let { stringResource(R.string.video_pace, "%.1f".format(it)) } ?: stringResource(R.string.video_pace_unknown)
+    val time = ms?.let { stringResource(R.string.video_pace, "%.1f".format(it)) }
+    val lighter = if (eased) stringResource(R.string.video_pace_eased) else null
     Text(
-        if (eased) time + " " + stringResource(R.string.video_pace_eased) else time,
+        listOfNotNull(time, lighter).joinToString(" ").ifEmpty { stringResource(R.string.video_pace_unknown) },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 8.dp, end = 8.dp)
