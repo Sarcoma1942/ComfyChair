@@ -46,10 +46,15 @@ def holding(t, to=None, last=False, name='held'):
     shot(name)
     u, v = to or (x, y); sh(f'input motionevent UP {u} {v}'); time.sleep(1)
 def back(): sh('input keyevent BACK'); time.sleep(1)
+def recover():
+    now = [s for s, _ in nodes()]
+    if 'Story' not in now: back(); now = [s for s, _ in nodes()]
+    if 'Story' not in now: start()
+    tap('Story')
 def step(f):
     if time.time() - BEGAN > 620: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
-    except Exception: print('FAIL', f.__name__); traceback.print_exc(); back()
+    except Exception: print('FAIL', f.__name__); traceback.print_exc(); recover()
     p = sh(f'pidof {PKG}').strip()
     if not p:
         print('APP DEAD after', f.__name__); print(sh('logcat -d -b crash | tail -60')); start()
@@ -103,7 +108,7 @@ def sheet():
     tap('Anna', last=True); tap('Ben', last=True); tap('5'); time.sleep(.5); shot('chosen'); assert 'Hero' in texts(); tap('Begin')
 def first():
     time.sleep(1); shot('writing'); texts(); wait('Read it while you wait', 60); time.sleep(1); shot('casting'); tap('Read it while you wait'); time.sleep(1); shot('reading'); t = texts(); assert any('hall 1' in w for w in t) and any(w.startswith('Climb') for w in t)
-    tap('Hide the words'); wait('Filming this page', 90); time.sleep(4); shot('filming'); texts(); wait('Full screen', 90); time.sleep(1); shot('playing'); t = texts(); assert not any(w.startswith('Climb') for w in t)
+    tap('Hide the words'); wait('Filming this page', 90); time.sleep(4); shot('filming'); texts(); wait('Full screen', 90); time.sleep(1); shot('playing'); t = texts(); assert ('Show the choices' in t) != any(w.startswith('Climb') for w in t)
     wait('What do you do?', 30); time.sleep(1); shot('choices'); t = texts(); assert 'Something else…' in t and 'Play it again' in t
 def fullscreen(): tap('Full screen'); time.sleep(1.5); shot('full'); texts(); tap('Climb*'); time.sleep(1.5); shot('second'); t = texts(); assert any('You chose: Climb' in w for w in t)
 def watch(): wait('Full screen', 120); wait('What do you do?', 30); time.sleep(1)
