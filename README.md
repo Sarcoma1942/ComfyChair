@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 231:** **Plus and minus for the film's length work for short stories too.** A short story could only be 30 seconds long, so both buttons were off. Any story can now be told in anything from one clip to at least 2 minutes. Below a minute the buttons go up and down by one clip, and the app says so when there isn't much in the story for the length you pick.
 - **Build 229:** **See how far your film is and when it's ready.** The clip being made shows a ring with the percentage done, clips waiting for their turn show a clock, and under the film it says about how long is left and what time it will be ready. The first film is needed to learn how fast your PC is; after that the time is there sooner. The same goes for storyboards.
   - A film being made no longer shows up in the queue as another client's nameless "Job". It's listed among your own jobs by its name, with how far it is. What Qwen is writing or watching for you is named too.
 - **Build 224:** **Films made from your stories are listed under Films in the Gallery.** Open **Films** and they come first, under "From your stories". Tap a finished one to watch it, or an unfinished one to go on with it; the pencil opens the story. When a story is laid out, things people do no longer end up as things they say, and words no longer end up among what they do.

@@ -34,11 +34,29 @@ class FilmLengthTest {
 
     @Test
     fun theLengthsSuitTheStory() {
-        assertEquals(30..30, FilmLength.range(20))
-        assertEquals(30..1260, FilmLength.range(1500))
-        assertEquals(30..3600, FilmLength.range(4800))
+        // Even with next to nothing in it there's a choice
+        assertEquals(9..120, FilmLength.range(0))
+        assertEquals(9..120, FilmLength.range(20))
+        assertEquals(9, FilmLength.range(1200).first)
+        assertEquals(17, FilmLength.range(1500).first)
+        assertEquals(1260, FilmLength.range(1500).last)
+        assertEquals(3600, FilmLength.range(4800).last)
         assertEquals(360..3600, FilmLength.range(50_000))
-        assertEquals(30..30, FilmLength.range(0))
+        assertEquals(17, FilmLength.suits(20))
+        assertEquals(60, FilmLength.suits(70))
+    }
+
+    @Test
+    fun theLengthGoesUpAndDown() {
+        val all = generateSequence(9) { s -> FilmLength.longer(s).takeIf { it != s } }.toList()
+        assertEquals(listOf(9, 17, 26, 34, 43, 51, 60, 90, 120), all.take(9))
+        assertEquals(3600, all.last())
+        // By a clip, until it's a minute
+        assertEquals((1..7).toList(), all.take(7).map(FilmLength::clips))
+        assertEquals(all, generateSequence(3600) { s -> FilmLength.shorter(s).takeIf { it != s } }.toList().reversed())
+        // From a length that isn't one of them
+        assertEquals(34, FilmLength.longer(30))
+        assertEquals(26, FilmLength.shorter(30))
     }
 
     @Test

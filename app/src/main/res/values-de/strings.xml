@@ -1887,6 +1887,7 @@
     <string name="tale_length_pick">Länge wählen</string>
     <string name="tale_length_free">So lang wie nötig</string>
     <string name="tale_length_every">Jeden Moment zu filmen würde etwa %1$s dauern. In kürzerer Zeit werden die wichtigsten Momente ausgewählt.</string>
+    <string name="tale_length_thin">Für einen so langen Film steht nicht viel in der Geschichte. Die Clips werden ruhiger, und es können weniger werden.</string>
     <string name="tale_open_roles">Noch nicht besetzt: %1$s. Sie werden nach ihrer Beschreibung erfunden.</string>
     <string name="tale_length_again">Die Szenen werden neu angelegt. Szenen, zu denen es schon Clips gibt, bleiben im Storyboard.</string>
     <string name="tale_length_asked">Gewünscht waren %1$s. Näher kam die Geschichte nicht heran.</string>

@@ -1850,6 +1850,7 @@
     <string name="tale_length_pick">选择长度</string>
     <string name="tale_length_free">按故事需要</string>
     <string name="tale_length_every">拍摄每个瞬间大约需要 %1$s。时间更短时，会挑选最重要的瞬间。</string>
+    <string name="tale_length_thin">故事内容较少，不足以支撑这么长的影片。片段节奏会更慢，数量也可能更少。</string>
     <string name="tale_open_roles">尚无人扮演：%1$s。将按描述生成。</string>
     <string name="tale_length_again">场景将重新安排。已有片段的场景仍保留在分镜板中。</string>
     <string name="tale_length_asked">你选择的是 %1$s，这是故事能达到的最接近的长度。</string>

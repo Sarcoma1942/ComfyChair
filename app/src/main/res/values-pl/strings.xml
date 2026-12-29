@@ -1973,6 +1973,7 @@
     <string name="tale_length_pick">Wybierz długość</string>
     <string name="tale_length_free">Tyle, ile trzeba</string>
     <string name="tale_length_every">Sfilmowanie każdego momentu zajęłoby około %1$s. W krótszym filmie wybierane są najważniejsze momenty.</string>
+    <string name="tale_length_thin">W historii jest mało treści na tak długi film. Klipy będą wolniejsze i może być ich mniej.</string>
     <string name="tale_open_roles">Jeszcze bez odtwórcy: %1$s. Powstaną na podstawie opisu.</string>
     <string name="tale_length_again">Sceny są układane od nowa. Te, które mają już klipy, zostają w Storyboardzie.</string>
     <string name="tale_length_asked">Wybrana długość: %1$s. Bliżej się nie udało.</string>

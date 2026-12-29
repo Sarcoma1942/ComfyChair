@@ -1924,6 +1924,7 @@
     <string name="tale_length_pick">Elegir duración</string>
     <string name="tale_length_free">Lo que haga falta</string>
     <string name="tale_length_every">Filmar cada momento llevaría unos %1$s. En menos tiempo se eligen los momentos más importantes.</string>
+    <string name="tale_length_thin">La historia tiene poco para una película tan larga. Los clips serán más lentos y puede que haya menos.</string>
     <string name="tale_open_roles">Aún sin intérprete: %1$s. Se crean según su descripción.</string>
     <string name="tale_length_again">Las escenas se preparan de nuevo. Las que ya tienen clips siguen en Storyboard.</string>
     <string name="tale_length_asked">Pediste %1$s. Es lo más cerca que llegó la historia.</string>

@@ -857,13 +857,14 @@ private fun LengthSheet(story: Story, onDismiss: () -> Unit, onPlanned: () -> Un
     val measured by produceState<Measured?>(null, story.text) {
         value = withContext(Dispatchers.Default) {
             val chapters = StoryText.chapters(story.text).map { it.second }
-            Measured(FilmLength.range(chapters.sumOf(StoryText::words)), chapters.size, chapters.sumOf { StoryText.scenes(it, false) }, chapters.sumOf { StoryText.scenes(it, true) })
+            val words = chapters.sumOf(StoryText::words)
+            Measured(FilmLength.range(words), FilmLength.suits(words), chapters.size, chapters.sumOf { StoryText.scenes(it, false) }, chapters.sumOf { StoryText.scenes(it, true) })
         }
     }
-    var asked by remember { mutableStateOf(story.seconds.takeIf { it > 0 } ?: FilmLength.USUAL) }
+    var asked by remember { mutableStateOf(story.seconds.takeIf { it > 0 }) }
     CardSheetFrame(stringResource(R.string.tale_length), onDismiss = onDismiss) {
         val size = measured ?: return@CardSheetFrame LinearProgressIndicator(Modifier.fillMaxWidth())
-        val seconds = asked.coerceIn(size.range)
+        val seconds = (asked ?: minOf(FilmLength.USUAL, size.suits)).coerceIn(size.range)
         fun time(length: Int) = DateUtils.formatElapsedTime(length.toLong())
         val every = time((size.moments * SECONDS_A_SCENE).toInt())
         if (laidOut) Text(stringResource(R.string.tale_length_again), style = MaterialTheme.typography.bodyMedium)
@@ -881,14 +882,14 @@ private fun LengthSheet(story: Story, onDismiss: () -> Unit, onPlanned: () -> Un
         } else {
             val clips = FilmLength.clips(seconds)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                FilledTonalIconButton(onClick = { asked = seconds - FilmLength.STEP }, enabled = seconds > size.range.first, modifier = Modifier.size(56.dp)) {
+                FilledTonalIconButton(onClick = { asked = FilmLength.shorter(seconds) }, enabled = seconds > size.range.first, modifier = Modifier.size(56.dp)) {
                     Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.tale_shorter))
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(time(FilmLength.total(seconds)), style = MaterialTheme.typography.displaySmall)
                     Text(pluralStringResource(R.plurals.tale_clips, clips, clips), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
                 }
-                FilledTonalIconButton(onClick = { asked = seconds + FilmLength.STEP }, enabled = seconds < size.range.last, modifier = Modifier.size(56.dp)) {
+                FilledTonalIconButton(onClick = { asked = FilmLength.longer(seconds) }, enabled = seconds < size.range.last, modifier = Modifier.size(56.dp)) {
                     Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.tale_longer))
                 }
             }
@@ -896,7 +897,8 @@ private fun LengthSheet(story: Story, onDismiss: () -> Unit, onPlanned: () -> Un
             if (lengths.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 lengths.forEach { length -> FilterChip(selected = seconds == length, onClick = { asked = length }, label = { Text(time(length)) }) }
             }
-            Text(stringResource(R.string.tale_length_every, every), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (seconds > size.suits) Text(stringResource(R.string.tale_length_thin), style = MaterialTheme.typography.bodyMedium)
+            else Text(stringResource(R.string.tale_length_every, every), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val open = story.cast.filter { !it.out && it.personId == null }
         if (open.isNotEmpty()) Text(stringResource(R.string.tale_open_roles, open.joinToString(", ") { it.name }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -909,8 +911,8 @@ private fun LengthSheet(story: Story, onDismiss: () -> Unit, onPlanned: () -> Un
     }
 }
 
-/** What there is to choose a length by: those that suit the story, its chapters, and the scenes when every moment or only its highlights are filmed */
-private class Measured(val range: IntRange, val chapters: Int, val moments: Int, val highlights: Int)
+/** What there is to choose a length by: those it can be told in, the longest there's enough in it for, its chapters, and the scenes when every moment or only its highlights are filmed */
+private class Measured(val range: IntRange, val suits: Int, val chapters: Int, val moments: Int, val highlights: Int)
 
 @Composable
 private fun Choice(selected: Boolean, label: Int, onClick: () -> Unit) = FilterChip(
