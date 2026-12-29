@@ -98,6 +98,7 @@ def opened():
     tap('Gallery'); time.sleep(4); shot('gallery'); print([(s, b) for s, b in nodes() if s])
     sh('input tap 200 1000'); time.sleep(3); shot('playing'); time.sleep(11); shot('ended')
     for s, b in nodes(): W.setdefault(s, b)
+    W.setdefault('Play video', W.get('Pause video'))
     print(W)
 def play():
     finger(W['Play video']); shot('play'); check('finger tap plays', moving())
