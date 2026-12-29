@@ -20,6 +20,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import sh.hnet.comfychair.util.FilmClock
 import sh.hnet.comfychair.util.SillyTavern
+import sh.hnet.comfychair.util.Tonight
 
 /**
  * The mod's own data in a backup: People (with their photos), films (with their clips), the H3 references and saved
@@ -64,6 +65,8 @@ object ModBackup {
         StoryStorage.DIR,
         // The adventures, every way taken through them
         AdventureStorage.DIR,
+        // Those to be made at night
+        Tonight.DIR,
         // What was found in the clips
         ClipChecker.DIR,
         // The films' titles, credits and music

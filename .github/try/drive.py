@@ -18,7 +18,7 @@ def nodes():
         time.sleep(1)
     out = []
     for m in re.finditer(r'<node [^>]*>', x):
-        t = m.group(0); g = lambda k: (re.search(rf' {k}="([^"]*)"', t) or [0, ''])[1]
+        t = m.group(0); g = lambda k: (lambda m: (m[1] or m[2] or '') if m else '')(re.search(rf""" {k}=(?:"([^"]*)"|'([^']*)')""", t))
         b = list(map(int, re.findall(r'\d+', g('bounds'))))
         if len(b) == 4: out.append((g('text') or g('content-desc'), b))
     return out

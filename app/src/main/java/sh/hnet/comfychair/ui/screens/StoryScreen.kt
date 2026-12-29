@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
@@ -115,6 +116,7 @@ import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.FilmLength
+import sh.hnet.comfychair.model.Night
 import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.Scene
@@ -156,6 +158,8 @@ import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.ui.components.generation.SexChoice
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.ui.components.generation.TextDialog
+import sh.hnet.comfychair.ui.components.generation.TonightSheet
+import sh.hnet.comfychair.ui.components.generation.timeOf
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.util.AdventureMaker
@@ -166,6 +170,7 @@ import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.TextWriter
+import sh.hnet.comfychair.util.Tonight
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
 
@@ -256,6 +261,7 @@ private fun StoryMenu(story: Story, stories: List<Story>, adventures: List<Adven
     var open by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var tonight by remember { mutableStateOf(false) }
     @Composable
     fun name(of: Story) = of.title.ifBlank { of.text.trim().lineSequence().first().take(40).ifBlank { stringResource(R.string.tale_untitled) } }
     Box(Modifier.padding(horizontal = 12.dp)) {
@@ -275,6 +281,7 @@ private fun StoryMenu(story: Story, stories: List<Story>, adventures: List<Adven
                 DropdownMenuItem(text = { Text(name(other), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) }, onClick = then { StoryMaker.show(other.id) })
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.tale_new)) }, leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) }, onClick = then(StoryMaker::add))
+            DropdownMenuItem(text = { Text(stringResource(R.string.night_title)) }, leadingIcon = { Icon(Icons.Rounded.Bedtime, contentDescription = null) }, onClick = then { tonight = true })
             HorizontalDivider()
             adventures.forEach { AdventureItem(it, then { AdventureMaker.show(it.id) }) }
             DropdownMenuItem(text = { Text(stringResource(R.string.quest_new)) }, leadingIcon = { Icon(Icons.Rounded.Explore, contentDescription = null) }, onClick = then(onAdventure))
@@ -285,6 +292,7 @@ private fun StoryMenu(story: Story, stories: List<Story>, adventures: List<Adven
             }
         }
     }
+    if (tonight) TonightSheet { tonight = false }
     if (renaming) TextDialog(stringResource(R.string.people_rename), story.title, onDismiss = { renaming = false }) { title ->
         renaming = false
         StoryMaker.change(story.id) { it.copy(title = title.trim()) }
@@ -1040,6 +1048,7 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                     film.exists() && film.lastModified() >= newest -> WideButton(Icons.Rounded.PlayArrow, R.string.tale_watch_all) { mediaViewer.openVideo(Uri.fromFile(film)) }
                     else -> WideButton(Icons.Rounded.Movie, R.string.tale_join_all, joining == null) { StoryMaker.join(story) }
                 }
+                TonightButton(story, offered = making.isEmpty() && left.isNotEmpty())
             }
         }
     }
@@ -1064,6 +1073,30 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
             destructive = true
         )
     }
+}
+
+/** Leads to the films made at night: with this [story] among them if it's [offered], and there's nothing on its way yet. */
+@Composable
+private fun TonightButton(story: Story, offered: Boolean) {
+    val context = LocalContext.current
+    val night by Tonight.night.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    val adds = offered && !night.going && story.id !in night.stories && Tonight.canMake(story)
+    if (adds || night.phase != Night.Phase.PLANNED || story.id in night.stories) TextButton(onClick = {
+        if (adds) Tonight.add(story.id)
+        open = true
+    }, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Rounded.Bedtime, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(
+            when {
+                adds -> stringResource(R.string.night_make)
+                night.going -> stringResource(R.string.night_going)
+                night.phase == Night.Phase.SET -> stringResource(R.string.night_chip, timeOf(context, night))
+                else -> stringResource(R.string.night_title)
+            }, modifier = Modifier.padding(start = 8.dp)
+        )
+    }
+    if (open) TonightSheet { open = false }
 }
 
 /** The one big button at the bottom. */

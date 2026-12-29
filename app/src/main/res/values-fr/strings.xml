@@ -2195,4 +2195,41 @@
     <string name="quest_full">Plein écran</string>
     <string name="quest_full_close">Quitter le plein écran</string>
     <string name="quest_replay">Revoir</string>
+    <!-- Tonight's films -->
+    <string name="night_title">Films de cette nuit</string>
+    <string name="night_make">Le faire cette nuit</string>
+    <string name="night_chip">Cette nuit à %1$s</string>
+    <string name="night_going">Les films de cette nuit sont en cours</string>
+    <string name="night_hint">Mettez vos histoires en file et choisissez une heure. Elles sont tournées l\'une après l\'autre pendant que vous dormez. Laissez votre PC allumé et le Wi-Fi du téléphone activé.</string>
+    <string name="night_none">Rien n\'est encore prévu.</string>
+    <string name="night_add">Ajouter une histoire</string>
+    <string name="night_lay_out">Découpez d\'abord ses scènes</string>
+    <string name="night_up">La faire plus tôt</string>
+    <string name="night_down">La faire plus tard</string>
+    <string name="night_remove">La retirer</string>
+    <string name="night_time">Commence à</string>
+    <string name="night_set">Les faire à %1$s</string>
+    <string name="night_now">Commencer maintenant</string>
+    <string name="night_cancel">Pas cette nuit</string>
+    <string name="night_is_set">Tout est prêt. Début à %1$s.</string>
+    <string name="night_sending">Préparation des scènes…</string>
+    <string name="night_making">Votre PC les tourne. Le téléphone jette un œil de temps en temps.</string>
+    <string name="night_stop">Tout arrêter</string>
+    <string name="night_again">Prévoir une autre nuit</string>
+    <string name="night_clips">%1$d clips sur %2$d</string>
+    <string name="night_waiting">En attente</string>
+    <string name="night_joining">Les clips sont prêts</string>
+    <string name="night_film_ready">Prêt à regarder</string>
+    <string name="night_missing">%1$d clips sur %2$d terminés. Ouvrez l\'histoire pour faire le reste.</string>
+    <string name="night_no_server">Votre PC n\'a pas répondu, rien de plus n\'a pu être fait.</string>
+    <string name="night_some_ready">%1$d films sur %2$d sont prêts à regarder.</string>
+    <string name="night_battery">Votre téléphone risque d\'endormir l\'appli la nuit et de manquer le départ.</string>
+    <string name="night_battery_allow">La laisser tourner la nuit</string>
+    <string name="night_working">Vos films sont en cours</string>
+    <string name="notify_channel_night">Films de cette nuit (pendant le travail)</string>
+    <plurals name="night_ready">
+        <item quantity="one">Votre film est prêt à regarder.</item>
+        <item quantity="many">Les %1$d films sont prêts à regarder.</item>
+        <item quantity="other">Les %1$d films sont prêts à regarder.</item>
+    </plurals>
 </resources>

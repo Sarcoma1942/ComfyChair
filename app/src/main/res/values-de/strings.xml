@@ -2142,4 +2142,40 @@
     <string name="quest_full">Vollbild</string>
     <string name="quest_full_close">Vollbild schließen</string>
     <string name="quest_replay">Noch einmal abspielen</string>
+    <!-- Tonight's films -->
+    <string name="night_title">Filme für heute Nacht</string>
+    <string name="night_make">Heute Nacht drehen</string>
+    <string name="night_chip">Heute Nacht um %1$s</string>
+    <string name="night_going">Die Filme für heute Nacht entstehen gerade</string>
+    <string name="night_hint">Reihe deine Geschichten auf und wähle eine Uhrzeit. Sie werden nacheinander gedreht, während du schläfst. Lass deinen PC an und das WLAN am Handy eingeschaltet.</string>
+    <string name="night_none">Noch ist nichts geplant.</string>
+    <string name="night_add">Geschichte hinzufügen</string>
+    <string name="night_lay_out">Teile sie erst in Szenen auf</string>
+    <string name="night_up">Früher drehen</string>
+    <string name="night_down">Später drehen</string>
+    <string name="night_remove">Herausnehmen</string>
+    <string name="night_time">Beginnt um</string>
+    <string name="night_set">Um %1$s drehen</string>
+    <string name="night_now">Jetzt starten</string>
+    <string name="night_cancel">Doch nicht heute Nacht</string>
+    <string name="night_is_set">Alles bereit. Es geht um %1$s los.</string>
+    <string name="night_sending">Die Szenen werden vorbereitet…</string>
+    <string name="night_making">Dein PC dreht sie. Das Handy schaut ab und zu nach.</string>
+    <string name="night_stop">Alle stoppen</string>
+    <string name="night_again">Weitere Nacht planen</string>
+    <string name="night_clips">%1$d von %2$d Clips</string>
+    <string name="night_waiting">Wartet</string>
+    <string name="night_joining">Clips sind fertig</string>
+    <string name="night_film_ready">Fertig zum Ansehen</string>
+    <string name="night_missing">%1$d von %2$d Clips fertig. Öffne die Geschichte, um den Rest zu drehen.</string>
+    <string name="night_no_server">Dein PC hat nicht geantwortet, deshalb konnte nichts weiter gedreht werden.</string>
+    <string name="night_some_ready">%1$d von %2$d Filmen sind fertig.</string>
+    <string name="night_battery">Dein Handy könnte die App nachts schlafen legen und den Start verpassen.</string>
+    <string name="night_battery_allow">Nachts laufen lassen</string>
+    <string name="night_working">Deine Filme werden gedreht</string>
+    <string name="notify_channel_night">Filme für heute Nacht (während der Arbeit)</string>
+    <plurals name="night_ready">
+        <item quantity="one">Dein Film ist fertig.</item>
+        <item quantity="other">Alle %1$d Filme sind fertig.</item>
+    </plurals>
 </resources>
