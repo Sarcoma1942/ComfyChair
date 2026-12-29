@@ -96,7 +96,7 @@ def clear():
     assert any("shoes: their style" in s and 'three sentences' not in s for s in t), 'no words'; assert any('Footwear' == s for s in t), 'no name'
 def mine(): tap('Back to my words'); shot('mine'); find('there shoos n that*'); tap('Use the new words'); find('Write it again')
 def save():
-    sh('input keyevent BACK') if any('q' == s for s, _ in nodes()) else None
+    back()  # the keyboard
     for _ in range(2): sh('input swipe 540 1700 540 900 300')
     time.sleep(1); shot('end'); tap('Save'); shot('saved'); find('Footwear')
 def ready():
