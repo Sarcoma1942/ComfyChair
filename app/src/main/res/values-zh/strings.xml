@@ -2027,4 +2027,17 @@
     <plurals name="narrator_chosen">
         <item quantity="other">%1$s，%2$d 句</item>
     </plurals>
+    <!-- Scenes written out in full before they're made -->
+    <string name="full_writing_of">正在描写第 %1$d 个场景（共 %2$d 个）…</string>
+    <string name="full_leave">你可以放下手机，但在完成之前不要划掉应用</string>
+    <string name="full_automatic">先把场景写详细</string>
+    <string name="full_automatic_hint">制作视频前，写清手部、表情、衣服和每个小动作</string>
+    <string name="full_now">现在就写</string>
+    <string name="full_again">重新写</string>
+    <string name="full_shown">已根据你的卡片详细描写</string>
+    <string name="full_no_model">此服务器没有能描写场景的模型，因此直接使用你的卡片</string>
+    <string name="full_failed">无法详细描写场景，因此直接使用你的卡片</string>
+    <string name="notify_channel_writing">描写场景</string>
+    <string name="notify_writing">正在详细描写你的场景</string>
+    <string name="notify_writing_text">写完后会立即发送制作</string>
 </resources>

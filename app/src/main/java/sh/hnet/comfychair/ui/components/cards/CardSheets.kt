@@ -293,11 +293,13 @@ private const val H3_WORDS = 350
  * @param details Has it filled in, where that can be
  * @param onEdit Starts the user's own version from this one
  * @param onGoOn Goes back to the version they made before; null without one
+ * @param isFull It was written out in full from the cards
  * @param onWriteMyself The empty prompt screen, without the cards and what's on them
  */
 @Composable
-fun PromptSheet(prompt: String, words: Int?, onDismiss: () -> Unit, details: (@Composable () -> Unit)?, onEdit: () -> Unit, onGoOn: (() -> Unit)?, onWriteMyself: () -> Unit) {
+fun PromptSheet(prompt: String, isFull: Boolean, words: Int?, onDismiss: () -> Unit, details: (@Composable () -> Unit)?, onEdit: () -> Unit, onGoOn: (() -> Unit)?, onWriteMyself: () -> Unit) {
     CardSheetFrame(stringResource(R.string.board_prompt_title), onDismiss) {
+        if (isFull) Text(stringResource(R.string.full_shown), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         SelectionContainer {
             Text(prompt.ifEmpty { stringResource(R.string.board_prompt_empty) }, style = MaterialTheme.typography.bodyMedium)
         }

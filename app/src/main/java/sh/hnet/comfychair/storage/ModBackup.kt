@@ -8,6 +8,7 @@ import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.util.Narrator
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.PhotoReader
+import sh.hnet.comfychair.util.SceneWriter
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
 import java.io.File
@@ -53,6 +54,8 @@ object ModBackup {
         "r2v_references", "r2v_references_sets", "h3_still_references", "h3_still_references_sets",
         // The library's cards, and the watched videos with their notes
         CardLibrary.DIR, WatchStorage.DIR,
+        // The scenes written out in full, and whether they are
+        SceneWriter.DIR,
         // The photo buttons and the pictures beside them
         PhotoReader.DIR,
         // The storyboards with their clips, and the pictures beside their cards

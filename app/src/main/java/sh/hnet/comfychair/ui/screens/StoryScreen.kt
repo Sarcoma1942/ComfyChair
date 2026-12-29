@@ -133,6 +133,7 @@ import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.cards.ClipRing
 import sh.hnet.comfychair.ui.components.cards.rememberFilmClock
 import sh.hnet.comfychair.ui.components.cards.timeLeft
+import sh.hnet.comfychair.ui.components.cards.writingFirst
 import sh.hnet.comfychair.ui.components.cards.BoardDrag
 import sh.hnet.comfychair.ui.components.cards.CardChip
 import sh.hnet.comfychair.ui.components.cards.CardSheet
@@ -160,6 +161,7 @@ import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmClock
 import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.StoryMaker
+import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.TextWriter
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
@@ -288,14 +290,14 @@ private fun StoryMenu(story: Story, stories: List<Story>) {
 
 /** What a part is waiting for: how far it is, or what's still to be asked again. */
 @Composable
-private fun Progress(text: String, done: Int, count: Int, asked: Asked, more: Float = 0f, left: String? = null, onStop: () -> Unit, onGoOn: () -> Unit, modifier: Modifier = Modifier) {
+private fun Progress(text: String, done: Int, count: Int, asked: Asked, more: Float = 0f, left: String? = null, onStop: () -> Unit, onGoOn: () -> Unit, modifier: Modifier = Modifier, leave: Int = R.string.story_leave) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (asked.running) {
                 Text(text, style = MaterialTheme.typography.titleSmall)
                 left?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 if (done + more > 0) LinearProgressIndicator(progress = { (done + more) / count }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(stringResource(R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Text(stringResource(R.string.tale_stopped, done, count), style = MaterialTheme.typography.titleSmall)
                 asked.error?.takeIf { it != stringResource(R.string.details_error) }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis) }
@@ -997,7 +999,11 @@ private fun ScenesStep(story: Story, people: List<PeopleStorage.Person>, storybo
                     making.isNotEmpty() -> {
                         val scenes = boards.sumOf { it.scenes.size }
                         val done = boards.sumOf { b -> b.scenes.size - b.toMake().size }
-                        Progress(stringResource(R.string.tale_filming, done, scenes), done, scenes, Asked(true, null), more = clock?.done ?: 0f, left = timeLeft(clock) ?: stringResource(R.string.clock_soon), onStop = { making.forEach { FilmMaker.stop(it.id) } }, onGoOn = {})
+                        // Every scene is written out before the first is made
+                        val works = SceneWriter.works.collectAsState().value
+                        val writing = making.mapNotNull { works[it.id] }.takeIf { it.isNotEmpty() }?.let { SceneWriter.Work(it.sumOf(SceneWriter.Work::done), it.sumOf(SceneWriter.Work::all)) }
+                        if (writing != null) Progress(writingFirst(writing), writing.done, writing.all, Asked(true, null), onStop = { making.forEach { FilmMaker.stop(it.id) } }, onGoOn = {}, leave = R.string.full_leave)
+                        else Progress(stringResource(R.string.tale_filming, done, scenes), done, scenes, Asked(true, null), more = clock?.done ?: 0f, left = timeLeft(clock) ?: stringResource(R.string.clock_soon), onStop = { making.forEach { FilmMaker.stop(it.id) } }, onGoOn = {})
                     }
                     joining != null && joining?.filmId == (single?.id ?: story.id) -> {
                         Text(stringResource(R.string.story_status_joining), style = MaterialTheme.typography.titleSmall)

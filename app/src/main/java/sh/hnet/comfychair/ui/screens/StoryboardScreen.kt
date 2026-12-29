@@ -74,6 +74,7 @@ import sh.hnet.comfychair.storage.FilmStorage
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.rememberFilmClock
 import sh.hnet.comfychair.ui.components.cards.timeLeft
+import sh.hnet.comfychair.ui.components.cards.writingFirst
 import sh.hnet.comfychair.ui.components.cards.BoardPanel
 import sh.hnet.comfychair.ui.components.cards.CheckAgain
 import sh.hnet.comfychair.ui.components.cards.CheckAmber
@@ -98,6 +99,7 @@ import sh.hnet.comfychair.ui.components.generation.TextDialog
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
@@ -410,9 +412,11 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
             board.making || board.trying -> {
                 val clock = rememberFilmClock(listOf(board))
                 val at = board.scenes.indexOfFirst { it.making != null && it.making.id == clock?.clip }.takeIf { it >= 0 } ?: board.scenes.indexOfFirst { it.making != null && it.running }
+                val work = SceneWriter.works.collectAsState().value[board.id]
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         when {
+                            work != null -> writingFirst(work)
                             !board.making -> {
                                 val scene = board.scenes.indexOfFirst { it.tries.isNotEmpty() }
                                 stringResource(R.string.story_status_takes, scene + 1, board.scenes.sumOf { it.tries.size })
@@ -425,7 +429,7 @@ private fun FilmRow(board: Storyboard, enabled: Boolean, viewModel: StoryboardVi
                     )
                     timeLeft(clock)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     clock?.done?.let { done -> LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth()) } ?: LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(if (work != null) R.string.full_leave else R.string.story_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 OutlinedButton(onClick = { FilmMaker.stop(board.id) }) { Text(stringResource(R.string.story_stop)) }
                 return@Row

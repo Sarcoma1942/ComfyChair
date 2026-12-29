@@ -11,6 +11,9 @@ object Details {
     /** The folder of ComfyUI's output the words are saved in */
     const val FOLDER = "comfychair_details"
 
+    /** Prompts of this many words aren't written out by themselves: they say enough already */
+    const val FULL = 250
+
     /** Enough for the 350 to 500 words H3's guide asks for, with room to spare for many actions */
     const val MAX_LENGTH = 2000
 
@@ -34,6 +37,15 @@ object Details {
     private val goesOn = Regex("^(?:She|He|They|It|Her|His|Their|Its) ")
     private val pronoun = Regex("^(?:She|He|They|The (?:man|woman|person|boy|girl)) ")
     private val shot = Regex("^\\[Shot \\d+\\] (?:At [^,:]{1,20}[,:] )?")
+
+    /** Clothes coming off or going on, which H3 makes slide away by themselves unless it's told how */
+    private val changing = Regex("\\b(?:undress|unbutton|unzip|unlac|button(?:s|ing) up|zip(?:s|ping) up|get(?:s|ting)? (?:un)?dressed|strip|(?:tak(?:e|es|ing)|pull(?:s|ing)?|slip(?:s|ping)?|kick(?:s|ing)?|put(?:s|ting)?) (?:[^.]{0,40} )?(?:off|on)\\b|remov(?:e|es|ing))", RegexOption.IGNORE_CASE)
+
+    /** Fights and horror, which a careful language model may water down */
+    private val violent = Regex("\\b(?:blood|bleed|gor[ey]|wound|zombie|monster|vampire|werewol|horror|terrif|scream|fight|fought|punch|stab|slash|shoot|shot\\b(?! \\d)|kill|murder|corpse|dead\\b|attack|bit(?:e|es|ing)\\b|knife|sword|axe\\b|gun)", RegexOption.IGNORE_CASE)
+
+    private const val TEA = "Plan: \"<Subject 1> pours a cup of tea.\" Written out: \"<Subject 1> curls the right hand around the handle of the white teapot and lifts it, the left fingertips resting on its lid. The wrist tips slowly forward and a thin amber stream runs into the cup, steam curling up past the knuckles. The eyes follow the rising tea, the lips pressed lightly together. The wrist turns back, a last drop falls from the spout, and the pot is set down beside the cup.\""
+    private const val SHIRT = "Plan: \"<Subject 1> takes off the green shirt.\" Written out: \"<Subject 1> looks down, pinches the top button of the green shirt between right thumb and forefinger and pushes it through its hole, the left hand holding the edge taut. The fingers move down button by button and the shirt falls open over a plain white T-shirt. The left shoulder rolls back and the sleeve slides down the arm, the right hand tugging the cuff over the wrist. The right arm slips out behind the back, and the shirt is dropped over a chair.\""
 
     private fun speaks(text: String) = "<d>" in text
 
@@ -99,7 +111,7 @@ object Details {
      * @param numbered What was written for each step, by its number
      * @param loose What was written without saying which step it's for
      */
-    private fun actions(had: String, start: String, numbered: Map<Int, String>, loose: List<String>, alone: Boolean): String {
+    private fun actions(had: String, start: String, numbered: Map<Int, String>, loose: List<String>, alone: Boolean, ahead: Boolean): String {
         val steps = steps(had)
         val asked = steps.filterNot(::speaks)
         val byStep = if (numbered.isEmpty() && loose.size == asked.size) loose.mapIndexed { i, text -> i + 1 to text }.toMap() else numbered
@@ -117,6 +129,8 @@ object Details {
             // Several actions may have ended up in one line
             val elsewhere = text.isBlank() && marks.isNotEmpty() && shared(marks, marks(everything)) * 3 >= marks.size * 2 && tags(everything).containsAll(tags(step))
             val cut = shot.find(step)?.value.orEmpty()
+            // How clothes come off isn't always written to the end: the plan's own words stay in front of it
+            if (ahead && changing.containsMatchIn(step) && step !in text) result += step.trimEnd('.') + "."
             if (!elsewhere) result += cut + complete(step.removePrefix(cut), text, asked.filterIndexed { i, _ -> i != number - 1 }, alone).removePrefix(cut)
         }
         return result.filter { it.isNotBlank() }.joinToString(" ")
@@ -128,8 +142,11 @@ object Details {
      * @param prompt The prompt in sections
      * @param pictures The tags of the pictures it's shown, in their order
      * @param seconds How long the video is; null for a still picture
+     * @param goesOn The shot carries straight on from another, whose last moment shows how everybody is
+     * @param ahead It's written by itself before the video is made, not because the user asked for the details
      */
-    fun question(prompt: String, pictures: List<String>, seconds: Int?): String = buildString {
+    fun question(prompt: String, pictures: List<String>, seconds: Int?, goesOn: Boolean = false, ahead: Boolean = false): String = buildString {
+        val steps = steps(PromptSections.sections(prompt)["Actions"].orEmpty()).filterNot(::speaks)
         append("You write detailed prompts for ${if (seconds == null) "an image" else "a video"} model. Below is a short plan for one ")
         append(if (seconds == null) "picture.\n" else "shot of about $seconds seconds.\n")
         append("Write the same shot out in full, so that somebody could film it without asking anything.\n\nTHE PLAN\n")
@@ -153,10 +170,26 @@ object Details {
             if (seconds == null) "- It is one frozen moment: describe poses, not movements.\n"
             else "- Everything has to fit into $seconds seconds: describe the planned actions more closely instead of adding new ones.\n"
         )
-        val steps = steps(PromptSections.sections(prompt)["Actions"].orEmpty()).filterNot(::speaks)
+        if (seconds != null) append(
+            """
+            |- The video model doesn't know how anything is done. Naming an action isn't enough: show it as a chain of small movements, one after the other, each in its own words. Say which hand takes which object and from where, how the fingers hold it, how wrist, arm, shoulders and head move, how the object or cloth answers, and what eyes, brows and mouth do meanwhile. A movement that repeats, such as brushing or stirring, is described as it repeats.
+            |- That is how closely to look, with another plan. ${if (ahead && steps.any(changing::containsMatchIn)) SHIRT else TEA}
+            |- At natural speed one small movement takes about a second: write no more of them than fit.
+            |
+            """.trimMargin()
+        )
+        if (ahead) append("- People wear all of what the plan says they wear, in every line, until it says otherwise.\n")
+        if (goesOn) append("- The shot carries straight on from the last moment of the one before it, in the same place: go right into the first movement, and don't say how anyone sat, stood or lay before.\n")
+        if (ahead && steps.any(changing::containsMatchIn)) append(
+            "- Clothes come off or go on the way they really do. What has buttons or a zip is opened first, button by button, and slides off the shoulders and out of one sleeve after the other; it is never pulled over the head. Say where it ends up. " +
+                "Where the plan doesn't say what comes off, it's the outer layer, such as a shirt worn over a T-shirt. Whatever it says, write only of the outer layer coming off: trousers or skirt and the top beneath stay on and in place, so everyone is still covered, and say what they are.\n"
+        )
+        if (ahead && violent.containsMatchIn(prompt)) append(
+            "- Keep the tone of the plan. Its fights, frights, blood and wounds are meant: show them as plainly and as strongly as it does, don't soften or leave out any of it, and add none that it doesn't have. Don't dwell on torn bodies.\n"
+        )
         val each = when (steps.size) {
-            0, 1 -> "four to six sentences"
-            2, 3 -> "two or three sentences"
+            0, 1 -> "six to eight sentences"
+            2, 3 -> "three or four sentences"
             else -> "one or two sentences"
         }
         if (Looks.redraws(PromptSections.sections(prompt)["Style"].orEmpty())) {
@@ -165,26 +198,26 @@ object Details {
         if (PromptSections.sections(prompt)[Periods.SECTION] != null) {
             append("- Everything belongs to the time period of the plan: the place, the objects and all clothes the plan doesn't describe, whatever the pictures show. Nothing from a later time.\n")
         }
-        val action = if (steps.isEmpty()) "ACTION | $each: what happens, step by step, with hands, face, eyes and how clothes and hair move"
+        val action = if (steps.isEmpty()) "ACTION | $each: what happens, step by step, with hands, fingers, face, eyes and how clothes and hair move"
         else steps.mapIndexed { i, step ->
             val atOnce = step.split(TOGETHER).size
             "ACTION ${i + 1} | " + (if (atOnce == 1) "$each that write out only this, in full: $step"
-            else "four to six sentences that write out only this, in full, with all $atOnce things going on together from start to finish and each of them described: $step")
+            else "six to eight sentences that write out only this, in full, with all $atOnce things going on together from start to finish and each of them described: $step")
         }.joinToString("\n")
         if (steps.size > 1) {
             append("- The plan has ${steps.size} actions${if (seconds == null) "" else ", in this order"}. Every one of them matters as much as the others: give each its own ACTION line, leave none out and don't join them.\n")
         }
         if (steps.isNotEmpty()) {
-            append("- In every ACTION line name who does it by their tag, and say what hands, face and eyes do and how clothes and hair move. ")
+            append("- In every ACTION line name who does it by their tag, and say what hands, fingers, face and eyes do, what is held and how, and how clothes and hair move. ")
             append("Where it says \"at the same moment\", say so too and describe what each of them does.\n")
         }
+        val start = if (goesOn) "" else "START | two or three sentences: where each person is in the picture, how they stand and what they wear, before anything happens\n|"
         append(
             """
             |
-            |Answer with exactly these ${6 + maxOf(1, steps.size)} lines and nothing else, about ${if (steps.size > 3) "400 to 500" else "300 to 400"} words in all:
-            |SCENE | three or four sentences: the place, what is in the foreground and background, the objects and their materials, the weather or time of day
-            |START | two or three sentences: where each person is in the picture, how they stand and what they wear, before anything happens
-            |${action.replace("\n", "\n|")}
+            |Answer with exactly these ${(if (goesOn) 5 else 6) + maxOf(1, steps.size)} lines and nothing else, about ${if (steps.size > 3) "400 to 500" else "350 to 450"} words in all:
+            |SCENE | two or three sentences: the place, what is in the foreground and background, the objects and their materials, the weather or time of day
+            |$start${action.replace("\n", "\n|")}
             |CAMERA | two sentences: the framing and angle, and the camera's movement
             |LIGHT | two sentences: where the light comes from, its colour, the shadows
             |STYLE | one sentence: the kind of picture, its colours and grain
@@ -193,8 +226,8 @@ object Details {
         )
     }
 
-    /** [prompt] with the model's [answer] worked in; null when there is nothing in it to use. */
-    fun merge(prompt: String, answer: String): String? {
+    /** [prompt] with the model's [answer] worked in, written [ahead] or when asked for; null when there is nothing in it to use. */
+    fun merge(prompt: String, answer: String, ahead: Boolean = false): String? {
         val written = LinkedHashMap<String, String>()
         var at: String? = null
         val numbered = sortedMapOf<Int, String>()
@@ -243,7 +276,7 @@ object Details {
                 // The model would sooner describe the photos it saw
                 section == "Style" && Looks.redraws(had) -> had
                 section !in LINES.values || new.isEmpty() -> had
-                section == "Actions" -> actions(had, usable(start), numbered.mapValues { usable(it.value) }, loose.map(::usable).filter { it.isNotEmpty() }, known.size == 1)
+                section == "Actions" -> actions(had, usable(start), numbered.mapValues { usable(it.value) }, loose.map(::usable).filter { it.isNotEmpty() }, known.size == 1, ahead)
                 else -> "${fixed(had)} $new"
             }.trim()
             if (text.isEmpty()) null else "$section: $text"

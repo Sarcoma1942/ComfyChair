@@ -2133,4 +2133,17 @@
         <item quantity="many">%1$s, %2$d líneas</item>
         <item quantity="other">%1$s, %2$d líneas</item>
     </plurals>
+    <!-- Scenes written out in full before they're made -->
+    <string name="full_writing_of">Describiendo la escena %1$d de %2$d…</string>
+    <string name="full_leave">Puedes dejar el teléfono, pero no cierres la app hasta que termine</string>
+    <string name="full_automatic">Describir antes las escenas al detalle</string>
+    <string name="full_automatic_hint">Manos, cara, ropa y cada pequeño movimiento, antes de hacer un vídeo</string>
+    <string name="full_now">Describir ahora</string>
+    <string name="full_again">Describir de nuevo</string>
+    <string name="full_shown">Descrita al detalle a partir de tus tarjetas</string>
+    <string name="full_no_model">Este servidor no tiene un modelo que pueda describir escenas, así que se usan tus tarjetas tal cual</string>
+    <string name="full_failed">No se pudo describir la escena al detalle, así que se usan tus tarjetas tal cual</string>
+    <string name="notify_channel_writing">Descripción de escenas</string>
+    <string name="notify_writing">Describiendo tus escenas al detalle</string>
+    <string name="notify_writing_text">En cuanto acabe se envían para hacerlas</string>
 </resources>

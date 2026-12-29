@@ -54,6 +54,7 @@ import sh.hnet.comfychair.viewmodel.base.VideoResultState
 import sh.hnet.comfychair.viewmodel.base.videoScreenDefaults
 import sh.hnet.comfychair.model.Details
 import sh.hnet.comfychair.model.Surprise
+import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.TextWriter
 
 /** What the Reference to Video preview shows full size: the references or the result. */
@@ -457,6 +458,41 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /** How long the video is that the cards are for, in seconds. */
     protected open fun shotSeconds(state: ReferenceToVideoUiState): Int = ((state.params.length.toIntOrNull() ?: 0) / ClipLength.H3_FPS.toDouble()).roundToInt().coerceAtLeast(1)
+
+    /** Who [SceneWriter] writes for when this screen asks. */
+    val writesFor: String get() = ownerId
+
+    /** The scene of [state] carries straight on from another. */
+    protected open fun goesOn(state: ReferenceToVideoUiState): Boolean = false
+
+    private fun pictures(job: BoardJob): List<Pair<String, File>> = job.references.filter { it.kind == ReferenceKind.IMAGE }
+        .mapNotNull { item -> job.tags[item.id]?.firstOrNull { it.startsWith("<Picture") }?.let { it to item.file } }
+
+    /**
+     * What the video [state]'s cards come to is written out in full from, before it's made; null when it's made from the
+     * prompt as it is: one the user has written, or one that says enough already.
+     */
+    fun toWrite(state: ReferenceToVideoUiState, job: BoardJob = boardJob(state)): SceneWriter.Ask? {
+        if (!SceneWriter.automatic.value || state.editMode || alwaysStill || state.stillMode || state.board.own?.on == true) return null
+        if (job.prompt.isBlank() || PromptSections.detailWords(job.prompt) >= Details.FULL) return null
+        return SceneWriter.Ask(job.prompt, pictures(job), shotSeconds(state), goesOn(state))
+    }
+
+    /** The prompt of [job] as it was written out in full, if it was. */
+    protected fun fullPrompt(state: ReferenceToVideoUiState, job: BoardJob): String = toWrite(state, job)?.let(SceneWriter::textOf) ?: job.prompt
+
+    /**
+     * Has the scenes of [states] written out in full where that's still to be done, and then does [make], whichever
+     * screen is shown meanwhile.
+     *
+     * @return false when nothing needs writing: [make] isn't done
+     */
+    fun writeFirst(states: List<ReferenceToVideoUiState>, make: suspend () -> Unit): Boolean {
+        val asks = states.mapNotNull { toWrite(it) }.filter { SceneWriter.textOf(it) == null }
+        if (asks.isEmpty()) return false
+        SceneWriter.scope.launch { SceneWriter.awake { if (ownerId in SceneWriter.write(mapOf(ownerId to asks))) make() } }
+        return true
+    }
 
     /** Has the prompt, as the cards or the user have it now, written out in full; [useDetails] takes it from there. */
     fun fillInDetails() {
@@ -1418,7 +1454,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
         val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
         // Cards: the prompt they come to, with the photos of the people on them
-        val cards = if (state.boardMode) boardJob(state) else null
+        val cards = if (state.boardMode) boardJob(state).let { BoardJob(fullPrompt(state, it), it.references, it.tags) } else null
         val stillParams = if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written
         // Edit: the one image or video, named in the prompt so the model works from it
         // Anything not in H3's reference layout yet is put in it (Edit's tag among the subjects)
@@ -1510,10 +1546,11 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     fun makeMixes(mixes: List<Surprise.Mix>, submit: suspend (json: String, title: String) -> Boolean) {
         val context = applicationContext ?: return
         val state = _uiState.value
-        viewModelScope.launch {
+        val states = mixes.map { state.copy(createBoard = it.board, editMode = false) }
+        val make = suspend {
             var queued = 0
-            for (mix in mixes) {
-                val json = prepareWorkflow(state.copy(createBoard = mix.board, editMode = false)) ?: break
+            for ((mix, mixed) in mixes.zip(states)) {
+                val json = prepareWorkflow(mixed) ?: break
                 if (!submit(json, mix.names.joinToString(" · "))) break
                 queued++
             }
@@ -1522,6 +1559,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             if (left == 0) android.widget.Toast.makeText(context, said, android.widget.Toast.LENGTH_LONG).show()
             else _events.emit(GenerationScreenEvent.ShowToastMessage(said + " " + context.getString(R.string.surprise_failed, left)))
         }
+        if (!writeFirst(states, make)) viewModelScope.launch { make() }
     }
 
     /** Gets [references] into the server's input folder, by the names a workflow takes them under; null after saying why not. */

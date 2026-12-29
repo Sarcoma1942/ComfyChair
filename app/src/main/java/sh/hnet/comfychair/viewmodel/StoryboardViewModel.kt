@@ -40,6 +40,7 @@ import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.ClipTail
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.VideoWatcher
 
 /**
@@ -84,6 +85,22 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
 
     override fun shotSeconds(state: ReferenceToVideoUiState): Int =
         FilmMaker.boards.value.firstNotNullOfOrNull { b -> b.scenes.firstOrNull { it.id == state.sceneId } }?.seconds ?: super.shotSeconds(state)
+
+    override fun goesOn(state: ReferenceToVideoUiState): Boolean {
+        val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == state.sceneId } } ?: return false
+        return board.carriesOn(board.scenes.indexOfFirst { it.id == state.sceneId })
+    }
+
+    /** The scene [i] of [board] as it would be shown, without opening it. */
+    private suspend fun stateOf(context: Context, board: Storyboard, i: Int): ReferenceToVideoUiState = board.scenes[i].let { scene ->
+        _uiState.value.copy(
+            sceneId = scene.id, createBoard = scene.board, editMode = false,
+            references = withContext(Dispatchers.IO) { itemsFromJson(context, scene.references.toString()) }
+        )
+    }
+
+    /** Has the scenes [indices] of [board] that aren't yet written out in full. */
+    private suspend fun toWrite(context: Context, board: Storyboard, indices: Collection<Int>): List<SceneWriter.Ask> = indices.mapNotNull { toWrite(stateOf(context, board, it)) }
 
     override fun arriving(state: ReferenceToVideoUiState): Set<String> {
         val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == state.sceneId } } ?: return emptySet()
@@ -251,12 +268,14 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         val context = savedContext ?: return
         val films = ids.mapNotNull { id -> prepareFilm(context, id) }
         if (films.isEmpty()) return
-        viewModelScope.launch {
+        SceneWriter.scope.launch { SceneWriter.awake {
             val client = ready(context, films.any { (board, takes) -> takes.keys.any { board.carriesOn(it) } })
             if (client == null) {
                 films.forEach { (_, takes) -> FilmMaker.fail(takes.values.toList(), null) }
-                return@launch
+                return@awake
             }
+            // Every scene is written before the first is made. One that couldn't be is made from its cards
+            SceneWriter.write(films.associate { (board, takes) -> board.id to toWrite(context, board, takes.keys) }) { id -> FilmMaker.isMaking(id) }
             val watcher = if (ClipChecker.automatic.value) VideoWatcher.modelIfThere() else null
             // Clips made in several jobs are looked at after the last of them, so H3 and Qwen don't take turns
             val later = watcher != null && films.all { (board, _) -> board.film == null } && films.sumOf { (board, takes) -> board.groups(takes.keys.toList()).size } > 1
@@ -271,7 +290,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 }
                 if (job == null) FilmMaker.fail(made, context.getString(R.string.story_error_send)) else FilmMaker.send(client, made, job)
             }
-        }
+        } }
     }
 
     /** The scenes of the storyboard [id] still to be made, by their place in it; null when there's nothing to send. */
@@ -318,8 +337,9 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         val now = System.currentTimeMillis()
         val takes = List(count) { SceneTake(FilmMaker.newId(), scene.look, before?.id, now + it) }
         FilmMaker.prepareTries(sceneId, takes)
-        viewModelScope.launch {
-            val client = ready(context, carriesOn) ?: return@launch FilmMaker.fail(takes, null)
+        SceneWriter.scope.launch { SceneWriter.awake {
+            val client = ready(context, carriesOn) ?: return@awake FilmMaker.fail(takes, null)
+            SceneWriter.write(mapOf(board.id to toWrite(context, board, listOf(i)))) { id -> FilmMaker.isMaking(id) }
             for (take in takes) {
                 val job = try {
                     job(context, client, board, listOf(i), mapOf(i to take), anySeed = true)
@@ -329,7 +349,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 }
                 if (job == null) FilmMaker.fail(listOf(take), context.getString(R.string.story_error_send)) else FilmMaker.send(client, listOf(take), job)
             }
-        }
+        } }
     }
 
     /** The server, connected and able to make this; null after saying why not. */
@@ -377,17 +397,14 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
             }.orEmpty()
             val sound = fromClip?.let { (file, cutAt) -> ClipTail.sound(context, file, cutAt) }
                 ?.let { SourceUploads.bytes(client, "scene_end", it, "m4a", "audio/mp4").filename ?: return null }
-            val state = _uiState.value.copy(
-                sceneId = scene.id, createBoard = scene.board, editMode = false,
-                references = withContext(Dispatchers.IO) { itemsFromJson(context, scene.references.toString()) }
-            )
+            val state = stateOf(context, board, i)
             val cards = boardJob(state)
             made[FilmGraph.CLIP_PREFIX + takes.getValue(i).id] = madeWith(state)
             val uploaded = uploadReferences(client, context, cards.references) ?: return null
             val images = cards.references.count { it.kind == ReferenceKind.IMAGE }
             // The picture it starts from, where H3 can see it, if a place is left
             val showStart = carriesOn && images < MAX_IMAGES
-            val prompt = PromptSections.forModel(cards.prompt)
+            val prompt = PromptSections.forModel(fullPrompt(state, cards))
             val frames = FilmGraph.frames(scene.seconds, carriesOn)
             val (width, height) = shape?.let { (w, h) -> shaped(state.params, w, h) } ?: (state.params.width to state.params.height)
             val params = state.params.copy(

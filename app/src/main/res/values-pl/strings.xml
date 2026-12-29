@@ -2198,4 +2198,17 @@
         <item quantity="many">%1$s, %2$d kwestii</item>
         <item quantity="other">%1$s, %2$d kwestii</item>
     </plurals>
+    <!-- Scenes written out in full before they're made -->
+    <string name="full_writing_of">Opisywanie sceny %1$d z %2$d…</string>
+    <string name="full_leave">Możesz odłożyć telefon, ale nie zamykaj aplikacji, dopóki to się nie skończy</string>
+    <string name="full_automatic">Najpierw szczegółowo opisuj sceny</string>
+    <string name="full_automatic_hint">Dłonie, twarz, ubranie i każdy drobny ruch, zanim powstanie film</string>
+    <string name="full_now">Opisz teraz</string>
+    <string name="full_again">Opisz ponownie</string>
+    <string name="full_shown">Opisane szczegółowo na podstawie twoich kart</string>
+    <string name="full_no_model">Ten serwer nie ma modelu, który potrafi opisywać sceny, więc karty zostaną użyte bez zmian</string>
+    <string name="full_failed">Nie udało się szczegółowo opisać sceny, więc karty zostaną użyte bez zmian</string>
+    <string name="notify_channel_writing">Opisywanie scen</string>
+    <string name="notify_writing">Szczegółowe opisywanie twoich scen</string>
+    <string name="notify_writing_text">Zaraz potem zostaną wysłane do wykonania</string>
 </resources>

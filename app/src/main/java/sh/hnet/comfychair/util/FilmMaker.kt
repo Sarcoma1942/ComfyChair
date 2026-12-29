@@ -211,6 +211,9 @@ object FilmMaker {
         scope.launch { jobs.forEach { VideoWatcher.cancelOnServer(it) } }
     }
 
+    /** Whether clips of the storyboard [id] are to be made, sent or not. */
+    fun isMaking(id: String): Boolean = _boards.value.any { it.id == id && (it.making || it.trying) }
+
     fun hasJobs(): Boolean = _boards.value.any { b -> b.scenes.any { scene -> scene.promptId != null || scene.tries.any { it.promptId != null } } }
 
     /** The clips of [takes] are to be checked once nothing is being made any more. */
