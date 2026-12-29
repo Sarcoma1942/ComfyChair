@@ -52,7 +52,7 @@ def recover():
     if 'Story' not in now: start()
     tap('Story')
 def step(f):
-    if time.time() - BEGAN > 620: print('SKIPPED', f.__name__); return
+    if time.time() - BEGAN > 900: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
     except Exception: print('FAIL', f.__name__); traceback.print_exc(); recover()
     p = sh(f'pidof {PKG}').strip()
@@ -75,6 +75,7 @@ def start():
 adb('root'); time.sleep(3); adb('wait-for-device')
 # The emulator's own hiccups aren't the app's
 sh('settings put global hide_error_dialogs 1')
+sh('settings put secure immersive_mode_confirmations confirmed')
 print(adb('install', '-r', '-g', glob.glob('app/build/outputs/apk/debug/*.apk')[0]).stdout)
 def face(c):
     im = Image.new('RGB', (400, 500), c); d = ImageDraw.Draw(im); d.ellipse((100, 80, 300, 330), fill=(240, 200, 170)); d.ellipse((150, 180, 170, 200), fill='black'); d.ellipse((230, 180, 250, 200), fill='black')
