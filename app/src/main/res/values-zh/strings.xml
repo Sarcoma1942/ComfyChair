@@ -2048,4 +2048,39 @@
     <string name="notify_channel_writing">描写场景</string>
     <string name="notify_writing">正在详细描写你的场景</string>
     <string name="notify_writing_text">写完后会立即发送制作</string>
+    <!-- Tonight's films -->
+    <string name="night_title">今晚的影片</string>
+    <string name="night_make">今晚制作</string>
+    <string name="night_chip">今晚 %1$s</string>
+    <string name="night_going">正在制作今晚的影片</string>
+    <string name="night_hint">把故事排好队，选一个时间。它们会在你睡觉时一个接一个制作。请让电脑开着，手机保持连接 Wi-Fi。</string>
+    <string name="night_none">还没有排任何故事。</string>
+    <string name="night_add">添加故事</string>
+    <string name="night_lay_out">请先划分场景</string>
+    <string name="night_up">提前制作</string>
+    <string name="night_down">推后制作</string>
+    <string name="night_remove">移出</string>
+    <string name="night_time">开始时间</string>
+    <string name="night_set">%1$s 开始制作</string>
+    <string name="night_now">现在开始</string>
+    <string name="night_cancel">今晚不做了</string>
+    <string name="night_is_set">一切就绪，%1$s 开始。</string>
+    <string name="night_sending">正在准备场景…</string>
+    <string name="night_making">你的电脑正在制作，手机会不时查看进度。</string>
+    <string name="night_stop">全部停止</string>
+    <string name="night_again">再安排一晚</string>
+    <string name="night_clips">%1$d / %2$d 个片段</string>
+    <string name="night_waiting">等待中</string>
+    <string name="night_joining">片段已完成</string>
+    <string name="night_film_ready">可以观看了</string>
+    <string name="night_missing">已完成 %1$d / %2$d 个片段。打开故事制作剩余部分。</string>
+    <string name="night_no_server">你的电脑没有响应，无法继续制作。</string>
+    <string name="night_some_ready">%2$d 部影片中有 %1$d 部可以观看。</string>
+    <string name="night_battery">手机可能会在夜间让应用休眠，从而错过开始时间。</string>
+    <string name="night_battery_allow">允许夜间运行</string>
+    <string name="night_working">正在制作你的影片</string>
+    <string name="notify_channel_night">今晚的影片（工作时）</string>
+    <plurals name="night_ready">
+        <item quantity="other">全部 %1$d 部影片都可以观看了。</item>
+    </plurals>
 </resources>

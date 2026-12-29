@@ -189,6 +189,11 @@ object ConnectionManager {
         }
     }
 
+    /** Something the app did by itself in the background is done: with nothing else running, the connection closes. */
+    fun quietSoon() {
+        scope.launch { if (!isAppStarted()) scheduleQuiet(QUIET_AFTER_JOB_MS) }
+    }
+
     private fun wakeFromQuiet() {
         quietJob?.cancel()
         quietJob = null

@@ -2219,4 +2219,42 @@
     <string name="notify_channel_writing">Opisywanie scen</string>
     <string name="notify_writing">Szczegółowe opisywanie twoich scen</string>
     <string name="notify_writing_text">Zaraz potem zostaną wysłane do wykonania</string>
+    <!-- Tonight's films -->
+    <string name="night_title">Filmy na dziś w nocy</string>
+    <string name="night_make">Nakręć dziś w nocy</string>
+    <string name="night_chip">Dziś w nocy o %1$s</string>
+    <string name="night_going">Trwa kręcenie nocnych filmów</string>
+    <string name="night_hint">Ustaw historie w kolejce i wybierz godzinę. Powstaną jedna po drugiej, gdy śpisz. Zostaw włączony komputer i Wi-Fi w telefonie.</string>
+    <string name="night_none">Nic jeszcze nie ma w kolejce.</string>
+    <string name="night_add">Dodaj historię</string>
+    <string name="night_lay_out">Najpierw podziel ją na sceny</string>
+    <string name="night_up">Zrób wcześniej</string>
+    <string name="night_down">Zrób później</string>
+    <string name="night_remove">Usuń z kolejki</string>
+    <string name="night_time">Początek o</string>
+    <string name="night_set">Nakręć o %1$s</string>
+    <string name="night_now">Zacznij teraz</string>
+    <string name="night_cancel">Nie dziś w nocy</string>
+    <string name="night_is_set">Wszystko gotowe. Początek o %1$s.</string>
+    <string name="night_sending">Przygotowywanie scen…</string>
+    <string name="night_making">Komputer je kręci. Telefon co jakiś czas sprawdza postęp.</string>
+    <string name="night_stop">Zatrzymaj wszystkie</string>
+    <string name="night_again">Zaplanuj kolejną noc</string>
+    <string name="night_clips">Klipy: %1$d z %2$d</string>
+    <string name="night_waiting">Czeka</string>
+    <string name="night_joining">Klipy są gotowe</string>
+    <string name="night_film_ready">Gotowy do obejrzenia</string>
+    <string name="night_missing">Gotowe klipy: %1$d z %2$d. Otwórz historię, aby zrobić resztę.</string>
+    <string name="night_no_server">Komputer nie odpowiedział, więc nic więcej nie powstało.</string>
+    <string name="night_some_ready">Filmy gotowe do obejrzenia: %1$d z %2$d.</string>
+    <string name="night_battery">Telefon może uśpić aplikację w nocy i przegapić początek.</string>
+    <string name="night_battery_allow">Pozwól działać w nocy</string>
+    <string name="night_working">Powstają Twoje filmy</string>
+    <string name="notify_channel_night">Filmy na dziś w nocy (podczas pracy)</string>
+    <plurals name="night_ready">
+        <item quantity="one">Twój film jest gotowy.</item>
+        <item quantity="few">Wszystkie %1$d filmy są gotowe.</item>
+        <item quantity="many">Wszystkie %1$d filmów jest gotowych.</item>
+        <item quantity="other">Wszystkie %1$d filmu są gotowe.</item>
+    </plurals>
 </resources>
