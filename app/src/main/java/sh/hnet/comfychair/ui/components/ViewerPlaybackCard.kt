@@ -2,6 +2,7 @@ package sh.hnet.comfychair.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,7 +61,7 @@ import kotlinx.coroutines.delay
 import sh.hnet.comfychair.R
 
 /**
- * The media viewer's playback card for a video page, small and in the thumb's corner: a slim seek slider, and under it
+ * The media viewer's playback card for a video page, small and in the thumb's corner: sharpening, a slim seek slider, and under it
  * one row with the time, previous frame / play-pause / next frame, the sound and loop toggles and the item's actions.
  * Give it [keepFromDismiss], so a finger slipping off a button doesn't close the viewer.
  *
@@ -125,6 +127,31 @@ fun ViewerPlaybackCard(
                 FilledTonalButton(onClick = onAnimate, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Icon(ImageVector.vectorResource(R.drawable.ic_animation), contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.button_carry_on_this_frame), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            // Sharper while it plays, and next to how it was
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides CHIP_HEIGHT) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                ) {
+                    if (state.sharpen) {
+                        FilterChip(
+                            selected = state.compare,
+                            onClick = { act { SharedVideoPlayer.setCompare(!state.compare) } },
+                            enabled = !loading,
+                            label = { Text(stringResource(R.string.video_sharpen_compare)) }
+                        )
+                    }
+                    FilterChip(
+                        selected = state.sharpen,
+                        onClick = { act { SharedVideoPlayer.setSharpen(context, !state.sharpen) } },
+                        enabled = !loading,
+                        label = { Text(stringResource(R.string.video_sharpen)) },
+                        leadingIcon = {
+                            Icon(ImageVector.vectorResource(R.drawable.ic_auto_awesome), contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    )
                 }
             }
             // Row 1: seeking
@@ -335,3 +362,4 @@ private fun FrameStepButton(icon: ImageVector, label: String, enabled: Boolean, 
 // Six of these and the time fit across a phone
 private val BUTTON_SIZE = 42.dp
 private val SLIDER_HEIGHT = 32.dp
+private val CHIP_HEIGHT = 40.dp

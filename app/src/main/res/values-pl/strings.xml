@@ -604,6 +604,8 @@
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
     <string name="video_previous_frame">Poprzednia klatka</string>
     <string name="video_next_frame">Następna klatka</string>
+    <string name="video_sharpen">Wyostrz</string>
+    <string name="video_sharpen_compare">Porównaj</string>
     <string name="video_loop">Pętla</string>
     <string name="video_loop_on">Włączona</string>
     <string name="video_loop_off">Wyłączona</string>

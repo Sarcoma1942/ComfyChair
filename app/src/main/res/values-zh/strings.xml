@@ -562,6 +562,8 @@
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
     <string name="video_previous_frame">上一帧</string>
     <string name="video_next_frame">下一帧</string>
+    <string name="video_sharpen">锐化</string>
+    <string name="video_sharpen_compare">对比</string>
     <string name="video_loop">循环</string>
     <string name="video_loop_on">开</string>
     <string name="video_loop_off">关</string>

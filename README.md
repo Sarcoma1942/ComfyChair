@@ -18,6 +18,9 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 246:** **Sharper videos while they play.** The full screen player has a **Sharpen** button. Your phone's own graphics chip then doubles each picture with a small AI network and sharpens it as the clip plays, so there's nothing to wait for and your PC does nothing.
+  - **Side by side** shows the left half as it was and the right half sharper, playing or paused, so you can see what it does.
+  - It stays on until you turn it off. It makes what's in the picture crisper; it doesn't invent new detail the way Upscale on the PC does. Videos larger than about 1080p are only sharpened. The saved file isn't changed.
 - **Build 242:** **Short actions are written out in full before they're filmed.** H3's guide asks for 350 to 500 words and a few cards come to about 20. Now Qwen first writes each scene out: hands, fingers, face, what is held and how, how clothes come undone, in the time the clip has. All scenes of a film or story are written first and only then filmed, so the two models don't take turns. A scene made again isn't written again unless it has changed. The eye button shows the full text, and there you can edit it, have it written again or switch this off ("Write scenes out in full first"). Prompts you write yourself, Edit and Still are left alone. If the server has no model for it, your cards are used as they are. You can put the phone away while it writes, but don't swipe the app closed until that's done.
 - **Build 240:** **Scenes of a story no longer keep showing the same thing.** When a story is laid out, each scene is told what comes after it, so it's less likely to run ahead. A scene that still shows what another one did is rewritten by Qwen by itself. If one is left, it says "Shows the same as scene 3" with a **Rewrite** button.
   - **Rewrite this scene** is in every scene's menu. Say what should happen in it, or leave it empty and Qwen thinks of something the other scenes don't have. The rest of the story stays as it is, and **Undo the rewrite** brings the old one back.
@@ -274,6 +277,8 @@ The app ID is `sh.hnet.comfychair.mod`, so it installs alongside the original. B
 
 ## License
 Same as upstream (see `LICENSE`). 
+
+Sharpen uses the Upscale CNN x2 (M) network of [Anime4K](https://github.com/bloc97/Anime4K) (MIT, Copyright (c) 2019-2021 bloc97) and RCAS from AMD FidelityFX Super Resolution 1.0 (MIT, Copyright (c) 2021 Advanced Micro Devices, Inc.).
 
 # <img src="metadata/en-US/icon.png" width="42"/> ComfyChair
 

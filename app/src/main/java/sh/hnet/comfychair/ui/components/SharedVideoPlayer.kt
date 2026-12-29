@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import sh.hnet.comfychair.cache.InMemoryVideo
 import sh.hnet.comfychair.storage.AppSettings
+import sh.hnet.comfychair.util.SharpEffect
+import sh.hnet.comfychair.util.SharpVideo
 
 /**
  * Singleton manager for a shared ExoPlayer instance.
@@ -50,6 +52,8 @@ object SharedVideoPlayer {
      * @param hasAudio Null until the tracks are known
      * @param frameRate Frames per second of the video track, null when the container doesn't say
      * @param ended Stopped on the last frame (only with looping off, in the viewer)
+     * @param sharpen The viewer sharpens the video while it plays ([SharpVideo])
+     * @param compare Only its right half, next to the left as it was
      */
     data class State(
         val isLoading: Boolean = true,
@@ -59,7 +63,9 @@ object SharedVideoPlayer {
         val frameRate: Float? = null,
         val muted: Boolean = true,
         val loop: Boolean = true,
-        val ended: Boolean = false
+        val ended: Boolean = false,
+        val sharpen: Boolean = false,
+        val compare: Boolean = false
     )
 
     private val _state = MutableStateFlow(State())
@@ -74,6 +80,8 @@ object SharedVideoPlayer {
     private val viewerPositions = HashMap<Uri, Long>()
 
     private var exoPlayer: ExoPlayer? = null
+    // Whether the player's frames go through [SharpVideo]: only once it was asked for, as they take a longer way then
+    private var sharpReady = false
     private var currentUri: Uri? = null
     private var isInitialized = false
     private var consumerCount = 0
@@ -162,8 +170,10 @@ object SharedVideoPlayer {
             Player.REPEAT_MODE_OFF
         }
         applySound(player, muted = if (surface == Surface.PREVIEW) previewSoundUri != uri else viewerMuted)
+        _state.update { it.copy(sharpen = AppSettings.isViewerSharpen(context)) }
+        val sharpStarts = applySharp(player)
 
-        if (currentUri != uri) {
+        if (currentUri != uri || sharpStarts) {
             // New video - stop current, load new
             player.stop()
             player.setMediaItem(MediaItem.fromUri(uri))
@@ -205,6 +215,7 @@ object SharedVideoPlayer {
     fun startViewerSession() {
         viewerMuted = false
         viewerPositions.clear()
+        _state.update { it.copy(compare = false) }
     }
 
     private fun rememberViewerPosition() {
@@ -220,6 +231,69 @@ object SharedVideoPlayer {
         if (surface == Surface.VIEWER) exoPlayer?.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
+    /** The viewer's sharpening: remembered app-wide, and seen at once, playing or paused. */
+    fun setSharpen(context: Context, sharpen: Boolean) {
+        AppSettings.setViewerSharpen(context, sharpen)
+        _state.update { it.copy(sharpen = sharpen, compare = false) }
+        sharpChanged()
+    }
+
+    /** Sharpened next to how it was, for this viewer session. */
+    fun setCompare(compare: Boolean) {
+        _state.update { it.copy(compare = compare) }
+        sharpChanged()
+    }
+
+    private fun sharpChanged() {
+        val player = exoPlayer ?: return
+        if (applySharp(player)) {
+            // The video starts anew on the longer way, from where it was (one that ended, from the beginning)
+            val position = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition
+            currentUri?.let { viewerPositions[it] = position }
+            player.stop()
+            player.seekTo(position)
+            player.prepare()
+        } else if (!player.isPlaying) {
+            redraw(player)
+        }
+    }
+
+    /** Tells [SharpVideo] what to do; true when the player has to load its video again for it. */
+    @OptIn(UnstableApi::class)
+    private fun applySharp(player: ExoPlayer): Boolean {
+        val shown = _state.value
+        SharpVideo.mode = when {
+            surface != Surface.VIEWER || !shown.sharpen -> SharpVideo.Mode.OFF
+            shown.compare -> SharpVideo.Mode.COMPARE
+            else -> SharpVideo.Mode.ON
+        }
+        if (SharpVideo.mode == SharpVideo.Mode.OFF || sharpReady) return false
+        player.setVideoEffects(listOf(SharpEffect()))
+        sharpReady = true
+        return true
+    }
+
+    private fun lastFrame(fps: Double): Int? =
+        _state.value.durationMs?.let { (kotlin.math.ceil(it * fps / 1000.0).toInt() - 1).coerceAtLeast(0) }
+
+    /** Stopped on the last frame without having ended: stepped, slid or redrawn there. */
+    private fun onLastFrame(player: ExoPlayer): Boolean {
+        val fps = _state.value.frameRate?.toDouble() ?: DEFAULT_FRAME_RATE
+        return !player.playWhenReady && lastFrame(fps)?.let { it > 0 && frameIndexAt(player.currentPosition, fps) >= it } == true
+    }
+
+    /** The frame shown once more. A seek to the very position is ignored, so it goes away and back. */
+    private fun redraw(player: ExoPlayer) {
+        // One that ended still means to play, and would run on
+        player.pause()
+        val fps = _state.value.frameRate?.toDouble() ?: DEFAULT_FRAME_RATE
+        // Some videos don't tell their length
+        val lastFrame = lastFrame(fps) ?: Int.MAX_VALUE
+        val start = frameStartMs(frameIndexAt(player.currentPosition, fps).coerceAtMost(lastFrame), fps)
+        seekTo(start + 1, exact = true)
+        seekTo(start, exact = true)
+    }
+
     /**
      * Play, or pause; a video that ended (looping off) starts again from the beginning. Goes by what was asked
      * (playWhenReady), not by whether frames are moving, so a video stuck buffering can still be paused; a player left
@@ -228,7 +302,7 @@ object SharedVideoPlayer {
     fun togglePlayback() {
         val player = exoPlayer ?: return
         when {
-            player.playbackState == Player.STATE_ENDED -> {
+            player.playbackState == Player.STATE_ENDED || onLastFrame(player) -> {
                 player.seekTo(0)
                 player.play()
             }
@@ -334,7 +408,9 @@ object SharedVideoPlayer {
                 frameRate = videoFormat?.frameRate?.takeIf { it > 0f },
                 muted = player.volume == 0f,
                 loop = player.repeatMode != Player.REPEAT_MODE_OFF,
-                ended = player.playbackState == Player.STATE_ENDED
+                ended = player.playbackState == Player.STATE_ENDED,
+                sharpen = _state.value.sharpen,
+                compare = _state.value.compare
             )
         }
     }
@@ -378,6 +454,7 @@ object SharedVideoPlayer {
         pendingStopRunnable = null
         exoPlayer?.release()
         exoPlayer = null
+        sharpReady = false
         currentUri = null
         isInitialized = false
         consumerCount = 0

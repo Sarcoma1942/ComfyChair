@@ -693,6 +693,8 @@
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
     <string name="video_previous_frame">Previous frame</string>
     <string name="video_next_frame">Next frame</string>
+    <string name="video_sharpen">Sharpen</string>
+    <string name="video_sharpen_compare">Side by side</string>
     <string name="video_loop">Loop</string>
     <string name="video_loop_on">On</string>
     <string name="video_loop_off">Off</string>
