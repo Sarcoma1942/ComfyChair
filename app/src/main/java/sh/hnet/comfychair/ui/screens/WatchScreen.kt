@@ -337,7 +337,7 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(18.dp))
                             Text(stringResource(look.label), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 6.dp))
-                            TextButton(onClick = { editing = newCard(look.row).copy(seen = true) to true }) { Text(stringResource(R.string.card_new)) }
+                            if (look != RowLook.WHO) TextButton(onClick = { editing = newCard(look.row).copy(seen = true) to true }) { Text(stringResource(R.string.card_new)) }
                         }
                         cards.forEach { card ->
                             Row(

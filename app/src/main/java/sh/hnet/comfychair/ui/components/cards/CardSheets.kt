@@ -56,7 +56,7 @@ import sh.hnet.comfychair.ui.components.generation.rememberPhoto
 
 /** A new, empty card for [row]; something people do or wear is said of whoever it's given to. */
 fun newCard(row: CardRow): Card =
-    Card(CardLibrary.newId(), row.mainSection, "", if (row == CardRow.WHO || row == CardRow.WHAT) "${Card.SUBJECT} " else "")
+    Card(CardLibrary.newId(), row.mainSection, "", if (row == CardRow.WEAR || row == CardRow.WHAT) "${Card.SUBJECT} " else "")
 
 /** A new, empty card with [look]: a whole style, or a time. */
 fun newCard(look: OwnLook): Card = newCard(look.row).copy(section = look.section)

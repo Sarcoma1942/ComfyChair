@@ -17,7 +17,7 @@ class PhotoPlanTest {
         assertEquals("Red wool coat", card.name)
         assertEquals("{S} wears a long red wool coat with black buttons and black ankle boots.", card.text)
         assertTrue(card.hasDoers)
-        assertEquals(CardRow.WHO, card.row)
+        assertEquals(CardRow.WEAR, card.row)
     }
 
     @Test

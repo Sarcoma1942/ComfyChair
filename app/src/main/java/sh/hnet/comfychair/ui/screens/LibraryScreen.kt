@@ -90,9 +90,10 @@ fun LibraryScreen() {
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(start = 8.dp)
                 )
-                TextButton(onClick = { editing = newCard(look.row) to true }) {
+                // New people have their place beside the faces
+                if (look != RowLook.WHO) TextButton(onClick = { editing = newCard(look.row) to true }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(if (look == RowLook.WHO) R.string.card_new_clothes else R.string.card_new), modifier = Modifier.padding(start = 4.dp))
+                    Text(stringResource(if (look == RowLook.WEAR) R.string.card_new_clothes else R.string.card_new), modifier = Modifier.padding(start = 4.dp))
                 }
             }
             if (look == RowLook.WHO) {
@@ -161,6 +162,7 @@ fun LibraryScreen() {
 
 private fun shelfLabel(row: CardRow): Int = when (row) {
     CardRow.WHO -> R.string.shelf_people
+    CardRow.WEAR -> R.string.shelf_wear
     CardRow.WHERE -> R.string.shelf_places
     CardRow.WHAT -> R.string.shelf_actions
     CardRow.HOW -> R.string.shelf_how

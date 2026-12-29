@@ -106,7 +106,7 @@ class EditActions(
 
 /**
  * The prompt put together from cards: what goes with it at the top (Create: pictures, clips and sounds; Edit: the one
- * being changed), the rows Who, Where, What, How and Sounds, and the tray the cards are dragged from. Something people
+ * being changed), the rows Who, Clothing, Where, What, How and Sounds, and the tray the cards are dragged from. Something people
  * do, wear or say can be dropped on a person, and a person on it. Anything already added can be held and dragged to the
  * bin that comes up, or held and let go for a menu of what to remove.
  */
@@ -187,7 +187,7 @@ fun BoardPanel(
                 return@Column
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .weight(1f)
                     .onGloballyPositioned { drag.board = it.boundsInWindow() }
@@ -256,7 +256,6 @@ fun BoardPanel(
                         tab, state, library, drag, ::drop,
                         onPlace = { place(it.forBoard()) },
                         onNew = { if (tab == CardRow.WHO) personOpen = listOf(null) else creating = newCard(tab) },
-                        onNewClothes = { creating = newCard(CardRow.WHO) },
                         onNewOwn = { creating = newCard(it) }
                     )
                 }
@@ -571,15 +570,17 @@ fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
         RowLook.entries.forEach { look ->
             val selected = look.row == tab
+            val name = stringResource(look.label)
             Text(
-                stringResource(look.label),
+                name,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (selected) look.ink else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier
-                    .weight(1f)
+                    // Longer names get more room, so all of them can be read on a narrow phone
+                    .weight(name.length + 3f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (selected) look.tone else MaterialTheme.colorScheme.surfaceContainerHighest)
                     .clickable { onChange(look.row) }
@@ -590,9 +591,8 @@ fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
 }
 
 /**
- * The cards of the row [tab] to drag up or tap. For Who the library's faces, and under them what there is to wear, each
- * scrolling by itself so nobody has to get past all the people to dress them. For How the styles are under camera and
- * light in the same way. Long rows can be looked through at once.
+ * The cards of the row [tab] to drag up or tap: for Who the library's faces. For How the styles are under camera and
+ * light, each scrolling by itself. Long rows can be looked through at once.
  */
 @Composable
 private fun Tray(
@@ -603,7 +603,6 @@ private fun Tray(
     onDrop: () -> Unit,
     onPlace: (Card) -> Unit,
     onNew: () -> Unit,
-    onNewClothes: () -> Unit,
     onNewOwn: (OwnLook) -> Unit
 ) {
     val own = OwnLook.of(tab)
@@ -613,9 +612,6 @@ private fun Tray(
     // The list being looked through as a whole
     var all by remember(tab) { mutableStateOf<TrayList?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (tab == CardRow.WHO) TrayRow(tab, faces, 64.dp, onAll = { all = TrayList.FACES }, last = { NewButton(R.string.people_new, onNew) }) { card ->
-            TrayFace(card, state, Modifier.clickable { onPlace(card) }.dragSource(drag, Held(card), upwards = true, onDrop = onDrop))
-        }
         val chip: @Composable (Card) -> Unit = { card ->
             CardChip(
                 card, state.people,
@@ -625,9 +621,12 @@ private fun Tray(
                     .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
             )
         }
-        TrayRow(
-            tab, cards, if (tab == CardRow.WHO || own != null) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
-            last = { if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew) }, one = chip
+        if (tab == CardRow.WHO) TrayRow(tab, faces, 64.dp, onAll = { all = TrayList.FACES }, last = { NewButton(R.string.people_new, onNew) }) { card ->
+            TrayFace(card, state, Modifier.clickable { onPlace(card) }.dragSource(drag, Held(card), upwards = true, onDrop = onDrop))
+        }
+        else TrayRow(
+            tab, cards, if (own != null) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
+            last = { NewButton(if (tab == CardRow.WEAR) R.string.card_new_clothes else R.string.card_new, onNew) }, one = chip
         )
         if (own != null) {
             TrayRow(tab, apart, 40.dp, onAll = { all = TrayList.OWN }, last = { NewButton(own.new) { onNewOwn(own) } }, one = chip)

@@ -3,18 +3,22 @@ package sh.hnet.comfychair.model
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The rows of the card board; each takes the prompt sections that belong to it. */
+/** The rows of the card board; each takes the prompt sections whose words belong to it. */
 enum class CardRow(val sections: List<String>) {
-    WHO(listOf("People")),
+    /** The people themselves: faces, no words */
+    WHO(emptyList()),
+    /** What they have on, and their hair: said in the prompt's section on people */
+    WEAR(listOf("People")),
     WHERE(listOf("Scene", Periods.SECTION)),
     WHAT(listOf("Actions")),
     HOW(listOf("Camera", "Lighting", "Style")),
     SOUNDS(listOf("Sound", "Music", "Dialogue"));
 
     /** The section a card written for this row goes to unless another is chosen. */
-    val mainSection: String get() = sections.first()
+    val mainSection: String get() = sections.firstOrNull() ?: "People"
 
     companion object {
+        /** The row of words said in [section]; a person's own card is in [WHO] ([Card.row]). */
         fun of(section: String): CardRow = entries.firstOrNull { section in it.sections } ?: WHAT
     }
 }
@@ -93,7 +97,7 @@ data class Card(
     /** Whether a person comes into a scene that carries on, instead of being there already; null: told by the scene before */
     val enters: Boolean? = null
 ) {
-    val row: CardRow get() = CardRow.of(section)
+    val row: CardRow get() = if (isPerson) CardRow.WHO else CardRow.of(section)
     val isPerson: Boolean get() = kind == CardKind.PERSON
 
     /** Words someone says: written as H3 reads speech. A line already written that way goes as it is. */
