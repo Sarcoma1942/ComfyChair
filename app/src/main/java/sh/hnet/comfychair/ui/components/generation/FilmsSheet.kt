@@ -88,6 +88,7 @@ import sh.hnet.comfychair.util.ClipAdder
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.util.VideoFrames
 
 /**
@@ -95,13 +96,14 @@ import sh.hnet.comfychair.util.VideoFrames
  * and added to later, and joined into one video saved to the gallery.
  *
  * @param onScenes Shows the storyboard, where a film's next scene is ready to be put together
+ * @param onStory Shows the Story tab, where a story of the list is open; null leaves the stories out
  * @param filmId The film shown first; null: the list of them
  * @param pendingEndMs Only what [pendingClip] has before this is added, and the sheet closes once it is
  * @param pendingClip A video to add: tapping a film (or making a new one) adds it at the end
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, filmId: String? = null, pendingClip: ByteArray? = null, pendingEndMs: Long? = null) {
+fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, onStory: (() -> Unit)? = null, filmId: String? = null, pendingClip: ByteArray? = null, pendingEndMs: Long? = null) {
     val context = LocalContext.current
     val storage = remember { FilmStorage(context) }
     val scope = rememberCoroutineScope()
@@ -119,6 +121,15 @@ fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, filmId: String? = nu
     val changes by FilmStorage.changes.collectAsState()
     val films by produceState(emptyList<FilmStorage.Film>(), version, waiting, done, changes) {
         value = withContext(Dispatchers.IO) { storage.films() }
+    }
+
+    // What was made of stories is watched here too, and changed where it was made
+    remember { if (onStory != null) StoryMaker.ensureLoaded(context) }
+    val stories by StoryMaker.stories.collectAsState()
+    val boards by FilmMaker.boards.collectAsState()
+    val joining by FilmJoiner.current.collectAsState()
+    val told by produceState(emptyList<StoryMaker.Made>(), stories, boards, joining) {
+        if (onStory != null) value = withContext(Dispatchers.IO) { StoryMaker.made() }
     }
 
     fun addPendingTo(id: String) {
@@ -171,7 +182,7 @@ fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, filmId: String? = nu
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                if (films.isEmpty()) {
+                if (films.isEmpty() && told.isEmpty()) {
                     Text(
                         stringResource(R.string.films_empty),
                         style = MaterialTheme.typography.bodyMedium,
@@ -180,6 +191,17 @@ fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, filmId: String? = nu
                     )
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
+                        if (told.isNotEmpty()) {
+                            item(key = "stories") { ListHeading(stringResource(R.string.films_from_stories)) }
+                            items(told, key = { "story_" + it.story.id }) { made ->
+                                StoryRow(made, onWatch = { playFile(context, it) }, onOpen = {
+                                    StoryMaker.show(made.story.id)
+                                    onDismiss()
+                                    onStory?.invoke()
+                                })
+                            }
+                            if (films.isNotEmpty()) item(key = "films") { ListHeading(stringResource(R.string.films_yours)) }
+                        }
                         items(films, key = { it.id }) { film ->
                             FilmRow(film, storage) {
                                 addPendingTo(film.id)
@@ -207,6 +229,41 @@ fun FilmsSheet(onDismiss: () -> Unit, onScenes: () -> Unit, filmId: String? = nu
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun ListHeading(text: String) =
+    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+
+/** The film of a story: a tap plays it, or shows the story while it isn't finished; the pencil always shows the story. */
+@Composable
+private fun StoryRow(made: StoryMaker.Made, onWatch: (File) -> Unit, onOpen: () -> Unit) {
+    val cover = rememberClipFrame(made.cover)
+    val film = made.film
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { if (film != null) onWatch(film) else onOpen() }
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box {
+            ClipThumb(cover)
+            if (film != null) Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.films_watch), modifier = Modifier.align(Alignment.Center))
+        }
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(made.story.title.ifBlank { stringResource(R.string.tale_untitled) }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (film != null) pluralStringResource(R.plurals.films_clip_count, made.of, made.of)
+                else if (made.clips == made.of) stringResource(R.string.films_story_to_join)
+                else stringResource(R.string.films_story_so_far, made.clips, made.of),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (film != null) IconButton(onClick = onOpen) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.films_open_story)) }
     }
 }
 

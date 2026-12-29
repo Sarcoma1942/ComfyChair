@@ -1323,6 +1323,11 @@
     <string name="films_add_to_title">Add clip to film</string>
     <string name="films_new">New film</string>
     <string name="films_empty">No films yet. Make one, then add clips from your gallery or your phone.</string>
+    <string name="films_from_stories">From your stories</string>
+    <string name="films_yours">Your films</string>
+    <string name="films_story_so_far">%1$d of %2$d clips made. Tap to go on</string>
+    <string name="films_story_to_join">All clips are made. Tap to join them</string>
+    <string name="films_open_story">Open the story</string>
     <string name="films_name_title">Film name</string>
     <string name="films_hint">Clips play in this order. Tap one to watch it, or hold it to make the scene that comes after it.</string>
     <string name="films_add_clips">Add clips</string>
@@ -1886,6 +1891,15 @@
     <string name="tale_leave_out">Leave out of the film</string>
     <string name="tale_done">Done</string>
     <string name="tale_scenes_hint">Tap a scene to change it, or use its menu to join, cut or remove it.</string>
+    <string name="clock_minutes">About %1$d minutes left, ready around %2$s</string>
+    <string name="clock_hours">About %1$d h %2$d min left, ready around %3$s</string>
+    <string name="clock_nearly">Less than a minute left</string>
+    <string name="clock_soon">Working out how long it takes…</string>
+    <string name="clock_waiting">Waiting its turn</string>
+    <string name="clock_percent">%1$d%%</string>
+    <string name="queue_film">Film: %1$s</string>
+    <string name="queue_writing">Qwen is writing</string>
+    <string name="queue_watching">Qwen is watching a clip</string>
     <string name="tale_filming">Filming: %1$d of %2$d scenes made</string>
     <string name="tale_film_chapter">Film this chapter</string>
     <string name="tale_join_all">Join the chapters into one film</string>
@@ -1903,11 +1917,22 @@
     <string name="tale_change">Change it</string>
     <string name="tale_join_next">Join with the next scene</string>
     <string name="tale_cut">Cut in two</string>
+    <string name="tale_scene_rewrite">Rewrite this scene</string>
+    <string name="tale_scene_writing">Qwen is rewriting this scene…</string>
+    <string name="tale_scene_failed">That didn\'t turn into a scene. Try again.</string>
+    <string name="tale_scene_repeats">Shows the same as scene %1$d</string>
+    <string name="tale_scene_renew">Rewrite</string>
+    <string name="tale_scene_back">Undo the rewrite</string>
+    <string name="tale_scene_wish">What should happen in it?</string>
+    <string name="tale_scene_wish_hint">Anna trips over the dog instead</string>
+    <string name="tale_scene_wish_empty">Leave it empty, and Qwen thinks of something that isn\'t in the other scenes yet. The rest of the story stays as it is.</string>
+    <string name="tale_scenes_renew">Rewrite the %1$d that repeat</string>
     <string name="tale_to_length">Choose how long the film is</string>
     <string name="tale_length">How long should the film be?</string>
     <string name="tale_length_pick">Pick a length</string>
     <string name="tale_length_free">As long as it needs</string>
     <string name="tale_length_every">Filming every moment would take about %1$s. In less time, the most important moments are picked.</string>
+    <string name="tale_length_thin">There isn\'t much in the story for a film this long. Its clips will be slower, and there may be fewer of them.</string>
     <string name="tale_open_roles">Nobody plays these yet: %1$s. They\'re made up from how they\'re described.</string>
     <string name="tale_length_again">The scenes are laid out anew. Scenes you\'ve already made clips of stay in Storyboard.</string>
     <string name="tale_length_asked">You asked for %1$s. This is as close as the story came.</string>
@@ -2090,4 +2115,17 @@
         <item quantity="one">%1$s, %2$d line</item>
         <item quantity="other">%1$s, %2$d lines</item>
     </plurals>
+    <!-- Scenes written out in full before they're made -->
+    <string name="full_writing">Writing the scene out in full…</string>
+    <string name="full_writing_of">Writing scene %1$d of %2$d out in full…</string>
+    <string name="full_automatic">Write scenes out in full first</string>
+    <string name="full_automatic_hint">Hands, face, clothes and every small movement, before a video is made</string>
+    <string name="full_now">Write it out now</string>
+    <string name="full_again">Write it out again</string>
+    <string name="full_shown">Written out in full from your cards</string>
+    <string name="full_no_model">This server has no model that can write scenes out, so your cards are used as they are</string>
+    <string name="full_failed">The scene couldn\'t be written out in full, so your cards are used as they are</string>
+    <string name="notify_channel_writing">Writing scenes</string>
+    <string name="notify_writing">Writing your scenes out in full</string>
+    <string name="notify_writing_text">They\'re sent to be made as soon as that\'s done</string>
 </resources>

@@ -1288,6 +1288,11 @@
     <string name="films_add_to_title">Clip zum Film hinzufügen</string>
     <string name="films_new">Neuer Film</string>
     <string name="films_empty">Noch keine Filme. Erstelle einen und füge dann Clips aus der Galerie oder vom Handy hinzu.</string>
+    <string name="films_from_stories">Aus deinen Geschichten</string>
+    <string name="films_yours">Deine Filme</string>
+    <string name="films_story_so_far">%1$d von %2$d Clips fertig. Zum Weitermachen antippen</string>
+    <string name="films_story_to_join">Alle Clips sind fertig. Zum Zusammenfügen antippen</string>
+    <string name="films_open_story">Geschichte öffnen</string>
     <string name="films_name_title">Filmname</string>
     <string name="films_hint">Clips werden in dieser Reihenfolge abgespielt. Tippe einen an, um ihn anzusehen, oder halte ihn gedrückt, um die Szene danach zu erstellen.</string>
     <string name="films_add_clips">Clips hinzufügen</string>
@@ -1851,6 +1856,15 @@
     <string name="tale_leave_out">Im Film weglassen</string>
     <string name="tale_done">Fertig</string>
     <string name="tale_scenes_hint">Tippe eine Szene an, um sie zu ändern, oder verbinde, teile oder entferne sie über ihr Menü.</string>
+    <string name="clock_minutes">Noch etwa %1$d Minuten, fertig gegen %2$s</string>
+    <string name="clock_hours">Noch etwa %1$d Std. %2$d Min., fertig gegen %3$s</string>
+    <string name="clock_nearly">Weniger als eine Minute übrig</string>
+    <string name="clock_soon">Dauer wird berechnet…</string>
+    <string name="clock_waiting">Wartet, bis es dran ist</string>
+    <string name="clock_percent">%1$d%%</string>
+    <string name="queue_film">Film: %1$s</string>
+    <string name="queue_writing">Qwen schreibt</string>
+    <string name="queue_watching">Qwen sieht sich einen Clip an</string>
     <string name="tale_filming">Dreh läuft: %1$d von %2$d Szenen fertig</string>
     <string name="tale_film_chapter">Dieses Kapitel filmen</string>
     <string name="tale_join_all">Kapitel zu einem Film verbinden</string>
@@ -1868,11 +1882,22 @@
     <string name="tale_change">Ändern</string>
     <string name="tale_join_next">Mit der nächsten Szene verbinden</string>
     <string name="tale_cut">In zwei teilen</string>
+    <string name="tale_scene_rewrite">Diese Szene neu schreiben</string>
+    <string name="tale_scene_writing">Qwen schreibt diese Szene neu…</string>
+    <string name="tale_scene_failed">Daraus wurde keine Szene. Versuch es noch einmal.</string>
+    <string name="tale_scene_repeats">Zeigt dasselbe wie Szene %1$d</string>
+    <string name="tale_scene_renew">Neu schreiben</string>
+    <string name="tale_scene_back">Neufassung rückgängig machen</string>
+    <string name="tale_scene_wish">Was soll darin passieren?</string>
+    <string name="tale_scene_wish_hint">Anna stolpert stattdessen über den Hund</string>
+    <string name="tale_scene_wish_empty">Lass es leer, dann denkt sich Qwen etwas aus, das in den anderen Szenen noch nicht vorkommt. Der Rest der Geschichte bleibt, wie er ist.</string>
+    <string name="tale_scenes_renew">Die %1$d Wiederholungen neu schreiben</string>
     <string name="tale_to_length">Länge des Films wählen</string>
     <string name="tale_length">Wie lang soll der Film sein?</string>
     <string name="tale_length_pick">Länge wählen</string>
     <string name="tale_length_free">So lang wie nötig</string>
     <string name="tale_length_every">Jeden Moment zu filmen würde etwa %1$s dauern. In kürzerer Zeit werden die wichtigsten Momente ausgewählt.</string>
+    <string name="tale_length_thin">Für einen so langen Film steht nicht viel in der Geschichte. Die Clips werden ruhiger, und es können weniger werden.</string>
     <string name="tale_open_roles">Noch nicht besetzt: %1$s. Sie werden nach ihrer Beschreibung erfunden.</string>
     <string name="tale_length_again">Die Szenen werden neu angelegt. Szenen, zu denen es schon Clips gibt, bleiben im Storyboard.</string>
     <string name="tale_length_asked">Gewünscht waren %1$s. Näher kam die Geschichte nicht heran.</string>
@@ -2055,4 +2080,17 @@
         <item quantity="one">%1$s, %2$d Zeile</item>
         <item quantity="other">%1$s, %2$d Zeilen</item>
     </plurals>
+    <!-- Scenes written out in full before they're made -->
+    <string name="full_writing">Die Szene wird ausführlich beschrieben…</string>
+    <string name="full_writing_of">Szene %1$d von %2$d wird ausführlich beschrieben…</string>
+    <string name="full_automatic">Szenen vorher ausführlich beschreiben</string>
+    <string name="full_automatic_hint">Hände, Gesicht, Kleidung und jede kleine Bewegung, bevor ein Video entsteht</string>
+    <string name="full_now">Jetzt beschreiben</string>
+    <string name="full_again">Neu beschreiben</string>
+    <string name="full_shown">Aus deinen Karten ausführlich beschrieben</string>
+    <string name="full_no_model">Dieser Server hat kein Modell, das Szenen beschreiben kann, daher werden deine Karten verwendet, wie sie sind</string>
+    <string name="full_failed">Die Szene konnte nicht ausführlich beschrieben werden, daher werden deine Karten verwendet, wie sie sind</string>
+    <string name="notify_channel_writing">Szenen beschreiben</string>
+    <string name="notify_writing">Deine Szenen werden ausführlich beschrieben</string>
+    <string name="notify_writing_text">Danach werden sie gleich zum Erstellen geschickt</string>
 </resources>

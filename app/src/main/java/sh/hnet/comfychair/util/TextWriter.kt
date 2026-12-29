@@ -95,8 +95,8 @@ object TextWriter {
 
     private fun fail(id: String, message: String?) = changeJob(id) { it.copy(promptId = null, error = message ?: app.getString(R.string.details_error)) }
 
-    /** Asks [question] about [pictures], for [key]; what was asked for it before is dropped. */
-    fun start(context: Context, key: String, question: String, pictures: List<File>, data: String, maxLength: Int, folder: String = Details.FOLDER) {
+    /** Asks [question] about [pictures], for [key]; what was asked for it before is dropped. [front]: before all that waits. */
+    fun start(context: Context, key: String, question: String, pictures: List<File>, data: String, maxLength: Int, folder: String = Details.FOLDER, front: Boolean = false) {
         ensureLoaded(context)
         _jobs.value.filter { it.key == key }.forEach { cancel(it.id) }
         val id = UUID.randomUUID().toString()
@@ -105,7 +105,7 @@ object TextWriter {
             sending.withLock {
                 if (_jobs.value.none { it.id == id }) return@withLock
                 try {
-                    send(id, question, pictures, maxLength, folder)
+                    send(id, question, pictures, maxLength, folder, front)
                 } catch (e: Exception) {
                     DebugLogger.w(TAG, "Not sent: ${e.javaClass.simpleName}")
                     fail(id, null)
@@ -114,7 +114,7 @@ object TextWriter {
         }
     }
 
-    private suspend fun send(id: String, question: String, pictures: List<File>, maxLength: Int, folder: String) {
+    private suspend fun send(id: String, question: String, pictures: List<File>, maxLength: Int, folder: String, front: Boolean) {
         val model = VideoWatcher.readyModel()
         val client = ConnectionManager.clientOrNull
         // It has been said what's missing
@@ -124,7 +124,7 @@ object TextWriter {
         }
         val workflow = Details.workflow(names, model, question, folder, id, maxLength, Random.nextLong(0, Int.MAX_VALUE.toLong()))
         val (promptId, error) = suspendCancellableCoroutine { c ->
-            client.submitPrompt(workflow) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
+            client.submitPrompt(workflow, front) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
         }
         if (promptId.isNullOrEmpty()) return fail(id, error)
         // Taken back meanwhile
@@ -168,13 +168,13 @@ object TextWriter {
 
     fun hasJobs(): Boolean = _jobs.value.any { it.running && it.promptId != null }
 
-    /** Asks the server how the jobs are getting on, and fetches the words of finished ones. */
-    suspend fun refresh() = refreshing.withLock {
+    /** Asks the server how the jobs are getting on, and fetches the words of finished ones; false when it doesn't answer. */
+    suspend fun refresh(): Boolean = refreshing.withLock {
         val out = _jobs.value.filter { it.running && it.promptId != null }
         val client = ConnectionManager.clientOrNull
-        if (out.isEmpty() || client == null) return@withLock
+        if (out.isEmpty() || client == null) return@withLock out.isEmpty()
         withContext(Dispatchers.IO) {
-            val queue = suspendCancellableCoroutine<JSONObject?> { c -> client.fetchQueue { if (c.isActive) c.resume(it) } } ?: return@withContext
+            val queue = suspendCancellableCoroutine<JSONObject?> { c -> client.fetchQueue { if (c.isActive) c.resume(it) } } ?: return@withContext false
             val busy = listOf("queue_running", "queue_pending").flatMap { key ->
                 queue.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONArray(it)?.optString(1) } }.orEmpty()
             }.toSet()
@@ -194,6 +194,7 @@ object TextWriter {
                 val history = suspendCancellableCoroutine<JSONObject?> { c -> client.fetchHistory(promptId) { if (c.isActive) c.resume(it) } }
                 fail(job.id, VideoWatcher.errorOf(history?.optJSONObject(promptId)?.optJSONObject("status")?.optJSONArray("messages")))
             }
+            true
         }
     }
 }

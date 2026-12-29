@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components.generation
 
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -248,10 +249,11 @@ fun GenerationTopBar(
     val queueState by JobRegistry.queueState.collectAsState()
     val isConnecting by ConnectionManager.isConnecting.collectAsState()
     val isOfflineMode = remember { AppSettings.isOfflineMode(context) }
+    val helpers = rememberHelperJobs().keys.count { it !in queueState.ownJobs }.coerceAtMost(queueState.otherJobCount)
     val queueChipState = when {
         isOfflineMode -> QueueChipState.Offline
         isConnecting -> QueueChipState.Connecting
-        else -> QueueChipState.Counts(own = queueState.ownActiveJobCount, others = queueState.otherJobCount)
+        else -> QueueChipState.Counts(own = queueState.ownActiveJobCount + helpers, others = queueState.otherJobCount - helpers)
     }
 
     if (!editing) MakerSwitch(screen)
@@ -396,7 +398,6 @@ fun rememberJobSubmitter(
     generationBlocker: () -> Int? = { null }
 ): (front: Boolean) -> Unit {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     // The latest lambdas, as they read the screen's current state
     val prepare by rememberUpdatedState(prepareWorkflow)
@@ -409,31 +410,43 @@ fun rememberJobSubmitter(
                     AppErrors.notify(context, messageRes)
                     return@launch
                 }
-                // Runs: the workflow prepared again for each job, so a random seed differs every time
-                repeat(JobRuns.count.coerceIn(1, JobRuns.MAX)) { run ->
-                val workflowJson = prepare()
-                if (workflowJson == null) {
-                    if (run == 0) AppErrors.report(context, R.string.error_failed_load_workflow)
-                    return@launch
-                }
-                val description = describe()
-                kotlinx.coroutines.suspendCancellableCoroutine<Unit> { done ->
-                generationViewModel.startGeneration(workflowJson, ownerId, contentType, front) { success, promptId, errorMessage ->
-                    if (done.isActive) done.resumeWith(Result.success(Unit))
-                    if (success && promptId != null && description != null) JobRegistry.describeJob(promptId, description)
-                    // Kept for the prompt history, from any screen
-                    if (success && description != null) PromptHistoryStorage(context).record(description.prompt, ownerId)
-                    if (!success) {
-                        // The server's reasons (e.g. the inputs that failed validation) behind Show
-                        AppErrors.report(
-                            AppError(
-                                message = resources.getString(R.string.error_submit_failed),
-                                details = errorMessage?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-                            )
+                submitRuns(context, generationViewModel, ownerId, contentType, front, { prepare() }, { describe() })
+            }
+        }
+    }
+}
+
+/** Queues as many jobs as Runs says, each prepared by [prepare] anew, so a random seed differs every time. */
+suspend fun submitRuns(
+    context: Context,
+    generationViewModel: GenerationViewModel,
+    ownerId: String,
+    contentType: ContentType,
+    front: Boolean,
+    prepare: suspend () -> String?,
+    describe: () -> JobDescription?
+) {
+    repeat(JobRuns.count.coerceIn(1, JobRuns.MAX)) { run ->
+        val workflowJson = prepare()
+        if (workflowJson == null) {
+            if (run == 0) AppErrors.report(context, R.string.error_failed_load_workflow)
+            return
+        }
+        val description = describe()
+        kotlinx.coroutines.suspendCancellableCoroutine<Unit> { done ->
+            generationViewModel.startGeneration(workflowJson, ownerId, contentType, front) { success, promptId, errorMessage ->
+                if (done.isActive) done.resumeWith(Result.success(Unit))
+                if (success && promptId != null && description != null) JobRegistry.describeJob(promptId, description)
+                // Kept for the prompt history, from any screen
+                if (success && description != null) PromptHistoryStorage(context).record(description.prompt, ownerId)
+                if (!success) {
+                    // The server's reasons (e.g. the inputs that failed validation) behind Show
+                    AppErrors.report(
+                        AppError(
+                            message = context.getString(R.string.error_submit_failed),
+                            details = errorMessage?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
                         )
-                    }
-                }
-                }
+                    )
                 }
             }
         }

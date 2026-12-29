@@ -108,6 +108,7 @@ import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 import sh.hnet.comfychair.ui.components.generation.ImageEditDialog
 import sh.hnet.comfychair.ui.components.generation.WorkflowIcons
 import sh.hnet.comfychair.ui.components.generation.rememberJobSubmitter
+import sh.hnet.comfychair.ui.components.generation.submitRuns
 import sh.hnet.comfychair.ui.components.generation.rememberOutputThumbnail
 import sh.hnet.comfychair.ui.components.generation.rememberPromptInputState
 import sh.hnet.comfychair.ui.components.generation.rememberSourcePickerState
@@ -213,7 +214,7 @@ fun ReferenceToVideoScreen(
         )
     }
     if (showFilms) {
-        FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) })
+        FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) }, onStory = { navigate(MainRoute.Story) })
     }
     if (showPeople) {
         PeopleSheet(
@@ -240,7 +241,7 @@ fun ReferenceToVideoScreen(
         ReferencePreviewDialog(item = item, tags = "", onInsertTag = null, onDismiss = { boardPreview = null })
     }
 
-    val submitJob = rememberJobSubmitter(
+    val submitNow = rememberJobSubmitter(
         generationViewModel = generationViewModel,
         ownerId = ownerId,
         describeJob = {
@@ -249,6 +250,18 @@ fun ReferenceToVideoScreen(
         prepareWorkflow = { referenceToVideoViewModel.prepareWorkflow() },
         contentType = ContentType.VIDEO
     )
+    // A scene of cards is written out in full first, if it's to be; what was on them when it was asked for is made
+    val submitJob: (Boolean) -> Unit = { front ->
+        val asked = uiState
+        val writes = asked.boardMode && referenceToVideoViewModel.writeFirst(listOf(asked)) {
+            submitRuns(
+                context.applicationContext, generationViewModel, ownerId, ContentType.VIDEO, front,
+                { referenceToVideoViewModel.prepareWorkflow(asked) },
+                { JobDescription(referenceToVideoViewModel.boardJob(asked).prompt, asked.selectedWorkflow) }
+            )
+        }
+        if (!writes) submitNow(front)
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // The switcher's Source thumbnail: the item being edited in Edit, else the first reference

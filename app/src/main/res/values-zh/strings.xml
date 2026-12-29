@@ -1259,6 +1259,11 @@
     <string name="films_add_to_title">将片段添加到影片</string>
     <string name="films_new">新建影片</string>
     <string name="films_empty">还没有影片。先新建一个，再从图库或手机添加片段。</string>
+    <string name="films_from_stories">来自你的故事</string>
+    <string name="films_yours">你的影片</string>
+    <string name="films_story_so_far">已制作 %1$d/%2$d 个片段，点按继续</string>
+    <string name="films_story_to_join">所有片段已完成，点按进行合并</string>
+    <string name="films_open_story">打开故事</string>
     <string name="films_name_title">影片名称</string>
     <string name="films_hint">片段按此顺序播放。点按可观看，长按可制作它之后的场景。</string>
     <string name="films_add_clips">添加片段</string>
@@ -1814,6 +1819,15 @@
     <string name="tale_leave_out">不出现在影片中</string>
     <string name="tale_done">完成</string>
     <string name="tale_scenes_hint">点按场景可修改，也可用菜单合并、拆分或删除。</string>
+    <string name="clock_minutes">大约还需 %1$d 分钟，预计 %2$s 完成</string>
+    <string name="clock_hours">大约还需 %1$d 小时 %2$d 分钟，预计 %3$s 完成</string>
+    <string name="clock_nearly">不到一分钟</string>
+    <string name="clock_soon">正在估算所需时间…</string>
+    <string name="clock_waiting">等待中</string>
+    <string name="clock_percent">%1$d%%</string>
+    <string name="queue_film">影片：%1$s</string>
+    <string name="queue_writing">Qwen 正在写作</string>
+    <string name="queue_watching">Qwen 正在观看片段</string>
     <string name="tale_filming">拍摄中：已完成 %1$d/%2$d 个场景</string>
     <string name="tale_film_chapter">拍摄本章</string>
     <string name="tale_join_all">把各章合成一部影片</string>
@@ -1831,11 +1845,22 @@
     <string name="tale_change">修改</string>
     <string name="tale_join_next">与下一场景合并</string>
     <string name="tale_cut">拆成两个</string>
+    <string name="tale_scene_rewrite">重写这个场景</string>
+    <string name="tale_scene_writing">Qwen 正在重写这个场景…</string>
+    <string name="tale_scene_failed">没能写成场景，请重试。</string>
+    <string name="tale_scene_repeats">与场景 %1$d 内容相同</string>
+    <string name="tale_scene_renew">重写</string>
+    <string name="tale_scene_back">撤销重写</string>
+    <string name="tale_scene_wish">场景里应该发生什么？</string>
+    <string name="tale_scene_wish_hint">安娜被狗绊倒</string>
+    <string name="tale_scene_wish_empty">留空的话，Qwen 会想出其他场景里还没有的内容。故事的其余部分保持不变。</string>
+    <string name="tale_scenes_renew">重写重复的 %1$d 个场景</string>
     <string name="tale_to_length">选择影片长度</string>
     <string name="tale_length">影片要多长？</string>
     <string name="tale_length_pick">选择长度</string>
     <string name="tale_length_free">按故事需要</string>
     <string name="tale_length_every">拍摄每个瞬间大约需要 %1$s。时间更短时，会挑选最重要的瞬间。</string>
+    <string name="tale_length_thin">故事内容较少，不足以支撑这么长的影片。片段节奏会更慢，数量也可能更少。</string>
     <string name="tale_open_roles">尚无人扮演：%1$s。将按描述生成。</string>
     <string name="tale_length_again">场景将重新安排。已有片段的场景仍保留在分镜板中。</string>
     <string name="tale_length_asked">你选择的是 %1$s，这是故事能达到的最接近的长度。</string>
@@ -2002,4 +2027,17 @@
     <plurals name="narrator_chosen">
         <item quantity="other">%1$s，%2$d 句</item>
     </plurals>
+    <!-- Scenes written out in full before they're made -->
+    <string name="full_writing">正在详细描写场景…</string>
+    <string name="full_writing_of">正在详细描写第 %1$d 个场景（共 %2$d 个）…</string>
+    <string name="full_automatic">先把场景写详细</string>
+    <string name="full_automatic_hint">制作视频前，写清手部、表情、衣服和每个小动作</string>
+    <string name="full_now">现在就写</string>
+    <string name="full_again">重新写</string>
+    <string name="full_shown">已根据你的卡片详细描写</string>
+    <string name="full_no_model">此服务器没有能描写场景的模型，因此直接使用你的卡片</string>
+    <string name="full_failed">无法详细描写场景，因此直接使用你的卡片</string>
+    <string name="notify_channel_writing">描写场景</string>
+    <string name="notify_writing">正在详细描写你的场景</string>
+    <string name="notify_writing_text">写完后会立即发送制作</string>
 </resources>

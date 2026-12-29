@@ -38,6 +38,7 @@ import sh.hnet.comfychair.queue.QueueSnapshot
 import sh.hnet.comfychair.repository.GalleryRepository
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.storage.ObjectInfoCache
+import sh.hnet.comfychair.util.FilmClock
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.Obfuscator
@@ -716,6 +717,7 @@ object ConnectionManager {
                 DebugLogger.i(TAG, "WebSocket connected")
                 reconnectAttempts = 0
                 _webSocketState.value = WebSocketState.Connected
+                FilmClock.lost()
 
                 // Clear any pending connection dialog and reset flags
                 // This handles the case where auto-reconnect succeeds while dialog is open
@@ -784,6 +786,7 @@ object ConnectionManager {
         try {
             val message = JSONObject(text)
             val messageType = message.optString("type")
+            FilmClock.heard(messageType, message.optJSONObject("data"))
 
             val wsMessage: WebSocketMessage? = when (messageType) {
                 "executing" -> {

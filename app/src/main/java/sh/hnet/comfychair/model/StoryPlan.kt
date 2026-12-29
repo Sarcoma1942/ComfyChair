@@ -242,6 +242,7 @@ object StoryPlan {
             |- Someone who sees only that scene has to understand it: say what things are, and use people's names, never he, she or they.
             |- Use the names from the lists above, exactly as they are written. Only somebody who isn't listed gets a PERSON line, and a place that isn't listed gets a description.
             |- Every ACTION line has what one person does, or several together. What somebody else does goes in an ACTION line of its own, with their name first.
+            |- An ACTION line is something to see, done with the body. Never write in it that somebody says, asks, tells, explains or whispers something: words go only in a SAYS line. A SAYS line has only the words out of somebody's mouth, never what they do.
             |- Nothing happens and nothing is said that the text doesn't tell.
             |- Don't film what is only remembered, planned or told about.
             |
@@ -398,7 +399,12 @@ object StoryPlan {
                 val words = quoted(line)
                 val by = listOfNotNull(one.takeIf { !it.out }?.id)
                 scene.who += by
-                if (words.any(Char::isLetterOrDigit) && (spoken == null || isSaid(words, spoken))) scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
+                if (words.any(Char::isLetterOrDigit) && (if (spoken != null) isSaid(words, spoken) else !isDone(line))) {
+                    scene.beats += Card(newId(), "Dialogue", Card.nameFor(words), words, by = by)
+                } else if (isDone(line)) {
+                    // What they do, where only what they say belongs
+                    act(scene, listOf(one), line, "")
+                }
             }
 
             // Each answer begins with a scene, but whoever is new may come first
@@ -452,7 +458,7 @@ object StoryPlan {
         // What was already told in the scene before isn't told again
         drafts.forEachIndexed { i, draft ->
             val before = if (i == 0) emptySet() else drafts[i - 1].told
-            unsaid(draft.beats)
+            unsaid(draft.beats, newId)
             draft.told = draft.beats.map(::telling).toSet()
             draft.again = draft.beats.isNotEmpty() && draft.told.all { it in before }
             draft.beats.removeAll { telling(it) in before }
@@ -504,20 +510,67 @@ object StoryPlan {
 
     private val saying = Regex("(?:^|,? and |, )(?:then )?(?:says?|asks?|shouts?|replies|answers|whispers?|yells|tells|calls|mutters)\\b(.*)$", RegexOption.IGNORE_CASE)
 
-    /** Leaves out of what people do that they say something, where that's also there as speech: it would be said twice. */
-    private fun unsaid(beats: MutableList<Card>) {
-        val said = beats.filter { it.section == "Dialogue" }.flatMap { pairs(it.text) }.toSet()
+    /** A word for speaking anywhere in a sentence of the story */
+    private val speaking = Regex("\\b(?:sa(?:y|ys|id)|ask(?:s|ed)?|shout(?:s|ed)?|repl(?:y|ies|ied)|answer(?:s|ed)?|whisper(?:s|ed)?|yell(?:s|ed)?|t(?:ell|ells|old)|call(?:s|ed)?|mutter(?:s|ed)?|cr(?:ies|ied))\\b", RegexOption.IGNORE_CASE)
+
+    /** Telling that something is said, without the words */
+    private val reported = Regex("^(?:urges?|asks?|tells?|explains?|warns?|begs?|orders?|demands?|reminds?|insists?|suggests?|announces?|admits?|apologi[sz]es?|claims?|confesses|encourages?|informs?|says?|replies|answers?|declares?|complains?|identifies|introduces?|questions?|instructs?|assures?)\\b", RegexOption.IGNORE_CASE)
+
+    private val notDone = setOf("yes", "this", "his", "its", "is", "was", "as", "us", "thanks", "always", "perhaps", "sometimes", "has", "does", "ours", "yours", "theirs", "hers", "cheers", "besides", "congratulations", "let's", "it's", "that's", "what's", "who's", "where's", "here's", "there's", "he's", "she's")
+
+    /** Whether [line] reads as something somebody does: "hums softly" */
+    private fun isDone(line: String): Boolean {
+        if (line.trim().first() in OPENING) return false
+        val words = line.trim().lowercase().replace("’", "'").split(Regex("\\s+"))
+        val verb = words.first()
+        return words.size > 1 && line.trim().first().isLowerCase() && Regex("[a-z-]{2,}s").matches(verb) && !verb.endsWith("ss") && verb !in notDone
+    }
+
+    private val goesOn = Regex(",? (?=(?:while|as|and|with|before|then) )")
+
+    /**
+     * Leaves out of what people do the words they say, which would be said twice, or that they say something at all where
+     * the words are there as speech. Words that are only there become speech.
+     */
+    private fun unsaid(beats: MutableList<Card>, newId: () -> String) {
+        // "says "Stay low" and points"
+        for (i in beats.indices.reversed()) {
+            val card = beats[i]
+            if (card.section != "Actions") continue
+            val m = Regex("[,:]?\\s*[\"“„«]([^\"“”„»]+)[\"”“»]").find(card.text) ?: continue
+            if (!speaking.containsMatchIn(card.text.substring(0, m.range.first))) continue
+            val words = m.groupValues[1].trim().trimEnd(',')
+            if (card.by.size == 1 && beats.none { it.section == "Dialogue" && isSaid(words, pairs(it.text)) }) beats.add(i + 1, Card(newId(), "Dialogue", Card.nameFor(words), words, by = card.by))
+            beats[i] = card.told(card.text.removeRange(m.range).trim())
+        }
+        val speech = beats.filter { it.section == "Dialogue" }
+        val said = speech.flatMap { pairs(it.text) }.toSet()
         if (said.isEmpty()) return
         beats.replaceAll { card ->
             if (card.section != "Actions") return@replaceAll card
             val text = card.text.removePrefix("${Card.SUBJECT} ")
-            val found = saying.find(text)?.takeIf { it.groupValues[1].isBlank() || isSaid(it.groupValues[1], said) } ?: return@replaceAll card
-            val left = text.take(found.range.first).trim()
-            val words = if (card.text == text) left else "${Card.SUBJECT} $left"
-            card.copy(name = Card.nameFor(left), text = if (left.isEmpty()) "" else words, plural = if (card.plural.isEmpty()) "" else words)
+            fun left(words: String) = card.told(if (words.isEmpty() || card.text == text) words else "${Card.SUBJECT} $words")
+            saying.find(text)?.let { found ->
+                val words = found.groupValues[1]
+                if (words.isBlank() || isSaid(words, said)) return@replaceAll left(text.take(found.range.first).trim())
+                // Only the words go: "whispers Stay low while pointing to the left"
+                goesOn.findAll(words).toList().asReversed().firstOrNull { words.take(it.range.first).any(Char::isLetter) && isSaid(words.take(it.range.first), said) }?.let { on ->
+                    return@replaceAll left(text.take(found.groups[1]!!.range.first).trim() + " " + words.substring(on.range.last + 1))
+                }
+            }
+            // "urges Ben to wait", and then says so
+            if (reported.containsMatchIn(text) && speech.any { it.by.isNotEmpty() && it.by == card.by }) {
+                val next = Regex(",? and (?:then )?(?=[a-z]+s\\b)").find(text)
+                if (next != null) return@replaceAll left(text.substring(next.range.last + 1))
+                if (!goesOn.containsMatchIn(text)) return@replaceAll left("")
+            }
+            card
         }
-        beats.removeAll { it.text.isEmpty() }
+        beats.removeAll { it.text.isEmpty() || it.text == Card.SUBJECT }
     }
+
+    /** This action in other [words]. */
+    private fun Card.told(words: String): Card = copy(name = Card.nameFor(words.removePrefix("${Card.SUBJECT} ")), text = words, plural = if (plural.isEmpty()) "" else words)
 
     /** Whether [line] is said in the story, give or take a word, and not made up. */
     private fun isSaid(line: String, spoken: Set<String>): Boolean {

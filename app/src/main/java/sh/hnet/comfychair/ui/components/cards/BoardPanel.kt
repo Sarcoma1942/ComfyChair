@@ -94,6 +94,7 @@ import sh.hnet.comfychair.viewmodel.ReferenceItem
 import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
+import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.TextWriter
 
 /** Edit's one picture or clip: what can be done with it. */
@@ -138,6 +139,10 @@ fun BoardPanel(
     var opened by remember { mutableStateOf<Card?>(null) }
     // Details written for these cards, also while another screen or scene was shown
     val written by TextWriter.jobs.collectAsState()
+    // Written out in full before it's made, or to see it
+    val writingFull = SceneWriter.works.collectAsState().value[viewModel.ownerId]
+    val fullTexts by SceneWriter.written.collectAsState()
+    val writesFull by SceneWriter.automatic.collectAsState()
     val writingDetails = !state.editMode && written.any { it.key == viewModel.detailsKey(state) && it.running }
     LaunchedEffect(written, state.sceneId, state.editMode) {
         if (written.any { it.key == viewModel.detailsKey(state) && it.answer != null }) viewModel.useDetails()
@@ -223,6 +228,7 @@ fun BoardPanel(
                         )
                         // Where it's always seen, however little room the rows have
                         if (writingDetails) DetailsButton(state, viewModel, Modifier.weight(1f))
+                        else if (writingFull != null) WritingFirst(viewModel.ownerId, writingFull, Modifier.weight(1f))
                         else Text(
                             if (missing.isEmpty()) stringResource(RowLook.of(tab).trayHint)
                             else stringResource(R.string.board_thin, missing.take(2).map { stringResource(sectionLabel(it)) }.joinToString(", ")),
@@ -335,12 +341,17 @@ fun BoardPanel(
     }
     if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
     if (promptOpen) {
-        val prompt = remember(state) { viewModel.boardJob(state).prompt }
+        val full = remember(state, fullTexts, writesFull) { viewModel.toWrite(state)?.let { fullTexts[it.key] } }
+        val prompt = full ?: remember(state) { viewModel.boardJob(state).prompt }
         PromptSheet(
             prompt,
+            isFull = full != null,
             words = if (state.editMode || still) null else remember(prompt) { PromptSections.detailWords(prompt) },
             onDismiss = { promptOpen = false },
-            details = if (state.editMode || prompt.isBlank()) null else ({ DetailsButton(state, viewModel, onStart = { promptOpen = false }) }),
+            details = if (state.editMode || prompt.isBlank()) null else ({
+                if (!still && board.own?.on != true) WriteFirst(state, viewModel, onStart = { promptOpen = false })
+                if (still || board.own?.on == true || !writesFull) DetailsButton(state, viewModel, onStart = { promptOpen = false })
+            }),
             onEdit = {
                 promptOpen = false
                 viewModel.writeOwn(prompt)

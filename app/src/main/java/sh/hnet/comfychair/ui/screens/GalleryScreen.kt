@@ -708,7 +708,7 @@ fun GalleryScreen(
         }
     }
 
-    if (showFilms) FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) })
+    if (showFilms) FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) }, onStory = { navigate(MainRoute.Story) })
     if (showCards) {
         val unread by galleryViewModel.unread.collectAsState()
         FindByCardsSheet(

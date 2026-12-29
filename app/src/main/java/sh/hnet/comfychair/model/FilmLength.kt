@@ -8,8 +8,11 @@ object FilmLength {
     /** The lengths of its clips */
     const val SHORT = 8
     const val LONG = 9
-    /** The film's length goes up and down by this */
-    const val STEP = 30
+    /** The film's length goes up and down by this, a film of less than [CLIP_BY_CLIP] by a clip */
+    private const val STEP = 30
+    private const val CLIP_BY_CLIP = 60
+    /** Any story can be told in as much as this, however little there is to it */
+    private const val ALWAYS = 120
     /** What's suggested, when it suits the story */
     const val USUAL = 120
     private const val MOST = 3600
@@ -34,11 +37,24 @@ object FilmLength {
     /** How long [clips] are together, as near to [seconds] as they get. */
     fun total(seconds: Int, clips: Int = clips(seconds)): Int = seconds.coerceIn(clips * SHORT, clips * LONG)
 
+    /** The lengths there are to choose from, in seconds. */
+    private val LENGTHS: List<Int> =
+        generateSequence(1) { it + 1 }.map { (it * (SHORT + LONG) / 2f).roundToInt() }.takeWhile { it < CLIP_BY_CLIP }.toList() + (CLIP_BY_CLIP..MOST step STEP)
+
     /** The lengths, in seconds, that a story of [words] words can be told in. */
     fun range(words: Int): IntRange {
-        val least = (STEP..MOST step STEP).firstOrNull { clips(it) * MOST_WORDS_A_CLIP >= words } ?: MOST
-        return least..((least..MOST step STEP).lastOrNull { clips(it) * LEAST_WORDS_A_CLIP <= words } ?: least)
+        val least = LENGTHS.firstOrNull { clips(it) * MOST_WORDS_A_CLIP >= words } ?: MOST
+        return least..maxOf(suits(words), ALWAYS, least)
     }
+
+    /** The longest, in seconds, that there's enough in a story of [words] words for. */
+    fun suits(words: Int): Int = LENGTHS.lastOrNull { clips(it) * LEAST_WORDS_A_CLIP <= words } ?: LENGTHS.first()
+
+    /** The next length after [seconds]; the same if there's none. */
+    fun longer(seconds: Int): Int = LENGTHS.firstOrNull { it > seconds } ?: seconds
+
+    /** The one before it. */
+    fun shorter(seconds: Int): Int = LENGTHS.lastOrNull { it < seconds } ?: seconds
 
     /** Each clip's length, for a film of [seconds]: those in which the most happens ([needs]) are the longer ones. */
     fun each(seconds: Int, needs: List<Float>): List<Int> {

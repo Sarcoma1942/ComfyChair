@@ -57,10 +57,10 @@ class DetailsTest {
     fun everyActionIsAskedForByItself() {
         val asked = Details.question(busy, emptyList(), 8)
         assertTrue(asked, "The plan has 3 actions, in this order." in asked && "exactly these 9 lines" in asked)
-        assertTrue(asked, "\nACTION 1 | two or three sentences that write out only this, in full: <Subject 1> walks to the door.\n" in asked)
-        assertTrue(asked, "\nACTION 2 | four to six sentences that write out only this, in full, with all 2 things going on together from start to finish and each of them described: <Subject 2> sits down, while at the same moment <Subject 1> waves. She smiles.\n" in asked)
+        assertTrue(asked, "\nACTION 1 | three or four sentences that write out only this, in full: <Subject 1> walks to the door.\n" in asked)
+        assertTrue(asked, "\nACTION 2 | six to eight sentences that write out only this, in full, with all 2 things going on together from start to finish and each of them described: <Subject 2> sits down, while at the same moment <Subject 1> waves. She smiles.\n" in asked)
         assertTrue(asked, "\nACTION 3 | " in asked && "\nCAMERA | " in asked)
-        assertTrue("\nACTION | four to six sentences" in Details.question("Scene: A beach.", emptyList(), 5))
+        assertTrue("\nACTION | six to eight sentences" in Details.question("Scene: A beach.", emptyList(), 5))
     }
 
     private fun actions(answer: String, prompt: String = busy) =
@@ -112,6 +112,28 @@ class DetailsTest {
     fun anAnswerWithNothingInItIsNone() {
         assertNull(Details.merge(plan, "I'm sorry, I can't help with that."))
         assertNull(Details.merge(plan, "SCENE |\nACTION |"))
+    }
+
+    @Test
+    fun ownWordsAboutClothesStay() {
+        val prompt = "People: <Subject 1> is a man.\nActions: <Subject 1> takes off his coat and scarf. <Subject 1> waves."
+        val answer = "SCENE | A hall.\nACTION 1 | <Subject 1> undoes the top button of the coat.\nACTION 2 | <Subject 1> lifts the right hand and waves."
+        assertEquals(
+            "<Subject 1> takes off his coat and scarf. <Subject 1> undoes the top button of the coat. <Subject 1> lifts the right hand and waves.",
+            PromptSections.sections(Details.merge(prompt, answer, ahead = true).orEmpty())["Actions"]
+        )
+    }
+
+    @Test
+    fun aSceneThatGoesOnHasNoStart() {
+        val prompt = "Actions: <Subject 1> takes off his coat."
+        val asked = Details.question(prompt, emptyList(), 8, goesOn = true, ahead = true)
+        assertTrue(asked, "\nSTART |" !in asked && "exactly these 6 lines" in asked && "straight on from the last moment" in asked)
+        assertTrue(asked, "which buttons, zip or laces" in asked)
+        // Nothing about clothes where none come off, or where the user asks for the details
+        assertTrue("which buttons" !in Details.question("Actions: <Subject 1> waves.", emptyList(), 8, ahead = true))
+        assertTrue("which buttons" !in Details.question(prompt, emptyList(), 8))
+        assertTrue("\nSTART | " in Details.question(prompt, emptyList(), 8))
     }
 
     @Test

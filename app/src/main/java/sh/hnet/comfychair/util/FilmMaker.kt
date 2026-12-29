@@ -69,6 +69,7 @@ object FilmMaker {
         val saved = store.load()
         _boards.value = saved.boards.filter { it.scenes.isNotEmpty() }
         storage = store
+        FilmClock.ensureLoaded(app)
         val open = saved.boards.firstOrNull { it.id == saved.openId } ?: _boards.value.firstOrNull()
         if (open != null) _openId.value = open.id else add()
         // A clip that came in just before the app ended
@@ -210,7 +211,22 @@ object FilmMaker {
         scope.launch { jobs.forEach { VideoWatcher.cancelOnServer(it) } }
     }
 
+    /** Whether clips of the storyboard [id] are to be made, sent or not. */
+    fun isMaking(id: String): Boolean = _boards.value.any { it.id == id && (it.making || it.trying) }
+
     fun hasJobs(): Boolean = _boards.value.any { b -> b.scenes.any { scene -> scene.promptId != null || scene.tries.any { it.promptId != null } } }
+
+    /** The clips of [takes] are to be checked once nothing is being made any more. */
+    fun watchLater(takes: Set<String>) = changeScenes { scene -> scene.copy(making = scene.making?.let { if (it.id in takes) it.copy(unseen = true) else it }) }
+
+    /** Has the clips checked that waited for the others to be made. */
+    fun watchUnseen() {
+        val scenes = _boards.value.flatMap { it.scenes }
+        val unseen = scenes.filter { it.take?.unseen == true }
+        if (unseen.isEmpty() || scenes.any { it.making != null || it.tries.isNotEmpty() } || ConnectionManager.clientOrNull == null) return
+        changeScenes { scene -> if (scene.take?.unseen == true) scene.copy(take = scene.take.copy(unseen = false)) else scene }
+        if (ClipChecker.automatic.value) ClipChecker.check(unseen.map { scene -> scene.take!!.let { ClipChecker.Clip(it.id, clip(it)) { scene.board } } })
+    }
 
     /** Asks the server how the jobs are getting on, and brings back the clips that are done. */
     suspend fun refresh() = refreshing.withLock {
@@ -221,6 +237,11 @@ object FilmMaker {
             fun ids(key: String) = queue.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONArray(it)?.optString(1) } }.orEmpty().toSet()
             val running = ids("queue_running")
             val pending = ids("queue_pending")
+            val all = _boards.value.flatMap { it.scenes }
+            FilmClock.queue(
+                queue, all.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().toSet(),
+                all.flatMap { scene -> (scene.tries.map { it.take.id } + listOfNotNull(scene.making?.id)).map { it to scene.seconds } }.toMap()
+            )
             for (board in _boards.value) {
                 val jobs = board.scenes.filter { it.promptId != null }.groupBy { it.promptId!! }
                 for ((promptId, scenes) in jobs) {

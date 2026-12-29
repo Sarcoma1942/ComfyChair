@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
@@ -18,6 +20,8 @@ import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.NarratedScene
 import sh.hnet.comfychair.model.Periods
+import sh.hnet.comfychair.model.Scene
+import sh.hnet.comfychair.model.SceneRewrite
 import sh.hnet.comfychair.model.Story
 import sh.hnet.comfychair.model.StoryPart
 import sh.hnet.comfychair.model.StoryPlan
@@ -42,6 +46,8 @@ object StoryMaker {
     private const val READ = "read"
     /** For having it written */
     const val WRITE = "write"
+    /** What the jobs are called that write one scene again: this, the story and the scene */
+    const val SCENE = "SCENE/"
     /** For having it changed, in place of a piece */
     private const val CHANGE = 1
 
@@ -71,7 +77,10 @@ object StoryMaker {
         _openId.value = saved.stories.firstOrNull { it.id == saved.openId }?.id ?: _stories.value.first().id
         storage = store
         scope.launch {
-            TextWriter.jobs.collect { jobs -> jobs.filter { it.key.startsWith(KEY) && it.answer != null }.forEach { take(it.key) } }
+            TextWriter.jobs.collect { jobs ->
+                jobs.filter { it.key.startsWith(KEY) && it.answer != null }.forEach { take(it.key) }
+                jobs.filter { it.key.startsWith(SCENE) && it.answer != null }.forEach { takeScene(it.key) }
+            }
         }
     }
 
@@ -151,7 +160,7 @@ object StoryMaker {
 
     /** Takes back what's still asked about the story [id]. */
     fun stop(id: String, chapterId: String? = null) =
-        TextWriter.jobs.value.filter { it.key.startsWith(key(id, chapterId)) }.forEach { TextWriter.cancel(it.id) }
+        TextWriter.jobs.value.filter { it.key.startsWith(key(id, chapterId)) || it.key.startsWith("$SCENE$id/") }.forEach { TextWriter.cancel(it.id) }
 
     /** Has the story [id] read from the start. */
     fun read(id: String) {
@@ -265,6 +274,59 @@ object StoryMaker {
             val cast = now.cast + plan.story.cast.filter { new -> now.cast.none { it.id == new.id } }
             now.copy(cast = cast, places = plan.story.places).withChapter(chapterId) { it.copy(parts = emptyList(), boardId = boardId) }
         }
+        renew(id, boardId)
+    }
+
+    // One scene written again
+
+    /** The scenes as they were before they were written again */
+    private val _older = MutableStateFlow<Map<String, Scene>>(emptyMap())
+    val older: StateFlow<Map<String, Scene>> = _older.asStateFlow()
+
+    fun sceneKey(id: String, sceneId: String): String = "$SCENE$id/$sceneId"
+
+    /** Has the scene [sceneId] of the story [id] written again with [wish] done to it; when empty, with something in it that's not in the others. */
+    fun rewriteScene(id: String, sceneId: String, wish: String) = askScene(id, sceneId, wish, null)
+
+    /** Has every scene of the storyboard [boardId] of the story [id] written again that shows what was seen before, one after another; not those [tried] already. */
+    fun renew(id: String, boardId: String, tried: List<String> = emptyList()) {
+        val board = FilmMaker.boards.value.firstOrNull { it.id == boardId } ?: return
+        val next = SceneRewrite.repeats(board).keys.map { board.scenes[it] }.firstOrNull { it.id !in tried && it.making == null && it.take == null } ?: return
+        askScene(id, next.id, "", tried + next.id)
+    }
+
+    private fun askScene(id: String, sceneId: String, wish: String, tried: List<String>?) {
+        val story = story(id) ?: return
+        val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == sceneId } } ?: return
+        val data = JSONObject().put("wish", wish).put("board", board.id)
+        tried?.let { data.put("tried", JSONArray(it)) }
+        val question = SceneRewrite.question(story, board, board.scenes.indexOfFirst { it.id == sceneId }, wish)
+        TextWriter.start(app, sceneKey(id, sceneId), question, emptyList(), data.toString(), SceneRewrite.LENGTH, StoryPlan.FOLDER)
+    }
+
+    private fun takeScene(key: String) {
+        val job = TextWriter.take(key) ?: return
+        val (id, sceneId) = key.removePrefix(SCENE).split('/').takeIf { it.size == 2 } ?: return
+        val data = JSONObject(job.data)
+        val boardId = data.optString("board")
+        val tried = data.optJSONArray("tried")?.let { a -> (0 until a.length()).map(a::optString) }
+        val story = story(id) ?: return
+        val old = FilmMaker.boards.value.firstOrNull { it.id == boardId }?.scenes?.firstOrNull { it.id == sceneId } ?: return
+        val people = people().associateBy { it.personId }
+        val new = SceneRewrite.read(story, old, job.answer.orEmpty(), data.optString("wish"), { people[it] }, FilmMaker::newId)
+        // Not while its clip is being made, nor after that unless it was asked for
+        if (new != null && old.making == null && (tried == null || old.take == null)) {
+            _older.update { it + (sceneId to old) }
+            FilmMaker.changeScene(sceneId) { it.copy(board = new.board, title = new.title, error = null) }
+        } else if (new == null && tried == null) TextWriter.failed(app, key)
+        if (tried != null) renew(id, boardId, tried)
+    }
+
+    /** The scene [sceneId] as it was before it was last written again. */
+    fun putSceneBack(sceneId: String) {
+        val old = _older.value[sceneId] ?: return
+        _older.update { it - sceneId }
+        FilmMaker.changeScene(sceneId) { it.copy(board = old.board, title = old.title) }
     }
 
     /** What a chapter's film is called. */
@@ -308,6 +370,20 @@ object StoryMaker {
     fun board(chapter: Chapter): Storyboard? = chapter.boardId?.let { id -> FilmMaker.boards.value.firstOrNull { it.id == id } }
 
     fun boards(story: Story): List<Storyboard> = story.chapters.mapNotNull(::board)
+
+    /** A film made of a story, or one being made, for the list of films. */
+    class Made(val story: Story, val clips: Int, val of: Int, val film: File?, val cover: File?)
+
+    /** The stories that have been laid out, the newest first, with their films as far as they are. */
+    fun made(): List<Made> = _stories.value.asReversed().mapNotNull { story ->
+        val boards = boards(story).ifEmpty { return@mapNotNull null }
+        val takes = boards.flatMap { it.takes }
+        val single = boards.singleOrNull()?.takeIf { story.chapters.size == 1 }
+        val whole = boards.size == story.chapters.size && boards.all { it.complete }
+        val film = if (single != null) FilmMaker.film(single).takeIf { single.joined == single.takes }
+        else storage.film(story.id).takeIf { it.lastModified() >= (takes.maxOfOrNull(FilmMaker::clipTime) ?: 0L) }
+        Made(story, takes.size, boards.sumOf { it.scenes.size }, film?.takeIf { whole && it.exists() }, takes.firstOrNull()?.let(FilmMaker::clip))
+    }
 
     /** The scenes of each of [boards], with the words of the chapter it was laid out from; none for one that wasn't. */
     fun narrated(boards: List<Storyboard>): List<Pair<String, List<NarratedScene>>> {

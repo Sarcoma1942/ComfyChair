@@ -182,6 +182,28 @@ class StoryPlanTest {
     }
 
     @Test
+    fun whatIsDoneIsNotSaid() {
+        val cast = StoryPlan.withCast(Story("s"), listOf(found("PERSON | Anna | woman\nPERSON | Ben | man")), emptyList())
+        fun beats(lines: String, text: String): List<String> {
+            val plan = StoryPlan.readScenes(cast, listOf("SCENE | One\nWHO | Anna, Ben\n$lines"), listOf(text), { null }, newId)
+            return plan.scenes.flatMap { SceneTime.beats(it.board.cards) }.map { (if (it.isSpeech) "says " else "does ") + it.text.removePrefix("${Card.SUBJECT} ") }
+        }
+        // A part of the story in which nobody talks
+        assertEquals(listOf("does hums softly under the stream"), beats("SAYS | Anna | hums softly under the stream", "Anna hummed softly under the stream."))
+        assertEquals(listOf("says Where am I?"), beats("SAYS | Anna | Where am I?", "Anna woke up in the dark."))
+        // Or in which they do, without any marks
+        assertEquals(listOf("says I am going home"), beats("SAYS | Anna | I am going home", "Anna said I am going home. Ben nodded."))
+        assertEquals(listOf("says Good morning, Ben."), beats("SAYS | Anna | Good morning, Ben.", "Anna: Good morning, Ben.\nBen: Morning."))
+        // Among what's said
+        assertEquals(listOf("does turns off the tap", "says Who is there?"), beats("SAYS | Anna | turns off the tap\nSAYS | Anna | Who is there?", "Anna turned off the tap. \"Who is there?\""))
+        val low = "\"Stay low,\" Ben whispered, and pointed left."
+        assertEquals(listOf("does whispers while pointing to the left", "says Stay low."), beats("ACTION | Ben | whispers Stay low while pointing to the left\nSAYS | Ben | Stay low.", low))
+        assertEquals(listOf("does whispers and points to the left", "says Stay low"), beats("ACTION | Ben | whispers, \"Stay low,\" and points to the left", low))
+        assertEquals(listOf("does wipes his brow", "says Stay low."), beats("ACTION | Ben | urges Anna to stay down and wipes his brow\nSAYS | Ben | Stay low.", low))
+        assertEquals(listOf("says Stay low."), beats("ACTION | Ben | urges Anna to stay down\nSAYS | Ben | Stay low.", low))
+    }
+
+    @Test
     fun speechInSingleQuotes() {
         val text = "'You might just as well say,' said Dave, 'that \"I eat what I see\" is the same!'\n\n'It IS the same\nwith you,' said Ellie. 'What day is it?'"
         val answer = """
