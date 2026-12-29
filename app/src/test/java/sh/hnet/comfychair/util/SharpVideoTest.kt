@@ -7,22 +7,76 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharpVideoTest {
-    private val shaders = SharpVideo.shaders(File("src/main/res/raw/sharp_net.txt").readText())
+    private fun layers(name: String) = SharpVideo.layers(File("src/main/res/raw/$name.txt").readText())
+    private val large = listOf("sharp_net_large", "sharp_net_large_clean")
+    private val small = listOf("sharp_net_small", "sharp_net_small_clean")
+    private fun count(source: String, what: String) = source.split(what).size - 1
 
     @Test
-    fun `the network has all its layers`() {
-        assertEquals(8, shaders.size)
-        // 3x3 of the picture, 3x3 of both signs, then both signs of the seven before
-        assertEquals(listOf(9, 18, 18, 18, 18, 18, 18, 14), shaders.map { it.split("mat4(").size - 1 })
-        assertEquals(7, shaders.last().split("uniform").size - 1)
-        shaders.forEach { assertEquals(1, it.split("sum += vec4(").size - 1) }
+    fun `the networks have all their layers`() {
+        for ((names, textures) in listOf(large to 2, small to 1)) for (net in names.map(::layers)) {
+            assertEquals(8, net.size)
+            // Each reads what the one before made, and the last what all of them did, for red, green and blue
+            assertEquals(listOf(1) + List(6) { textures } + 7 * textures, net.map { it.inputs })
+            assertEquals(List(7) { textures } + 3, net.map { it.outputs })
+            // 3x3 of the picture, 3x3 of both signs, then both signs of the seven before
+            assertEquals(
+                listOf(9 * textures) + List(6) { 18 * textures * textures } + 14 * textures * 3,
+                net.map { count(it.source, "mat4(") }
+            )
+            // Every value is read once, whatever it's used for
+            assertEquals(listOf(9) + List(6) { 9 * textures } + 7 * textures, net.map { count(it.source, "texelFetch(") })
+            // Phones have to be able to read sixteen textures at once and draw into four, not more
+            assertTrue(net.all { it.inputs <= 16 && it.outputs <= 4 })
+        }
     }
 
     @Test
     fun `every number is a float to GLSL`() {
-        val numbers = Regex("mat4\\(([^)]*)\\)").findAll(shaders.joinToString("")).flatMap { it.groupValues[1].split(", ") }.toList()
-        assertEquals(16 * (9 + 18 * 6 + 14), numbers.size)
-        assertTrue(numbers.all { '.' in it || 'e' in it })
+        for (net in (large + small).map(::layers)) {
+            val matrices = Regex("mat4\\(([^)]*)\\)").findAll(net.joinToString("") { it.source }).map { it.groupValues[1].split(", ") }.toList()
+            assertTrue(matrices.all { it.size == 16 })
+            assertTrue(matrices.flatten().all { '.' in it || 'e' in it })
+        }
+    }
+
+    @Test
+    fun `it eases off only when it stays too slow`() {
+        val pace = SharpVideo.Pace()
+        assertEquals(SharpVideo.Net.LARGE, pace.net(720, 1280))
+        assertEquals(SharpVideo.Net.SMALL, pace.net(1080, 1920))
+        assertEquals(null, pace.net(1440, 2560))
+        // The odd slow one doesn't count
+        repeat(20) { assertFalse(pace.measured(720, 1280, if (it % 3 == 0) 60f else 8f, 41.7f)) }
+        assertFalse(pace.eased)
+        repeat(3) { assertFalse(pace.measured(720, 1280, 30f, 41.7f)) }
+        assertTrue(pace.measured(720, 1280, 30f, 41.7f))
+        assertTrue(pace.eased)
+        assertEquals(SharpVideo.Net.SMALL, pace.net(720, 1280))
+        // A smaller video still gets the large one
+        assertEquals(SharpVideo.Net.LARGE, pace.net(480, 854))
+        repeat(4) { pace.measured(720, 1280, 30f, 41.7f) }
+        assertEquals(null, pace.net(720, 1280))
+        repeat(8) { assertFalse(pace.measured(720, 1280, 30f, 41.7f)) }
+    }
+
+    @Test
+    fun `twice the pictures leave half the time`() {
+        val pace = SharpVideo.Pace()
+        repeat(4) { pace.measured(720, 1280, 15f, 41.7f) }
+        assertEquals(SharpVideo.Net.LARGE, pace.net(720, 1280))
+        repeat(4) { pace.measured(720, 1280, 15f, 20.8f) }
+        assertEquals(SharpVideo.Net.SMALL, pace.net(720, 1280))
+    }
+
+    @Test
+    fun `a copy is twice as large, within reason`() {
+        assertEquals(960 to 1728, SharpVideo.savedAt(480, 864))
+        assertEquals(1440 to 2560, SharpVideo.savedAt(720, 1280))
+        assertEquals(1440 to 2560, SharpVideo.savedAt(1080, 1920))
+        assertEquals(2160 to 3840, SharpVideo.savedAt(2160, 3840))
+        val (width, height) = SharpVideo.savedAt(1001, 777)
+        assertTrue(width % 2 == 0 && height % 2 == 0)
     }
 
     @Test
