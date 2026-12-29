@@ -224,7 +224,8 @@ object StoryMaker {
                 }
                 for (chapter in story.chapters) chapter.parts.forEachIndexed { i, part ->
                     val before = if (i > 0) StoryText.ending(chapter.parts[i - 1].text) else ""
-                    if (part.answer == null) ask(key(id, chapter.id) + i, StoryPlan.scenesQuestion(story, part.text, before, part.clips), StoryPlan.SCENES_LENGTH)
+                    val after = chapter.parts.getOrNull(i + 1)?.let { StoryText.beginning(it.text) }.orEmpty()
+                    if (part.answer == null) ask(key(id, chapter.id) + i, StoryPlan.scenesQuestion(story, part.text, before, part.clips, after), StoryPlan.SCENES_LENGTH)
                 }
             } finally {
                 _asking.update { it - id }
@@ -295,10 +296,10 @@ object StoryMaker {
         askScene(id, next.id, "", tried + next.id)
     }
 
-    private fun askScene(id: String, sceneId: String, wish: String, tried: List<String>?) {
+    private fun askScene(id: String, sceneId: String, wish: String, tried: List<String>?, second: Boolean = false) {
         val story = story(id) ?: return
         val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == sceneId } } ?: return
-        val data = JSONObject().put("wish", wish).put("board", board.id)
+        val data = JSONObject().put("wish", wish).put("board", board.id).put("second", second)
         tried?.let { data.put("tried", JSONArray(it)) }
         val question = SceneRewrite.question(story, board, board.scenes.indexOfFirst { it.id == sceneId }, wish)
         TextWriter.start(app, sceneKey(id, sceneId), question, emptyList(), data.toString(), SceneRewrite.LENGTH, StoryPlan.FOLDER)
@@ -311,11 +312,15 @@ object StoryMaker {
         val boardId = data.optString("board")
         val tried = data.optJSONArray("tried")?.let { a -> (0 until a.length()).map(a::optString) }
         val story = story(id) ?: return
-        val old = FilmMaker.boards.value.firstOrNull { it.id == boardId }?.scenes?.firstOrNull { it.id == sceneId } ?: return
+        val board = FilmMaker.boards.value.firstOrNull { it.id == boardId } ?: return
+        val old = board.scenes.firstOrNull { it.id == sceneId } ?: return
         val people = people().associateBy { it.personId }
         val new = SceneRewrite.read(story, old, job.answer.orEmpty(), data.optString("wish"), { people[it] }, FilmMaker::newId)
+        // Another thing that's in the film already: once more, and then by itself it's left as it was
+        val good = new != null && (data.optString("wish").isNotBlank() || old.board.own?.on == true || SceneRewrite.isBetter(board, new) || tried == null && board.scenes.indexOf(old) !in SceneRewrite.repeats(board))
+        if (!good && !data.optBoolean("second") && old.making == null) return askScene(id, sceneId, data.optString("wish"), tried, second = true)
         // Not while its clip is being made, nor after that unless it was asked for
-        if (new != null && old.making == null && (tried == null || old.take == null)) {
+        if (new != null && old.making == null && (tried == null || good && old.take == null)) {
             _older.update { it + (sceneId to old) }
             FilmMaker.changeScene(sceneId) { it.copy(board = new.board, title = new.title, error = null) }
         } else if (new == null && tried == null) TextWriter.failed(app, key)

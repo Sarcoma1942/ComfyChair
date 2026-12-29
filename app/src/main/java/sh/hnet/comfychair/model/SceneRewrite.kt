@@ -30,7 +30,9 @@ object SceneRewrite {
         val all = x.union(y).size
         if (a.isSpeech) return x == y && x.size > 1
         if (x == y) return x.isNotEmpty()
-        return minOf(x.size, y.size) > 1 && if (near) both / minOf(x.size, y.size) >= 0.75f && both / all >= 0.5f else both / all >= 0.8f
+        val less = minOf(x.size, y.size)
+        // Told at more length it's still the same
+        return less > 1 && if (near) both / less >= 0.75f && both / all >= 0.5f || both > 2 && both / less >= 0.7f else both / all >= 0.8f
     }
 
     /** What happens in a scene that happened before, and where. */
@@ -49,6 +51,9 @@ object SceneRewrite {
         }
         return found
     }
+
+    /** Whether [new] in place of the scene it was leaves [board] with less that's shown twice, and takes nothing from the scenes after it. */
+    fun isBetter(board: Storyboard, new: Scene): Boolean = repeats(board.with(new.id) { new }).size < repeats(board).size
 
     /** What happens in [scene], in words: Anna picks up the kite. Ben: "Come down!" */
     private fun told(scene: Scene): String = SceneTime.beats(scene.board.cards).joinToString(" ") { beat ->
@@ -81,7 +86,7 @@ object SceneRewrite {
         else {
             if (repeat != null) append("It shows what SCENE ${repeat.before + 1} has shown already: \"${repeat.beat.text.replace(Card.SUBJECT, "").trim()}\". Nobody wants to see that twice.\n")
             append("Think of what happens between the scene before it and the scene after it, and show a moment of that which none of the other scenes has: another movement, another part of the place, something they pick up, turn to or react to. It has to fit the story and change nothing in what comes after.\n")
-            append("Do not use an action that is in any other scene, not in other words either.\n")
+            append("Do not use an action that is in any other scene, not in other words either.${if (index < board.scenes.lastIndex) " Leave what SCENE ${index + 2} shows for that scene: it has not happened yet." else ""}\n")
         }
         if (lines.isNotEmpty()) append(if (wish.isBlank()) "Keep what is said in it, word for word: ${lines.joinToString(" ") { "\"${it.text}\"" }}\n" else "Keep what is said in it word for word, unless that is what has to change.\n")
         else if (wish.isBlank()) append("Nobody speaks in it.\n")
@@ -121,7 +126,10 @@ object SceneRewrite {
         val lines = SceneTime.beats(old.board.cards).filter { it.isSpeech }
         // What may be said in it: what was, and what's wished for
         val spoken = if (wish.isBlank()) lines.joinToString("\n") { "\"${it.text}\"" } else ""
-        val made = StoryPlan.readScenes(story.copy(seconds = old.seconds), listOf(one), listOf(spoken), actor, newId).scenes.firstOrNull() ?: return null
+        val made = StoryPlan.readScenes(
+            // Where a wish is for new words, the story doesn't have them
+            if (wish.isBlank()) story.copy(seconds = old.seconds) else story.copy(seconds = old.seconds, text = ""), listOf(one), listOf(spoken), actor, newId
+        ).scenes.firstOrNull() ?: return null
         val new = SceneTime.beats(made.board.cards).let { beats ->
             if (wish.isNotBlank()) beats
             else if (lines.isEmpty()) beats.filterNot { it.isSpeech }

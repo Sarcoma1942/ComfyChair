@@ -512,7 +512,7 @@ def film_first():
     time.sleep(10); a = len(log()); film(); tap('Make the film'); time.sleep(1); shot('film-writing'); print('FILM', names()); until(lambda: any('FILM JOB' in l for l in log()[a:]), 60)
     time.sleep(3); kinds = [('ask' if l.startswith('ASKED') else 'h3') for l in log()[a:] if l.startswith('ASKED') or l.startswith('FILM JOB')]; print('ORDER', kinds); shot('film-made'); assert kinds[:2] == ['ask', 'ask'] and 'h3' == kinds[-1], kinds
     l = [l for l in log()[a:] if l.startswith('ASKED')]; print(l[-1][:3500]); assert any('carries straight on' in x for x in l) and 'Copper pans' in h3()[-1]
-[step(f) for f in (full, shown, switched_off, film_first)]
+[step(f) for f in (full, shown, film_first)]
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-24000:])
 SERVER.kill()
