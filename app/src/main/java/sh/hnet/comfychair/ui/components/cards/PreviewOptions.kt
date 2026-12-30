@@ -2,6 +2,7 @@ package sh.hnet.comfychair.ui.components.cards
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
@@ -28,15 +29,21 @@ import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.PreviewChoice
 import sh.hnet.comfychair.util.PreviewMaker
 
-/** How previews are made: how small, how many at a time, and how close the whole clip stays to one. */
+/** How previews are made: how small, how many at a time, and how close the whole clip stays to one; with [page], how they're shown too. */
 @Composable
-fun ColumnScope.PreviewOptions() {
+fun ColumnScope.PreviewOptions(page: Boolean = false) {
     val choice by PreviewMaker.choice.collectAsState()
-    Pick(R.string.preview_size, R.string.preview_size_about, PreviewChoice.SIZES, listOf(R.string.preview_size_tiny, R.string.preview_size_small, R.string.preview_size_larger), choice.megapixels) {
+    Pick(R.string.preview_size, R.string.preview_size_about, PreviewChoice.SIZES, listOf(R.string.preview_size_smallest, R.string.preview_size_tiny, R.string.preview_size_small, R.string.preview_size_larger), choice.megapixels) {
         PreviewMaker.choose(choice.copy(megapixels = it))
     }
     Pick(R.string.preview_close, R.string.preview_close_about, PreviewChoice.REDRAWS, listOf(R.string.preview_close_most, R.string.preview_close_middle, R.string.preview_close_detail), choice.redraw) {
         PreviewMaker.choose(choice.copy(redraw = it))
+    }
+    if (page) {
+        Text(stringResource(R.string.preview_across), style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PreviewChoice.ACROSS.forEach { n -> FilterChip(selected = choice.across == n, onClick = { PreviewMaker.choose(choice.copy(across = n)) }, label = { Text("$n") }) }
+        }
     }
     Text(stringResource(R.string.preview_count), style = MaterialTheme.typography.titleSmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -60,22 +67,30 @@ fun ColumnScope.PreviewOptions() {
 private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>, chosen: Double, onPick: (Double) -> Unit) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         values.zip(labels).forEach { (value, label) -> FilterChip(selected = value == chosen, onClick = { onPick(value) }, label = { Text(stringResource(label)) }) }
     }
 }
 
-/** Before previews are made of the cards. */
+/**
+ * Before previews are made of the cards.
+ *
+ * @param cards What's on Create now, where that isn't in sight
+ * @param onShow To the previews there are; null on their own page
+ * @param onCards To Create, in place of making any while there's nothing on it
+ */
 @Composable
-fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: () -> Unit) {
+fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
     CardSheetFrame(stringResource(R.string.preview_title), onDismiss) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
         PreviewOptions()
-        if (sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
-        Button(onClick = onMake, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, choice.count, choice.count)) }
+        if (onShow != null && sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
+        if (!ready && onCards != null) Button(onClick = onCards, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_cards_first)) }
+        else Button(onClick = onMake, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, choice.count, choice.count)) }
     }
 }

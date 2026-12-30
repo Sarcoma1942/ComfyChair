@@ -18,6 +18,8 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 304:** **Tiny previews have their own tab.** **Previews** is at the top, right beside Create. All your previews are there, and **New** makes more from the cards you have on Create, so you no longer have to look for the button there (it's still there too). The number on the tab counts the previews and full clips on their way.
+  - **They're smaller too.** Your PC now makes them at half the size it did, and there's an even smaller **Smallest** in the settings, a quarter of what it was. That's quicker, but faces far away get rougher. If a full clip comes out soft, choose **More detail** or a larger size. Previews are shown three across instead of two, and you can choose two, three or four.
 - **Build 295:** **Surprise me: the people you tick do things together.** Tick two or three people and they're all in each mix, sharing the action, instead of taking turns alone. A hug is one hug between them, so H3 has no reason to make up somebody to be hugged.
   - It works for your own cards too: hugs, kisses, slow dances, holding hands and anything done to "someone" name both people, on Create as well.
   - **How many of them in each** still lets you choose fewer. A hug always gets two, even when you choose one.

@@ -6,6 +6,11 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +68,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -72,10 +80,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Preview
 import sh.hnet.comfychair.model.PreviewSet
 import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
@@ -83,18 +93,35 @@ import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.ui.components.cards.LoopingClip
 import sh.hnet.comfychair.ui.components.cards.PreviewOptions
+import sh.hnet.comfychair.ui.components.cards.PreviewStartSheet
+import sh.hnet.comfychair.ui.components.cards.WritingFirst
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.VideoFrames
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 
 /**
  * The tiny previews, playing without sound in a page to scroll through; more are made at its end. A tap has the whole
  * clip made of one, and plays that once it's there. What's used often is at the bottom, within the thumb's reach.
+ *
+ * @param viewModel Has the cards on Create, for new ones
+ * @param onCards To those cards
  */
 @Composable
-fun PreviewsScreen() {
+fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
+    // Its messages, and its cards should the app have come back right here
+    LaunchedEffect(Unit) {
+        ConnectionManager.clientOrNull?.let { viewModel.initialize(context, it) }
+        viewModel.restoreSaved(context)
+    }
+    ShowMessages(viewModel)
+    val create by viewModel.uiState.collectAsState()
+    val writing = SceneWriter.works.collectAsState().value[viewModel.writesFor]
+    var starting by remember { mutableStateOf(false) }
     val sets by PreviewMaker.sets.collectAsState()
     val openId by PreviewMaker.openId.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
@@ -121,9 +148,30 @@ fun PreviewsScreen() {
         }
     }
 
+    if (starting) PreviewStartSheet(
+        ready = create.references.isNotEmpty() ||
+            if (create.boardMode) create.createBoard.cards.isNotEmpty() || create.createBoard.own?.on == true else create.positivePrompt.isNotBlank(),
+        onDismiss = { starting = false },
+        onMake = {
+            starting = false
+            Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
+            viewModel.makePreviews(null) {}
+        },
+        cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else "",
+        onCards = {
+            starting = false
+            onCards()
+        }
+    )
     if (set == null) {
-        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize().padding(24.dp)
+        ) {
             Text(stringResource(R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (writing != null) WritingFirst(viewModel.writesFor, writing)
+            else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_title)) }
         }
         return
     }
@@ -159,25 +207,49 @@ fun PreviewsScreen() {
     }
     // All of a set have the same shape: those still to come take that of one that's there
     val shape = set.previews.firstNotNullOfOrNull { frames[it.id] }?.let { it.width.toFloat() / it.height } ?: 1f
+    // A quick swipe can reach a busy phone as a press and a release far apart, which a tile takes for a tap
+    val swiped = remember { booleanArrayOf(false) }
+    val gap = if (choice.across > 2) 4.dp else 6.dp
+    // A phone can only play so many at once: those nearest the middle of the page, the others stand still
+    val playing by remember(grid) {
+        derivedStateOf {
+            val info = grid.layoutInfo
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            info.visibleItemsInfo.sortedBy { abs(it.offset.y + it.size.height / 2 - middle) }.take(MAX_PLAYING).map { it.key }.toSet()
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        // The first few are at the bottom, by the thumb
-        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(pull), contentAlignment = Alignment.BottomCenter) {
+        // The first few are at the bottom, by the thumb; pulling in the room above them counts too
+        Box(
+            Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
+                awaitEachGesture {
+                    val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                    swiped[0] = false
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.any { (it.position - start).getDistance() > viewConfiguration.touchSlop * 2 }) swiped[0] = true
+                    } while (event.changes.any { it.pressed })
+                }
+            }.nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical),
+            contentAlignment = Alignment.BottomCenter
+        ) {
             LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(2),
+                columns = StaggeredGridCells.Fixed(choice.across),
                 state = grid,
-                contentPadding = PaddingValues(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalItemSpacing = 6.dp,
+                contentPadding = PaddingValues(gap),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalItemSpacing = gap,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(set.previews, key = { it.id }) { preview ->
-                    Tile(set, preview, frames, shape, progress, onTap = { tap(preview) }, onHold = { held = preview.id })
+                    Tile(set, preview, frames, shape, progress, play = preview.id in playing, small = choice.across > 2, onTap = { if (!swiped[0]) tap(preview) }, onHold = { held = preview.id })
                 }
             }
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (writing != null) WritingFirst(viewModel.writesFor, writing)
+                else Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(sets, key = { it.id }) { one ->
                         FilterChip(selected = one.id == set.id, onClick = { PreviewMaker.show(one.id) }, label = { Text(one.title.take(28), maxLines = 1, overflow = TextOverflow.Ellipsis) })
@@ -186,7 +258,8 @@ fun PreviewsScreen() {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     IconButton(onClick = { removing = true }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.preview_remove_all)) }
                     IconButton(onClick = { options = true }) { Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.preview_options)) }
-                    Button(onClick = { PreviewMaker.more(set.id) }, modifier = Modifier.weight(1f)) {
+                    FilledTonalButton(onClick = { starting = true }, enabled = writing == null) { Text(stringResource(R.string.preview_new)) }
+                    Button(onClick = { PreviewMaker.more(set.id) }, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                         Text(stringResource(R.string.preview_more, choice.count), modifier = Modifier.padding(start = 8.dp))
                     }
@@ -206,7 +279,7 @@ fun PreviewsScreen() {
             full(preview)
         })
     }
-    if (options) CardSheetFrame(stringResource(R.string.preview_options), onDismiss = { options = false }) { PreviewOptions() }
+    if (options) CardSheetFrame(stringResource(R.string.preview_options), onDismiss = { options = false }) { PreviewOptions(page = true) }
     if (removing) ConfirmDialog(
         title = stringResource(R.string.preview_remove_all),
         text = stringResource(R.string.preview_remove_text),
@@ -222,7 +295,7 @@ fun PreviewsScreen() {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Tile(set: PreviewSet, preview: Preview, frames: MutableMap<String, ImageBitmap>, shape: Float, progress: Pair<String, Float>?, onTap: () -> Unit, onHold: () -> Unit) {
+private fun Tile(set: PreviewSet, preview: Preview, frames: MutableMap<String, ImageBitmap>, shape: Float, progress: Pair<String, Float>?, play: Boolean, small: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
     val context = LocalContext.current
     val file = PreviewMaker.clip(preview)
     LaunchedEffect(preview.id, preview.ready) {
@@ -253,34 +326,35 @@ private fun Tile(set: PreviewSet, preview: Preview, frames: MutableMap<String, I
     ) {
         if (frame != null) Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         // The viewer's own player needs the phone's decoders
-        if (preview.ready && !LocalCoveredByMediaViewer.current) LoopingClip(file, sound = false, modifier = Modifier.fillMaxSize())
+        if (play && preview.ready && !LocalCoveredByMediaViewer.current) LoopingClip(file, sound = false, modifier = Modifier.fillMaxSize())
         when {
             preview.error != null -> Column(Modifier.align(Alignment.Center).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null)
-                Text(preview.error, style = MaterialTheme.typography.labelSmall, maxLines = 4, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(preview.error, style = MaterialTheme.typography.labelSmall, maxLines = if (small) 1 else 4, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
             !preview.ready -> Ring(progress?.takeIf { it.first == preview.promptId }?.second, Modifier.align(Alignment.Center))
             full?.making == true -> Label(Modifier.align(Alignment.TopEnd)) {
                 Ring(progress?.takeIf { it.first == full.promptId }?.second)
-                Text(stringResource(R.string.preview_full_making), style = MaterialTheme.typography.labelSmall, color = Color.White)
+                if (!small) Text(stringResource(R.string.preview_full_making), style = MaterialTheme.typography.labelSmall, color = Color.White)
             }
             full?.ready == true -> Label(Modifier.align(Alignment.TopEnd)) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.preview_full_ready), style = MaterialTheme.typography.labelSmall, color = Color.White)
+                if (!small) Text(stringResource(R.string.preview_full_ready), style = MaterialTheme.typography.labelSmall, color = Color.White)
             }
             full?.error != null -> Label(Modifier.align(Alignment.TopEnd)) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.preview_full_failed), style = MaterialTheme.typography.labelSmall, color = Color.White)
+                if (!small) Text(stringResource(R.string.preview_full_failed), style = MaterialTheme.typography.labelSmall, color = Color.White)
             }
         }
         if (set.names.size > 1) Text(
-            set.names.getOrNull(preview.source).orEmpty(), style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            set.names.getOrNull(preview.source).orEmpty(), style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = if (small) 1 else 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
 }
 
-private const val FRAME_PX = 480
+private const val FRAME_PX = 360
+private const val MAX_PLAYING = 12
 
 @Composable
 private fun Label(modifier: Modifier, content: @Composable () -> Unit) = Row(

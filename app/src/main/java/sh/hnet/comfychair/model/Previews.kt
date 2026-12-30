@@ -63,18 +63,24 @@ data class PreviewSet(val id: String, val title: String, val names: List<String>
  * @param redraw How much of H3's way a whole clip goes again
  * @param count How many at a time
  * @param goOn More are made when the last one is reached
+ * @param across How many beside each other on the page
  */
-data class PreviewChoice(val megapixels: Double = 0.2, val redraw: Double = 0.2, val count: Int = 6, val goOn: Boolean = true) {
-    fun toJson(): JSONObject = JSONObject().put("megapixels", megapixels).put("redraw", redraw).put("count", count).put("goOn", goOn)
+data class PreviewChoice(val megapixels: Double = 0.1, val redraw: Double = 0.2, val count: Int = 6, val goOn: Boolean = true, val across: Int = 3) {
+    fun toJson(): JSONObject = JSONObject().put("size", megapixels).put("redraw", redraw).put("count", count).put("goOn", goOn).put("across", across)
 
     companion object {
-        val SIZES = listOf(0.1, 0.2, 0.4)
+        val SIZES = listOf(0.05, 0.1, 0.2, 0.4)
         val REDRAWS = listOf(0.1, 0.2, 0.35)
+        val ACROSS = listOf(2, 3, 4)
         val COUNTS = listOf(4, 6, 12)
 
         fun fromJson(o: JSONObject?): PreviewChoice = PreviewChoice().let { usual ->
             if (o == null) usual
-            else PreviewChoice(o.optDouble("megapixels", usual.megapixels), o.optDouble("redraw", usual.redraw), o.optInt("count", usual.count).coerceIn(1, 50), o.optBoolean("goOn", usual.goOn))
+            // "megapixels" is from before previews became smaller, and is left behind
+            else PreviewChoice(
+                o.optDouble("size", usual.megapixels), o.optDouble("redraw", usual.redraw), o.optInt("count", usual.count).coerceIn(1, 50),
+                o.optBoolean("goOn", usual.goOn), o.optInt("across", usual.across).coerceIn(ACROSS.first(), ACROSS.last())
+            )
         }
     }
 }

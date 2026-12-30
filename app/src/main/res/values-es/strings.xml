@@ -1939,15 +1939,21 @@
         <item quantity="one">Hacer %1$d vista previa mini</item>
         <item quantity="other">Hacer %1$d vistas previas mini</item>
     </plurals>
+    <string name="tab_previews">Previas</string>
+    <string name="preview_new">Nuevas</string>
+    <string name="preview_from">De tus tarjetas en Crear: %1$s</string>
+    <string name="preview_cards_first">Primero pon tarjetas en Crear</string>
     <string name="preview_show">Ver las que tengo</string>
     <string name="preview_starting">Preparando tus vistas previas…</string>
     <string name="preview_hint">Toca una para hacer el clip completo. Mantén pulsada para más.</string>
-    <string name="preview_none">Aún no hay vistas previas. Pon tarjetas en Crear y toca Vistas previas mini.</string>
+    <string name="preview_none">Aún no hay vistas previas. Se hacen con las tarjetas que tienes en Crear.</string>
     <string name="preview_more">Hacer %1$d más</string>
     <string name="preview_more_like">Más como esta</string>
     <string name="preview_options">Ajustes de vistas previas</string>
     <string name="preview_size">Tamaño</string>
-    <string name="preview_size_about">Más pequeño es más rápido, pero las caras pequeñas sufren. Diminuto va bien para primeros planos; Mayor, para planos amplios.</string>
+    <string name="preview_size_about">Más pequeño es más rápido, pero las caras pequeñas sufren. Mínimo sirve para elegir movimiento y encuadre; Mayor, para planos amplios.</string>
+    <string name="preview_size_smallest">Mínimo</string>
+    <string name="preview_across">Cuántas por fila</string>
     <string name="preview_size_tiny">Diminuto</string>
     <string name="preview_size_small">Pequeño</string>
     <string name="preview_size_larger">Mayor</string>

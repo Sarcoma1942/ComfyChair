@@ -1902,15 +1902,21 @@
         <item quantity="one">%1$d Mini-Vorschau machen</item>
         <item quantity="other">%1$d Mini-Vorschauen machen</item>
     </plurals>
+    <string name="tab_previews">Vorschau</string>
+    <string name="preview_new">Neu</string>
+    <string name="preview_from">Aus deinen Karten unter Erstellen: %1$s</string>
+    <string name="preview_cards_first">Erst Karten unter Erstellen ablegen</string>
     <string name="preview_show">Vorhandene zeigen</string>
     <string name="preview_starting">Vorschauen werden vorbereitet…</string>
     <string name="preview_hint">Tippen macht den ganzen Clip. Halten zeigt mehr.</string>
-    <string name="preview_none">Noch keine Vorschauen. Lege unter Erstellen Karten ab und tippe auf Mini-Vorschauen.</string>
+    <string name="preview_none">Noch keine Vorschauen. Sie entstehen aus den Karten, die du unter Erstellen abgelegt hast.</string>
     <string name="preview_more">%1$d weitere machen</string>
     <string name="preview_more_like">Mehr davon</string>
     <string name="preview_options">Vorschau-Einstellungen</string>
     <string name="preview_size">Wie klein</string>
-    <string name="preview_size_about">Kleiner ist schneller, aber kleine Gesichter leiden. Winzig passt für Nahaufnahmen, Größer für weite Einstellungen.</string>
+    <string name="preview_size_about">Kleiner ist schneller, aber kleine Gesichter leiden. Am kleinsten reicht, um Bewegung und Bildausschnitt auszusuchen; Größer passt für weite Einstellungen.</string>
+    <string name="preview_size_smallest">Am kleinsten</string>
+    <string name="preview_across">Wie viele nebeneinander</string>
     <string name="preview_size_tiny">Winzig</string>
     <string name="preview_size_small">Klein</string>
     <string name="preview_size_larger">Größer</string>

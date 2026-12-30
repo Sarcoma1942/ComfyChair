@@ -1864,15 +1864,21 @@
     <plurals name="preview_make">
         <item quantity="other">生成 %1$d 个迷你预览</item>
     </plurals>
+    <string name="tab_previews">预览</string>
+    <string name="preview_new">新建</string>
+    <string name="preview_from">来自“创建”里的卡片：%1$s</string>
+    <string name="preview_cards_first">先在“创建”里放上卡片</string>
     <string name="preview_show">查看已有的</string>
     <string name="preview_starting">正在准备预览…</string>
     <string name="preview_hint">点一下生成完整视频，长按查看更多。</string>
-    <string name="preview_none">还没有预览。在“创建”里放上卡片，然后点“迷你预览”。</string>
+    <string name="preview_none">还没有预览。预览由“创建”里的卡片生成。</string>
     <string name="preview_more">再生成 %1$d 个</string>
     <string name="preview_more_like">更多类似的</string>
     <string name="preview_options">预览设置</string>
     <string name="preview_size">大小</string>
-    <string name="preview_size_about">越小越快，但小的人脸会变差。“极小”适合特写，“较大”适合远景。</string>
+    <string name="preview_size_about">越小越快，但小的人脸会变差。“最小”适合挑选动作和构图，“较大”适合远景。</string>
+    <string name="preview_size_smallest">最小</string>
+    <string name="preview_across">每行几个</string>
     <string name="preview_size_tiny">极小</string>
     <string name="preview_size_small">小</string>
     <string name="preview_size_larger">较大</string>
