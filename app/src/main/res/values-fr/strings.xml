@@ -2384,6 +2384,10 @@
     <string name="lora_compare">Comparer des LoRA</string>
     <string name="lora_compare_about">Cochez ceux à essayer. Vous obtenez un aperçu sans eux et un avec chacun, tous avec la même graine : ce qui change vient du LoRA.</string>
     <string name="lora_without">Sans</string>
+    <string name="lora_strengths">À quelles forces</string>
+    <string name="lora_strengths_about">Vous obtenez un aperçu sans lui et un à chacune de ces forces. Pour comparer des LoRA entre eux, cochez-en plusieurs.</string>
+    <string name="lora_use_at">L\'utiliser à %1$s dans Créer</string>
+    <string name="lora_used">%1$s est sur votre tableau à %2$s</string>
     <string name="lora_whole_film">Vos autres scènes avaient les mêmes LoRA que celle-ci. Les changer aussi ?</string>
     <string name="lora_library_hint">Touchez Tout afficher pour écrire des notes sur vos LoRA. Ceux qui en ont apparaissent ici.</string>
 </resources>

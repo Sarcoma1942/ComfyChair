@@ -2330,6 +2330,10 @@
     <string name="lora_compare">LoRAs vergleichen</string>
     <string name="lora_compare_about">Wähl die aus, die du testen willst. Du bekommst eine Vorschau ohne sie und eine mit jedem, alle mit demselben Seed. Der Unterschied kommt also vom LoRA.</string>
     <string name="lora_without">Ohne</string>
+    <string name="lora_strengths">Mit welchen Stärken</string>
+    <string name="lora_strengths_about">Du bekommst eine Vorschau ohne es und eine mit jeder dieser Stärken. Willst du LoRAs miteinander vergleichen, wähl mehrere aus.</string>
+    <string name="lora_use_at">Mit %1$s unter Erstellen verwenden</string>
+    <string name="lora_used">%1$s liegt mit %2$s auf deinem Brett</string>
     <string name="lora_whole_film">Deine anderen Szenen hatten dieselben LoRAs wie diese. Auch ändern?</string>
     <string name="lora_library_hint">Tipp auf Alle zeigen, um Notizen zu deinen LoRAs zu schreiben. Die mit Notizen erscheinen hier.</string>
 </resources>

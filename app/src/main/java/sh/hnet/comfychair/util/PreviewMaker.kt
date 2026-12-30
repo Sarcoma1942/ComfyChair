@@ -22,6 +22,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.FullClip
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.model.Preview
 import sh.hnet.comfychair.model.PreviewChoice
 import sh.hnet.comfychair.model.PreviewGraph
@@ -116,9 +117,9 @@ object PreviewMaker {
 
     // Making
 
-    /** A new set of previews of [workflows], each with what it is; as many of them as chosen, or one of each. Those [compared] have the same seed. */
-    suspend fun start(title: String, workflows: List<Pair<String, String>>, compared: Boolean = false) = withContext(Dispatchers.IO) {
-        val set = PreviewSet(FilmMaker.newId(), title, workflows.map { it.first }, compared = compared)
+    /** A new set of previews of [workflows], each with what it is; as many of them as chosen, or one of each. Those [compared] have the same seed, and are there to try [loras]. */
+    suspend fun start(title: String, workflows: List<Pair<String, String>>, compared: Boolean = false, loras: List<LoraSelection?> = emptyList()) = withContext(Dispatchers.IO) {
+        val set = PreviewSet(FilmMaker.newId(), title, workflows.map { it.first }, compared = compared, loras = loras)
         workflows.forEachIndexed { i, (_, workflow) -> workflow(set.id, i).writeText(workflow) }
         change { listOf(set) + it }
         show(set.id)

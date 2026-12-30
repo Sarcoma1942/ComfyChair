@@ -457,7 +457,7 @@ fun BoardPanel(
         onDismiss = { previewOpen = false },
         onMake = { tried ->
             previewOpen = false
-            onPreview(if (tried.isEmpty()) null else Loras.compare(board, tried, context.getString(R.string.lora_without)), tried.isNotEmpty())
+            onPreview(if (tried.isEmpty()) null else Loras.compare(board, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty())
         },
         onShow = {
             previewOpen = false

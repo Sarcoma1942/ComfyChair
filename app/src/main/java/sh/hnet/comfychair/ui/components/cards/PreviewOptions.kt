@@ -96,16 +96,22 @@ fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: (List<LoraS
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
     var tried by remember { mutableStateOf(emptyList<String>()) }
+    var strengths by remember { mutableStateOf(Loras.FIRST_STRENGTHS) }
+    // One alone is tried at several strengths, more of them each at its own
+    val loras = tried.singleOrNull()?.let { name -> strengths.map { LoraSelection(name, it) } }?.ifEmpty { null } ?: tried.map(::loraToUse)
     CardSheetFrame(stringResource(R.string.preview_title), onDismiss) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
-        if (comparing) CompareLoras(tried) { tried = it }
+        if (comparing) {
+            CompareLoras(tried) { tried = it }
+            if (tried.size == 1) CompareStrengths(strengths) { strengths = it }
+        }
         PreviewOptions()
         if (onShow != null && sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
         if (!ready && onCards != null) Button(onClick = onCards, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_cards_first)) }
         else {
-            val count = if (tried.isEmpty()) choice.count else tried.size + 1
-            Button(onClick = { onMake(tried.map(::loraToUse)) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, count, count)) }
+            val count = if (loras.isEmpty()) choice.count else loras.size + 1
+            Button(onClick = { onMake(loras) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, count, count)) }
         }
     }
 }
@@ -123,6 +129,18 @@ private fun CompareLoras(tried: List<String>, onChange: (List<String>) -> Unit) 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         items(shelf.suiting.filter { it in tried || wish.isEmpty() || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }, key = { it }) { name ->
             FilterChip(selected = name in tried, onClick = { onChange(if (name in tried) tried - name else tried + name) }, label = { Text(Loras.label(name)) })
+        }
+    }
+}
+
+/** How strong the one LoRA that's ticked is tried; those [chosen] are ticked. */
+@Composable
+private fun CompareStrengths(chosen: List<Float>, onChange: (List<Float>) -> Unit) {
+    Text(stringResource(R.string.lora_strengths), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.lora_strengths_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Loras.STRENGTHS.forEach { one ->
+            FilterChip(selected = one in chosen, onClick = { onChange(if (one in chosen) chosen - one else (chosen + one).sorted()) }, label = { Text(strengthText(one)) })
         }
     }
 }

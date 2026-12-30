@@ -93,6 +93,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.Preview
 import sh.hnet.comfychair.model.PreviewSet
@@ -103,6 +104,7 @@ import sh.hnet.comfychair.ui.components.cards.LoopingClip
 import sh.hnet.comfychair.ui.components.cards.PreviewOptions
 import sh.hnet.comfychair.ui.components.cards.PreviewStartSheet
 import sh.hnet.comfychair.ui.components.cards.WritingFirst
+import sh.hnet.comfychair.ui.components.cards.strengthText
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.util.PreviewMaker
@@ -165,7 +167,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         onMake = { tried ->
             starting = false
             Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
-            viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without)), tried.isNotEmpty()) {}
+            viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty()) {}
         },
         cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else "",
         onCards = {
@@ -263,7 +265,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Button(onClick = { PreviewMaker.more(set.id) }, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text(stringResource(R.string.preview_more, choice.count), modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(R.string.preview_more, set.round(choice.count)), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -286,7 +288,11 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         }, onFull = {
             held = null
             full(preview)
-        })
+        }, onUse = { lora ->
+            held = null
+            if (viewModel.useLora(lora)) Toast.makeText(context, context.getString(R.string.lora_used, Loras.label(lora.name), strengthText(lora.strength)), Toast.LENGTH_SHORT).show()
+            else Toast.makeText(context, context.getString(R.string.lora_full, LoraSelection.MAX_CHAIN_LENGTH), Toast.LENGTH_LONG).show()
+        }.takeIf { create.boardMode })
     }
     if (options) CardSheetFrame(stringResource(R.string.preview_options), onDismiss = { options = false }) { PreviewOptions(page = true) }
     if (removing) ConfirmDialog(
@@ -400,8 +406,9 @@ private fun Ring(done: Float?, modifier: Modifier = Modifier) {
 
 /** One preview larger, with its sound, and what can be done with it. */
 @Composable
-private fun PreviewSheet(set: PreviewSet, preview: Preview, frame: ImageBitmap?, onDismiss: () -> Unit, onWatch: () -> Unit, onFull: () -> Unit) {
-    CardSheetFrame(set.names.getOrNull(preview.source)?.ifBlank { null } ?: set.title, onDismiss) {
+private fun PreviewSheet(set: PreviewSet, preview: Preview, frame: ImageBitmap?, onDismiss: () -> Unit, onWatch: () -> Unit, onFull: () -> Unit, onUse: ((LoraSelection) -> Unit)?) {
+    val lora = set.loras.getOrNull(preview.source)
+    CardSheetFrame(lora?.let { "${Loras.label(it.name)} ${strengthText(it.strength)}" } ?: set.names.getOrNull(preview.source)?.ifBlank { null } ?: set.title, onDismiss) {
         val shape = frame?.let { it.width.toFloat() / it.height }
         if (preview.ready && frame != null && shape != null) Box(Modifier.fillMaxWidth(if (shape < 1f) 0.6f else 1f).align(Alignment.CenterHorizontally).aspectRatio(shape).clip(RoundedCornerShape(12.dp))) {
             Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -421,6 +428,9 @@ private fun PreviewSheet(set: PreviewSet, preview: Preview, frame: ImageBitmap?,
                 Wide(Icons.Rounded.Refresh, R.string.preview_full_again, onFull)
             }
             else -> Button(onClick = onFull, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_full_make)) }
+        }
+        if (lora != null && onUse != null) FilledTonalButton(onClick = { onUse(lora) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.lora_use_at, strengthText(lora.strength)))
         }
         Wide(Icons.Rounded.Add, R.string.preview_more_like) {
             PreviewMaker.moreLike(preview.id)

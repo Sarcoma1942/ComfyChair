@@ -93,10 +93,28 @@ class LorasTest {
     @Test
     fun `compared with the board as it is`() {
         val board = Board(loras = listOf(lora("a.safetensors"), lora("b.safetensors")))
-        val mixes = Loras.compare(board, listOf(lora("b.safetensors", 0.5f), lora("c_d.safetensors")), "Without")
+        val mixes = Loras.compare(board, listOf(lora("b.safetensors", 0.5f), lora("c_d.safetensors")), "Without") { "$it" }
         assertEquals(listOf("Without", "b", "c d"), mixes.map { it.names.single() })
         assertEquals(listOf(listOf("a"), listOf("a", "b"), listOf("a", "c_d")), mixes.map { m -> m.board.loras.map { it.name.removeSuffix(".safetensors") } })
         assertEquals(0.5f, mixes[1].board.loras[1].strength)
+    }
+
+    @Test
+    fun `one LoRA beside itself at other strengths`() {
+        val board = Board(loras = listOf(lora("a.safetensors"), lora("b.safetensors", 0.9f)))
+        val tried = listOf(lora("b.safetensors", 0.4f), lora("b.safetensors", 1.2f))
+        val mixes = Loras.compare(board, tried, "Without") { "$it" }
+        assertEquals(listOf("Without", "0.4", "1.2"), mixes.map { it.names.single() })
+        assertEquals(listOf(listOf(1f), listOf(1f, 0.4f), listOf(1f, 1.2f)), mixes.map { m -> m.board.loras.map { it.strength } })
+        assertEquals(listOf(null) + tried, mixes.map { it.lora })
+        assertEquals("b.safetensors", Loras.single(tried))
+        assertEquals(null, Loras.single(tried + lora("a.safetensors")))
+        // One alone goes by its name
+        assertEquals("b", Loras.compare(board, tried.take(1), "Without") { "$it" }[1].names.single())
+        val set = PreviewSet("1", "b", mixes.map { it.names.single() }, compared = true, loras = mixes.map { it.lora })
+        assertEquals(set, PreviewSet.fromJson(set.toJson()))
+        assertEquals(3, set.round(6))
+        assertEquals(6, set.copy(compared = false).round(6))
     }
 
     @Test

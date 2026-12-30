@@ -2384,6 +2384,10 @@
     <string name="lora_compare">Comparar LoRAs</string>
     <string name="lora_compare_about">Marca los que quieras probar. Tendrás una vista previa sin ellos y una con cada uno, todas con la misma semilla, así que lo que cambia es el LoRA.</string>
     <string name="lora_without">Sin LoRA</string>
+    <string name="lora_strengths">Con qué intensidades</string>
+    <string name="lora_strengths_about">Tendrás una vista previa sin él y una con cada una de estas. Para comparar varios LoRAs entre sí, marca más de uno.</string>
+    <string name="lora_use_at">Usarlo a %1$s en Crear</string>
+    <string name="lora_used">%1$s está en tu tablero a %2$s</string>
     <string name="lora_whole_film">Tus otras escenas tenían los mismos LoRAs que esta. ¿Cambiarlas también?</string>
     <string name="lora_library_hint">Toca Ver todos para escribir notas sobre tus LoRAs. Los que tengan notas aparecerán aquí.</string>
 </resources>
