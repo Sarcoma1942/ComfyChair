@@ -1,0 +1,202 @@
+package sh.hnet.comfychair.ui.components
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import sh.hnet.comfychair.R
+
+/** The app's main tabs. */
+enum class MainTab(@param:StringRes val label: Int, val icon: ImageVector) {
+    CREATE(R.string.h3_create, Icons.Rounded.AutoAwesome),
+    PREVIEWS(R.string.tab_previews, Icons.Rounded.GridView),
+    FILMS(R.string.films_title, Icons.Rounded.Movie),
+    GALLERY(R.string.nav_gallery, Icons.Rounded.PhotoLibrary),
+    LIBRARY(R.string.tab_library, Icons.Rounded.Style)
+}
+
+/** A part of the tab shown, e.g. Picture in Create. */
+class DockSection(@param:StringRes val label: Int, val selected: Boolean, val busy: Boolean = false, val onClick: () -> Unit)
+
+/** What the screen shown puts in the dock's upper row in place of sections: its own buttons, within the thumb's reach. */
+class DockTools {
+    var content by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+}
+
+val LocalDockTools = staticCompositionLocalOf { DockTools() }
+
+/** Puts [content] in the dock for as long as the screen calling this is shown. */
+@Composable
+fun DockToolsOf(content: @Composable RowScope.() -> Unit) {
+    val tools = LocalDockTools.current
+    val latest by rememberUpdatedState(content)
+    DisposableEffect(tools) {
+        val mine: @Composable RowScope.() -> Unit = { latest() }
+        tools.content = mine
+        // The next screen may have put its own there already
+        onDispose { if (tools.content === mine) tools.content = null }
+    }
+}
+
+/**
+ * Finding one's way around the app, at the bottom by the thumb: the tabs, and over them the parts of the tab shown (or
+ * the screen's own buttons), the queue and the settings. Along the top instead for those who set it so. A tab's badge
+ * counts your jobs there, or shows a dot while a result finished elsewhere waits to be seen.
+ *
+ * @param current The tab shown; null in Settings
+ * @param onSelect A tab tapped, the one shown too
+ * @param queue The queue's button
+ */
+@Composable
+fun MainDock(
+    current: MainTab?,
+    sections: List<DockSection>,
+    tools: DockTools,
+    inSettings: Boolean,
+    jobs: Map<MainTab, Int>,
+    unseen: Set<MainTab>,
+    onSelect: (MainTab) -> Unit,
+    onSettings: () -> Unit,
+    onTop: Boolean,
+    queue: @Composable () -> Unit
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(if (onTop) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding()) {
+            val upper: @Composable () -> Unit = {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(48.dp).padding(start = 8.dp)) {
+                    val own = tools.content
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup()
+                    ) {
+                        if (sections.isEmpty() && own != null) own() else sections.forEach { Section(it) }
+                    }
+                    queue()
+                    IconButton(onClick = onSettings) {
+                        Icon(
+                            Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.action_settings),
+                            tint = if (inSettings) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (!onTop) upper()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).selectableGroup()) {
+                MainTab.entries.forEach { tab ->
+                    TabItem(tab, tab == current, jobs[tab] ?: 0, tab in unseen, Modifier.weight(1f)) { onSelect(tab) }
+                }
+            }
+            if (onTop) upper()
+        }
+    }
+}
+
+@Composable
+private fun Section(section: DockSection) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .height(38.dp)
+            .clip(CircleShape)
+            .background(if (section.selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+            .selectable(selected = section.selected, role = Role.Tab, onClick = section.onClick)
+            .padding(horizontal = 14.dp)
+    ) {
+        val ink = if (section.selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+        Text(stringResource(section.label), style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1)
+        if (section.busy) Box(Modifier.size(7.dp).background(if (section.selected) ink else MaterialTheme.colorScheme.primary, CircleShape))
+    }
+}
+
+@Composable
+private fun TabItem(tab: MainTab, selected: Boolean, count: Int, dot: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val badgeDescription = when {
+        count > 0 -> pluralStringResource(R.plurals.label_queue_own_jobs, count, count)
+        dot -> stringResource(R.string.content_description_new_result)
+        else -> null
+    }
+    val ink = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = modifier
+            .clip(MaterialTheme.shapes.large)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .then(if (badgeDescription != null) Modifier.semantics { stateDescription = badgeDescription } else Modifier)
+            .padding(top = 5.dp, bottom = 6.dp)
+    ) {
+        BadgedBox(
+            badge = {
+                when {
+                    count > 0 -> Badge { Text(count.toString()) }
+                    dot -> Badge()
+                }
+            }
+        ) {
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                    .padding(horizontal = 18.dp, vertical = 3.dp)
+            ) { Icon(tab.icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp)) }
+        }
+        Text(
+            stringResource(tab.label),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}

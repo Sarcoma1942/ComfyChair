@@ -33,6 +33,7 @@ private enum class License(@param:StringRes val label: Int, val asset: String) {
     APACHE(R.string.label_apache_license, "licenses/apache-2.0.txt"),
     BSD_2_CLAUSE_COMMONMARK(R.string.label_bsd_2_clause_license, "licenses/bsd-2-clause-commonmark.txt"),
     MPL_2_0(R.string.label_mpl_license, "licenses/mpl-2.0.txt"),
+    OFL(R.string.label_ofl_license, "licenses/ofl-1.1.txt"),
 }
 
 /**
@@ -54,6 +55,7 @@ private val COMPONENTS = listOf(
     "JSpecify" to License.APACHE,
     "JetBrains Java Annotations" to License.APACHE,
     "Material Symbols" to License.APACHE,
+    "Bricolage Grotesque" to License.OFL,
 )
 
 /** Settings › About › Open-source licenses, as in the family's other apps: each component and its license, the text on tap. */

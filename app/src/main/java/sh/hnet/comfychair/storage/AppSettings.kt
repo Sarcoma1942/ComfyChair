@@ -2,6 +2,7 @@ package sh.hnet.comfychair.storage
 
 import android.content.Context
 import sh.hnet.comfychair.model.GallerySort
+import sh.hnet.comfychair.ui.theme.Brightness
 import sh.hnet.comfychair.util.GridStep
 import sh.hnet.comfychair.util.SharpLook
 import sh.hnet.comfychair.util.SharpVideo
@@ -36,6 +37,10 @@ object AppSettings {
     private const val KEY_GALLERY_STEP = "gallery_step"
     private const val KEY_GALLERY_SORT = "gallery_sort"
 
+    private const val KEY_BRIGHTNESS = "look_brightness"
+    private const val KEY_WALLPAPER_COLOURS = "look_wallpaper_colours"
+    private const val KEY_TABS_ON_TOP = "look_tabs_on_top"
+
     /** Whether any app setting was ever stored (a fresh install, or one whose data was cleared, has none). */
     fun hasAnyValue(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).all.isNotEmpty()
@@ -59,6 +64,31 @@ object AppSettings {
 
     fun setViewerLoop(context: Context, loop: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_VIEWER_LOOP, loop).apply()
+    }
+
+    /** Light, dark, or as the phone is (the default). */
+    fun getBrightness(context: Context): Brightness =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_BRIGHTNESS, null)
+            .let { name -> Brightness.entries.firstOrNull { it.name == name } } ?: Brightness.PHONE
+
+    fun setBrightness(context: Context, brightness: Brightness) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_BRIGHTNESS, brightness.name).apply()
+    }
+
+    /** Whether the colours are the wallpaper's rather than the app's own; off by default. */
+    fun isWallpaperColours(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_WALLPAPER_COLOURS, false)
+
+    fun setWallpaperColours(context: Context, wallpaper: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_WALLPAPER_COLOURS, wallpaper).apply()
+    }
+
+    /** Whether the tabs are along the top rather than at the bottom; off by default. */
+    fun isTabsOnTop(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_TABS_ON_TOP, false)
+
+    fun setTabsOnTop(context: Context, onTop: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_TABS_ON_TOP, onTop).apply()
     }
 
     /** Whether every new clip gets twice the frames as it's made; off by default. */
