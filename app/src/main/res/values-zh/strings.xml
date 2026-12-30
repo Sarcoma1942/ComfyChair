@@ -2142,6 +2142,11 @@
     <string name="quest_else_then">拍摄前你可以阅读并修改这一页。</string>
     <string name="quest_read_first">每一页拍摄前先让我读一遍</string>
     <string name="quest_on">已开启</string>
+    <string name="quest_part">改写一部分</string>
+    <string name="quest_part_text">点选要修改的句子。不选则改写整页。</string>
+    <string name="quest_part_hint">让这里更吓人</string>
+    <string name="quest_part_go">改写这一部分</string>
+    <string name="quest_part_all">改写整页</string>
     <string name="quest_film_page">拍摄这一页</string>
     <string name="quest_film_again">重新拍摄这一页</string>
     <string name="quest_write_again">重写这一页</string>

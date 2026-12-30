@@ -66,11 +66,8 @@ class AdventureTest {
     }
 
     @Test
-    fun aPageOfTheReadersOwnIdeaIsReadFirst() {
+    fun anIdeaCanBeChanged() {
         val on = begun.told("1").choose("1", "Eat the lamp", "2")
-        assertTrue(on.holds(on.open!!))
-        assertFalse(begun.told("1").choose("1", "Run", "2").let { it.holds(it.open!!) })
-        assertTrue(begun.copy(readFirst = true).holds(begun.open!!))
         assertEquals("Eat the shoe", on.rethink("2", "Eat the shoe").let { it.chosen(it.open!!) }!!.text)
         assertEquals(begun, begun.rethink("1", "x"))
     }
@@ -105,6 +102,20 @@ class AdventureTest {
     }
 
     @Test
+    fun turningBackKeepsThePagesAfter() {
+        fun Adventure.shown() = way.map { it.id }
+        val on = begun.told("1").choose("1", "Run", "2").told("2").choose("2", "Hide", "3")
+        assertEquals(listOf("1", "2", "3"), on.turnTo("1").shown())
+        assertEquals(listOf("1", "2", "3"), on.turnTo("1").turnTo("2").shown())
+        // Another way, and back to the first one
+        val other = on.turnTo("1").choose("1", "Fight", "4")
+        assertEquals(listOf("1", "4"), other.shown())
+        assertEquals(listOf("1", "4"), other.turnTo("1").shown())
+        assertEquals(listOf("1", "2", "3"), other.turnTo("1").choose("1", "Run", "x").shown())
+        assertEquals(listOf("1", "2", "3"), other.copy(openId = "1", lastId = "2").shown())
+    }
+
+    @Test
     fun aPageWrittenAgainLosesWhatCameAfterIt() {
         val on = begun.told("1").choose("1", "Run", "2").told("2").choose("2", "Hide", "3").told("3")
         val again = on.unwrite("2")
@@ -116,7 +127,7 @@ class AdventureTest {
 
     @Test
     fun itIsKept() {
-        val on = begun.told("1").choose("1", "Run", "2").with("2") { it.copy(text = words, ending = Ending.BAD, boardId = "b", seen = true, held = true, draft = "She") }.copy(readFirst = true)
+        val on = begun.told("1").choose("1", "Run", "2").with("2") { it.copy(text = words, ending = Ending.BAD, boardId = "b", seen = true, held = true, draft = "She") }.copy(readFirst = false)
         assertEquals(on, Adventure.fromJson(JSONObject(on.toJson().toString())))
     }
 

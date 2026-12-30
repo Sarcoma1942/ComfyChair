@@ -2232,6 +2232,11 @@
     <string name="quest_else_then">You can read the page and change it before it\'s filmed.</string>
     <string name="quest_read_first">Let me read every page before it\'s filmed</string>
     <string name="quest_on">On</string>
+    <string name="quest_part">Have a part rewritten</string>
+    <string name="quest_part_text">Tap the sentences that should change. With none tapped, it\'s the whole page.</string>
+    <string name="quest_part_hint">Make this more scary</string>
+    <string name="quest_part_go">Rewrite this part</string>
+    <string name="quest_part_all">Rewrite the whole page</string>
     <string name="quest_film_page">Film this page</string>
     <string name="quest_film_again">Film this page again</string>
     <string name="quest_write_again">Write this page again</string>

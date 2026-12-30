@@ -2249,6 +2249,11 @@
     <string name="quest_else_then">Tu peux lire la page et la modifier avant qu\'elle soit filmée.</string>
     <string name="quest_read_first">Me laisser lire chaque page avant de la filmer</string>
     <string name="quest_on">Activé</string>
+    <string name="quest_part">Faire réécrire un passage</string>
+    <string name="quest_part_text">Touche les phrases à changer. Sans choix, c\'est toute la page.</string>
+    <string name="quest_part_hint">Rends ça plus effrayant</string>
+    <string name="quest_part_go">Réécrire ce passage</string>
+    <string name="quest_part_all">Réécrire toute la page</string>
     <string name="quest_film_page">Filmer cette page</string>
     <string name="quest_film_again">Filmer cette page à nouveau</string>
     <string name="quest_write_again">Réécrire cette page</string>

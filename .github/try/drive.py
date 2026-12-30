@@ -22,7 +22,7 @@ def nodes():
         b = list(map(int, re.findall(r'\d+', g('bounds'))))
         if len(b) == 4: out.append((g('text') or g('content-desc'), b))
     return out
-SHELF = True
+SHELF = False
 def find(t, last=False, wait=6):
     end = time.time() + wait
     while True:
@@ -48,9 +48,9 @@ def holding(t, to=None, last=False, name='held'):
 def back(): sh('input keyevent BACK'); time.sleep(1)
 def recover():
     now = [s for s, _ in nodes()]
-    if 'Story' not in now: back(); now = [s for s, _ in nodes()]
-    if 'Story' not in now: start()
-    tap('Story')
+    if 'Films' not in now: back(); now = [s for s, _ in nodes()]
+    if 'Films' not in now: start()
+    story()
 def step(f):
     if time.time() - BEGAN > 900: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
@@ -66,7 +66,7 @@ def start():
     sh(f'am start -W -n {PKG}/.MainActivity')
     for i in range(12):
         time.sleep(3); texts = [t for t, _ in nodes()]
-        if 'Watch' in texts: break
+        if 'Previews' in texts and 'Library' in texts: break
         for t in ('Connect over HTTP', 'Connect'):
             if t in texts: tap(t); break
     else: print('NOT CONNECTED', texts)
@@ -103,33 +103,44 @@ def wait(t, secs):
 
 def texts(): t = words(); print(t, flush=True); return t
 def option(start): return next(w for w in words() if w.startswith(start))
+def story(): tap('Films', last=True); time.sleep(1); tap('Story'); time.sleep(1.5)
+CHECK = 'Nothing is filmed yet*'
+def page_text(): return next((w for w in words() if 'Anna' in w and len(w) > 60), '')
 def sheet():
-    tap('Story'); time.sleep(1); shot('story'); tap('Choose your own adventure'); time.sleep(1.5); shot('sheet'); texts()
-    tap("What's it about?" if "What's it about?" in words() else 'What&#39;s it about?'); sh('input text "Anna%shas%sone%snight%sto%sget%sout%sof%sa%shaunted%smansion"'); time.sleep(1); back(); time.sleep(1)
-    tap('Anna', last=True); tap('Ben', last=True); tap('5'); time.sleep(.5); shot('chosen'); assert 'Hero' in texts(); tap('Begin')
-def first():
-    time.sleep(1); shot('writing'); texts(); wait('Read it while you wait', 60); time.sleep(1); shot('casting'); tap('Read it while you wait'); time.sleep(1); shot('reading'); t = texts(); assert any('hall 1' in w for w in t) and any(w.startswith('Climb') for w in t)
-    tap('Hide the words'); wait('Filming this page', 90); time.sleep(4); shot('filming'); texts(); wait('Full screen', 90); time.sleep(1); shot('playing'); t = texts(); assert ('Show the choices' in t) != any(w.startswith('Climb') for w in t)
-    wait('What do you do?', 30); time.sleep(1); shot('choices'); t = texts(); assert 'Something else…' in t and 'Play it again' in t
-def lit(name):
-    im = Image.open(sorted(glob.glob(f'/tmp/shots/*-{name}.png'))[-1]).convert('RGB'); w, h = im.size
-    c = im.getpixel((w // 2, h // 5 * 2)); print(name, c); assert sum(c) > 60
-def fullscreen():
-    tap('Full screen'); time.sleep(2); shot('full'); lit('full'); tap('Close full screen'); time.sleep(1.5); shot('small-again'); lit('small-again')
-    tap('Play it again'); time.sleep(1); shot('replayed'); wait('Play it again', 40); tap('Full screen'); time.sleep(1.5); texts(); tap('Climb*'); time.sleep(1.5); shot('second'); t = texts(); assert any('You chose: Climb' in w for w in t)
-def watch(): wait('Full screen', 120); wait('What do you do?', 30); time.sleep(1)
-def second(): watch(); shot('second-choices'); t = texts(); assert 'Page 2' in t
-def fatal(): tap('Open door*'); wait('Full screen', 120); wait('That was the wrong', 30); time.sleep(1); shot('dead'); t = texts(); assert 'Make it one film' in t and not any(w.startswith('Climb') for w in t)
-def again(): tap('Go back and choose again'); wait('What do you do?', 10); time.sleep(1); shot('tried'); t = texts(); assert any('been this way' in w for w in t); tap('Open door*'); wait('That was the wrong', 5); shot('dead-at-once'); tap('Page 2'); wait('What do you do?', 10)
-def own(): tap('Something else…'); time.sleep(1); tap('Throw the lamp*'); sh('input text "Jump%son%sthe%schandelier"'); time.sleep(1); shot('own'); tap('Do it'); time.sleep(2); shot('own-written'); t = texts(); assert any('Jump on the chandelier' in w for w in t)
-def restart(): sh(f'am force-stop {PKG}'); start(); tap('Story'); time.sleep(3); shot('restarted'); t = texts(); assert 'Page 3' in t; ('Carry on' in t and tap('Carry on')); ('Film this page' in t and tap('Film this page')); watch(); shot('third'); texts()
-def dead2(): tap('Open door*'); wait('Full screen', 120); wait('That was the wrong', 30); time.sleep(1); tap('Make it one film'); time.sleep(9); shot('whole-film'); texts(); back(); time.sleep(1); shot('joined'); assert 'Watch the film' in texts()
-def menu(): tap('The Long Night'); time.sleep(1); shot('menu'); texts(); tap('Your stories'); time.sleep(1); shot('stories'); texts(); tap('Your stories'); time.sleep(1); shot('stories-menu'); assert 'The Long Night' in texts(); tap('The Long Night'); time.sleep(1); assert 'Page 4' in words()
-def films(): tap('Gallery'); time.sleep(2); tap('Films'); time.sleep(2); shot('films'); assert 'The Long Night' in texts(); back()
-def boards(): tap('Create'); time.sleep(1); tap('Storyboard'); time.sleep(2); tap('Storyboard', last=True); time.sleep(1); shot('boards'); t = texts(); assert not any(': page' in w for w in t); back()
-def rewrite(): tap('Story'); time.sleep(1); tap('Page 2'); time.sleep(1); tap('The Long Night'); time.sleep(1); tap('Write this page again'); time.sleep(1); shot('rewrite'); tap('Write this page again', last=True); time.sleep(2); shot('rewritten'); texts(); tap('Stop'); time.sleep(1.5); shot('stopped'); texts()
-def delete(): tap('The Long Night'); time.sleep(1); tap('Delete adventure'); time.sleep(1); tap('Delete'); time.sleep(1.5); shot('deleted'); t = texts(); assert 'Choose your own adventure' in t
-ALL = [sheet, first, fullscreen, second, fatal, again, own, restart, dead2, menu, films, boards, rewrite, delete]
+    story(); shot('story'); tap('Choose your own adventure'); time.sleep(1.5); shot('sheet'); t = texts(); assert any('read every page' in w for w in t)
+    tap("What's it about?"); sh('input text "Anna%shas%sone%snight%sto%sget%sout%sof%sa%shaunted%smansion"'); time.sleep(1); back(); time.sleep(1)
+    tap('Anna', last=True); tap('Ben', last=True); tap('5'); time.sleep(.5); shot('chosen'); tap('Begin')
+def held():
+    wait('Nothing is filmed yet', 60); time.sleep(6); shot('held'); t = texts()
+    assert 'Film this page' in t and 'Have a part rewritten' in t and 'Write this page again' in t and not any(w.startswith('Climb') for w in t)
+def part():
+    tap('Have a part rewritten'); time.sleep(1.5); shot('part'); t = texts(); assert 'Rewrite the whole page' in t
+    tap('A door slams*', last=True); time.sleep(.5); assert 'Rewrite this part' in words()
+    tap('What should change?'); sh('input text "Make%sthis%smore%sscary"'); time.sleep(1); shot('part-wish'); texts()
+    if 'Rewrite this part' not in words(): back()
+    tap('Rewrite this part'); time.sleep(1); shot('part-busy'); wait('The door bursts', 40); time.sleep(1); shot('part-done'); t = texts(); assert '"Shit!" Anna screams.' in t and 'Undo' in t and not any(w == 'A door slams behind her.' for w in t)
+    tap('Undo'); time.sleep(1); t = texts(); assert 'A door slams behind her.' in t and 'Undo' not in t
+    tap('A door slams*', last=True); tap('Rewrite this part'); wait('The door bursts', 40); time.sleep(1); back(); time.sleep(1.5); shot('part-in-page'); t = texts(); assert 'The door bursts' in page_text() and 'Something heavy' in page_text()
+def edit():
+    x, y = mid(find('Anna runs*')); sh(f'input tap {x} {y}'); time.sleep(1); sh('input keyevent KEYCODE_MOVE_END'); sh('input text "%sRun"'); time.sleep(1); shot('typing'); back(); time.sleep(1); assert 'Run' in page_text(), page_text()
+    tap('Gallery', last=True); time.sleep(2); story(); time.sleep(1); shot('kept'); assert 'Run' in page_text() and 'bursts' in page_text()
+    sh(f'am force-stop {PKG}'); start(); story(); time.sleep(2); shot('kept-restart'); assert 'Run' in page_text() and 'bursts' in page_text()
+def filmit():
+    tap('Film this page'); time.sleep(.6); shot('choices-asked'); texts(); wait('Filming this page', 120); shot('filming'); wait('Full screen', 120); wait('What do you do?', 40); time.sleep(1); shot('watched'); t = texts(); assert any(w.startswith('Kick') for w in t) and not any(w.startswith('Climb') for w in t)
+    tap('Read it'); time.sleep(1); shot('read'); assert any('bursts' in w for w in texts()); tap('Hide the words')
+def own():
+    tap('Something else…'); time.sleep(1); shot('own-empty'); tap('Throw the lamp*'); sh('input text "Jump%son%sthe%schandelier"'); time.sleep(1); shot('own'); tap('Do it'); wait('Nothing is filmed yet', 60); time.sleep(1); shot('own-held'); t = texts(); assert 'You chose: Jump on the chandelier' in t and 'Change my idea' in t
+def turnback():
+    tap('Page 1'); time.sleep(2); shot('back-on-1'); t = texts(); assert 'Page 2' in t; tap('Page 2'); time.sleep(1.5); shot('on-2-again'); t = texts(); assert 'Film this page' in t
+def rethink():
+    tap('Change my idea'); time.sleep(1); shot('rethink'); sh('input keyevent KEYCODE_MOVE_END'); sh('input text "%snow"'); time.sleep(.5); tap('Do it'); time.sleep(1); wait('Nothing is filmed yet', 60); time.sleep(1); shot('rethought'); t = texts(); assert any(w.startswith('You chose: Jump') and 'now' in w for w in t), t
+def film2():
+    tap('Film this page'); wait('Full screen', 200); wait('What do you do?', 40); time.sleep(1); shot('second'); t = texts(); assert any(w.startswith('Climb') for w in t); tap('Read it'); time.sleep(1); shot('second-read'); assert any(w.startswith('You chose: Jump') for w in texts()); tap('Hide the words')
+def off():
+    tap('The Long Night'); time.sleep(1); shot('menu'); texts(); tap('Let me read every page*'); time.sleep(1); tap('Climb*'); time.sleep(1); wait('Filming this page', 90); shot('straight'); assert not any('Nothing is filmed' in w for w in words()); tap('Page 1'); time.sleep(1.5); assert 'Page 3' in texts(); shot('three-pages')
+def night():
+    sh('cmd uimode night yes'); time.sleep(2); tap('Page 3'); time.sleep(1); shot('dark')
+ALL = [sheet, held, part, edit, filmit, own, turnback, rethink, film2, off, night]
 for f in ALL: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-30000:])

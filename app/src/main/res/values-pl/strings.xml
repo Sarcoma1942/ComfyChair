@@ -2316,6 +2316,11 @@
     <string name="quest_else_then">Możesz przeczytać i zmienić stronę, zanim zostanie sfilmowana.</string>
     <string name="quest_read_first">Pozwól mi przeczytać każdą stronę przed filmowaniem</string>
     <string name="quest_on">Włączone</string>
+    <string name="quest_part">Przepisz fragment</string>
+    <string name="quest_part_text">Dotknij zdań, które mają się zmienić. Bez wyboru zmieni się cała strona.</string>
+    <string name="quest_part_hint">Niech to będzie straszniejsze</string>
+    <string name="quest_part_go">Przepisz ten fragment</string>
+    <string name="quest_part_all">Przepisz całą stronę</string>
     <string name="quest_film_page">Sfilmuj tę stronę</string>
     <string name="quest_film_again">Sfilmuj tę stronę ponownie</string>
     <string name="quest_write_again">Napisz tę stronę od nowa</string>

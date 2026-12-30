@@ -91,12 +91,13 @@ data class Page(
  * @param story Who and what is in it as it's filmed: the cast, the places, the look and the time
  * @param isCast It's been found out who's in it
  * @param openId The page that's shown
- * @param readFirst Every page waits to be read before it's filmed, and not only those that come of the reader's own ideas
+ * @param readFirst Every page waits to be read before it's filmed
+ * @param lastId The page that was gone on to last: turning back from it doesn't lose sight of it
  */
 data class Adventure(
     val id: String, val idea: String = "", val players: List<Pair<String, Sex>> = emptyList(), val length: Int = LENGTHS[1], val clips: Int = 2,
     val story: Story = Story(id), val isCast: Boolean = false, val pages: List<Page> = emptyList(), val openId: String = "",
-    val readFirst: Boolean = false
+    val readFirst: Boolean = true, val lastId: String = ""
 ) {
     val title: String get() = story.title
 
@@ -109,6 +110,19 @@ data class Adventure(
     /** The pages that lead to the page [id], from the first, and itself. */
     fun path(id: String?): List<Page> = generateSequence(page(id)) { page(it.parent) }.toList().asReversed()
 
+    /** The pages of the way that's shown: those that lead to the open one, and those it has been gone on to from there. */
+    val way: List<Page>
+        get() {
+            val taken = path(lastId).map { it.id }
+            val before = path(open?.id)
+            // Another way was tried: the one taken last
+            val after = generateSequence(open) { now -> pages.filter { it.parent == now.id }.let { next -> next.firstOrNull { it.id in taken } ?: next.lastOrNull() } }.drop(1)
+            return before + after
+        }
+
+    /** With the page [id] shown. */
+    fun turnTo(id: String): Adventure = copy(openId = id, lastId = if (path(lastId).any { it.id == id }) lastId else id)
+
     /** What was chosen to get to [page]. */
     fun chosen(page: Page): Choice? = page(page.parent)?.choices?.firstOrNull { it.pageId == page.id }
 
@@ -119,19 +133,16 @@ data class Adventure(
     fun choose(pageId: String, text: String, newId: String): Adventure {
         val page = page(pageId) ?: return this
         val known = page.choices.firstOrNull { it.text == text }
-        if (known?.pageId != null && page(known.pageId) != null) return copy(openId = known.pageId)
+        if (known?.pageId != null && page(known.pageId) != null) return turnTo(known.pageId)
         val chosen = (known ?: Choice(text, own = true)).copy(pageId = newId)
         val choices = if (known == null) page.choices + chosen else page.choices.map { if (it == known) chosen else it }
-        return with(pageId) { it.copy(choices = choices, seen = true) }.let { it.copy(pages = it.pages + Page(newId, pageId), openId = newId) }
+        return with(pageId) { it.copy(choices = choices, seen = true) }.let { it.copy(pages = it.pages + Page(newId, pageId), openId = newId, lastId = newId) }
     }
 
     /** The reader's own choice that led to the page [id], in other words. */
     fun rethink(id: String, text: String): Adventure = page(id)?.parent?.let { parent ->
         with(parent) { before -> before.copy(choices = before.choices.map { if (it.pageId == id && it.own) it.copy(text = text) else it }) }
     } ?: this
-
-    /** Whether [page], just written, waits to be read. */
-    fun holds(page: Page): Boolean = readFirst || chosen(page)?.own == true
 
     /**
      * The page [id] to be filmed with the words [text]. Where they aren't those that were written, how it goes on
@@ -152,7 +163,7 @@ data class Adventure(
         return copy(pages = pages.filter { it.id !in gone }.map { if (it.id == id) Page(it.id, it.parent) else it }, openId = if (openId in gone) id else openId)
     }
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("idea", idea).put("length", length).put("clips", clips).put("story", story.toJson()).put("isCast", isCast).put("openId", openId).put("readFirst", readFirst)
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("idea", idea).put("length", length).put("clips", clips).put("story", story.toJson()).put("isCast", isCast).put("openId", openId).put("readFirst", readFirst).put("lastId", lastId)
         .put("players", JSONArray().apply { players.forEach { (name, sex) -> put(JSONObject().put("name", name).put("sex", sex.name)) } })
         .put("pages", JSONArray().apply { pages.forEach { put(it.toJson()) } })
 
@@ -169,7 +180,7 @@ data class Adventure(
                 id = id, idea = o.optString("idea"), players = list("players").map { it.optString("name") to Sex.of(it.optString("sex")) },
                 length = o.optInt("length", LENGTHS[1]), clips = o.optInt("clips", 2), story = o.optJSONObject("story")?.let(Story::fromJson) ?: Story(id),
                 isCast = o.optBoolean("isCast"), pages = list("pages").mapNotNull(Page::fromJson), openId = o.optString("openId"),
-                readFirst = o.optBoolean("readFirst")
+                readFirst = o.optBoolean("readFirst", true), lastId = o.optString("lastId")
             )
         }
     }

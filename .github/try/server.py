@@ -33,6 +33,12 @@ ANSWERS = {}
 def answer(q):
     """What the model would say: the cast, or a scene for every two sentences"""
     if os.path.exists('/tmp/badanswer'): os.remove('/tmp/badanswer'); return "I'm sorry, I can't do that."
+    if 'the editor of a choose your own adventure' in q:
+        print('REWRITE ASKED', q[-2600:], flush=True); import time; time.sleep(3)
+        return 'The door bursts into splinters. "Shit!" Anna screams.'
+    if 'WRITTEN ALREADY' in q:
+        print('CHOICES ASKED', q[-2600:], flush=True)
+        return 'CHOICE | WORKS | Kick the splinters away | she is free\nCHOICE | COSTS | Scream louder | it hears\nCHOICE | ENDS | Open door 9 and shout | it waits'
     if 'choose your own adventure book' in q:
         n = q.count('\nPage ') + 1; print('PAGE ASKED', n, q[-3200:], flush=True)
         story = f'Anna runs down hall {n} of the old mansion with a torch in her hand. "Ben, where are you?" she shouts. A door slams behind her. Something heavy comes up the stairs, one step at a time.'

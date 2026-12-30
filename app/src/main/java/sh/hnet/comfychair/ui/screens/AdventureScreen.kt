@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -106,6 +107,7 @@ import sh.hnet.comfychair.model.Choice
 import sh.hnet.comfychair.model.Ending
 import sh.hnet.comfychair.model.FilmLength
 import sh.hnet.comfychair.model.Page
+import sh.hnet.comfychair.model.PageRewrite
 import sh.hnet.comfychair.navigation.MainRoute
 import sh.hnet.comfychair.storage.PeopleStorage
 import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
@@ -147,7 +149,9 @@ fun AdventureScreen(adventure: Adventure, adventures: List<Adventure>, storyboar
 
     val clips = if (board?.complete == true) board.takes.map(FilmMaker::clip) else emptyList()
     val player = if (clips.isEmpty()) null else rememberPagePlayer(page.id, clips) { AdventureMaker.seen(adventure.id, page.id) }
-    val choosing = page.written && (page.seen || reading)
+    // Still to be read, and changed where that's wanted, before it's filmed
+    val checking = page.held && (step == null || step == AdventureMaker.Step.REWRITING)
+    val choosing = page.written && !page.held && (page.seen || reading)
 
     Column(Modifier.fillMaxSize()) {
         AdventureMenu(adventure, page, adventures, storyboards, film, onNew)
@@ -161,7 +165,7 @@ fun AdventureScreen(adventure: Adventure, adventures: List<Adventure>, storyboar
             } else Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp, if (reading) Alignment.Top else Alignment.CenterVertically)) {
                 adventure.chosen(page)?.let { Text(stringResource(R.string.quest_chose, it.text), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                 val making = board?.making == true
-                if (page.held && step == null) Check(adventure, page, Modifier.weight(1f))
+                if (checking) Check(adventure, page, Modifier.weight(1f))
                 else if (step != null || making) {
                     val clock = rememberFilmClock(listOfNotNull(board))
                     val work = board?.let { works[it.id] }
@@ -199,7 +203,7 @@ fun AdventureScreen(adventure: Adventure, adventures: List<Adventure>, storyboar
             }
         }
         if (player != null && reading) Words(page, adventure.chosen(page), Modifier.heightIn(max = 180.dp).padding(horizontal = 16.dp, vertical = 10.dp))
-        if (page.held && step == null) Approve(adventure, page, state.modelsLoaded, film)
+        if (checking) Approve(adventure, page, state.modelsLoaded, step != null, film)
         else if (page.written) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 14.dp),
@@ -237,7 +241,8 @@ private fun Words(page: Page, chosen: Choice?, modifier: Modifier) = Column(modi
 /** What was written of [page], to be read and changed before it's filmed. What's changed is kept at once. */
 @Composable
 private fun Check(adventure: Adventure, page: Page, modifier: Modifier) {
-    var text by rememberSaveable(page.id, page.text) { mutableStateOf(page.draft ?: page.text) }
+    val rewrites by AdventureMaker.rewrites.collectAsState()
+    var text by rememberSaveable(page.id, page.text, rewrites[page.id]?.before?.size ?: 0) { mutableStateOf(page.draft ?: page.text) }
     Text(stringResource(R.string.quest_check), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedTextField(
         text, {
@@ -249,19 +254,26 @@ private fun Check(adventure: Adventure, page: Page, modifier: Modifier) {
 
 /** Has [page] filmed as it is now, or written again: from another idea where it was the reader's own. */
 @Composable
-private fun Approve(adventure: Adventure, page: Page, ready: Boolean, film: (String) -> Unit) {
+private fun Approve(adventure: Adventure, page: Page, ready: Boolean, busy: Boolean, film: (String) -> Unit) {
     var typing by remember(page.id) { mutableStateOf(false) }
+    var rewriting by rememberSaveable(page.id) { mutableStateOf(false) }
     val own = adventure.chosen(page)?.takeIf { it.own }
     val text = page.draft ?: page.text
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { if (own != null) typing = true else AdventureMaker.writeAgain(adventure.id, page.id, film) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            FilledTonalButton(onClick = { rewriting = true }, enabled = ready && text.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.quest_part), modifier = Modifier.padding(start = 8.dp))
+            }
+            OutlinedButton(enabled = !busy, onClick = { if (own != null) typing = true else AdventureMaker.writeAgain(adventure.id, page.id, film) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(if (own != null) Icons.Rounded.Edit else Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(if (own != null) R.string.quest_rethink else R.string.quest_write_again), modifier = Modifier.padding(start = 8.dp))
             }
-            WideButton(Icons.Rounded.Movie, R.string.quest_film_page, ready && text.isNotBlank()) { AdventureMaker.approve(adventure.id, page.id, text, film) }
+            WideButton(Icons.Rounded.Movie, R.string.quest_film_page, ready && !busy && text.isNotBlank()) { AdventureMaker.approve(adventure.id, page.id, text, film) }
         }
     }
+    if (rewriting) RewriteSheet(adventure, page, text, busy) { rewriting = false }
     if (typing && own != null) OwnChoice(own.text, onDismiss = { typing = false }) { idea ->
         typing = false
         AdventureMaker.rethink(adventure.id, page.id, idea, film)
@@ -309,6 +321,55 @@ private fun ColumnScope.Decide(adventure: Adventure, page: Page, film: (String) 
     }
 }
 
+/** The sentences of [page], to pick some of and say what's to become of them; none picked is all of them. */
+@Composable
+private fun RewriteSheet(adventure: Adventure, page: Page, text: String, busy: Boolean, onDismiss: () -> Unit) {
+    val rewrites by AdventureMaker.rewrites.collectAsState()
+    val errors by AdventureMaker.errors.collectAsState()
+    val done = rewrites[page.id]
+    val sentences = remember(text) { PageRewrite.sentences(text) }
+    // What's new stays picked, to be gone on with
+    var picked by remember(text) {
+        mutableStateOf(done?.part?.takeUnless { it.first == 0 && it.last >= text.length - 1 }?.let { new ->
+            sentences.indices.filter { sentences[it].first <= new.last && sentences[it].last >= new.first }.takeIf { it.isNotEmpty() }?.let { it.first()..it.last() }
+        })
+    }
+    var wish by rememberSaveable { mutableStateOf("") }
+    val keyboard = LocalSoftwareKeyboardController.current
+    CardSheetFrame(stringResource(R.string.quest_part), onDismiss = onDismiss, footer = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else errors[page.id]?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+            OutlinedTextField(
+                wish, { wish = it }, label = { Text(stringResource(R.string.tale_wish)) }, placeholder = { Text(stringResource(R.string.quest_part_hint)) },
+                maxLines = 3, modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (busy) OutlinedButton(onClick = { AdventureMaker.stop(page.id) }, modifier = Modifier.heightIn(min = 54.dp)) { Text(stringResource(R.string.story_stop)) }
+                else if (done != null && done.before.isNotEmpty()) OutlinedButton(onClick = { AdventureMaker.undoRewrite(adventure.id, page.id) }, modifier = Modifier.heightIn(min = 54.dp)) {
+                    Icon(Icons.Rounded.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.board_undo), modifier = Modifier.padding(start = 8.dp))
+                }
+                Button(enabled = !busy && wish.isNotBlank() && sentences.isNotEmpty(), modifier = Modifier.weight(1f).heightIn(min = 54.dp), onClick = {
+                    keyboard?.hide()
+                    val part = picked?.let { sentences[it.first].first..sentences[it.last].last } ?: text.indices
+                    AdventureMaker.rewrite(adventure.id, page.id, part, wish)
+                }) { Text(stringResource(if (picked == null) R.string.quest_part_all else R.string.quest_part_go)) }
+            }
+        }
+    }) {
+        Text(stringResource(R.string.quest_part_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        sentences.forEachIndexed { i, sentence ->
+            val on = picked?.contains(i) == true
+            Text(
+                text.substring(sentence), style = MaterialTheme.typography.bodyLarge, color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .selectable(selected = on, enabled = !busy) { picked = PageRewrite.pick(picked, i) }.padding(horizontal = 12.dp, vertical = 10.dp)
+            )
+        }
+    }
+}
+
 /** Something to do that isn't among the choices. */
 @Composable
 private fun OwnChoice(idea: String, onDismiss: () -> Unit, onChoose: (String) -> Unit) {
@@ -345,12 +406,13 @@ private fun WideButton(icon: ImageVector, label: Int, enabled: Boolean = true, o
     Text(stringResource(label), modifier = Modifier.padding(start = 8.dp))
 }
 
-/** The pages from the first to the one shown, to turn back to. */
+/** The pages of the way that was taken, to turn to: also those after the one shown. */
 @Composable
 private fun Way(adventure: Adventure, page: Page) {
-    val path = adventure.path(page.id)
+    val path = adventure.way
     val scroll = rememberScrollState()
-    LaunchedEffect(path.size, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    val at = path.indexOfFirst { it.id == page.id }
+    LaunchedEffect(at, path.size, scroll.maxValue) { if (scroll.maxValue != Int.MAX_VALUE && path.size > 1) scroll.scrollTo(scroll.maxValue * at / (path.size - 1)) }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         path.forEachIndexed { i, p ->
             FilterChip(selected = p.id == page.id, onClick = { AdventureMaker.turnTo(adventure.id, p.id) }, label = { Text(stringResource(R.string.quest_page, i + 1)) })
@@ -438,7 +500,7 @@ fun AdventureSheet(people: List<PeopleStorage.Person>, storyboards: StoryboardVi
     var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var length by rememberSaveable { mutableStateOf(Adventure.LENGTHS[1]) }
     var clips by rememberSaveable { mutableStateOf(2) }
-    var readFirst by rememberSaveable { mutableStateOf(false) }
+    var readFirst by rememberSaveable { mutableStateOf(true) }
     var loras by remember { mutableStateOf(emptyList<LoraSelection>()) }
     CardSheetFrame(stringResource(R.string.quest_name), onDismiss = onDismiss) {
         OutlinedTextField(
