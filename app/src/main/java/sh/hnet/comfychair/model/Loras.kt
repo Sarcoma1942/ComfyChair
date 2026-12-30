@@ -170,7 +170,8 @@ object Loras {
         return sources.mapIndexed { i, source ->
             val name = names.getOrNull(source).orEmpty()
             val lora = loras.getOrNull(source)
-            if (i > 0 && loras.getOrNull(sources[i - 1])?.name == lora?.name) null else if (lora == null) name else name.substringBeforeLast(' ')
+            // The very first says so itself
+            if (if (i == 0) lora == null else loras.getOrNull(sources[i - 1])?.name == lora?.name) null else if (lora == null) name else name.substringBeforeLast(' ')
         }
     }
 

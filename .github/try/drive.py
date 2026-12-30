@@ -345,17 +345,17 @@ def several():
     press('Test', last=True); press('Pictures'); time.sleep(1.5); press('New test', last=True); time.sleep(2); sdxl(); look('sheet', 1); pick('SDXL/ink lines', 'SDXL/styles/oil paint'); look('two-picked', 1); fits('Make 3 pictures' in words(), words())
     flick(); press(EACH); flick(); look('each-on', 1); w = words(); fits('Make 11 pictures' in w and 'LoRAs: 2, strengths: 5. With the one without, that makes 11.' in w, w); press('0.40', last=True); press('1.20', last=True); look('three-ticked', 1); fits('Make 7 pictures' in words(), words())
 def made():
-    press('Make 7 pictures'); j = posted(7); fits(chains(j) == [[]] + [[[l, s]] for l in ('ink_lines', 'oil_paint') for s in (.6, .8, 1)] and len({str(x['seeds']) for x in j}) == 1, chains(j)); time.sleep(12); look('grouped', 2); w = words(); print(w); fits(w.count('0.60') == 2 and 'ink lines' in w and 'oil paint' in w and 'ink lines 0.60' not in w, w)
+    press('Make 7 pictures'); j = posted(7); fits(chains(j) == [[]] + [[[l, s]] for l in ('ink_lines', 'oil_paint') for s in (.6, .8, 1)] and len({str(x['seeds']) for x in j}) == 1, chains(j)); time.sleep(12); look('grouped', 2); w = words(); flick(); look('grouped-end', 1); w2 = words(); fits(w.count('Without') == 1 and '0.60' in w and w2.count('0.60') >= 1 and 'oil paint' in w2 and 'ink lines' in w and 'oil paint' in w and 'ink lines 0.60' not in w, w)
 def named():
-    b = [b for s, b in nodes() if s == '0.80'][-1]; press([b[0], b[1] - 100, b[2], b[3] - 100]); look('viewer', 3); fits('oil paint 0.80' in words(), words()); sh('input swipe 900 1100 150 1100 200'); look('viewer-next', 2); fits('oil paint 1.00' in words(), words()); back(); time.sleep(1)
-    hold('0.60', 'held'); fits('ink lines 0.60' in words() and 'Use it at 0.60 for my pictures' in words(), words()); back()
+    b = [b for s, b in nodes() if s == '0.80'][-1]; print(b); press([b[0], b[1] - 100, b[2], b[3] - 100]); look('viewer', 3); fits('oil paint 0.80' in words(), words()); sh('input swipe 900 1100 150 1100 200'); look('viewer-next', 2); fits('oil paint 1.00' in words(), words()); back(); time.sleep(1)
+    flick(False); hold('0.60', 'held'); fits('ink lines 0.60' in words() and 'Use it at 0.60 for my pictures' in words(), words()); back()
 def rounds():
     n = len(shots()); press('Make 7 more'); posted(n + 7); time.sleep(12); look('two-rounds', 1); press('3 across'); look('four-across', 1.5); press('4 across'); look('two-across', 1.5); press('2 across')
 def remembered():
     sh(f'am force-stop {PKG}'); start(); press('Test', last=True); look('restarted', 3); press('New test'); time.sleep(2); pick('SDXL/ink lines'); flick(); look('still-each', 1); fits('Make 4 pictures' in words(), words()); press(EACH); time.sleep(.5); look('each-off', 1); fits('Make 2 pictures' in words() and 'Now each one runs at the strength you last used for it.' in words(), words())
     press('One, by strength') if count('One, by strength') else (flick(False), press('One, by strength')); pick('SDXL/ink lines', one=True); flick(); look('single', 1); fits('Make 4 pictures' in words(), words()); back()
 def single():
-    n = len(shots()); press('New test'); time.sleep(2); press('One, by strength'); pick('SDXL/ink lines', one=True); press('Make 4 pictures'); posted(n + 4); time.sleep(8); look('single-made', 1); w = words(); fits('ink lines' not in w and '0.60' in w, w)
+    n = len(shots()); press('New test'); time.sleep(2); press('One, by strength'); pick('SDXL/ink lines', one=True); press('Make 4 pictures'); posted(n + 4); time.sleep(8); look('single-made', 1); w = words(); fits(w.count('ink lines') == 1 and '0.60' in w, 'ONLY ITS CHIP', w)
 def clips():
     press('Anna', last=True); press('Previews'); time.sleep(2); press('Test LoRAs'); time.sleep(3); pick('h3/film grain', 'h3/neon night'); look('clips-sheet', 1); fits('Make 3 tiny previews' in words(), words()); seen(EACH); press(EACH); flick(); look('clips-each', 1); fits('Make 11 tiny previews' in words(), words())
     for t in ('0.40', '0.60', '1.20'): press(t, last=True)

@@ -141,7 +141,7 @@ class LorasTest {
         val names = tries.map { it.name }
         assertEquals(listOf("Without", "ink wash 0.4", "ink wash 1.0", "b 0.4", "b 1.0"), names)
         val loras = tries.map { it.lora }
-        assertEquals(listOf("Without", "ink wash", null, "b", null, "Without", "ink wash"), Loras.headings(names, loras, listOf(0, 1, 2, 3, 4, 0, 1)))
+        assertEquals(listOf(null, "ink wash", null, "b", null, "Without", "ink wash"), Loras.headings(names, loras, listOf(0, 1, 2, 3, 4, 0, 1)))
         assertEquals(listOf("Without", "0.4"), listOf(0, 1).map { Loras.underHeading(names[it], loras[it]) })
         // One LoRA, or each at one strength, needs none
         assertEquals(emptyList<String?>(), Loras.headings(names.take(3), loras.take(3), listOf(0, 1, 2)))
