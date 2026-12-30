@@ -2001,7 +2001,9 @@
     <string name="preview_more_like">Więcej takich</string>
     <string name="preview_options">Ustawienia podglądów</string>
     <string name="preview_size">Jak małe</string>
-    <string name="preview_size_about">Mniejsze są szybsze, ale cierpią małe twarze. Maleńkie pasują do zbliżeń, Większe do szerokich ujęć.</string>
+    <string name="preview_size_about">Mniejsze są szybsze, ale cierpią małe twarze. Najmniejsze służą do wyboru ruchu i kadru, Większe pasują do szerokich ujęć.</string>
+    <string name="preview_size_smallest">Najmniejsze</string>
+    <string name="preview_across">Ile obok siebie</string>
     <string name="preview_size_tiny">Maleńkie</string>
     <string name="preview_size_small">Małe</string>
     <string name="preview_size_larger">Większe</string>

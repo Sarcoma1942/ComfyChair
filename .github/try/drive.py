@@ -151,7 +151,12 @@ def tabs():
     press('Preview'); time.sleep(.5); shot('tab-full'); tap('Story'); time.sleep(1); shot('story'); tap('Previews'); time.sleep(1); shot('back-on-tab'); find('Tap one to make*'); tap('Create'); time.sleep(1); find('Generate'); find('Anna'); shot('create-again'); tap('Previews')
 def new():
     tap('New'); time.sleep(2); shot('new-again'); tap('Make 4 tiny previews'); time.sleep(6); shot('two-sets'); print(words()); assert count('Anna') >= 2
-for f in ([empty, fromtab, tabs, new] if os.environ.get('PART') == 'a' else [board, sheet, page, surprise, still]): step(f)
+def sizes():
+    tap('Preview settings'); time.sleep(2); shot('settings'); print(words()); find('How many across'); find('Smallest'); tap('Smallest'); tap('4'); shot('settings-4'); back(); time.sleep(3); shot('four-across'); print(count('Preview'))
+    tap('Make 6 more') if 'Make 6 more' in words() else tap('Make 4 more'); time.sleep(1); quiet(); time.sleep(2); shot('four-more')
+    press('Preview'); time.sleep(4); shot('four-full'); wait('Full clip', 150); time.sleep(1); shot('four-full-ready')
+    tap('Preview settings'); time.sleep(2); tap('2'); back(); time.sleep(3); shot('two-across')
+for f in ([empty, fromtab, sizes] if os.environ.get('PART') == 'a' else [board, sheet, page, onward]): step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(sh(f'ls -la /data/data/{PKG}/files/previews'))
 print(open('/tmp/server.log').read()[-30000:])

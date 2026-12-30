@@ -110,6 +110,7 @@ async def tiny(pid, g, prefix):
     global made
     whole = 'comfychair_previews' not in prefix
     ups = any(v['class_type'] == 'MiniMaxH3LatentUpscaleWithModel' for v in g.values())
+    print('SIZE', [v['inputs'].get('values.c') for v in g.values() if v['class_type'] == 'ComfyMathExpression' and 'sqrt' in str(v['inputs'].get('expression'))], flush=True)
     print('TINY' if not whole else 'WHOLE', prefix, 'upscaler' if ups else 'plain', sorted({v['class_type'] for v in g.values()}), [v['inputs'].get('noise_seed') for v in g.values() if v['class_type'] == 'RandomNoise'], flush=True)
     lost = [(n, k, v) for n, d in g.items() for k, v in d['inputs'].items() if isinstance(v, list) and len(v) == 2 and isinstance(v[1], int) and str(v[0]) not in g]
     if lost: print('LOST LINKS', lost, flush=True)

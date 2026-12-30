@@ -1913,7 +1913,9 @@
     <string name="preview_more_like">Mehr davon</string>
     <string name="preview_options">Vorschau-Einstellungen</string>
     <string name="preview_size">Wie klein</string>
-    <string name="preview_size_about">Kleiner ist schneller, aber kleine Gesichter leiden. Winzig passt für Nahaufnahmen, Größer für weite Einstellungen.</string>
+    <string name="preview_size_about">Kleiner ist schneller, aber kleine Gesichter leiden. Am kleinsten reicht, um Bewegung und Bildausschnitt auszusuchen; Größer passt für weite Einstellungen.</string>
+    <string name="preview_size_smallest">Am kleinsten</string>
+    <string name="preview_across">Wie viele nebeneinander</string>
     <string name="preview_size_tiny">Winzig</string>
     <string name="preview_size_small">Klein</string>
     <string name="preview_size_larger">Größer</string>

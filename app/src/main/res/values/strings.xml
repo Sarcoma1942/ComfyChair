@@ -1948,7 +1948,9 @@
     <string name="preview_more_like">More like this</string>
     <string name="preview_options">Preview settings</string>
     <string name="preview_size">How small</string>
-    <string name="preview_size_about">Smaller is quicker, but small faces suffer. Tiny suits close-ups; Larger suits wide shots.</string>
+    <string name="preview_size_about">Smaller is quicker, but small faces suffer. Smallest is for picking movement and framing; Larger suits wide shots.</string>
+    <string name="preview_size_smallest">Smallest</string>
+    <string name="preview_across">How many across</string>
     <string name="preview_size_tiny">Tiny</string>
     <string name="preview_size_small">Small</string>
     <string name="preview_size_larger">Larger</string>

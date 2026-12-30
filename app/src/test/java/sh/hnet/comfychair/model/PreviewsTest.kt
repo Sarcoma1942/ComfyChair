@@ -25,8 +25,9 @@ class PreviewsTest {
 
     @Test
     fun choicesAreKept() {
-        val choice = PreviewChoice(0.4, 0.35, 12, goOn = false)
+        val choice = PreviewChoice(0.05, 0.35, 12, goOn = false, across = 4)
         assertEquals(choice, PreviewChoice.fromJson(JSONObject(choice.toJson().toString())))
         assertEquals(PreviewChoice(), PreviewChoice.fromJson(null))
+        assertEquals(PreviewChoice(count = 4), PreviewChoice.fromJson(JSONObject("""{"megapixels": 0.2, "count": 4}""")))
     }
 }
