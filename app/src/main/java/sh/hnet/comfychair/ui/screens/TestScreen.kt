@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -316,6 +317,15 @@ private fun AlwaysOn(loras: List<LoraSelection>, shelf: LoraShelf, onAdd: () -> 
     }
 }
 
+/** What the key of a heading in a test starts with */
+internal const val HEAD = "head/"
+
+/** Says which LoRA the ones below are of. */
+@Composable
+internal fun TestHeading(name: String) = Text(
+    name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp)
+)
+
 private fun TestPicture.source() = GalleryThumbnails.Source(MediaCacheKey(promptId.orEmpty(), file.orEmpty()), false, folder, type)
 
 @Composable
@@ -328,6 +338,9 @@ private fun TestPictures(test: PictureTest, across: Int, onHold: (String) -> Uni
     var shape by remember(test.id) { mutableFloatStateOf(1f) }
     val gap = if (across > 2) 4.dp else 6.dp
 
+    // Several LoRAs at several strengths are shown LoRA by LoRA
+    val heads = remember(test) { Loras.headings(test.names, test.loras, test.pictures.map { it.source }) }
+
     fun tap(picture: TestPicture) {
         if (picture.error != null) return PictureTester.again(picture.id)
         if (!picture.ready) return
@@ -338,8 +351,9 @@ private fun TestPictures(test: PictureTest, across: Int, onHold: (String) -> Uni
             // The Undo of the last deletion would be offered in the Gallery, which isn't what's under the viewer
             onClosed = { GalleryRepository.getInstance().commitPendingDeletion() },
             onPage = { item ->
-                val at = test.pictures.indexOfFirst { it.promptId == item.promptId }
-                if (at >= 0 && grid.layoutInfo.visibleItemsInfo.none { it.index == at }) scope.launch { grid.scrollToItem(at) }
+                val which = test.pictures.indexOfFirst { it.promptId == item.promptId }
+                val at = which + heads.take(which + 1).count { it != null }
+                if (which >= 0 && grid.layoutInfo.visibleItemsInfo.none { it.index == at }) scope.launch { grid.scrollToItem(at) }
             }
         )
     }
@@ -356,8 +370,10 @@ private fun TestPictures(test: PictureTest, across: Int, onHold: (String) -> Uni
             verticalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxWidth().noteSwipes(swiped)
         ) {
-            items(test.pictures, key = { it.id }) { picture ->
-                TestTile(picture, test.nameOf(picture), px, shape, small = across > 2, onShape = { shape = it }, onTap = { if (!swiped[0]) tap(picture) }, onHold = { onHold(picture.id) })
+            test.pictures.forEachIndexed { i, picture ->
+                heads.getOrNull(i)?.let { item(key = "$HEAD${picture.id}", span = { GridItemSpan(maxLineSpan) }, contentType = HEAD) { TestHeading(it) } }
+                val name = test.nameOf(picture).let { if (heads.isEmpty()) it else Loras.underHeading(it, test.loras.getOrNull(picture.source)) }
+                item(key = picture.id) { TestTile(picture, name, px, shape, small = across > 2, onShape = { shape = it }, onTap = { if (!swiped[0]) tap(picture) }, onHold = { onHold(picture.id) }) }
             }
         }
     }

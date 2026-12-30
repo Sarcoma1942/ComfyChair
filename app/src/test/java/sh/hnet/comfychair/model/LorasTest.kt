@@ -135,6 +135,20 @@ class LorasTest {
     }
 
     @Test
+    fun `several LoRAs at several strengths`() {
+        val tried = Loras.atEach(listOf("a/ink_wash.safetensors", "b.safetensors"), listOf(0.4f, 1f))
+        val tries = Loras.tries(emptyList(), tried, "Without") { "$it" }
+        val names = tries.map { it.name }
+        assertEquals(listOf("Without", "ink wash 0.4", "ink wash 1.0", "b 0.4", "b 1.0"), names)
+        val loras = tries.map { it.lora }
+        assertEquals(listOf(null, "ink wash", null, "b", null, "Without", "ink wash"), Loras.headings(names, loras, listOf(0, 1, 2, 3, 4, 0, 1)))
+        assertEquals(listOf("Without", "0.4"), listOf(0, 1).map { Loras.underHeading(names[it], loras[it]) })
+        // One LoRA, or each at one strength, needs none
+        assertEquals(emptyList<String?>(), Loras.headings(names.take(3), loras.take(3), listOf(0, 1, 2)))
+        assertEquals(emptyList<String?>(), Loras.headings(listOf("Without", "a", "b"), listOf(null, tried[0], tried[2]), listOf(0, 1, 2)))
+    }
+
+    @Test
     fun `folders as they are on the PC`() {
         val names = listOf("top.safetensors", "SDXL\\styles\\ink.safetensors", "SDXL/b.safetensors", "SDXL/A.safetensors", "h3/ink.safetensors", "SDXL2/c.safetensors")
         val top = Loras.folder(names, "")

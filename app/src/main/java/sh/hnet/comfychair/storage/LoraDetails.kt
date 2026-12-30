@@ -75,6 +75,16 @@ object LoraDetails {
 
     fun setFolder(wanted: LoraFor, path: String) = prefs().edit().putString("folder/${wanted.name}", path).apply()
 
+    /** Whether different LoRAs are each tested at several strengths. Kept like the folders. */
+    var testsEach: Boolean
+        get() = prefs().getBoolean("test/each", false)
+        set(value) = prefs().edit().putBoolean("test/each", value).apply()
+
+    /** The strengths LoRAs were last tested at. */
+    var testStrengths: List<Float>
+        get() = prefs().getString("test/strengths", null).orEmpty().split(' ').mapNotNull { it.toFloatOrNull() }.filter { it in Loras.STRENGTHS }.ifEmpty { Loras.FIRST_STRENGTHS }
+        set(value) = prefs().edit().putString("test/strengths", value.joinToString(" ")).apply()
+
     /** What [name] is made for: as the user says, else by its name, else by what its file says. */
     fun madeFor(name: String, all: Map<String, LoraDetail> = _all.value): LoraFor {
         val detail = all[Loras.key(name)]

@@ -2388,6 +2388,10 @@
     <string name="test_loras_pictures">Tick the ones to try. You get one picture without them and one with each, all with the same seed, so what differs is the LoRA.</string>
     <string name="test_strengths_pictures">Pick one. You get one picture without it and one at each strength, all with the same seed.</string>
     <string name="test_no_loras">This workflow can\'t take LoRAs. Choose another one.</string>
+    <string name="test_each">Each at several strengths</string>
+    <string name="test_each_off">Now each one runs at the strength you last used for it.</string>
+    <string name="test_each_on">Every LoRA you pick is tried at each strength ticked below.</string>
+    <string name="test_each_count">LoRAs: %1$d, strengths: %2$d. With the one without, that makes %3$d.</string>
     <string name="test_always">On in every picture: %1$s</string>
     <string name="test_always_title">Always on</string>
     <string name="test_always_about">These are in every picture of the test, such as a 4-step LoRA. They stay on for your other pictures too.</string>

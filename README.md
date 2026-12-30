@@ -18,6 +18,10 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 349:** **Test several LoRAs, each at several strengths.** On the Test tab, for clips and pictures, **Different LoRAs** has a new switch: **Each at several strengths**. Every LoRA you pick is made at each strength you tick, all with the same seed, with one without any for comparison.
+  - It says how many that makes before you start.
+  - They're shown LoRA by LoRA, with the strength on each one. The name and strength are under the picture when you open it.
+  - The switch and the strengths you ticked are remembered. With it off, each LoRA runs at the strength you last used for it, as before.
 - **Build 346:** **Always-on LoRAs and all the options, right in the picture test.** New test on Test > Pictures has two new parts.
   - **Always on** shows the LoRAs that are in every picture of the test, such as a 4-step one. Add one with **Always add a LoRA**, tap it to change how strong it is, or take it off with the ×. They stay on for your other pictures too.
   - **Options** shows the sampler, scheduler and CFG, and opens all the settings. The scheduler is under **Sampling**.

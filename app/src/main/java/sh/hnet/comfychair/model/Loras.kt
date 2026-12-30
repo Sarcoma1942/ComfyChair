@@ -143,16 +143,40 @@ object Loras {
 
     /**
      * [chain] without any of [tried], which goes by [plain], and with each of them besides. One LoRA at several strengths
-     * goes by those, as [strength] writes them.
+     * goes by those, as [strength] writes them; several at several strengths go by both.
      */
     fun tries(chain: List<LoraSelection>, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Try> {
         val byStrength = tried.size > 1 && single(tried) != null
+        val byBoth = isGrouped(tried)
         val rest = always(chain, tried)
         // Files of the same name in two folders go by those too
-        val twice = tried.groupBy { label(it.name) }.filterValues { it.size > 1 }.keys
+        val twice = tried.map { it.name }.distinct().groupBy(::label).filterValues { it.size > 1 }.keys
         fun called(lora: LoraSelection) = label(lora.name).let { if (it in twice) "${folderOf(lora.name)}/$it".trimStart('/') else it }
-        return listOf(Try(plain, rest)) + tried.map { Try(if (byStrength) strength(it.strength) else called(it), rest + it, it) }
+        return listOf(Try(plain, rest)) + tried.map { Try(if (byStrength) strength(it.strength) else if (byBoth) "${called(it)} ${strength(it.strength)}" else called(it), rest + it, it) }
     }
+
+    /** Each LoRA of [names] at each of the [strengths], one LoRA after the other. */
+    fun atEach(names: List<String>, strengths: List<Float>): List<LoraSelection> = names.flatMap { name -> strengths.map { LoraSelection(name, it) } }
+
+    /** Whether [loras] are several, with one or more of them at several strengths: they're shown LoRA by LoRA. */
+    fun isGrouped(loras: List<LoraSelection?>): Boolean = loras.filterNotNull().groupBy { it.name }.let { by -> by.size > 1 && by.any { it.value.size > 1 } }
+
+    /**
+     * What's written above each of those shown in the order of their [sources], where another LoRA begins; null where
+     * none does. [names] and [loras] are those of the test. Empty when they aren't shown LoRA by LoRA.
+     */
+    fun headings(names: List<String>, loras: List<LoraSelection?>, sources: List<Int>): List<String?> {
+        if (!isGrouped(loras)) return emptyList()
+        return sources.mapIndexed { i, source ->
+            val name = names.getOrNull(source).orEmpty()
+            val lora = loras.getOrNull(source)
+            // The very first says so itself
+            if (if (i == 0) lora == null else loras.getOrNull(sources[i - 1])?.name == lora?.name) null else if (lora == null) name else name.substringBeforeLast(' ')
+        }
+    }
+
+    /** What [name], one of a test's, is called under such a heading: how strong it is. */
+    fun underHeading(name: String, lora: LoraSelection?): String = if (lora == null) name else name.substringAfterLast(' ')
 
     /** Boards to compare LoRAs by: [board] with each of the [tries]. */
     fun compare(board: Board, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Surprise.Mix> =
