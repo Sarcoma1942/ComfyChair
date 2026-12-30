@@ -2321,6 +2321,7 @@
     <string name="quest_part_hint">Niech to będzie straszniejsze</string>
     <string name="quest_part_go">Przepisz ten fragment</string>
     <string name="quest_part_all">Przepisz całą stronę</string>
+    <string name="quest_ends">Historia kończy się na tej stronie</string>
     <string name="quest_film_page">Sfilmuj tę stronę</string>
     <string name="quest_film_again">Sfilmuj tę stronę ponownie</string>
     <string name="quest_write_again">Napisz tę stronę od nowa</string>

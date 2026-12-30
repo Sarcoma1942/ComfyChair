@@ -2237,6 +2237,7 @@
     <string name="quest_part_hint">Make this more scary</string>
     <string name="quest_part_go">Rewrite this part</string>
     <string name="quest_part_all">Rewrite the whole page</string>
+    <string name="quest_ends">The story ends with this page</string>
     <string name="quest_film_page">Film this page</string>
     <string name="quest_film_again">Film this page again</string>
     <string name="quest_write_again">Write this page again</string>

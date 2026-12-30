@@ -76,7 +76,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -257,6 +257,7 @@ private fun Check(adventure: Adventure, page: Page, modifier: Modifier) {
 private fun Approve(adventure: Adventure, page: Page, ready: Boolean, busy: Boolean, film: (String) -> Unit) {
     var typing by remember(page.id) { mutableStateOf(false) }
     var rewriting by rememberSaveable(page.id) { mutableStateOf(false) }
+    var ends by rememberSaveable(page.id, page.ending) { mutableStateOf(page.ending != null) }
     val own = adventure.chosen(page)?.takeIf { it.own }
     val text = page.draft ?: page.text
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -270,7 +271,14 @@ private fun Approve(adventure: Adventure, page: Page, ready: Boolean, busy: Bool
                 Icon(if (own != null) Icons.Rounded.Edit else Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(if (own != null) R.string.quest_rethink else R.string.quest_write_again), modifier = Modifier.padding(start = 8.dp))
             }
-            WideButton(Icons.Rounded.Movie, R.string.quest_film_page, ready && !busy && text.isNotBlank()) { AdventureMaker.approve(adventure.id, page.id, text, film) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(ends, role = Role.Switch) { ends = it }.padding(horizontal = 4.dp, vertical = 2.dp)
+            ) {
+                Text(stringResource(R.string.quest_ends), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = ends, onCheckedChange = null)
+            }
+            WideButton(Icons.Rounded.Movie, R.string.quest_film_page, ready && !busy && text.isNotBlank()) { AdventureMaker.approve(adventure.id, page.id, text, ends, film) }
         }
     }
     if (rewriting) RewriteSheet(adventure, page, text, busy) { rewriting = false }
@@ -335,8 +343,9 @@ private fun RewriteSheet(adventure: Adventure, page: Page, text: String, busy: B
         })
     }
     var wish by rememberSaveable { mutableStateOf("") }
-    val keyboard = LocalSoftwareKeyboardController.current
     CardSheetFrame(stringResource(R.string.quest_part), onDismiss = onDismiss, footer = {
+        // The sheet's own, which isn't the screen's
+        val focus = LocalFocusManager.current
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             else errors[page.id]?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
@@ -351,7 +360,7 @@ private fun RewriteSheet(adventure: Adventure, page: Page, text: String, busy: B
                     Text(stringResource(R.string.board_undo), modifier = Modifier.padding(start = 8.dp))
                 }
                 Button(enabled = !busy && wish.isNotBlank() && sentences.isNotEmpty(), modifier = Modifier.weight(1f).heightIn(min = 54.dp), onClick = {
-                    keyboard?.hide()
+                    focus.clearFocus()
                     val part = picked?.let { sentences[it.first].first..sentences[it.last].last } ?: text.indices
                     AdventureMaker.rewrite(adventure.id, page.id, part, wish)
                 }) { Text(stringResource(if (picked == null) R.string.quest_part_all else R.string.quest_part_go)) }

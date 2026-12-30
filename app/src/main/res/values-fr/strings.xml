@@ -2254,6 +2254,7 @@
     <string name="quest_part_hint">Rends ça plus effrayant</string>
     <string name="quest_part_go">Réécrire ce passage</string>
     <string name="quest_part_all">Réécrire toute la page</string>
+    <string name="quest_ends">L\'histoire se termine à cette page</string>
     <string name="quest_film_page">Filmer cette page</string>
     <string name="quest_film_again">Filmer cette page à nouveau</string>
     <string name="quest_write_again">Réécrire cette page</string>

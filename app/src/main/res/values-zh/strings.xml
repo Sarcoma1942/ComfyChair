@@ -2147,6 +2147,7 @@
     <string name="quest_part_hint">让这里更吓人</string>
     <string name="quest_part_go">改写这一部分</string>
     <string name="quest_part_all">改写整页</string>
+    <string name="quest_ends">故事到这一页结束</string>
     <string name="quest_film_page">拍摄这一页</string>
     <string name="quest_film_again">重新拍摄这一页</string>
     <string name="quest_write_again">重写这一页</string>

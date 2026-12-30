@@ -2201,6 +2201,7 @@
     <string name="quest_part_hint">Mach das gruseliger</string>
     <string name="quest_part_go">Diesen Teil umschreiben</string>
     <string name="quest_part_all">Ganze Seite umschreiben</string>
+    <string name="quest_ends">Die Geschichte endet mit dieser Seite</string>
     <string name="quest_film_page">Diese Seite filmen</string>
     <string name="quest_film_again">Diese Seite neu filmen</string>
     <string name="quest_write_again">Diese Seite neu schreiben</string>

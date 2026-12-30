@@ -17,6 +17,7 @@ class PageRewriteTest {
             parts.map { text.substring(it) }
         )
         assertEquals(listOf("安娜跑了。", "门关上了！"), "安娜跑了。门关上了！".let { t -> PageRewrite.sentences(t).map { t.substring(it) } })
+        assertEquals(listOf("\"Shit!\" Anna screams.", "\"Run!\"", "A door slams far away behind them."), "\"Shit!\" Anna screams. \"Run!\" A door slams far away behind them.".let { t -> PageRewrite.sentences(t).map { t.substring(it) } })
         assertTrue(PageRewrite.sentences("  ").isEmpty())
     }
 
@@ -46,7 +47,11 @@ class PageRewriteTest {
         assertEquals("The door bursts.", read(text.replace("A door slams!", "[[The door bursts.]]")))
         assertEquals("The door bursts.", read(text.replace("A door slams!", "The door bursts.")))
         assertEquals("\"Run!\" Ben yells.", read("\"Run!\" Ben yells."))
+        // What stays, told again, and all of it twice
+        assertEquals("The door bursts.", read("The door bursts. It breathes. The door bursts. It breathes."))
+        assertNull(read("It breathes."))
         assertNull(read("[[A door slams.]]"))
         assertNull(read(""))
+        assertEquals("F***! It __bursts__.".replace("__", ""), read("F***! It __bursts__."))
     }
 }

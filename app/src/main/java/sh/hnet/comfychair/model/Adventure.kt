@@ -145,13 +145,15 @@ data class Adventure(
     } ?: this
 
     /**
-     * The page [id] to be filmed with the words [text]. Where they aren't those that were written, how it goes on
-     * is to be thought of anew, except where the story ends whatever happens.
+     * The page [id] to be filmed with the words [text], as the last one if it [ends] there. Where it goes on from other
+     * words than those that were written, how it does is to be thought of anew.
      */
-    fun approve(id: String, text: String): Adventure = with(id) { page ->
+    fun approve(id: String, text: String, ends: Boolean): Adventure = with(id) { page ->
         val told = text.trim().ifEmpty { page.text }
-        val same = told == page.text || AdventureWriter.ending(this, page) != null
-        page.copy(text = told, held = false, draft = null, choices = if (same) page.choices else emptyList(), ending = if (same) page.ending else null)
+        page.copy(
+            text = told, held = false, draft = null, ending = if (ends) page.ending ?: Ending.GOOD else null,
+            choices = if (ends || told != page.text) emptyList() else page.choices
+        )
     }
 
     /** All the pages that come after the page [id], whichever way. */
@@ -205,6 +207,8 @@ object AdventureWriter {
 
     /** Whether [page] of [adventure] is where the story ends, whatever is written: it's the last, or the choice was fatal. */
     fun ending(adventure: Adventure, page: Page): Ending? {
+        // What's there has been read, and it was said whether that's the end
+        if (page.written) return page.ending
         val fate = adventure.chosen(page)?.fate
         return when {
             fate == Fate.ENDS -> Ending.BAD
@@ -243,9 +247,8 @@ object AdventureWriter {
         }
         if (told != null) {
             append("THIS PAGE, WHICH IS WRITTEN ALREADY\n${told.replace(Regex("\\s*\\n\\s*"), " ")}\n\n")
-            append("RULES\n- The page stays as it is. Think only of what $who could do next, right where it stops.")
+            append("RULES\n- The page stays as it is, so don't write it again. Think only of what $who could do next, right where it stops.")
             append(choiceRules(who, number))
-            append("- If $who is dead at the end of the page, or the story is clearly over, write only the line ENDING | BAD.\n")
             append("\nWrite the choices in the language that the page is written in. Answer only in this form, nothing else:\n")
             append(choiceForm(number))
             return@buildString
@@ -341,9 +344,9 @@ object AdventureWriter {
         }
         val told = if (page.written) page.text else StoryText.clean(text.joinToString("\n"))
         if (!page.written && StoryText.words(told) < LEAST) return null
-        // Only what the reader thought of or wrote may end the story by surprise
+        // Only what the reader thought of may end the story by surprise
         val own = adventure.chosen(page)?.let { it.fate == null } == true
-        val ending = ending(adventure, page) ?: if ((own || page.written) && saidEnd) Ending.BAD else null
+        val ending = ending(adventure, page) ?: if (own && !page.written && saidEnd) Ending.BAD else null
         if (ending != null) return Written(title, told, emptyList(), ending)
         return if (choices.size < 2) null else Written(title, told, order(fair(choices.take(3), adventure.path(page.id).size)), null)
     }

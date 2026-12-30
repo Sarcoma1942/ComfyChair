@@ -196,9 +196,9 @@ object AdventureMaker {
         _rewrites.update { it + (pageId to Rewrites(before.dropLast(1))) }
     }
 
-    /** The page [pageId] has been read: it's filmed with the words [text]. */
-    fun approve(id: String, pageId: String, text: String, film: (String) -> Unit) {
-        change(id) { it.approve(pageId, text) }
+    /** The page [pageId] has been read: it's filmed with the words [text], and the story [ends] with it or goes on. */
+    fun approve(id: String, pageId: String, text: String, ends: Boolean, film: (String) -> Unit) {
+        change(id) { it.approve(pageId, text, ends) }
         _rewrites.update { it - pageId }
         goOn(id, pageId, film)
     }

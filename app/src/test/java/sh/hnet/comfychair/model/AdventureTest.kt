@@ -75,9 +75,9 @@ class AdventureTest {
     @Test
     fun changedWordsNeedNewChoices() {
         val on = begun.told("1").choose("1", "Eat the lamp", "2").told("2").with("2") { it.copy(held = true, draft = "x") }
-        val same = on.approve("2", on.open!!.text + "\n").open!!
+        val same = on.approve("2", on.open!!.text + "\n", false).open!!
         assertTrue(same.choices.size == 3 && !same.held && same.draft == null)
-        val changed = on.approve("2", "She chokes.")
+        val changed = on.approve("2", "She chokes.", false)
         assertTrue(changed.open!!.undecided)
         val question = AdventureWriter.question(changed, changed.open!!)
         assertTrue("WRITTEN ALREADY\nShe chokes." in question && "CHOICE | ENDS" in question && "WHAT THIS PAGE TELLS" !in question)
@@ -85,9 +85,13 @@ class AdventureTest {
         val read = read(changed, "Something else.\nCHOICE | WORKS | Cough\nCHOICE | ENDS | Swallow")!!
         assertEquals("She chokes.", read.text)
         assertEquals(listOf("Cough", "Swallow"), read.choices.map { it.text })
-        assertEquals(Ending.BAD, read(changed, "ENDING | BAD")!!.ending)
-        // The last page ends it anyhow
-        val last = on.copy(length = 2).with("2") { it.copy(choices = emptyList(), ending = Ending.GOOD) }.approve("2", "She wins.").open!!
+        assertNull(read(changed, "ENDING | BAD"))
+        // The reader says whether it ends there, also on what was to be the last page
+        assertEquals(Ending.GOOD, on.approve("2", "She chokes.", true).open!!.ending)
+        val on2 = on.copy(length = 2).with("2") { it.copy(choices = emptyList(), ending = Ending.BAD) }
+        assertEquals(Ending.BAD, on2.approve("2", "She dies.", true).open!!.ending)
+        assertTrue(on2.approve("2", on.open!!.text, false).let { it.open!!.undecided && "CHOICE | ENDS" in AdventureWriter.question(it, it.open!!) })
+        val last = on.copy(length = 2).with("2") { it.copy(choices = emptyList(), ending = Ending.GOOD) }.approve("2", "She wins.", true).open!!
         assertTrue(last.ending == Ending.GOOD && last.text == "She wins.")
     }
 

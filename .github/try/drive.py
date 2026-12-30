@@ -48,7 +48,9 @@ def holding(t, to=None, last=False, name='held'):
 def back(): sh('input keyevent BACK'); time.sleep(1)
 def recover():
     now = [s for s, _ in nodes()]
-    if 'Films' not in now: back(); now = [s for s, _ in nodes()]
+    for _ in range(3):
+        if 'Films' in now: break
+        back(); now = [s for s, _ in nodes()]
     if 'Films' not in now: start()
     story()
 def step(f):
@@ -117,7 +119,7 @@ def part():
     tap('Have a part rewritten'); time.sleep(1.5); shot('part'); t = texts(); assert 'Rewrite the whole page' in t
     tap('A door slams*', last=True); time.sleep(.5); assert 'Rewrite this part' in words()
     tap('What should change?'); sh('input text "Make%sthis%smore%sscary"'); time.sleep(1); shot('part-wish'); texts()
-    if 'Rewrite this part' not in words(): back()
+    
     tap('Rewrite this part'); time.sleep(1); shot('part-busy'); wait('The door bursts', 40); time.sleep(1); shot('part-done'); t = texts(); assert '"Shit!" Anna screams.' in t and 'Undo' in t and not any(w == 'A door slams behind her.' for w in t)
     tap('Undo'); time.sleep(1); t = texts(); assert 'A door slams behind her.' in t and 'Undo' not in t
     tap('A door slams*', last=True); tap('Rewrite this part'); wait('The door bursts', 40); time.sleep(1); back(); time.sleep(1.5); shot('part-in-page'); t = texts(); assert 'The door bursts' in page_text() and 'Something heavy' in page_text()
@@ -125,6 +127,8 @@ def edit():
     x, y = mid(find('Anna runs*')); sh(f'input tap {x} {y}'); time.sleep(1); sh('input keyevent KEYCODE_MOVE_END'); sh('input text "%sRun"'); time.sleep(1); shot('typing'); back(); time.sleep(1); assert 'Run' in page_text(), page_text()
     tap('Gallery', last=True); time.sleep(2); story(); time.sleep(1); shot('kept'); assert 'Run' in page_text() and 'bursts' in page_text()
     sh(f'am force-stop {PKG}'); start(); story(); time.sleep(2); shot('kept-restart'); assert 'Run' in page_text() and 'bursts' in page_text()
+def ends():
+    tap('The story ends with*'); time.sleep(.5); shot('ends'); tap('The story ends with*')
 def filmit():
     tap('Film this page'); time.sleep(.6); shot('choices-asked'); texts(); wait('Filming this page', 120); shot('filming'); wait('Full screen', 120); wait('What do you do?', 40); time.sleep(1); shot('watched'); t = texts(); assert any(w.startswith('Kick') for w in t) and not any(w.startswith('Climb') for w in t)
     tap('Read it'); time.sleep(1); shot('read'); assert any('bursts' in w for w in texts()); tap('Hide the words')
@@ -140,7 +144,7 @@ def off():
     tap('The Long Night'); time.sleep(1); shot('menu'); texts(); tap('Let me read every page*'); time.sleep(1); tap('Climb*'); time.sleep(1); wait('Filming this page', 90); shot('straight'); assert not any('Nothing is filmed' in w for w in words()); tap('Page 1'); time.sleep(1.5); assert 'Page 3' in texts(); shot('three-pages')
 def night():
     sh('cmd uimode night yes'); time.sleep(2); tap('Page 3'); time.sleep(1); shot('dark')
-ALL = [sheet, held, part, edit, filmit, own, turnback, rethink, film2, off, night]
+ALL = [sheet, held, part, edit, ends, filmit, own, turnback, rethink, film2, off, night]
 for f in ALL: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-30000:])
