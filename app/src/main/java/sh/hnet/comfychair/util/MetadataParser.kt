@@ -205,7 +205,7 @@ object MetadataParser {
         if (seed == null) {
             seed = nodeTypes.entries.firstOrNull { it.value == "RandomNoise" }
                 ?.let { nodeInputs[it.key]?.opt("noise_seed") }
-                ?.let { (it as? Number)?.toLong() }
+                ?.let { (it as? Number)?.toLong() ?: (it as? String)?.toLongOrNull() }
         }
         // H3's steps are on their own scheduler node, its size on its own node or worked out by the nodes before it
         if (h3Node != null) {
@@ -255,17 +255,20 @@ object MetadataParser {
     /** The size from an aspect ratio and megapixels, as the Reference to Video workflow has ComfyUI work it out */
     private val SIZE_EXPRESSION = Regex("""max\(32, round\(sqrt\(c \* 1048576 \* ([ab]) / ([ab])\) / 32\) \* 32\)""")
 
+    /** A number as such or as text, as the app sends them */
+    private fun plain(value: Any?): Double? = (value as? Number)?.toDouble() ?: (value as? String)?.toDoubleOrNull()
+
     /** An input's number: typed in, or from the number or size node it's linked to; null when only the server knows it. */
     private fun number(input: Any?, nodeTypes: Map<String, String>, nodeInputs: Map<String, JSONObject>): Double? {
-        if (input is Number) return input.toDouble()
+        plain(input)?.let { return it }
         val source = (input as? org.json.JSONArray)?.optString(0) ?: return null
         val inputs = nodeInputs[source] ?: return null
         return when (nodeTypes[source]) {
-            "PrimitiveInt", "PrimitiveFloat" -> (inputs.opt("value") as? Number)?.toDouble()
+            "PrimitiveInt", "PrimitiveFloat" -> plain(inputs.opt("value"))
             "ComfyMathExpression" -> {
                 val (over, under) = SIZE_EXPRESSION.matchEntire(inputs.optString("expression"))?.destructured ?: return null
                 fun value(name: String) = (inputs.opt("values.$name") as? org.json.JSONArray)?.optString(0)
-                    ?.let { nodeInputs[it]?.opt("value") as? Number }?.toDouble()?.takeIf { it > 0 }
+                    ?.let { plain(nodeInputs[it]?.opt("value")) }?.takeIf { it > 0 }
                 val a = value(over) ?: return null
                 val b = value(under) ?: return null
                 val c = value("c") ?: return null
