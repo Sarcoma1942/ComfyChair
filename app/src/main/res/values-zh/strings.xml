@@ -2280,4 +2280,5 @@
     <string name="wall_send">生成这个提示词的图片</string>
     <string name="wall_new">新建一面图片墙</string>
     <string name="wall_use">把这个提示词放回输入框</string>
+    <string name="prompt_negative_line">负面：%1$s</string>
 </resources>

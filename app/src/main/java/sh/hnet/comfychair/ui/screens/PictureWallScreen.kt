@@ -102,6 +102,7 @@ import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.PictureWall
 import sh.hnet.comfychair.model.ScreenType
 import sh.hnet.comfychair.model.WallPicture
+import sh.hnet.comfychair.model.WallPart
 import sh.hnet.comfychair.model.WallRow
 import sh.hnet.comfychair.repository.GalleryRepository
 import sh.hnet.comfychair.storage.PromptHistoryStorage
@@ -177,7 +178,7 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
         val prompt = if (state.capabilities.hasPositivePrompt) state.positivePrompt else state.selectedWorkflow
         val workflow = viewModel.prepareWall() ?: return AppErrors.report(context, R.string.error_failed_load_workflow)
         val last = wall?.parts?.last()?.id
-        val part = WallMaker.make(prompt, workflow, fresh = wall == null) ?: return AppErrors.report(context, R.string.wall_no_seed)
+        val part = WallMaker.make(prompt, if (state.capabilities.hasNegativePrompt) state.negativePrompt.trim() else "", workflow, fresh = wall == null) ?: return AppErrors.report(context, R.string.wall_no_seed)
         if (wall != null) jump = Jump(part.id, fresh = part.id != last)
         writing = false
         if (state.capabilities.hasPositivePrompt) PromptHistoryStorage(context).record(prompt, TextToImageViewModel.OWNER_ID)
@@ -186,9 +187,10 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
     Column(Modifier.fillMaxSize()) {
         if (wall != null) Wall(
             rows, grid, across, jump, onJumped = { if (jump === it) jump = null },
-            inBar = state.positivePrompt.takeIf { state.capabilities.hasPositivePrompt },
+            inBar = { !state.capabilities.hasPositivePrompt || it.prompt == state.positivePrompt && (!state.capabilities.hasNegativePrompt || it.negative == state.negativePrompt.trim()) },
             onUse = {
-                viewModel.onPositivePromptChange(it)
+                viewModel.onPositivePromptChange(it.prompt)
+                if (state.capabilities.hasNegativePrompt) viewModel.onNegativePromptChange(it.negative)
                 presetViewModel.clearActivePreset()
             },
             Modifier.weight(1f)
@@ -239,7 +241,7 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f)) {
                         PromptDock(
                             state = state,
                             onPositiveChange = viewModel::onPositivePromptChange,
@@ -321,13 +323,13 @@ private fun WallMenu(walls: List<PictureWall>, openId: String?, onNew: () -> Uni
 /**
  * The pictures of a wall under the prompts they're of ([rows]), and more of them as its end comes near.
  *
- * @param inBar The prompt as it's written now; null when the workflow has none
+ * @param inBar Whether that's what is written now
  * @param onUse Writes a prompt of the wall there again
  */
 @Composable
 private fun Wall(
     rows: List<WallRow>, grid: LazyStaggeredGridState, across: Int, jump: Jump?, onJumped: (Jump) -> Unit,
-    inBar: String?, onUse: (String) -> Unit, modifier: Modifier
+    inBar: (WallPart) -> Boolean, onUse: (WallPart) -> Unit, modifier: Modifier
 ) {
     val context = LocalContext.current
     val viewer = LocalMediaViewer.current
@@ -400,7 +402,7 @@ private fun Wall(
                 span = { if (it is WallRow.Head) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
             ) { row ->
                 when (row) {
-                    is WallRow.Head -> PartHead(row.part.prompt, if (inBar == null || inBar == row.part.prompt) null else ({ onUse(row.part.prompt) }))
+                    is WallRow.Head -> PartHead(row.part, if (inBar(row.part)) null else ({ onUse(row.part) }))
                     is WallRow.One -> {
                         val picture = row.picture
                         WallTile(picture, px, shapes[picture.part] ?: shape, onShape = {
@@ -418,15 +420,18 @@ private fun Wall(
 
 /** Where a prompt begins: written out between two lines. A tap shows all of a long one, [onUse] writes it in the bar again. */
 @Composable
-private fun PartHead(prompt: String, onUse: (() -> Unit)?) {
+private fun PartHead(part: WallPart, onUse: (() -> Unit)?) {
     var whole by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { whole = !whole }) {
-            Text(
-                prompt, style = MaterialTheme.typography.bodyMedium, maxLines = if (whole) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp)
-            )
+            Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp)) {
+                Text(part.prompt, style = MaterialTheme.typography.bodyMedium, maxLines = if (whole) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+                if (part.negative.isNotEmpty()) Text(
+                    stringResource(R.string.prompt_negative_line, part.negative), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (whole) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis
+                )
+            }
             if (onUse != null) IconButton(onClick = onUse) { Icon(Icons.Rounded.EditNote, contentDescription = stringResource(R.string.wall_use), tint = MaterialTheme.colorScheme.primary) }
         }
         HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)

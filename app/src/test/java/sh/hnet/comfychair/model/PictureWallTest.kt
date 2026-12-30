@@ -11,7 +11,7 @@ class PictureWallTest {
 
     @Test
     fun aWallIsKeptAsItIs() {
-        val wall = PictureWall("w", listOf(WallPart("p", "a fox")), listOf(WallPicture("a", "p", "job", "a_00001_.png", "comfychair_wall", kept = true, time = 5), WallPicture("b", "p")))
+        val wall = PictureWall("w", listOf(WallPart("p", "a fox", "blurry")), listOf(WallPicture("a", "p", "job", "a_00001_.png", "comfychair_wall", kept = true, time = 5), WallPicture("b", "p")))
         assertEquals(wall, PictureWall.fromJson(JSONObject(wall.toJson().toString())))
         assertEquals(1, wall.making)
     }

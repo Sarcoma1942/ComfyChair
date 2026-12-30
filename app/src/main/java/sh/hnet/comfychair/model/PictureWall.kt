@@ -35,7 +35,7 @@ data class WallPicture(
 }
 
 /** Where a prompt begins on a wall: the pictures from there on are of [prompt], until the next part. */
-data class WallPart(val id: String, val prompt: String)
+data class WallPart(val id: String, val prompt: String, val negative: String = "")
 
 /** What a wall shows, from top to bottom. */
 sealed interface WallRow {
@@ -68,14 +68,14 @@ data class PictureWall(val id: String, val parts: List<WallPart>, val pictures: 
     }
 
     fun toJson(): JSONObject = JSONObject().put("id", id)
-        .put("parts", JSONArray(parts.map { JSONObject().put("id", it.id).put("prompt", it.prompt) }))
+        .put("parts", JSONArray(parts.map { JSONObject().put("id", it.id).put("prompt", it.prompt).put("negative", it.negative) }))
         .put("pictures", JSONArray(pictures.map { it.toJson() }))
 
     companion object {
         fun fromJson(o: JSONObject): PictureWall {
             val id = o.getString("id")
             // Up to build 314 a wall had one prompt
-            val parts = o.optJSONArray("parts")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { WallPart(it.getString("id"), it.optString("prompt")) } }
+            val parts = o.optJSONArray("parts")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { WallPart(it.getString("id"), it.optString("prompt"), it.optString("negative")) } }
                 ?.ifEmpty { null } ?: listOf(WallPart(id, o.optString("prompt")))
             val pictures = o.getJSONArray("pictures")
             return PictureWall(id, parts, (0 until pictures.length()).map { WallPicture.fromJson(pictures.getJSONObject(it), id) })

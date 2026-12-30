@@ -160,7 +160,7 @@ object WallMaker {
      * they're in, which is the one that was being made if nothing has changed; null when the workflow would only make
      * one and the same picture.
      */
-    fun make(prompt: String, workflow: String, fresh: Boolean): WallPart? {
+    fun make(prompt: String, negative: String, workflow: String, fresh: Boolean): WallPart? {
         fun plain(job: String) = runCatching { WallGraph.job(job, "", 0) }.getOrNull()
         val made = plain(workflow) ?: return null
         val wall = _walls.value.firstOrNull { it.id == _openId.value }.takeIf { !fresh }
@@ -170,7 +170,7 @@ object WallMaker {
             setGoing(true)
             return last
         }
-        val part = WallPart(FilmMaker.newId(), prompt)
+        val part = WallPart(FilmMaker.newId(), prompt, negative)
         workflow(part.id).writeText(workflow)
         if (wall == null || last == null) {
             change { listOf(PictureWall(part.id, listOf(part))) + it }

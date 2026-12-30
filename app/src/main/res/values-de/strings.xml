@@ -2335,4 +2335,5 @@
     <string name="wall_send">Bilder davon machen</string>
     <string name="wall_new">Neue Wand anfangen</string>
     <string name="wall_use">Diesen Prompt wieder ins Feld schreiben</string>
+    <string name="prompt_negative_line">Negativ: %1$s</string>
 </resources>
