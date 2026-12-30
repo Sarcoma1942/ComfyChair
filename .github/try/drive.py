@@ -61,6 +61,7 @@ def start():
     sh(f'am start -W -n {PKG}/.MainActivity')
     for i in range(12):
         time.sleep(3); texts = [t for t, _ in nodes()]
+        if 'Wait' in texts: tap('Wait'); continue
         if 'Watch' in texts: break
         for t in ('Connect over HTTP', 'Connect'):
             if t in texts: tap(t); break
