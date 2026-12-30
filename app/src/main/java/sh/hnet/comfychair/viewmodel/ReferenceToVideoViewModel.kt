@@ -1569,9 +1569,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
      */
     fun makePreviews(mixes: List<Surprise.Mix>?, onReady: () -> Unit) {
         val context = applicationContext ?: return
-        val state = _uiState.value
-        val states = mixes?.map { state.copy(createBoard = it.board, editMode = false) } ?: listOf(state)
-        val names = mixes?.map { it.names.joinToString(" · ") } ?: listOf(state.board.cards.map { it.name }.filter { it.isNotBlank() }.take(4).joinToString(" · "))
+        // Of what's on Create, wherever this is asked from
+        val state = _uiState.value.copy(editMode = false)
+        val states = mixes?.map { state.copy(createBoard = it.board) } ?: listOf(state)
+        val names = mixes?.map { it.names.joinToString(" · ") } ?: listOf(state.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.take(4).joinToString(" · "))
         val make = suspend {
             val workflows = mutableListOf<Pair<String, String>>()
             for ((name, one) in names.zip(states)) {

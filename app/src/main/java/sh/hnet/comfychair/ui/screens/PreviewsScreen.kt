@@ -76,6 +76,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Preview
 import sh.hnet.comfychair.model.PreviewSet
 import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
@@ -83,18 +84,35 @@ import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.ui.components.cards.LoopingClip
 import sh.hnet.comfychair.ui.components.cards.PreviewOptions
+import sh.hnet.comfychair.ui.components.cards.PreviewStartSheet
+import sh.hnet.comfychair.ui.components.cards.WritingFirst
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.VideoFrames
+import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 
 /**
  * The tiny previews, playing without sound in a page to scroll through; more are made at its end. A tap has the whole
  * clip made of one, and plays that once it's there. What's used often is at the bottom, within the thumb's reach.
+ *
+ * @param viewModel Has the cards on Create, for new ones
+ * @param onCards To those cards
  */
 @Composable
-fun PreviewsScreen() {
+fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
+    // Its messages, and its cards should the app have come back right here
+    LaunchedEffect(Unit) {
+        ConnectionManager.clientOrNull?.let { viewModel.initialize(context, it) }
+        viewModel.restoreSaved(context)
+    }
+    ShowMessages(viewModel)
+    val create by viewModel.uiState.collectAsState()
+    val writing = SceneWriter.works.collectAsState().value[viewModel.writesFor]
+    var starting by remember { mutableStateOf(false) }
     val sets by PreviewMaker.sets.collectAsState()
     val openId by PreviewMaker.openId.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
@@ -121,9 +139,30 @@ fun PreviewsScreen() {
         }
     }
 
+    if (starting) PreviewStartSheet(
+        ready = create.references.isNotEmpty() ||
+            if (create.boardMode) create.createBoard.cards.isNotEmpty() || create.createBoard.own?.on == true else create.positivePrompt.isNotBlank(),
+        onDismiss = { starting = false },
+        onMake = {
+            starting = false
+            Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
+            viewModel.makePreviews(null) {}
+        },
+        cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else "",
+        onCards = {
+            starting = false
+            onCards()
+        }
+    )
     if (set == null) {
-        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize().padding(24.dp)
+        ) {
             Text(stringResource(R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (writing != null) WritingFirst(viewModel.writesFor, writing)
+            else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_title)) }
         }
         return
     }
@@ -177,7 +216,8 @@ fun PreviewsScreen() {
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (writing != null) WritingFirst(viewModel.writesFor, writing)
+                else Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(sets, key = { it.id }) { one ->
                         FilterChip(selected = one.id == set.id, onClick = { PreviewMaker.show(one.id) }, label = { Text(one.title.take(28), maxLines = 1, overflow = TextOverflow.Ellipsis) })
@@ -186,7 +226,8 @@ fun PreviewsScreen() {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     IconButton(onClick = { removing = true }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.preview_remove_all)) }
                     IconButton(onClick = { options = true }) { Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.preview_options)) }
-                    Button(onClick = { PreviewMaker.more(set.id) }, modifier = Modifier.weight(1f)) {
+                    FilledTonalButton(onClick = { starting = true }, enabled = writing == null) { Text(stringResource(R.string.preview_new)) }
+                    Button(onClick = { PreviewMaker.more(set.id) }, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                         Text(stringResource(R.string.preview_more, choice.count), modifier = Modifier.padding(start = 8.dp))
                     }

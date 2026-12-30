@@ -1936,10 +1936,14 @@
         <item quantity="one">Make %1$d tiny preview</item>
         <item quantity="other">Make %1$d tiny previews</item>
     </plurals>
+    <string name="tab_previews">Previews</string>
+    <string name="preview_new">New</string>
+    <string name="preview_from">From your cards on Create: %1$s</string>
+    <string name="preview_cards_first">Put cards on Create first</string>
     <string name="preview_show">Show the ones I have</string>
     <string name="preview_starting">Getting your previews ready…</string>
     <string name="preview_hint">Tap one to make the full clip. Hold one for more.</string>
-    <string name="preview_none">No previews yet. Put cards on Create and tap Tiny previews.</string>
+    <string name="preview_none">No previews yet. They\'re made from the cards you have on Create.</string>
     <string name="preview_more">Make %1$d more</string>
     <string name="preview_more_like">More like this</string>
     <string name="preview_options">Preview settings</string>

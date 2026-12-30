@@ -65,17 +65,25 @@ private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>
     }
 }
 
-/** Before previews are made of the cards. */
+/**
+ * Before previews are made of the cards.
+ *
+ * @param cards What's on Create now, where that isn't in sight
+ * @param onShow To the previews there are; null on their own page
+ * @param onCards To Create, in place of making any while there's nothing on it
+ */
 @Composable
-fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: () -> Unit) {
+fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
     CardSheetFrame(stringResource(R.string.preview_title), onDismiss) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
         PreviewOptions()
-        if (sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
-        Button(onClick = onMake, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, choice.count, choice.count)) }
+        if (onShow != null && sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
+        if (!ready && onCards != null) Button(onClick = onCards, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_cards_first)) }
+        else Button(onClick = onMake, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, choice.count, choice.count)) }
     }
 }
