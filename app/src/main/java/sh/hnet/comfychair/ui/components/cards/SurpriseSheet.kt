@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +48,7 @@ import sh.hnet.comfychair.storage.SurpriseStorage
  * what's on the board. The mixes are shown before anything is made.
  *
  * @param onTry Puts one mix on the board instead
+ * @param onPreview Makes tiny previews of them; null where there are none
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -56,7 +58,8 @@ fun SurpriseSheet(
     still: Boolean,
     onDismiss: () -> Unit,
     onTry: (Surprise.Mix) -> Unit,
-    onMake: (List<Surprise.Mix>) -> Unit
+    onMake: (List<Surprise.Mix>) -> Unit,
+    onPreview: ((List<Surprise.Mix>) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val library by CardLibrary.cards.collectAsState()
@@ -138,6 +141,9 @@ fun SurpriseSheet(
                     )
                 }
             }
+        }
+        if (onPreview != null) FilledTonalButton(onClick = { onPreview(mixes) }, enabled = mixes.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            Text(mixes.size.coerceAtLeast(1).let { pluralStringResource(R.plurals.preview_make, it, it) })
         }
         Button(onClick = { onMake(mixes) }, enabled = mixes.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
             val n = mixes.size.coerceAtLeast(1)

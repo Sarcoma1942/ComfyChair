@@ -2,6 +2,7 @@ package sh.hnet.comfychair.ui.components.cards
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -80,7 +82,13 @@ fun WriteFirst(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoViewMo
 
 /** Has the scene written out in full by the server's language model, and shows how that's going. */
 @Composable
-fun DetailsButton(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoViewModel, modifier: Modifier = Modifier, onStart: () -> Unit = {}) {
+fun DetailsButton(
+    state: ReferenceToVideoUiState,
+    viewModel: ReferenceToVideoViewModel,
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = ButtonDefaults.ContentPadding,
+    onStart: () -> Unit = {}
+) {
     val jobs by TextWriter.jobs.collectAsState()
     val job = jobs.firstOrNull { it.key == viewModel.detailsKey(state) }
     if (job != null && job.running) {
@@ -97,7 +105,7 @@ fun DetailsButton(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoVie
         FilledTonalButton(onClick = {
             viewModel.fillInDetails()
             onStart()
-        }) {
+        }, contentPadding = padding) {
             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.details_fill))

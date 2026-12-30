@@ -15,6 +15,8 @@ sealed class MainRoute(val route: String) {
     data object H3Still : MainRoute("h3_still")
     data object Storyboard : MainRoute("storyboard")
     data object Story : MainRoute("story")
+    /** Tiny previews of H3 clips, opened from Create */
+    data object Previews : MainRoute("previews")
     data object Watch : MainRoute("watch")
     data object Library : MainRoute("library")
     data object Gallery : MainRoute("gallery")

@@ -60,6 +60,7 @@ fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.H3Still.route -> MainRoute.H3Still
     MainRoute.Storyboard.route -> MainRoute.Storyboard
     MainRoute.Story.route -> MainRoute.Story
+    MainRoute.Previews.route -> MainRoute.Previews
     MainRoute.Watch.route -> MainRoute.Watch
     MainRoute.Library.route -> MainRoute.Library
     MainRoute.Gallery.route -> MainRoute.Gallery

@@ -1,0 +1,81 @@
+package sh.hnet.comfychair.ui.components.cards
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.R
+import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.PreviewChoice
+import sh.hnet.comfychair.util.PreviewMaker
+
+/** How previews are made: how small, how many at a time, and how close the whole clip stays to one. */
+@Composable
+fun ColumnScope.PreviewOptions() {
+    val choice by PreviewMaker.choice.collectAsState()
+    Pick(R.string.preview_size, R.string.preview_size_about, PreviewChoice.SIZES, listOf(R.string.preview_size_tiny, R.string.preview_size_small, R.string.preview_size_larger), choice.megapixels) {
+        PreviewMaker.choose(choice.copy(megapixels = it))
+    }
+    Pick(R.string.preview_close, R.string.preview_close_about, PreviewChoice.REDRAWS, listOf(R.string.preview_close_most, R.string.preview_close_middle, R.string.preview_close_detail), choice.redraw) {
+        PreviewMaker.choose(choice.copy(redraw = it))
+    }
+    Text(stringResource(R.string.preview_count), style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PreviewChoice.COUNTS.forEach { n -> FilterChip(selected = choice.count == n, onClick = { PreviewMaker.choose(choice.copy(count = n)) }, label = { Text("$n") }) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.preview_go_on), modifier = Modifier.weight(1f))
+        Switch(checked = choice.goOn, onCheckedChange = { PreviewMaker.choose(choice.copy(goOn = it)) })
+    }
+    // Null while the server hasn't said
+    val upscaler by produceState<String?>(null) {
+        val client = ConnectionManager.clientOrNull ?: return@produceState
+        value = withContext(Dispatchers.IO) { PreviewMaker.upscaler(client).orEmpty() }
+    }
+    upscaler?.let {
+        Text(stringResource(if (it.isEmpty()) R.string.preview_no_upscaler else R.string.preview_upscaler), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>, chosen: Double, onPick: (Double) -> Unit) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.zip(labels).forEach { (value, label) -> FilterChip(selected = value == chosen, onClick = { onPick(value) }, label = { Text(stringResource(label)) }) }
+    }
+}
+
+/** Before previews are made of the cards. */
+@Composable
+fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: () -> Unit) {
+    val context = LocalContext.current
+    remember { PreviewMaker.ensureLoaded(context) }
+    val sets by PreviewMaker.sets.collectAsState()
+    val choice by PreviewMaker.choice.collectAsState()
+    CardSheetFrame(stringResource(R.string.preview_title), onDismiss) {
+        Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PreviewOptions()
+        if (sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
+        Button(onClick = onMake, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, choice.count, choice.count)) }
+    }
+}

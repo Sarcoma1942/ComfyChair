@@ -9,6 +9,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.PreviewMaker
 import sh.hnet.comfychair.util.StoryMaker
 import sh.hnet.comfychair.util.TextWriter
 import sh.hnet.comfychair.util.VideoWatcher
@@ -25,11 +26,14 @@ fun rememberHelperJobs(): Map<String, String> {
     val watched by VideoWatcher.items.collectAsState()
     val checks by ClipChecker.checks.collectAsState()
     val stories by StoryMaker.stories.collectAsState()
+    val previews by PreviewMaker.sets.collectAsState()
+    val tiny = stringResource(R.string.queue_preview)
     val film = stringResource(R.string.queue_film)
     val writes = stringResource(R.string.queue_writing)
     val watches = stringResource(R.string.queue_watching)
-    return remember(boards, writing, watched, checks, stories, film, writes, watches) {
+    return remember(boards, writing, watched, checks, stories, previews, tiny, film, writes, watches) {
         buildMap {
+            PreviewMaker.jobs(previews).forEach { (id, title) -> put(id, tiny.format(title)) }
             checks.values.filter { it.busy }.forEach { check -> check.promptId?.let { put(it, watches) } }
             watched.forEach { item -> item.promptId?.let { put(it, watches) } }
             writing.filter { it.running }.forEach { job -> job.promptId?.let { put(it, writes) } }

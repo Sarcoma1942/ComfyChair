@@ -524,6 +524,8 @@ class GalleryRepository private constructor() {
                 if (output.isVideo && output.filename.contains(sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel.STILL_CLIP_PREFIX)) continue
                 // Kept for a storyboard's next scene to carry on from
                 if (output.subfolder == sh.hnet.comfychair.model.FilmGraph.TAIL_FOLDER) continue
+                // Tiny previews have a page of their own
+                if (output.subfolder == sh.hnet.comfychair.model.PreviewGraph.FOLDER) continue
                 items.add(GalleryItem(
                     promptId = promptId,
                     filename = output.filename,

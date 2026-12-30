@@ -352,6 +352,7 @@ fun MainNavHost(
         currentScreen == MainRoute.Watch -> MainTab.WATCH
         currentScreen == MainRoute.Library -> MainTab.LIBRARY
         currentScreen == MainRoute.Gallery -> MainTab.GALLERY
+        currentScreen == MainRoute.Previews -> MainTab.CREATE
         currentTab == null -> null
         editing -> MainTab.EDIT
         else -> MainTab.CREATE
@@ -386,6 +387,8 @@ fun MainNavHost(
     // A storyboard's film comes in and is put together whichever screen is shown
     remember { FilmMaker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.ClipChecker.ensureLoaded(context) }
+    remember { sh.hnet.comfychair.util.PreviewMaker.ensureLoaded(context) }
+    val previewSets by sh.hnet.comfychair.util.PreviewMaker.sets.collectAsState()
     // So do the answers about a story
     remember { sh.hnet.comfychair.util.SceneWriter.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.StoryMaker.ensureLoaded(context) }
@@ -399,6 +402,7 @@ fun MainNavHost(
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 if (FilmMaker.hasJobs()) FilmMaker.refresh()
+                if (sh.hnet.comfychair.util.PreviewMaker.hasJobs()) sh.hnet.comfychair.util.PreviewMaker.refresh()
                 FilmMaker.watchUnseen()
                 sh.hnet.comfychair.util.Tonight.nudge()
                 if (sh.hnet.comfychair.util.ClipChecker.hasJobs()) sh.hnet.comfychair.util.ClipChecker.refresh()
@@ -473,7 +477,7 @@ fun MainNavHost(
                             current = currentMainTab,
                             inSettings = isSettingsRoute(currentRoute),
                             jobs = mapOf(
-                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
+                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size } + sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets).size,
                                 MainTab.STORY to writingJobs.count { it.running && it.key.startsWith(sh.hnet.comfychair.util.StoryMaker.KEY) },
                                 MainTab.WATCH to watched.count { it.promptId != null }
                             ),
@@ -596,6 +600,7 @@ fun MainNavHost(
                                         navController.navigateToScreen(MainRoute.ReferenceToVideo)
                                     })
                                 }
+                                composable(MainRoute.Previews.route) { sh.hnet.comfychair.ui.screens.PreviewsScreen() }
                                 composable(MainRoute.Library.route) { LibraryScreen() }
 
                                 // Server history; the same GenerationViewModel as the generation screens

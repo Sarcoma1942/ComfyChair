@@ -1,0 +1,337 @@
+package sh.hnet.comfychair.ui.screens
+
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Preview
+import sh.hnet.comfychair.model.PreviewSet
+import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
+import sh.hnet.comfychair.ui.components.LocalMediaViewer
+import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
+import sh.hnet.comfychair.ui.components.cards.LoopingClip
+import sh.hnet.comfychair.ui.components.cards.PreviewOptions
+import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.VideoFrames
+
+/**
+ * The tiny previews, playing without sound in a page to scroll through; more are made at its end. A tap has the whole
+ * clip made of one, and plays that once it's there. What's used often is at the bottom, within the thumb's reach.
+ */
+@Composable
+fun PreviewsScreen() {
+    val context = LocalContext.current
+    remember { PreviewMaker.ensureLoaded(context) }
+    val sets by PreviewMaker.sets.collectAsState()
+    val openId by PreviewMaker.openId.collectAsState()
+    val choice by PreviewMaker.choice.collectAsState()
+    val progress by PreviewMaker.progress.collectAsState()
+    val viewer = LocalMediaViewer.current
+    val set = sets.firstOrNull { it.id == openId } ?: sets.firstOrNull()
+    var held by remember { mutableStateOf<String?>(null) }
+    var options by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    val frames = remember { mutableStateMapOf<String, ImageBitmap>() }
+
+    fun watch(preview: Preview) = preview.full?.let { viewer.openVideo(Uri.fromFile(PreviewMaker.clip(it))) }
+    fun full(preview: Preview) {
+        PreviewMaker.makeFull(preview.id)
+        Toast.makeText(context, R.string.preview_full_started, Toast.LENGTH_SHORT).show()
+    }
+    fun tap(preview: Preview) {
+        when {
+            preview.error != null -> PreviewMaker.again(preview.id)
+            !preview.ready -> Unit
+            preview.full?.ready == true -> watch(preview)
+            preview.full?.making == true -> held = preview.id
+            else -> full(preview)
+        }
+    }
+
+    if (set == null) {
+        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+    val grid = remember(set.id) { LazyStaggeredGridState() }
+    val shown by rememberUpdatedState(set)
+    val goOn by rememberUpdatedState(choice.goOn)
+    fun atEnd() {
+        if (goOn && !shown.busy) PreviewMaker.more(shown.id)
+    }
+    // Reached by scrolling there, or by pulling on where there's nothing left to scroll: a short page has its end in sight all along
+    LaunchedEffect(grid) {
+        snapshotFlow { grid.isScrollInProgress && !grid.canScrollForward && grid.canScrollBackward }.distinctUntilChanged().collect { if (it) atEnd() }
+    }
+    val enough = with(LocalDensity.current) { 48.dp.toPx() }
+    val pull = remember(grid) {
+        object : NestedScrollConnection {
+            private var pulled = 0f
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                pulled = if (available.y < 0 && consumed.y == 0f) pulled - available.y else 0f
+                if (pulled > enough) {
+                    pulled = 0f
+                    atEnd()
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                pulled = 0f
+                return Velocity.Zero
+            }
+        }
+    }
+    // All of a set have the same shape: those still to come take that of one that's there
+    val shape = set.previews.firstNotNullOfOrNull { frames[it.id] }?.let { it.width.toFloat() / it.height } ?: 1f
+    Column(Modifier.fillMaxSize()) {
+        // The first few are at the bottom, by the thumb
+        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(pull), contentAlignment = Alignment.BottomCenter) {
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(2),
+                state = grid,
+                contentPadding = PaddingValues(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalItemSpacing = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(set.previews, key = { it.id }) { preview ->
+                    Tile(set, preview, frames, shape, progress, onTap = { tap(preview) }, onHold = { held = preview.id })
+                }
+            }
+        }
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(sets, key = { it.id }) { one ->
+                        FilterChip(selected = one.id == set.id, onClick = { PreviewMaker.show(one.id) }, label = { Text(one.title.take(28), maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(onClick = { removing = true }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.preview_remove_all)) }
+                    IconButton(onClick = { options = true }) { Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.preview_options)) }
+                    Button(onClick = { PreviewMaker.more(set.id) }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(stringResource(R.string.preview_more, choice.count), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    held?.let { id ->
+        val preview = set.previews.firstOrNull { it.id == id }
+        if (preview == null) LaunchedEffect(id) { held = null }
+        else PreviewSheet(set, preview, frames[id], onDismiss = { held = null }, onWatch = {
+            held = null
+            watch(preview)
+        }, onFull = {
+            held = null
+            full(preview)
+        })
+    }
+    if (options) CardSheetFrame(stringResource(R.string.preview_options), onDismiss = { options = false }) { PreviewOptions() }
+    if (removing) ConfirmDialog(
+        title = stringResource(R.string.preview_remove_all),
+        text = stringResource(R.string.preview_remove_text),
+        confirmLabel = stringResource(R.string.button_delete),
+        onConfirm = {
+            removing = false
+            PreviewMaker.removeSet(set.id)
+        },
+        onDismiss = { removing = false },
+        destructive = true
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Tile(set: PreviewSet, preview: Preview, frames: MutableMap<String, ImageBitmap>, shape: Float, progress: Pair<String, Float>?, onTap: () -> Unit, onHold: () -> Unit) {
+    val context = LocalContext.current
+    val file = PreviewMaker.clip(preview)
+    LaunchedEffect(preview.id, preview.ready) {
+        if (preview.ready && preview.id !in frames) {
+            withContext(Dispatchers.IO) { runCatching { VideoFrames.firstFrame(context, Uri.fromFile(file), FRAME_PX) }.getOrNull() }?.let { frames[preview.id] = it.asImageBitmap() }
+        }
+    }
+    val frame = frames[preview.id]
+    val full = preview.full
+    val state = stringResource(
+        when {
+            preview.error != null -> R.string.preview_failed
+            !preview.ready -> R.string.preview_coming
+            full?.ready == true -> R.string.preview_full_ready
+            full?.making == true -> R.string.preview_full_making
+            full?.error != null -> R.string.preview_full_failed
+            else -> R.string.preview_one
+        }
+    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio((frame?.let { it.width.toFloat() / it.height } ?: shape).coerceIn(0.4f, 2.5f))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .semantics { contentDescription = state }
+            .combinedClickable(onClick = onTap, onLongClick = onHold)
+    ) {
+        if (frame != null) Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        // The viewer's own player needs the phone's decoders
+        if (preview.ready && !LocalCoveredByMediaViewer.current) LoopingClip(file, sound = false, modifier = Modifier.fillMaxSize())
+        when {
+            preview.error != null -> Column(Modifier.align(Alignment.Center).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null)
+                Text(preview.error, style = MaterialTheme.typography.labelSmall, maxLines = 4, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            !preview.ready -> Ring(progress?.takeIf { it.first == preview.promptId }?.second, Modifier.align(Alignment.Center))
+            full?.making == true -> Label(Modifier.align(Alignment.TopEnd)) {
+                Ring(progress?.takeIf { it.first == full.promptId }?.second)
+                Text(stringResource(R.string.preview_full_making), style = MaterialTheme.typography.labelSmall, color = Color.White)
+            }
+            full?.ready == true -> Label(Modifier.align(Alignment.TopEnd)) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.preview_full_ready), style = MaterialTheme.typography.labelSmall, color = Color.White)
+            }
+            full?.error != null -> Label(Modifier.align(Alignment.TopEnd)) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.preview_full_failed), style = MaterialTheme.typography.labelSmall, color = Color.White)
+            }
+        }
+        if (set.names.size > 1) Text(
+            set.names.getOrNull(preview.source).orEmpty(), style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+private const val FRAME_PX = 480
+
+@Composable
+private fun Label(modifier: Modifier, content: @Composable () -> Unit) = Row(
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    modifier = modifier.padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 4.dp)
+) { content() }
+
+/** How far it is; turning while that isn't known. */
+@Composable
+private fun Ring(done: Float?, modifier: Modifier = Modifier) {
+    if (done == null) CircularProgressIndicator(modifier.size(20.dp), strokeWidth = 2.dp)
+    else CircularProgressIndicator(progress = { done }, modifier = modifier.size(20.dp), strokeWidth = 2.dp)
+}
+
+/** One preview larger, with its sound, and what can be done with it. */
+@Composable
+private fun PreviewSheet(set: PreviewSet, preview: Preview, frame: ImageBitmap?, onDismiss: () -> Unit, onWatch: () -> Unit, onFull: () -> Unit) {
+    CardSheetFrame(set.names.getOrNull(preview.source)?.ifBlank { null } ?: set.title, onDismiss) {
+        val shape = frame?.let { it.width.toFloat() / it.height }
+        if (preview.ready && frame != null && shape != null) Box(Modifier.fillMaxWidth(if (shape < 1f) 0.6f else 1f).align(Alignment.CenterHorizontally).aspectRatio(shape).clip(RoundedCornerShape(12.dp))) {
+            Image(frame, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            LoopingClip(PreviewMaker.clip(preview), sound = true, modifier = Modifier.fillMaxSize())
+        }
+        val full = preview.full
+        (full?.error ?: preview.error)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        when {
+            preview.error != null -> Wide(Icons.Rounded.Refresh, R.string.button_retry) {
+                PreviewMaker.again(preview.id)
+                onDismiss()
+            }
+            !preview.ready -> Unit
+            full?.making == true -> Wide(Icons.Rounded.Stop, R.string.preview_full_stop) { PreviewMaker.stopFull(preview.id) }
+            full?.ready == true -> {
+                Button(onClick = onWatch, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_full_watch)) }
+                Wide(Icons.Rounded.Refresh, R.string.preview_full_again, onFull)
+            }
+            else -> Button(onClick = onFull, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_full_make)) }
+        }
+        Wide(Icons.Rounded.Add, R.string.preview_more_like) {
+            PreviewMaker.moreLike(preview.id)
+            onDismiss()
+        }
+        OutlinedButton(onClick = {
+            onDismiss()
+            PreviewMaker.remove(preview.id)
+        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.button_delete)) }
+    }
+}
+
+@Composable
+private fun Wide(icon: ImageVector, label: Int, onClick: () -> Unit) = FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+    Text(stringResource(label), modifier = Modifier.padding(start = 8.dp))
+}

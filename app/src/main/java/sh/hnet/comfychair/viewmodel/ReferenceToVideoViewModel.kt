@@ -1562,6 +1562,37 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         if (!writeFirst(states, make)) viewModelScope.launch { make() }
     }
 
+    /**
+     * Tiny previews of the cards as they are now, or of each of [mixes], for the page they're picked on.
+     *
+     * @param onReady They're on their way
+     */
+    fun makePreviews(mixes: List<Surprise.Mix>?, onReady: () -> Unit) {
+        val context = applicationContext ?: return
+        val state = _uiState.value
+        val states = mixes?.map { state.copy(createBoard = it.board, editMode = false) } ?: listOf(state)
+        val names = mixes?.map { it.names.joinToString(" · ") } ?: listOf(state.board.cards.map { it.name }.filter { it.isNotBlank() }.take(4).joinToString(" · "))
+        val make = suspend {
+            val workflows = mutableListOf<Pair<String, String>>()
+            for ((name, one) in names.zip(states)) {
+                val json = prepareWorkflow(one) ?: break
+                if (!sh.hnet.comfychair.model.PreviewGraph.works(json)) {
+                    _events.emit(GenerationScreenEvent.ShowToast(R.string.preview_other_workflow))
+                    break
+                }
+                workflows += name to json
+            }
+            // What went wrong has been said already
+            if (workflows.size == states.size) {
+                sh.hnet.comfychair.util.PreviewMaker.ensureLoaded(context)
+                val title = if (mixes == null) names.first() else context.getString(R.string.surprise_title)
+                sh.hnet.comfychair.util.PreviewMaker.start(title.ifBlank { context.getString(R.string.preview_title) }, workflows)
+                withContext(Dispatchers.Main) { onReady() }
+            }
+        }
+        if (!writeFirst(states, make)) viewModelScope.launch { make() }
+    }
+
     /** Gets [references] into the server's input folder, by the names a workflow takes them under; null after saying why not. */
     protected suspend fun uploadReferences(
         client: sh.hnet.comfychair.ComfyUIClient,

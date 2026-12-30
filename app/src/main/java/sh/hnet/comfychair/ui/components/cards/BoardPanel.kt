@@ -43,6 +43,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -121,7 +122,10 @@ fun BoardPanel(
     /** Null where there are no saved sets */
     onSets: (() -> Unit)?,
     /** Makes a batch of mixes; null where Surprise me has no place */
-    onSurprise: ((List<Surprise.Mix>) -> Unit)? = null
+    onSurprise: ((List<Surprise.Mix>) -> Unit)? = null,
+    /** Makes tiny previews of the board, or of mixes; null where they have no place */
+    onPreview: ((List<Surprise.Mix>?) -> Unit)? = null,
+    onShowPreviews: () -> Unit = {}
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
@@ -152,6 +156,7 @@ fun BoardPanel(
     var personOpen by remember { mutableStateOf<List<String?>>(emptyList()) }
     var promptOpen by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var previewOpen by remember { mutableStateOf(false) }
     var surpriseOpen by remember { mutableStateOf(false) }
 
     fun place(card: Card, onto: String? = null) {
@@ -205,14 +210,23 @@ fun BoardPanel(
                             viewModel.changeBoard { it.remove(card.id).replace(if (card.isHair) person.copy(hair = kept.id) else person.copy(outfit = kept.id)) }
                         })
                 }
+                // With all three, they only fit on one line without the dice's name; a second line would be out of sight
+                val tight = onPreview != null && board.cards.isNotEmpty() && !writingDetails
+                val padding = if (tight) PaddingValues(horizontal = 14.dp) else ButtonDefaults.ContentPadding
                 if (!state.editMode) FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 8.dp, Alignment.CenterHorizontally),
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
                 ) {
-                    if (board.cards.isNotEmpty() && !writingDetails) DetailsButton(state, viewModel)
-                    if (onSurprise != null) FilledTonalButton(onClick = { surpriseOpen = true }) {
+                    if (board.cards.isNotEmpty() && !writingDetails) DetailsButton(state, viewModel, padding = padding)
+                    if (onSurprise != null && tight) FilledTonalIconButton(onClick = { surpriseOpen = true }) {
+                        Icon(ImageVector.vectorResource(R.drawable.ic_casino), contentDescription = stringResource(R.string.surprise_title), modifier = Modifier.size(20.dp))
+                    } else if (onSurprise != null) FilledTonalButton(onClick = { surpriseOpen = true }) {
                         Icon(ImageVector.vectorResource(R.drawable.ic_casino), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.surprise_title), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    if (onPreview != null) FilledTonalButton(onClick = { previewOpen = true }, contentPadding = padding) {
+                        Icon(ImageVector.vectorResource(R.drawable.ic_grid_view), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.preview_title), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -376,9 +390,27 @@ fun BoardPanel(
             onMake = { mixes ->
                 surpriseOpen = false
                 onSurprise(mixes)
+            },
+            onPreview = onPreview?.let { make ->
+                { mixes ->
+                    surpriseOpen = false
+                    make(mixes)
+                }
             }
         )
     }
+    if (previewOpen && onPreview != null) PreviewStartSheet(
+        ready = board.cards.isNotEmpty() || state.references.isNotEmpty(),
+        onDismiss = { previewOpen = false },
+        onMake = {
+            previewOpen = false
+            onPreview(null)
+        },
+        onShow = {
+            previewOpen = false
+            onShowPreviews()
+        }
+    )
     if (confirmClear) {
         ConfirmDialog(
             title = stringResource(R.string.title_h3_clear_all),

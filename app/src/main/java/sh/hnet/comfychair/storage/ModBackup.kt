@@ -8,6 +8,7 @@ import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.util.Narrator
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.PhotoReader
+import sh.hnet.comfychair.util.PreviewMaker
 import sh.hnet.comfychair.util.SceneWriter
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
@@ -69,6 +70,8 @@ object ModBackup {
         Tonight.DIR,
         // What was found in the clips
         ClipChecker.DIR,
+        // The tiny previews, and the clips made from them
+        PreviewMaker.DIR,
         // The films' titles, credits and music
         FinishStorage.DIR
     )
