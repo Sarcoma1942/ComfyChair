@@ -1562,6 +1562,7 @@
     <string name="surprise_list">点按其中一个可将它放到卡片上。</string>
     <string name="surprise_again">重新组合</string>
     <string name="surprise_nothing">在上面勾选一些内容即可查看组合。</string>
+    <string name="surprise_takes_two">这些动作需要两个人：%1$s。在“人物”里再勾选一个人，就会加入组合。</string>
     <string name="surprise_failed">有 %1$d 个未能添加。</string>
     <plurals name="surprise_only">
         <item quantity="other">只有 %1$d 种不同的组合。</item>

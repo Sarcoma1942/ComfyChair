@@ -7,14 +7,14 @@ import org.json.JSONObject
 /**
  * What Surprise me picks from: the ticked cards of the library and people of the People library, by their ids.
  *
- * @param together How many of the ticked people are in each mix
+ * @param together How many of the ticked people are in each mix, as far as there are that many
  * @param count How many mixes to make
  * @param dress People get a random outfit and hairstyle of their own wardrobes
  */
 data class Surprise(
     val people: Set<String> = emptySet(),
     val cards: Set<String> = emptySet(),
-    val together: Int = 1,
+    val together: Int = TOGETHER,
     val count: Int = 6,
     val dress: Boolean = false
 ) {
@@ -24,9 +24,15 @@ data class Surprise(
     fun toJson(): JSONObject = JSONObject().apply {
         put("people", JSONArray(people.toList()))
         put("cards", JSONArray(cards.toList()))
-        put("together", together)
+        put("cast", together)
         put("count", count)
         put("dress", dress)
+    }
+
+    /** The ticked cards left out of the mixes: they take two, and there's only one person for them. */
+    fun leftOut(board: Board, everyone: List<Card>, library: List<Card>): List<Card> {
+        val there = everyone.count { it.id in people }.let { if (it == 0) board.people.size else it }
+        return if (there != 1) emptyList() else library.filter { it.id in cards && !it.isPerson && Aim.needsAnother(it) }
     }
 
     /** Deals [items] in a random order, each once before any comes again, so all of them get their turn. */
@@ -51,7 +57,8 @@ data class Surprise(
      */
     fun mixes(board: Board, everyone: List<Card>, library: List<Card>, random: Random, wardrobes: Map<String, Wardrobe> = emptyMap(), newId: () -> String): List<Mix> {
         val faces = everyone.filter { it.id in people }
-        val piles = library.filter { it.id in cards && !it.isPerson }.groupBy { it.section }.mapValues { Pile(it.value, random) }
+        val alone = leftOut(board, everyone, library).toSet()
+        val piles = library.filter { it.id in cards && !it.isPerson && it !in alone }.groupBy { it.section }.mapValues { Pile(it.value, random) }
         if (faces.isEmpty() && piles.isEmpty()) return emptyList()
         val facePile = Pile(faces, random)
         val own = if (!dress) emptyMap() else wardrobes.mapValues { (_, w) ->
@@ -59,17 +66,26 @@ data class Surprise(
             Pile(w.outfits, random).takeIf { w.outfits.isNotEmpty() && "People" !in piles } to Pile(w.hair, random).takeIf { w.hair.isNotEmpty() }
         }
         val before = board.people
+        // What's done stays with the places of those who did it, but a hug isn't left to one of two
+        fun shared(card: Card, cast: List<Card>): Card = when {
+            !card.hasDoers || cast.isEmpty() -> card
+            card.aimed && card.canAim -> card.copy(by = listOf(cast[0].id), to = cast.drop(1).let { if (Aim.mutual(card)) it else it.take(1) }.map { it.id })
+            else -> card.copy(by = cast.map { it.id }.take(if (card.isSpeech) 1 else cast.size))
+        }
         val kept = board.cards.filter { !it.isPerson && it.section !in piles }
 
         val seen = HashSet<Set<String>>()
         val mixes = mutableListOf<Mix>()
         var tries = 0
         while (mixes.size < count && tries++ < count * TRIES) {
+            // What happens comes first, as it says how many it takes
+            val action = piles["Actions"]?.deal()
             val picked = mutableListOf<Card>()
             val keys = mutableSetOf<String>()
             val cast = if (faces.isEmpty()) before else {
                 val chosen = mutableListOf<Card>()
-                repeat(together.coerceIn(1, faces.size)) { chosen += facePile.deal(chosen) }
+                val least = if (listOfNotNull(action).plus(kept).any(Aim::needsAnother)) 2 else 1
+                repeat(together.coerceAtLeast(least).coerceAtMost(faces.size)) { chosen += facePile.deal(chosen) }
                 chosen.forEach { keys += "who ${it.id}" }
                 // In the places of those on the board, so what these did is theirs
                 chosen.mapIndexed { i, face ->
@@ -94,28 +110,36 @@ data class Surprise(
                     }
                     picked += worn.distinct()
                 } else {
-                    val card = pile.deal()
+                    val card = action?.takeIf { section == "Actions" } ?: pile.deal()
                     picked += card
                     keys += card.id
-                    // What's done is done by all of them; a line is said by one
-                    val by = if (!card.hasDoers) emptyList() else cast.map { it.id }.take(if (card.isSpeech || card.aimed) 1 else if (card.pair) 2 else cast.size)
-                    val to = if (card.aimed && card.canAim) listOfNotNull(cast.getOrNull(1)?.id) else emptyList()
-                    added += card.copy(id = newId(), by = by, to = to)
+                    // Who gives and who gets makes another mix
+                    if (card.aimed && card.canAim && !Aim.mutual(card)) cast.firstOrNull()?.let { keys += "${it.personId} does ${card.id}" }
+                    // What's done is done by all of them together; a line is said by one
+                    added += shared(card, cast).copy(id = newId())
                 }
             }
-            if (seen.add(keys)) mixes += Mix(board.copy(cards = cast + kept + added, own = null), picked.map { it.name })
+            if (seen.add(keys)) mixes += Mix(board.copy(cards = cast + kept.map { if (faces.isNotEmpty() && Aim.needsAnother(it) && it.with(cast) < 2) shared(it, cast) else it } + added, own = null), picked.map { it.name })
         }
         return mixes
     }
 
+    /** How many of [cast] have a part in this card. */
+    private fun Card.with(cast: List<Card>): Int = cast.count { it.id in by || it.id in to }
+
     companion object {
         const val MAX = 50
+        /** More at once than this, and H3 loses track of who is who */
+        const val TOGETHER = 3
         private const val TRIES = 60
+
+        /** One each was how it came, not what was chosen, until it was kept as "cast". */
+        private fun cast(o: JSONObject): Int = if (o.has("cast")) o.optInt("cast", TOGETHER).coerceAtLeast(1) else o.optInt("together", 1).let { if (it > 1) it else TOGETHER }
 
         fun fromJson(text: String?): Surprise = try {
             val o = JSONObject(text.orEmpty())
             fun ids(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty().toSet()
-            Surprise(ids("people"), ids("cards"), o.optInt("together", 1).coerceAtLeast(1), o.optInt("count", 6).coerceIn(1, MAX), o.optBoolean("dress"))
+            Surprise(ids("people"), ids("cards"), cast(o), o.optInt("count", 6).coerceIn(1, MAX), o.optBoolean("dress"))
         } catch (_: Exception) {
             Surprise()
         }

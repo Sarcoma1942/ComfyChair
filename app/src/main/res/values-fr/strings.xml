@@ -1628,6 +1628,7 @@
     <string name="surprise_list">Touche-en un pour le mettre sur tes cartes.</string>
     <string name="surprise_again">Mélanger encore</string>
     <string name="surprise_nothing">Coche quelque chose ci-dessus pour voir les mélanges.</string>
+    <string name="surprise_takes_two">Il faut être deux pour ceci : %1$s. Coche quelqu\'un d\'autre sous « Qui » pour l\'avoir dans les mélanges.</string>
     <string name="surprise_failed">%1$d n\'ont pas pu être ajoutés.</string>
     <plurals name="surprise_only">
         <item quantity="one">Il n\'y a que %1$d mélange différent.</item>

@@ -1593,6 +1593,7 @@
     <string name="surprise_list">Tippe auf eine, um sie stattdessen auf deine Karten zu legen.</string>
     <string name="surprise_again">Neu mischen</string>
     <string name="surprise_nothing">Hake oben etwas an, um die Mischungen zu sehen.</string>
+    <string name="surprise_takes_two">Dafür braucht es zwei Personen: %1$s. Hake unter „Wer“ noch jemanden an, dann kommen sie in die Mischungen.</string>
     <string name="surprise_failed">%1$d konnten nicht hinzugefügt werden.</string>
     <plurals name="surprise_only">
         <item quantity="one">Davon gibt es nur %1$d Mischung.</item>

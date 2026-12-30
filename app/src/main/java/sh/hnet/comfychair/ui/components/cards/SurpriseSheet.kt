@@ -89,7 +89,7 @@ fun SurpriseSheet(
             val here = choice.people.count { it in ids }
             if (here > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.surprise_together), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                (1..minOf(here, 3)).forEach { n ->
+                (1..minOf(here, Surprise.TOGETHER)).forEach { n ->
                     FilterChip(selected = choice.together.coerceAtMost(here) == n, onClick = { choice = choice.copy(together = n) }, label = { Text("$n") })
                 }
             }
@@ -122,6 +122,11 @@ fun SurpriseSheet(
             Text("${choice.count}", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { count(choice.count + 1) }, enabled = choice.count < Surprise.MAX) { Text("+", style = MaterialTheme.typography.titleLarge) }
         }
+        val leftOut = remember(choice, board, people, library) { choice.leftOut(board, people.map { it.card(it.id) }, library) }
+        if (leftOut.isNotEmpty()) Text(
+            stringResource(R.string.surprise_takes_two, leftOut.take(3).joinToString(", ") { it.name } + if (leftOut.size > 3) "…" else ""),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary
+        )
         if (mixes.isEmpty()) {
             Text(stringResource(R.string.surprise_nothing), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
