@@ -82,11 +82,27 @@ for i, (k, _, _) in enumerate(WHO): put(f'files/people/{k}/1.png', png(art.face(
 put('files/people/people.json', json.dumps([dict(id=k, name=m, photos=['1.png'], sex=x) for k, m, x in WHO]).encode())
 art.clip(4, '/tmp/clip.mp4', 640, 480, 5)
 os.makedirs('/tmp/out', exist_ok=True)
+# Four of the old files are jobs' results, with their prompt inside as ComfyUI writes it (3 and 4 are one job's)
+MADE = {1: 'job-1', 2: 'job-2', 3: 'job-34', 4: 'job-34'}; JOBS = {}
+def graph(i): return {'1': dict(class_type='CheckpointLoaderSimple', inputs=dict(ckpt_name='pretend.safetensors')), '2': dict(class_type='CLIPTextEncode', inputs=dict(text='A long walk over the hills at dusk', clip=['1', 1])), '3': dict(class_type='KSampler', inputs=dict(seed=4200 + i, steps=20, cfg=7, sampler_name='euler', scheduler='normal', denoise=1, model=['1', 0], positive=['2', 0], negative=['2', 0], latent_image=['1', 2]))}
+def made_by(i, f):
+    if i not in MADE: return
+    g = graph(i)
+    if f.endswith('png'):
+        from PIL.PngImagePlugin import PngInfo
+        t = PngInfo(); t.add_text('prompt', json.dumps(g)); Image.open(f).copy().save(f, pnginfo=t)
+    else:
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, '-c', 'copy', '-movflags', 'use_metadata_tags', '-metadata', 'prompt=' + json.dumps(g), '/tmp/tagged.mp4'], check=True)
+        import shutil; shutil.copy('/tmp/tagged.mp4', f)
+    job = JOBS.setdefault(MADE[i], dict(prompt=[1, MADE[i], g, {}, []], outputs={}, status=dict(status_str='success', completed=True, messages=[])))
+    job['outputs'][str(i)] = dict(images=[dict(filename=os.path.basename(f), subfolder='', type='output')], animated=[f.endswith('mp4')])
 for i in range(18):
     f = f'/tmp/out/ComfyChair_old_{i:02d}_.'
     if i % 3 == 1: art.scene(i, 1152, 768).save(f + 'png'); f += 'png'
     else: art.clip(i, f + 'mp4', *((480, 864) if i % 5 == 0 else (864, 480))); f += 'mp4'
+    made_by(i, f)
     os.utime(f, (time.time() - 5000 - i * 60,) * 2)
+json.dump(JOBS, open('/tmp/jobs.json', 'w'))
 SERVER = subprocess.Popen('exec python3 .github/try/server.py > /tmp/server.log 2>&1', shell=True)
 put('files/photo_buttons/p.png', face('purple'))
 put('files/photo_buttons/photo_buttons.json', json.dumps(dict(pictures=['p.png'], buttons=[dict(id='b1', name='Clothes', look='what they wear', section='People'), dict(id='b2', name='Hair', look='their hair', section='People')])).encode())
@@ -180,7 +196,9 @@ def tofilm():
     openclip(); back(); time.sleep(1); press('To film'); look('film-bar', 2)
     for t in ('New film', 'New film…'):
         if t in words(): press(t); break
-    look('film-name', 1); sh('input text "Test"'); time.sleep(1); look('film-typed', .5)
+    look('film-name', 1)
+    for x in (494, 887): sh(f'input tap {x} 1715'); time.sleep(.5)
+    look('film-typed', 1)
     for t in ('OK', 'Create', 'Save', 'Add'):
         if t in words(): press(t, last=True); break
     look('film-added', 3)
@@ -188,35 +206,36 @@ def infilms():
     for _ in range(4):
         if 'Gallery' in words(): break
         back()
-    press('Films', last=True); look('films-with-clip', 3); assert any(w.startswith('Test') for w in words()) and '1 clip' in words(); press('Test*'); look('film-open', 2); back()
+    press('Films', last=True); look('films-with-clip', 3); assert any(w.lower() == 'to' for w in words()) and '1 clip' in words(); press(next(w for w in words() if w.lower() == 'to')); look('film-open', 2); back()
 def tocards(): openclip(); press('Turn into cards'); look('to-cards', 4); w = words(); assert 'Add videos' in w or 'Watch videos for me' in w
 def info():
-    openclip(); press('Info'); look('info-clip', 2.5); back(); time.sleep(1); look('after-info', .5); holdat(); press('File info'); look('file-info-clip', 2.5); back()
+    openclip(); press('Info'); look('info-clip', 2.5); assert any('hills at dusk' in w for w in words()); back(); time.sleep(1); look('after-info', .5); holdat(); press('File info'); look('file-info-clip', 2.5); back()
 def infopic():
-    [back() for _ in range(3) if 'Gallery' not in words()]; openat(540, 750); press('More'); press('Info'); look('info-picture', 2.5); back(); time.sleep(1); press('More'); press('File info'); look('file-info-picture', 2.5); back()
+    [back() for _ in range(3) if 'Gallery' not in words()]; openat(540, 750); press('More'); press('Info'); look('info-picture', 2.5); assert any('hills at dusk' in w for w in words()); back(); time.sleep(1); press('More'); press('File info'); look('file-info-picture', 2.5); back()
 def total(): return next((w for w in words() if w.startswith('Server history')), None)
 def gallery():
     for _ in range(4):
         if 'Gallery' in words(): break
         back()
     press('Gallery'); time.sleep(3)
-def sure():
-    """Several results of one job: it asks first; Cancel leaves it be"""
-    if 'Cancel' not in words(): return False
-    look('delete-asks', .3); press('Cancel'); look('delete-cancelled', 1); holdat() if 'More' not in words() else press('More')
-    press('Delete'); press('Delete', last=True); return True
+def told(): print('SERVER', [l.strip() for l in open('/tmp/server.log') if l.startswith('HISTORY')], flush=True)
+def undo(): sh('input tap 917 1693'); time.sleep(1)
+def deletetwo():
+    """Two results of one job: it asks first; Cancel leaves them be"""
+    gallery(); n = total(); print('BEFORE', n); openat(540, 1115); press('More'); press('Delete'); look('delete-asks', 1); press('Cancel'); look('delete-cancelled', 1)
+    press('More'); press('Delete'); press('Delete', last=True); shot('deleted-two'); time.sleep(11); gallery(); m = total(); print('AFTER TWO', m); told(); assert n and m and '18' in n and '16' in m
 def delete():
     gallery(); n = total(); print('BEFORE', n)
-    openclip(); press('Delete'); print('ASKED', sure()); look('deleted-clip', .5); press('Undo'); look('undone', 1.5); gallery(); u = total(); print('UNDONE', u); assert u == n
-    openclip(); press('Delete'); sure(); look('deleted-again', 7); gallery(); m = total(); look('gallery-after'); print('AFTER CLIP', m); assert m and m != n
+    openclip(); press('Delete'); shot('deleted-clip'); undo(); shot('undone'); time.sleep(8); gallery(); u = total(); print('UNDONE', u); assert u == n
+    openclip(); press('Delete'); time.sleep(11); shot('deleted-again'); gallery(); m = total(); look('gallery-after'); print('AFTER CLIP', m); told(); assert m and '15' in m
 def deletepic():
-    gallery(); m = total(); openat(540, 750); press('More'); press('Delete'); sure(); look('deleted-picture', 7); gallery(); k = total(); print('AFTER PICTURE', k); assert k and k != m
-    time.sleep(8); assert total() == k
+    gallery(); openat(540, 750); press('More'); press('Delete'); shot('deleted-picture'); time.sleep(11); gallery(); k = total(); print('AFTER PICTURE', k); told(); assert k and '14' in k
     sh(f'am force-stop {PKG}'); start(); press('Gallery'); time.sleep(6); look('gallery-restarted'); print('RESTARTED', total()); assert total() == k
+    sh('input swipe 540 900 540 1900 400'); time.sleep(8); look('gallery-refreshed'); print('REFRESHED', total()); assert total() == k
 def kept():
     press('Settings'); press('Look'); press('Dark'); sh(f'am force-stop {PKG}'); start(); press('Settings'); press('Look'); look('dark-kept'); im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p').stdout)).convert('L'); assert im.getpixel((20, 1500)) < 60
 P = os.environ.get('PART')
-for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[tofilm, infilms, tocards, info, infopic, delete, deletepic, kept])[P]: step(f)
+for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[tofilm, infilms, tocards, info, infopic, deletetwo, delete, deletepic, kept])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()

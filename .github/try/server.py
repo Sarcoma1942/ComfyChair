@@ -62,7 +62,7 @@ CAMERA | A medium shot at eye level. The camera pushes in slowly.
 LIGHT | Soft morning light falls from a window on the left. The shadows are pale.
 STYLE | A realistic picture with muted warm colours.
 SOUND | A kettle ticks as it cools. Clothes rustle softly.'''
-history, pending, socks = {}, [], []
+history, pending, socks = (json.load(open('/tmp/jobs.json')) if os.path.exists('/tmp/jobs.json') else {}), [], []
 import subprocess, art
 made = 0
 turn, graphs = asyncio.Lock(), {}
