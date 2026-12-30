@@ -20,6 +20,7 @@ import sh.hnet.comfychair.model.AdventureWriter
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Character
 import sh.hnet.comfychair.model.Page
+import sh.hnet.comfychair.model.PageRewrite
 import sh.hnet.comfychair.model.Periods
 import sh.hnet.comfychair.model.Sex
 import sh.hnet.comfychair.model.Story
@@ -44,7 +45,19 @@ object AdventureMaker {
     private const val PATIENCE_MS = 3 * 60_000L
 
     /** What's being done for a page before it's filmed. */
-    enum class Step { WRITING, CASTING, SCENES }
+    enum class Step { WRITING, CHOICES, CASTING, SCENES, REWRITING }
+
+    /**
+     * What has been rewritten of a page that waits to be read.
+     *
+     * @param before Its text before each time, the last one last
+     * @param part Where the newest words are
+     */
+    data class Rewrites(val before: List<String> = emptyList(), val part: IntRange? = null)
+
+    private val _rewrites = MutableStateFlow<Map<String, Rewrites>>(emptyMap())
+    /** What was rewritten, by the page, for as long as the app is open */
+    val rewrites: StateFlow<Map<String, Rewrites>> = _rewrites.asStateFlow()
 
     private val _adventures = MutableStateFlow<List<Adventure>>(emptyList())
     val adventures: StateFlow<List<Adventure>> = _adventures.asStateFlow()
@@ -93,11 +106,11 @@ object AdventureMaker {
     }
 
     /** Begins an adventure about [idea] with [players] in it, the hero first; [film] makes the clips of a storyboard. */
-    fun begin(idea: String, players: List<Pair<String, Sex>>, length: Int, clips: Int, loras: List<LoraSelection> = emptyList(), film: (String) -> Unit) {
+    fun begin(idea: String, players: List<Pair<String, Sex>>, length: Int, clips: Int, loras: List<LoraSelection> = emptyList(), readFirst: Boolean = true, film: (String) -> Unit) {
         val id = FilmMaker.newId()
         val period = StoryWriter.time(idea)?.let { (name, words) -> Card(FilmMaker.newId(), Periods.SECTION, name, words) }
         val first = Page(FilmMaker.newId())
-        save { it + Adventure(id, idea.trim(), players, length, clips, Story(id, period = period, loras = loras), pages = listOf(first), openId = first.id) }
+        save { it + Adventure(id, idea.trim(), players, length, clips, Story(id, period = period, loras = loras), pages = listOf(first), openId = first.id, readFirst = readFirst) }
         show(id)
         goOn(id, first.id, film)
     }
@@ -115,11 +128,12 @@ object AdventureMaker {
 
     private fun forget(page: Page) {
         stop(page.id)
+        _rewrites.update { it - page.id }
         page.boardId?.let(FilmMaker::remove)
     }
 
     /** Shows the page [pageId] of the adventure [id]. */
-    fun turnTo(id: String, pageId: String) = change(id) { it.copy(openId = pageId) }
+    fun turnTo(id: String, pageId: String) = change(id) { it.turnTo(pageId) }
 
     /** The page [pageId] has been watched or read. */
     fun seen(id: String, pageId: String) {
@@ -131,6 +145,68 @@ object AdventureMaker {
         change(id) { it.choose(pageId, text.trim(), FilmMaker.newId()) }
         val page = adventure(id)?.open ?: return
         if (page.boardId == null) goOn(id, page.id, film)
+    }
+
+    /** Whether every page of the adventure [id] waits to be read before it's filmed. */
+    fun readFirst(id: String, on: Boolean) = change(id) { it.copy(readFirst = on) }
+
+    /** Keeps what has been made of the page [pageId] while it waits. */
+    fun draft(id: String, pageId: String, text: String) {
+        val page = adventure(id)?.page(pageId)?.takeIf { it.held } ?: return
+        val draft = text.takeIf { it != page.text }
+        if (draft != page.draft) change(id) { a -> a.with(pageId) { it.copy(draft = draft) } }
+    }
+
+    /** Has [part] of what the waiting page [pageId] tells now written in other words, as [wish] says. */
+    fun rewrite(id: String, pageId: String, part: IntRange, wish: String) {
+        val adventure = adventure(id) ?: return
+        val page = adventure.page(pageId)?.takeIf { it.held } ?: return
+        if (pageId in _steps.value) return
+        val text = page.draft ?: page.text
+        if (part.isEmpty() || part.last >= text.length) return
+        // Nothing from before the app was closed
+        stop(pageId)
+        _errors.update { it - pageId }
+        _steps.update { it + (pageId to Step.REWRITING) }
+        SceneWriter.scope.launch {
+            SceneWriter.awake {
+                try {
+                    val connected = suspendCancellableCoroutine { c -> ConnectionManager.ensureConnection(app) { if (c.isActive) c.resume(it) } }
+                    val new = if (!connected) null else ask(pageId, Step.REWRITING, PageRewrite.question(adventure, page, text, part, wish), PageRewrite.LENGTH, app.getString(R.string.tale_change_failed)) { PageRewrite.read(text, part, it) }
+                    // It may have been changed by hand meanwhile
+                    if (new != null && adventure(id)?.page(pageId)?.let { it.held && (it.draft ?: it.text) == text } == true) {
+                        draft(id, pageId, text.replaceRange(part, new))
+                        _rewrites.update { it + (pageId to Rewrites(it[pageId]?.before.orEmpty() + text, part.first until part.first + new.length)) }
+                    }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    DebugLogger.w("AdventureMaker", "Part not rewritten: ${e.javaClass.simpleName}")
+                    failed(pageId)
+                } finally {
+                    _steps.update { it - pageId }
+                }
+            }
+        }
+    }
+
+    /** Takes the last [rewrite] of the page [pageId] back. */
+    fun undoRewrite(id: String, pageId: String) {
+        val before = _rewrites.value[pageId]?.before?.ifEmpty { null } ?: return
+        draft(id, pageId, before.last())
+        _rewrites.update { it + (pageId to Rewrites(before.dropLast(1))) }
+    }
+
+    /** The page [pageId] has been read: it's filmed with the words [text], and the story [ends] with it or goes on. */
+    fun approve(id: String, pageId: String, text: String, ends: Boolean, film: (String) -> Unit) {
+        change(id) { it.approve(pageId, text, ends) }
+        _rewrites.update { it - pageId }
+        goOn(id, pageId, film)
+    }
+
+    /** Has the page [pageId] written anew from the reader's own idea, now [text]. */
+    fun rethink(id: String, pageId: String, text: String, film: (String) -> Unit) {
+        change(id) { it.rethink(pageId, text.trim()) }
+        writeAgain(id, pageId, film)
     }
 
     /** Has the page [pageId] written anew; what came after it goes. */
@@ -187,13 +263,16 @@ object AdventureMaker {
         fun now(): Pair<Adventure, Page>? = adventure(id)?.let { a -> a.page(pageId)?.let { a to it } }
 
         val (adventure, page) = now() ?: return null
-        if (!page.written) {
-            val written = ask(pageId, Step.WRITING, AdventureWriter.question(adventure, page), AdventureWriter.LENGTH) { AdventureWriter.read(adventure, page, it) } ?: return null
+        // Not before it has been read
+        if (page.held) return null
+        if (!page.written || page.undecided) {
+            val written = ask(pageId, if (page.written) Step.CHOICES else Step.WRITING, AdventureWriter.question(adventure, page), AdventureWriter.LENGTH) { AdventureWriter.read(adventure, page, it) } ?: return null
             change(id) { a ->
-                a.with(pageId) { it.copy(text = written.text, choices = written.choices, ending = written.ending) }
-                    .let { if (it.title.isBlank()) it.copy(story = it.story.copy(title = written.title)) else it }
+                a.with(pageId) { it.copy(text = written.text, choices = written.choices, ending = written.ending, held = !page.written && a.readFirst) }
+                    .let { if (it.title.isBlank() && written.title.isNotEmpty()) it.copy(story = it.story.copy(title = written.title)) else it }
             }
         }
+        if (now()?.second?.held != false) return null
         val people = withContext(Dispatchers.IO) { PeopleStorage(app).people() }.filter { it.name.isNotBlank() }.map { it.card(it.id) }
         val first = now() ?: return null
         if (!first.first.isCast) {
@@ -229,7 +308,7 @@ object AdventureMaker {
     }
 
     /** What [read] makes of the answer to [question], which is asked once more when that's nothing; null when it was stopped or failed. */
-    private suspend fun <T : Any> ask(pageId: String, step: Step, question: String, length: Int, read: (String) -> T?): T? {
+    private suspend fun <T : Any> ask(pageId: String, step: Step, question: String, length: Int, failure: String? = null, read: (String) -> T?): T? {
         if (pageId !in _steps.value) return null
         _steps.update { it + (pageId to step) }
         val key = "$KEY$pageId/${step.name}"
@@ -258,7 +337,7 @@ object AdventureMaker {
             }
             TextWriter.take(key)?.answer?.let(read)?.let { return it }
         }
-        failed(pageId)
+        failed(pageId, failure)
         return null
     }
 

@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 340:** **Adventures: read and change a page before it's filmed.** Every page now stops once it's written, so you can read it and change whatever you like. Nothing is filmed until you tap **Film this page**. If you'd rather have pages filmed straight away, switch off **Let me read every page before it's filmed** in the adventure's menu.
+  - **Have a part rewritten:** tap one or more sentences, say what should change, like "make this more scary", and only those are written again. **Undo** brings the old words back.
+  - What you type under **Something else…** is shown above the page it led to, and **Change my idea** has the page written from another one.
+  - You say whether the story ends with a page or goes on. If you change the words, new choices are thought of to fit them.
+  - Going back to an earlier page no longer hides the pages after it.
 - **Build 338:** **Small pictures first on the wall, made in full when you tap one.** As with the tiny clips, the wall now fills with small, quick pictures. Tap one and it opens straight away, and your PC makes it in full while you look at it.
   - The full one is made from the small one: enlarged, then partly redrawn at your own size. So it stays close to what you tapped, with the detail drawn anew.
   - Swiping to another in the viewer and staying on it makes that one in full too. Holding one on the wall makes it in full and keeps it in the Gallery.
