@@ -118,10 +118,14 @@ def held():
 def quiet():
     end = time.time() + 60; time.sleep(2)
     while time.time() < end and count('Preview on its way'): time.sleep(1)
+def pullup(): sh('input swipe 540 1700 540 700 ' + ('300' if os.environ.get('PART') == 'a' else '900'))
+def many():
+    for k in range(5):
+        pullup(); time.sleep(1.5); n = count('Preview on its way'); print('PULL', k, n, count('Making full clip'), count('Preview'), flush=True); k == 1 and shot('pull'); quiet()
 def onward():
     find('Tap one to make*')
     for name in ('short', 'fuller', 'long'):
-        [sh('input swipe 540 1700 540 700 300') for _ in range(3 if name == 'long' else 1)]; time.sleep(1); name == 'long' and sh('input swipe 540 1700 540 700 300'); time.sleep(1); shot('pulled-' + name); assert count('Preview on its way'), name; quiet()
+        [pullup() for _ in range(3 if name == 'long' else 1)]; time.sleep(1); name == 'long' and pullup(); time.sleep(1); shot('pulled-' + name); assert count('Preview on its way'), name; quiet()
         if name == 'fuller': [(tap('Make 4 more'), quiet()) for _ in range(4)]
     sh('input swipe 540 700 540 1700 300'); time.sleep(1.5); shot('scrolled-back'); assert not count('Preview on its way')
 def stopped():
@@ -156,7 +160,7 @@ def sizes():
     tap('Make 6 more') if 'Make 6 more' in words() else tap('Make 4 more'); time.sleep(1); quiet(); time.sleep(2); shot('four-more')
     press('Preview'); time.sleep(4); shot('four-full'); wait('Full clip', 150); time.sleep(1); shot('four-full-ready')
     tap('Preview settings'); time.sleep(2); tap('2'); back(); time.sleep(3); shot('two-across')
-for f in [board, sheet, page] + ([whole, held, surprise] if os.environ.get('PART') == 'a' else [onward]): step(f)
+for f in [board, sheet, page, many, onward]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(sh(f'ls -la /data/data/{PKG}/files/previews'))
 print(open('/tmp/server.log').read()[-30000:])
