@@ -74,7 +74,7 @@ private const val RESULT_KEY = "result"
  *   It also stands in for the full-size result while the sides swap, so it should be sharp enough for that
  * @param resultPending A job of the screen waits or runs: the result side shows its progress, so the result thumbnail
  *   is there before the first live frame, as a loading indicator
- * @param floatingThumb Off, there's no thumbnail over the content: the screen has a [SourceResultPill] beside it instead,
+ * @param floatingThumb Off, there's no thumbnail over the content: the screen has a [ResultButton] beside Generate instead,
  *   where the source side is full of things a thumbnail would lie on
  * @param source Full-size source; `inTransition` is true while the sides swap
  * @param result Full-size result; `inTransition` is true while the sides swap (e.g. to show a still instead of a

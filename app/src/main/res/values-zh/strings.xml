@@ -231,7 +231,6 @@
     <string name="button_restore_defaults">恢复默认设置</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">从历史记录中删除</string>
     <string name="content_description_gallery_video_thumbnail">生成视频缩略图</string>
 
     <!-- Text to Video fragment strings -->
@@ -312,7 +311,6 @@
 
     <!-- Save options -->
     <string name="button_share">分享…</string>
-    <string name="button_save_image">保存</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -321,7 +319,6 @@
     <plurals name="label_gallery_subtitle">
         <item quantity="other">服务器历史（%d 项）</item>
     </plurals>
-    <string name="button_select_all">全选</string>
     <string name="title_delete_selected">从服务器删除？</string>
     <string name="label_deleted_with_selection">将随所选项一起删除</string>
     <string name="msg_delete_job_results">服务器会删除整个任务，因此与此结果一同生成的所有结果都会被删除。</string>
@@ -332,8 +329,6 @@
         <item quantity="other">将从服务器历史中删除 %d 个所选项目。</item>
     </plurals>
     <string name="msg_delete_whole_jobs">同一任务的其他结果也会一并删除。</string>
-    <string name="button_gallery_select">选择项目</string>
-    <string name="button_cancel_selection">取消选择</string>
     <string name="label_item_selected">已选择</string>
     <string name="msg_items_saved_to_gallery">项目已保存到相册</string>
     <string name="error_some_items_failed_to_save">部分项目保存失败</string>
@@ -547,16 +542,11 @@
     <string name="button_edit_this_image">编辑此图像</string>
     <string name="button_animate_it">制作动画</string>
     <string name="button_edit_this_video">编辑此视频</string>
-    <string name="button_carry_on_last_frame">从最后一帧继续</string>
-    <string name="button_add_to_refs">添加到 H3 视频</string>
     <string name="button_edit_this_frame">编辑此帧</string>
     <string name="button_carry_on_this_frame">从这里开始动画</string>
     <string name="error_frame_unreadable">无法读取此帧</string>
     <string name="error_last_frame_unreadable">无法读取最后一帧</string>
     <string name="button_use_as_reference">用作参考图</string>
-    <string name="button_details">详情</string>
-    <string name="button_share_result">分享</string>
-    <string name="button_save_result">保存</string>
     <string name="content_description_result_actions">结果操作</string>
     <string name="content_description_video_actions">视频操作</string>
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
@@ -664,7 +654,6 @@
     <!-- Media viewer action buttons -->
     <string name="media_viewer_delete">删除</string>
     <string name="button_undo">撤销</string>
-    <string name="button_use_as_source">用作来源</string>
     <string name="content_description_copy_value">复制%1$s</string>
     <plurals name="msg_deleted_from_history">
         <item quantity="other">已从历史中删除 %d 项</item>
@@ -1367,8 +1356,6 @@
     <string name="button_save_to_gallery">保存到图库</string>
     <string name="msg_added_to_person">已添加到 %1$s</string>
     <string name="msg_reference_saved">图像已保存到 Pictures/ComfyChair</string>
-    <string name="nav_tab_h3">H3</string>
-    <string name="label_source_still">静态图</string>
     <string name="nav_h3_still">H3 静态图</string>
     <string name="label_h3_still_hint">输入提示词后点击生成，或添加图像或人物作为参考。每个任务生成一张静态图像，保存到 Pictures/ComfyChair</string>
     <string name="h3_create">创作</string>
@@ -1382,8 +1369,6 @@
     <string name="h3_edit_crop_erase">裁剪或擦除</string>
     <string name="h3_edit_continue">从最后一帧继续</string>
     <string name="msg_no_edit_item">请先选择要编辑的图片或视频</string>
-    <string name="button_add_to_h3_still">添加到 H3 图片</string>
-    <string name="button_edit_in_h3">在 H3 中编辑</string>
     <string name="button_sets">已保存</string>
     <string name="button_swap_reference">将 %1$s 换成其他文件</string>
     <string name="msg_reference_swapped">已替换，标签保持不变</string>
@@ -1493,7 +1478,6 @@
     <string name="hint_lora_note">它实际的效果、触发词、最佳强度……</string>
 
     <!-- Tabs, cards, Library and Watch -->
-    <string name="tab_watch">观看</string>
     <string name="tab_library">素材库</string>
     <string name="create_images">图片</string>
     <string name="create_videos">其他视频</string>
@@ -1673,7 +1657,6 @@
     <string name="watch_start_all">全部开始</string>
     <string name="watch_adding">正在添加…</string>
     <string name="watch_added">已添加到“观看”标签</string>
-    <string name="watch_add_to">观看并记笔记</string>
     <string name="watch_clip_name">片段</string>
     <string name="watch_leave">由电脑观看，可以关闭应用。电脑需保持唤醒。</string>
     <string name="watch_status_waiting">未开始</string>
@@ -2198,4 +2181,47 @@
     <plurals name="night_ready">
         <item quantity="other">全部 %1$d 部影片都可以观看了。</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">图片</string>
+    <string name="section_others">其他</string>
+    <string name="section_all_films">全部影片</string>
+    <string name="section_cards">卡片</string>
+    <string name="section_watch">观看视频</string>
+    <string name="helper_fill">补充细节</string>
+    <string name="tool_saved">已存</string>
+    <string name="label_options">选项</string>
+    <string name="gallery_select">选择</string>
+    <string name="preview_begin">制作预览</string>
+    <string name="actions_open">接下来？</string>
+    <string name="actions_title">你想做什么？</string>
+    <string name="actions_next">继续加工</string>
+    <string name="actions_keep">保存或分享</string>
+    <string name="actions_about">关于它</string>
+    <string name="actions_others">用其他模型</string>
+    <string name="action_upscale">放大</string>
+    <string name="action_edit">编辑它</string>
+    <string name="action_animate">动起来</string>
+    <string name="action_animate_end">从结尾继续</string>
+    <string name="action_to_film">加入影片</string>
+    <string name="action_to_cards">变成卡片</string>
+    <string name="action_in_picture">用于新图片</string>
+    <string name="action_in_video">用于新视频</string>
+    <string name="action_more">更多</string>
+    <string name="films_start_story">写一个故事</string>
+    <string name="films_start_story_hint">自己写或由它代写，然后拍成影片</string>
+    <string name="films_start_board_hint">一幕一幕地拼起来</string>
+    <string name="films_start_adventure">冒险</string>
+    <string name="films_start_adventure_hint">由你决定接下来发生什么</string>
+    <string name="films_start_night_hint">排好队，睡觉时拍摄</string>
+    <string name="films_going">进行中的故事</string>
+    <string name="title_settings_look">外观</string>
+    <string name="desc_settings_look">浅色或深色、颜色、标签位置</string>
+    <string name="look_phone">跟随手机</string>
+    <string name="look_light">浅色</string>
+    <string name="look_dark">深色</string>
+    <string name="look_wallpaper">使用壁纸颜色</string>
+    <string name="look_wallpaper_about">代替应用自己的配色</string>
+    <string name="look_tabs_top">标签放在顶部</string>
+    <string name="look_tabs_top_about">否则在底部，拇指更容易够到</string>
 </resources>

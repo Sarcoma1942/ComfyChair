@@ -239,7 +239,6 @@
     <string name="button_restore_defaults">Restaurer les paramètres par défaut</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Supprimer de l’historique</string>
     <string name="content_description_gallery_video_thumbnail">Miniature de la vidéo générée</string>
 
     <!-- Text to Video fragment strings -->
@@ -320,7 +319,6 @@
 
     <!-- Save options -->
     <string name="button_share">Partager…</string>
-    <string name="button_save_image">Enregistrer</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -333,7 +331,6 @@
         <item quantity="many">Historique du serveur (%d éléments)</item>
         <item quantity="other">Historique du serveur (%d éléments)</item>
     </plurals>
-    <string name="button_select_all">Tout sélectionner</string>
     <string name="title_delete_selected">Supprimer du serveur ?</string>
     <string name="label_deleted_with_selection">Supprimé avec la sélection</string>
     <string name="msg_delete_job_results">Le serveur supprime des tâches entières : tous les résultats générés avec celui-ci disparaissent aussi.</string>
@@ -348,8 +345,6 @@
         <item quantity="other">%d éléments sélectionnés seront supprimés de l’historique du serveur.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Les autres résultats des mêmes tâches seront supprimés avec eux.</string>
-    <string name="button_gallery_select">Sélectionner des éléments</string>
-    <string name="button_cancel_selection">Annuler la sélection</string>
     <string name="label_item_selected">Sélectionné</string>
     <string name="msg_items_saved_to_gallery">Éléments enregistrés dans la galerie</string>
     <string name="error_some_items_failed_to_save">Certains éléments n’ont pas pu être enregistrés</string>
@@ -575,16 +570,11 @@
     <string name="button_edit_this_image">Modifier cette image</string>
     <string name="button_animate_it">Animer</string>
     <string name="button_edit_this_video">Modifier cette vidéo</string>
-    <string name="button_carry_on_last_frame">Continuer depuis la dernière image</string>
-    <string name="button_add_to_refs">Ajouter à la vidéo H3</string>
     <string name="button_edit_this_frame">Modifier cette image</string>
     <string name="button_carry_on_this_frame">Animer à partir d\'ici</string>
     <string name="error_frame_unreadable">Impossible de lire cette image</string>
     <string name="error_last_frame_unreadable">Impossible de lire la dernière image</string>
     <string name="button_use_as_reference">Utiliser comme référence</string>
-    <string name="button_details">Détails</string>
-    <string name="button_share_result">Partager</string>
-    <string name="button_save_result">Enregistrer</string>
     <string name="content_description_result_actions">Actions du résultat</string>
     <string name="content_description_video_actions">Actions de la vidéo</string>
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
@@ -700,7 +690,6 @@
     <!-- Media viewer action buttons -->
     <string name="media_viewer_delete">Supprimer</string>
     <string name="button_undo">Annuler</string>
-    <string name="button_use_as_source">Utiliser comme source</string>
     <string name="content_description_copy_value">Copier : %1$s</string>
     <plurals name="msg_deleted_from_history">
         <item quantity="one">%d élément supprimé de l’historique</item>
@@ -1429,8 +1418,6 @@
     <string name="button_save_to_gallery">Enregistrer dans la galerie</string>
     <string name="msg_added_to_person">Ajoutée à %1$s</string>
     <string name="msg_reference_saved">Image enregistrée dans Pictures/ComfyChair</string>
-    <string name="nav_tab_h3">H3</string>
-    <string name="label_source_still">Image</string>
     <string name="nav_h3_still">H3 Image</string>
     <string name="label_h3_still_hint">Saisissez un prompt et touchez Générer, ou ajoutez des images ou des personnes comme base. Chaque tâche crée une image fixe, enregistrée dans Pictures/ComfyChair</string>
     <string name="h3_create">Créer</string>
@@ -1444,8 +1431,6 @@
     <string name="h3_edit_crop_erase">Recadrer ou effacer</string>
     <string name="h3_edit_continue">Continuer depuis la dernière image</string>
     <string name="msg_no_edit_item">Choisissez d\'abord une image ou une vidéo à modifier</string>
-    <string name="button_add_to_h3_still">Ajouter à l\'image H3</string>
-    <string name="button_edit_in_h3">Modifier dans H3</string>
     <string name="button_sets">Sauvegardes</string>
     <string name="button_swap_reference">Remplacer %1$s par un autre fichier</string>
     <string name="msg_reference_swapped">Remplacé, la balise reste la même</string>
@@ -1559,7 +1544,6 @@
     <string name="hint_lora_note">Ce qu\'elle fait vraiment, mots déclencheurs, meilleure intensité…</string>
 
     <!-- Tabs, cards, Library and Watch -->
-    <string name="tab_watch">Regarder</string>
     <string name="tab_library">Bibliothèque</string>
     <string name="create_images">Images</string>
     <string name="create_videos">Autre vidéo</string>
@@ -1745,7 +1729,6 @@
     <string name="watch_start_all">Tout lancer</string>
     <string name="watch_adding">Ajout…</string>
     <string name="watch_added">Ajouté à l\'onglet Regarder</string>
-    <string name="watch_add_to">Regarder et prendre des notes</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">C\'est ton PC qui regarde, tu peux donc fermer l\'appli. Le PC doit rester allumé.</string>
     <string name="watch_status_waiting">Pas lancé</string>
@@ -2307,4 +2290,47 @@
         <item quantity="many">Les %1$d films sont prêts à regarder.</item>
         <item quantity="other">Les %1$d films sont prêts à regarder.</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">Image</string>
+    <string name="section_others">Autres</string>
+    <string name="section_all_films">Tous</string>
+    <string name="section_cards">Cartes</string>
+    <string name="section_watch">Regarder une vidéo</string>
+    <string name="helper_fill">Compléter</string>
+    <string name="tool_saved">Séries</string>
+    <string name="label_options">Options</string>
+    <string name="gallery_select">Choisir</string>
+    <string name="preview_begin">Faire des aperçus</string>
+    <string name="actions_open">Et ensuite ?</string>
+    <string name="actions_title">Que voulez-vous faire ?</string>
+    <string name="actions_next">Aller plus loin</string>
+    <string name="actions_keep">Garder ou partager</string>
+    <string name="actions_about">À propos</string>
+    <string name="actions_others">Avec les autres modèles</string>
+    <string name="action_upscale">Agrandir</string>
+    <string name="action_edit">Modifier</string>
+    <string name="action_animate">Animer</string>
+    <string name="action_animate_end">Animer depuis la fin</string>
+    <string name="action_to_film">Au film</string>
+    <string name="action_to_cards">En faire des cartes</string>
+    <string name="action_in_picture">Utiliser dans une image</string>
+    <string name="action_in_video">Utiliser dans une vidéo</string>
+    <string name="action_more">Plus</string>
+    <string name="films_start_story">Écrire une histoire</string>
+    <string name="films_start_story_hint">La vôtre ou écrite pour vous, puis filmée</string>
+    <string name="films_start_board_hint">Montez-le scène par scène</string>
+    <string name="films_start_adventure">Aventure</string>
+    <string name="films_start_adventure_hint">Vous choisissez la suite</string>
+    <string name="films_start_night_hint">Mettez-les en file, filmés pendant la nuit</string>
+    <string name="films_going">Histoires en cours</string>
+    <string name="title_settings_look">Apparence</string>
+    <string name="desc_settings_look">Clair ou sombre, couleurs, place des onglets</string>
+    <string name="look_phone">Comme mon téléphone</string>
+    <string name="look_light">Clair</string>
+    <string name="look_dark">Sombre</string>
+    <string name="look_wallpaper">Couleurs de mon fond d’écran</string>
+    <string name="look_wallpaper_about">Au lieu de celles de l’application</string>
+    <string name="look_tabs_top">Onglets en haut</string>
+    <string name="look_tabs_top_about">Sinon ils sont en bas, près du pouce</string>
 </resources>

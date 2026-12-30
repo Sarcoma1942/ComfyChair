@@ -251,7 +251,6 @@
     <string name="msg_backup_restore_confirm">Die Einstellungen werden durch die der Sicherung ersetzt, ihre Server, Workflows und Prompts kommen zu deinen hinzu. Auf dem Gerät gespeicherte Ergebnisse werden gelöscht.</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Aus Verlauf löschen</string>
     <string name="content_description_gallery_video_thumbnail">Miniaturansicht des generierten Videos</string>
 
     <!-- Text to Video fragment strings -->
@@ -330,7 +329,6 @@
 
     <!-- Save options -->
     <string name="button_share">Teilen…</string>
-    <string name="button_save_image">Speichern</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -341,7 +339,6 @@
         <item quantity="one">Serververlauf (%d Element)</item>
         <item quantity="other">Serververlauf (%d Elemente)</item>
     </plurals>
-    <string name="button_select_all">Alle auswählen</string>
     <string name="title_delete_selected">Vom Server löschen?</string>
     <string name="label_deleted_with_selection">Wird mit der Auswahl gelöscht</string>
     <string name="msg_delete_job_results">Der Server löscht ganze Aufträge, also verschwinden alle zusammen erzeugten Ergebnisse.</string>
@@ -354,8 +351,6 @@
         <item quantity="other">%d ausgewählte Elemente werden aus dem Serververlauf gelöscht.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Die übrigen Ergebnisse derselben Aufträge werden mitgelöscht.</string>
-    <string name="button_gallery_select">Elemente auswählen</string>
-    <string name="button_cancel_selection">Auswahl aufheben</string>
     <string name="label_item_selected">Ausgewählt</string>
     <string name="msg_items_saved_to_gallery">Elemente in Galerie gespeichert</string>
     <string name="error_some_items_failed_to_save">Einige Elemente konnten nicht gespeichert werden</string>
@@ -575,16 +570,11 @@
     <string name="button_edit_this_image">Dieses Bild bearbeiten</string>
     <string name="button_animate_it">Animieren</string>
     <string name="button_edit_this_video">Dieses Video bearbeiten</string>
-    <string name="button_carry_on_last_frame">Ab dem letzten Bild weitermachen</string>
-    <string name="button_add_to_refs">Zu H3-Video hinzufügen</string>
     <string name="button_edit_this_frame">Dieses Bild bearbeiten</string>
     <string name="button_carry_on_this_frame">Ab hier animieren</string>
     <string name="error_frame_unreadable">Dieses Bild konnte nicht gelesen werden</string>
     <string name="error_last_frame_unreadable">Letztes Bild konnte nicht gelesen werden</string>
     <string name="button_use_as_reference">Als Referenz verwenden</string>
-    <string name="button_details">Details</string>
-    <string name="button_share_result">Teilen</string>
-    <string name="button_save_result">Speichern</string>
     <string name="content_description_result_actions">Ergebnisaktionen</string>
     <string name="content_description_video_actions">Videoaktionen</string>
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
@@ -696,7 +686,6 @@
     <!-- Media viewer action buttons -->
     <string name="media_viewer_delete">Löschen</string>
     <string name="button_undo">Rückgängig</string>
-    <string name="button_use_as_source">Als Quelle verwenden</string>
     <string name="content_description_copy_value">%1$s kopieren</string>
     <plurals name="msg_deleted_from_history">
         <item quantity="one">Aus dem Verlauf gelöscht</item>
@@ -1396,8 +1385,6 @@
     <string name="button_save_to_gallery">In Galerie speichern</string>
     <string name="msg_added_to_person">Zu %1$s hinzugefügt</string>
     <string name="msg_reference_saved">Bild in Pictures/ComfyChair gespeichert</string>
-    <string name="nav_tab_h3">H3</string>
-    <string name="label_source_still">Standbild</string>
     <string name="nav_h3_still">H3 Standbild</string>
     <string name="label_h3_still_hint">Gib einen Prompt ein und tippe auf Generieren, oder füge Bilder oder Personen als Vorlage hinzu. Jeder Auftrag erzeugt ein Standbild, gespeichert in Pictures/ComfyChair</string>
     <string name="h3_create">Erstellen</string>
@@ -1411,8 +1398,6 @@
     <string name="h3_edit_crop_erase">Zuschneiden oder radieren</string>
     <string name="h3_edit_continue">Ab letztem Frame fortsetzen</string>
     <string name="msg_no_edit_item">Wähle zuerst ein Bild oder Video zum Bearbeiten</string>
-    <string name="button_add_to_h3_still">Zu H3-Standbild hinzufügen</string>
-    <string name="button_edit_in_h3">In H3 bearbeiten</string>
     <string name="button_sets">Sets</string>
     <string name="button_swap_reference">%1$s gegen andere Datei tauschen</string>
     <string name="msg_reference_swapped">Getauscht, der Tag bleibt gleich</string>
@@ -1524,7 +1509,6 @@
     <string name="hint_lora_note">Was sie wirklich macht, Trigger-Wörter, beste Stärke…</string>
 
     <!-- Tabs, cards, Library and Watch -->
-    <string name="tab_watch">Ansehen</string>
     <string name="tab_library">Bibliothek</string>
     <string name="create_images">Bilder</string>
     <string name="create_videos">Anderes Video</string>
@@ -1709,7 +1693,6 @@
     <string name="watch_start_all">Alle starten</string>
     <string name="watch_adding">Wird hinzugefügt…</string>
     <string name="watch_added">Zum Tab Ansehen hinzugefügt</string>
-    <string name="watch_add_to">Ansehen und Notizen machen</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">Dein PC sieht sie an, du kannst die App also schließen. Der PC muss wach bleiben.</string>
     <string name="watch_status_waiting">Nicht gestartet</string>
@@ -2253,4 +2236,47 @@
         <item quantity="one">Dein Film ist fertig.</item>
         <item quantity="other">Alle %1$d Filme sind fertig.</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">Bild</string>
+    <string name="section_others">Andere</string>
+    <string name="section_all_films">Alle Filme</string>
+    <string name="section_cards">Karten</string>
+    <string name="section_watch">Video ansehen</string>
+    <string name="helper_fill">Ausfüllen</string>
+    <string name="tool_saved">Sets</string>
+    <string name="label_options">Optionen</string>
+    <string name="gallery_select">Auswählen</string>
+    <string name="preview_begin">Vorschauen machen</string>
+    <string name="actions_open">Und jetzt?</string>
+    <string name="actions_title">Was möchtest du tun?</string>
+    <string name="actions_next">Mach mehr daraus</string>
+    <string name="actions_keep">Behalten oder teilen</string>
+    <string name="actions_about">Darüber</string>
+    <string name="actions_others">Mit den anderen Modellen</string>
+    <string name="action_upscale">Hochskalieren</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_animate">Animieren</string>
+    <string name="action_animate_end">Vom Ende an animieren</string>
+    <string name="action_to_film">Zum Film</string>
+    <string name="action_to_cards">In Karten verwandeln</string>
+    <string name="action_in_picture">In neuem Bild nutzen</string>
+    <string name="action_in_video">In neuem Video nutzen</string>
+    <string name="action_more">Mehr</string>
+    <string name="films_start_story">Eine Geschichte schreiben</string>
+    <string name="films_start_story_hint">Deine oder für dich geschrieben, dann verfilmt</string>
+    <string name="films_start_board_hint">Szene für Szene zusammenstellen</string>
+    <string name="films_start_adventure">Abenteuer</string>
+    <string name="films_start_adventure_hint">Du bestimmst, wie es weitergeht</string>
+    <string name="films_start_night_hint">Aufreihen und im Schlaf verfilmen lassen</string>
+    <string name="films_going">Laufende Geschichten</string>
+    <string name="title_settings_look">Aussehen</string>
+    <string name="desc_settings_look">Hell oder dunkel, Farben, Platz der Tabs</string>
+    <string name="look_phone">Wie mein Handy</string>
+    <string name="look_light">Hell</string>
+    <string name="look_dark">Dunkel</string>
+    <string name="look_wallpaper">Farben meines Hintergrundbilds</string>
+    <string name="look_wallpaper_about">Statt der eigenen Farben der App</string>
+    <string name="look_tabs_top">Tabs oben</string>
+    <string name="look_tabs_top_about">Sonst sind sie unten, beim Daumen</string>
 </resources>

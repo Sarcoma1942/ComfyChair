@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.screens
 
+import sh.hnet.comfychair.ui.components.cards.onPage
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.compose.foundation.Image
@@ -175,39 +176,44 @@ fun WatchScreen(onUse: (item: WatchItem, cards: List<Card>, edit: Boolean, style
     val reselects = LocalTabReselects.current
     LaunchedEffect(reselects) { reselects.collect { if (it == MainRoute.Watch) list.animateScrollToItem(0) } }
 
-    LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.watch_title), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.watch_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SetupNote(setup)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { picker.open() }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.watch_add), modifier = Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Button(
-                        onClick = { VideoWatcher.start() },
-                        enabled = items.any { it.status == WatchStatus.WAITING || it.status == WatchStatus.FAILED },
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.watch_start_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-                if (items.size > 1) {
-                    OutlinedButton(onClick = { settingAll = true }, enabled = items.any { !it.busy }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.watch_all_open), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if (adding > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text(stringResource(R.string.watch_adding), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.watch_title), style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(R.string.watch_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SetupNote(setup)
+                    if (adding > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text(stringResource(R.string.watch_adding), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }
+            items(items.asReversed(), key = { it.id }) { item -> WatchRow(item, looks) { openId = item.id } }
+            if (items.any { it.busy }) {
+                item { Text(stringResource(R.string.watch_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
         }
-        items(items.asReversed(), key = { it.id }) { item -> WatchRow(item, looks) { openId = item.id } }
-        if (items.any { it.busy }) {
-            item { Text(stringResource(R.string.watch_leave), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        // By the thumb
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+            if (items.size > 1) {
+                OutlinedButton(onClick = { settingAll = true }, enabled = items.any { !it.busy }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.watch_all_open), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { picker.open() }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.watch_add), modifier = Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Button(
+                    onClick = { VideoWatcher.start() },
+                    enabled = items.any { it.status == WatchStatus.WAITING || it.status == WatchStatus.FAILED },
+                    modifier = Modifier.weight(1f)
+                ) { Text(stringResource(R.string.watch_start_all), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
         }
     }
 
@@ -335,7 +341,7 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
                     val cards = notes.cards.filter { it.row == look.row }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(18.dp))
+                            Icon(look.icon, contentDescription = null, tint = look.onPage(), modifier = Modifier.size(18.dp))
                             Text(stringResource(look.label), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 6.dp))
                             if (look != RowLook.WHO) TextButton(onClick = { editing = newCard(look.row).copy(seen = true) to true }) { Text(stringResource(R.string.card_new)) }
                         }

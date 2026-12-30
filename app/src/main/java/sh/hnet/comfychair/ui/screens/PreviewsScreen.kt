@@ -1,5 +1,11 @@
 package sh.hnet.comfychair.ui.screens
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Tune
+import sh.hnet.comfychair.ui.components.DockTool
+import sh.hnet.comfychair.ui.components.DockToolsOf
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -34,14 +40,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -169,9 +173,11 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().padding(24.dp)
         ) {
+            Icon(Icons.Rounded.GridView, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
+            Text(stringResource(R.string.preview_title), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (writing != null) WritingFirst(viewModel.writesFor, writing)
-            else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_title)) }
+            else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.preview_begin)) }
         }
         return
     }
@@ -256,9 +262,6 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(onClick = { removing = true }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.preview_remove_all)) }
-                    IconButton(onClick = { options = true }) { Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.preview_options)) }
-                    FilledTonalButton(onClick = { starting = true }, enabled = writing == null) { Text(stringResource(R.string.preview_new)) }
                     Button(onClick = { PreviewMaker.more(set.id) }, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                         Text(stringResource(R.string.preview_more, choice.count), modifier = Modifier.padding(start = 8.dp))
@@ -266,6 +269,13 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
                 }
             }
         }
+    }
+
+    // Its own buttons, in the dock
+    DockToolsOf {
+        DockTool(Icons.Rounded.AutoAwesome, stringResource(R.string.preview_new)) { if (writing == null) starting = true }
+        DockTool(Icons.Rounded.Tune, stringResource(R.string.label_options)) { options = true }
+        DockTool(Icons.Rounded.Delete, stringResource(R.string.media_viewer_delete)) { removing = true }
     }
 
     held?.let { id ->

@@ -2,12 +2,19 @@
 
 package sh.hnet.comfychair.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import sh.hnet.comfychair.ui.components.MediaActionsSheet
+import sh.hnet.comfychair.ui.components.StackButton
+import sh.hnet.comfychair.ui.components.mediaActionGroups
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -24,16 +31,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -99,7 +101,6 @@ import sh.hnet.comfychair.ui.components.pagerHandoff
 import sh.hnet.comfychair.ui.components.rememberLazyBitmap
 import sh.hnet.comfychair.ui.components.rememberViewerDismissState
 import sh.hnet.comfychair.ui.components.shared.CircleArrowButton
-import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
 import sh.hnet.comfychair.ui.components.viewerSwipeToDismiss
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.MediaExport
@@ -161,22 +162,23 @@ fun MediaViewerScreen(
     LaunchedEffect(Unit) { SharedVideoPlayer.startViewerSession() }
     // Results of the job about to be deleted, while asking (only when there's more than the one shown)
     var confirmJobDeletion by remember { mutableStateOf<Int?>(null) }
-    // Playback card: uses of its controls (restart the auto-hide), the slider being held, an open toolbar menu
+    // Playback card: uses of its controls (restart the auto-hide), the slider being held
     var playbackInteractions by remember { mutableIntStateOf(0) }
     var seeking by remember { mutableStateOf(false) }
-    var toolbarMenuOpen by remember { mutableStateOf(false) }
-    // A video's actions, open until the video is tapped, another item is shown or the overlays hide
+    // Everything that can be done with it: More, or held
     var videoActions by remember { mutableStateOf(false) }
-    LaunchedEffect(uiState.isUiVisible) { if (!uiState.isUiVisible) videoActions = false }
     LaunchedEffect(uiState.currentIndex) { videoActions = false }
     val haptics = LocalHapticFeedback.current
-    fun tapped() {
-        if (videoActions) videoActions = false else viewModel.toggleUiVisibility()
+    fun tapped() = viewModel.toggleUiVisibility()
+    fun openActions() {
+        // A video stops on the frame shown, which Animate from here takes
+        if (currentIsVideo) SharedVideoPlayer.pause()
+        viewModel.setUiVisible(true)
+        videoActions = true
     }
     fun held() {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        viewModel.setUiVisible(true)
-        videoActions = true
+        openActions()
     }
     var bottomControlsHeight by remember { mutableIntStateOf(0) }
     val resources = LocalResources.current
@@ -360,7 +362,7 @@ fun MediaViewerScreen(
                                         videoUri = videoUri,
                                         isLoading = showLoading,
                                         onSingleTap = ::tapped,
-                    onHold = ::held,
+                                        onHold = ::held,
                                         cacheKey = cacheKey
                                     )
                                 }
@@ -482,10 +484,10 @@ fun MediaViewerScreen(
         val playback by SharedVideoPlayer.state.collectAsState()
         val accessibility = remember { context.getSystemService(AccessibilityManager::class.java) }
         LaunchedEffect(
-            currentIsVideo, playback.isPlaying, uiState.isUiVisible, playbackInteractions, seeking, toolbarMenuOpen, videoActions,
+            currentIsVideo, playback.isPlaying, uiState.isUiVisible, playbackInteractions, seeking, videoActions,
             showMetadataSheet, confirmJobDeletion
         ) {
-            if (!currentIsVideo || !playback.isPlaying || !uiState.isUiVisible || seeking || toolbarMenuOpen || videoActions ||
+            if (!currentIsVideo || !playback.isPlaying || !uiState.isUiVisible || seeking || videoActions ||
                 showMetadataSheet || confirmJobDeletion != null || accessibility?.isTouchExplorationEnabled == true
             ) return@LaunchedEffect
             val timeout = accessibility?.getRecommendedTimeoutMillis(
@@ -499,88 +501,82 @@ fun MediaViewerScreen(
             if (playback.ended && currentIsVideo) viewModel.setUiVisible(true)
         }
 
-        // At the bottom: the item's actions; for a video its playback card in the right corner, where the thumb is, and
-        // the actions over it only while asked for (the video held, or the card's last button)
+        // What can be done with the item
+        fun use(target: SourceTarget, currentFrame: Boolean) {
+            scope.launch {
+                // Read before closing: the viewer's state is cleared on close
+                val media = if (currentFrame && target == SourceTarget.CARRY_ON) {
+                    viewModel.stoppedVideo(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
+                } else if (currentFrame) {
+                    // The frame on screen (playback paused when the menu opened)
+                    viewModel.currentFrame(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
+                        ?.let { SourceMedia.Image(it) }
+                        ?: run {
+                            AppErrors.report(context, R.string.error_frame_unreadable)
+                            return@launch
+                        }
+                } else {
+                    viewModel.currentSourceMedia()
+                }
+                if (media != null) {
+                    onUseAsSource(target, media)
+                    onClose()
+                } else {
+                    val messageRes = if (uiState.currentItem?.isVideo == true) {
+                        R.string.error_source_video_unreadable
+                    } else {
+                        R.string.error_failed_load_image
+                    }
+                    AppErrors.report(context, messageRes)
+                }
+            }
+        }
+        val delete: (() -> Unit)? = if (uiState.mode == ViewerMode.GALLERY) {
+            {
+                // The server deletes whole jobs: with more results than this one, ask first
+                val job = uiState.currentItem?.promptId
+                val count = uiState.items.count { it.promptId == job }
+                if (count > 1) confirmJobDeletion = count else viewModel.deleteCurrentItem()
+            }
+        } else null
+        val saveFrame: () -> Unit = {
+            SharedVideoPlayer.pause()
+            scope.launch {
+                val frame = viewModel.currentFrame(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
+                if (frame == null) {
+                    AppErrors.report(context, R.string.error_frame_unreadable)
+                } else {
+                    val saved = MediaExport.saveImage(context, frame, "ComfyChair-frame")
+                    AppErrors.notify(context, if (saved) R.string.msg_frame_saved else R.string.error_frame_not_saved)
+                }
+            }
+        }
+        if (videoActions) MediaActionsSheet(
+            mediaActionGroups(
+                isVideo = currentIsVideo,
+                use = ::use,
+                frames = currentIsVideo,
+                onSave = { viewModel.saveCurrentItem() },
+                onSaveFrame = if (currentIsVideo) saveFrame else null,
+                onShare = { viewModel.shareCurrentItem() },
+                onInfo = { showMetadataSheet = true },
+                onFileStats = { showFileStats = true },
+                onDelete = delete
+            ),
+            onDismiss = { videoActions = false }
+        )
+
+        // At the bottom: for a video its playback card, in the corner where the thumb is; under it what's done most often
+        // with the item, by name, and More for the rest
         Column(
-            horizontalAlignment = if (currentIsVideo) Alignment.End else Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
-                .align(if (currentIsVideo) Alignment.BottomEnd else Alignment.BottomCenter)
+                .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = toolbarBottomPadding)
                 .onSizeChanged { bottomControlsHeight = it.height }
         ) {
-            // Actions on the item
-            AnimatedVisibility(
-                visible = overlaysShown && (!currentIsVideo || videoActions),
-                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                modifier = if (currentIsVideo) Modifier.padding(end = 8.dp, bottom = 8.dp) else Modifier
-            ) {
-                MediaViewerFloatingToolbar(
-                    // Decided by the item alone: loading state changes with every page and would make the menu flicker
-                    isVideo = uiState.currentItem?.isVideo == true,
-                    // Gallery items only (a result on a generation screen isn't deleted from here)
-                    onDelete = if (uiState.mode == ViewerMode.GALLERY) {
-                        {
-                            // The server deletes whole jobs: with more results than this one, ask first
-                            val job = uiState.currentItem?.promptId
-                            val count = uiState.items.count { it.promptId == job }
-                            if (count > 1) confirmJobDeletion = count else viewModel.deleteCurrentItem()
-                        }
-                    } else null,
-                    onSave = { viewModel.saveCurrentItem() },
-                    // Videos: the frame on screen, saved to the gallery as an image
-                    onSaveFrame = {
-                        SharedVideoPlayer.pause()
-                        scope.launch {
-                            val frame = viewModel.currentFrame(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
-                            if (frame == null) {
-                                AppErrors.report(context, R.string.error_frame_unreadable)
-                            } else {
-                                val saved = MediaExport.saveImage(context, frame, "ComfyChair-frame")
-                                AppErrors.notify(context, if (saved) R.string.msg_frame_saved else R.string.error_frame_not_saved)
-                            }
-                        }
-                    },
-                    onShare = { viewModel.shareCurrentItem() },
-                    onUseAsSource = { target, currentFrame ->
-                        scope.launch {
-                            // Read before closing: the viewer's state is cleared on close
-                            val media = if (currentFrame && target == SourceTarget.CARRY_ON) {
-                                viewModel.stoppedVideo(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
-                            } else if (currentFrame) {
-                                // The frame on screen (playback paused when the menu opened)
-                                viewModel.currentFrame(SharedVideoPlayer.positionMs(), SharedVideoPlayer.state.value.frameRate)
-                                    ?.let { SourceMedia.Image(it) }
-                                    ?: run {
-                                        AppErrors.report(context, R.string.error_frame_unreadable)
-                                        return@launch
-                                    }
-                            } else {
-                                viewModel.currentSourceMedia()
-                            }
-                            if (media != null) {
-                                onUseAsSource(target, media)
-                                onClose()
-                            } else {
-                                val messageRes = if (uiState.currentItem?.isVideo == true) {
-                                    R.string.error_source_video_unreadable
-                                } else {
-                                    R.string.error_failed_load_image
-                                }
-                                AppErrors.report(context, messageRes)
-                            }
-                        }
-                    },
-                    onInfo = { showMetadataSheet = true },
-                    onFileStats = { showFileStats = true },
-                    // A video stops on the frame shown, which Edit/Animate this frame take
-                    onMenuOpenChange = { open ->
-                        toolbarMenuOpen = open
-                        if (open && currentIsVideo) SharedVideoPlayer.pause()
-                    }
-                )
-            }
             AnimatedVisibility(
                 visible = overlaysShown && currentIsVideo,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
@@ -590,8 +586,6 @@ fun MediaViewerScreen(
                 ViewerPlaybackCard(
                     onInteraction = { playbackInteractions++ },
                     onDraggingChange = { seeking = it },
-                    actionsShown = videoActions,
-                    onActions = { videoActions = !videoActions },
                     // The next clip starts from the frame it's stopped on; what comes after that frame is left out
                     onAnimate = {
                         SharedVideoPlayer.pause()
@@ -609,6 +603,23 @@ fun MediaViewerScreen(
                         SharedVideoPlayer.pause()
                         viewModel.sharpCopy(SharedVideoPlayer.state.value.look, share)
                     },
+                    modifier = Modifier.keepFromDismiss(dismiss)
+                )
+            }
+            AnimatedVisibility(
+                visible = overlaysShown,
+                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                modifier = Modifier.padding(horizontal = 8.dp)
+            ) {
+                ViewerActionBar(
+                    isVideo = currentIsVideo,
+                    onSave = { viewModel.saveCurrentItem() },
+                    onUpscale = { use(SourceTarget.PROCESS, false) },
+                    onEdit = { use(if (currentIsVideo) SourceTarget.H3_EDIT_VIDEO else SourceTarget.H3_EDIT_IMAGE, false) },
+                    onAnimate = { use(SourceTarget.CARRY_ON, false) },
+                    onFilm = { use(SourceTarget.FILM, false) },
+                    onMore = ::openActions,
                     modifier = Modifier.keepFromDismiss(dismiss)
                 )
             }
@@ -665,86 +676,35 @@ fun MediaViewerScreen(
     }
 }
 
-/**
- * The viewer's actions, in the same order as everywhere: Save, Share, Use as source, Details, then Delete last.
- * Use as source opens a small menu upward with the screens that take the medium: for an image Image to Image and
- * Image to Video; for a video Video to Video, Image to Video from its last frame, and the frame shown to Image to Image
- * or Image to Video.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** What's done most often with a picture or clip, each by its name, and everything else behind More. */
 @Composable
-private fun MediaViewerFloatingToolbar(
+private fun ViewerActionBar(
     isVideo: Boolean,
-    onDelete: (() -> Unit)?,
     onSave: () -> Unit,
-    onSaveFrame: () -> Unit,
-    onShare: () -> Unit,
-    onUseAsSource: (target: SourceTarget, currentFrame: Boolean) -> Unit,
-    onInfo: () -> Unit,
-    onFileStats: () -> Unit = {},
-    onMenuOpenChange: (Boolean) -> Unit = {},
+    onUpscale: () -> Unit,
+    onEdit: () -> Unit,
+    onAnimate: () -> Unit,
+    onFilm: () -> Unit,
+    onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var sourceMenuOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(sourceMenuOpen) { onMenuOpenChange(sourceMenuOpen) }
-    HorizontalFloatingToolbar(expanded = true, modifier = modifier) {
-        TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_download), stringResource(R.string.media_viewer_save), onSave)
-        if (isVideo) {
-            TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_photo_camera), stringResource(R.string.media_viewer_save_frame), onSaveFrame)
-        }
-        TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_share), stringResource(R.string.media_viewer_share), onShare)
-        Box {
-            TooltipIconButton(
-                ImageVector.vectorResource(R.drawable.ic_input),
-                stringResource(R.string.button_use_as_source),
-                { sourceMenuOpen = true }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.widthIn(max = 420.dp).fillMaxWidth()
+    ) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            @Composable
+            fun action(icon: Int, label: Int, onClick: () -> Unit) = StackButton(
+                ImageVector.vectorResource(icon), stringResource(label), onClick, Modifier.weight(1f).heightIn(min = 52.dp), tint = MaterialTheme.colorScheme.onSurface, iconSize = 24.dp
             )
-            DropdownMenuPopup(expanded = sourceMenuOpen, onDismissRequest = { sourceMenuOpen = false }) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                    val targets = if (isVideo) {
-                        listOf(
-                            SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_frame, ImageVector.vectorResource(R.drawable.ic_edit), currentFrame = true),
-                            SourceChoice(SourceTarget.VIDEO_TO_VIDEO, R.string.button_edit_this_video, ImageVector.vectorResource(R.drawable.ic_movie_filter)),
-                            SourceChoice(SourceTarget.H3_EDIT_VIDEO, R.string.button_edit_in_h3, ImageVector.vectorResource(R.drawable.ic_movie_filter)),
-                            SourceChoice(SourceTarget.CARRY_ON, R.string.button_carry_on_this_frame, ImageVector.vectorResource(R.drawable.ic_animation), currentFrame = true),
-                            SourceChoice(SourceTarget.CARRY_ON, R.string.button_carry_on_last_frame, ImageVector.vectorResource(R.drawable.ic_animation)),
-                            SourceChoice(SourceTarget.PROCESS, R.string.button_process, ImageVector.vectorResource(R.drawable.ic_auto_awesome)),
-                            SourceChoice(SourceTarget.WATCH, R.string.watch_add_to, ImageVector.vectorResource(R.drawable.ic_visibility)),
-                            SourceChoice(SourceTarget.FILM, R.string.button_add_to_film, ImageVector.vectorResource(R.drawable.ic_movie))
-                        )
-                    } else {
-                        listOf(
-                            SourceChoice(SourceTarget.IMAGE_TO_IMAGE, R.string.button_edit_this_image, ImageVector.vectorResource(R.drawable.ic_edit)),
-                            SourceChoice(SourceTarget.IMAGE_TO_VIDEO, R.string.button_animate_it, ImageVector.vectorResource(R.drawable.ic_animation)),
-                            SourceChoice(SourceTarget.H3_EDIT_IMAGE, R.string.button_edit_in_h3, ImageVector.vectorResource(R.drawable.ic_edit)),
-                            SourceChoice(SourceTarget.H3_STILL, R.string.button_add_to_h3_still, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
-                            SourceChoice(SourceTarget.REFERENCE_TO_VIDEO, R.string.button_add_to_refs, ImageVector.vectorResource(R.drawable.ic_add_photo_alternate)),
-                            SourceChoice(SourceTarget.PROCESS, R.string.button_process, ImageVector.vectorResource(R.drawable.ic_auto_awesome))
-                        )
-                    }
-                    targets.forEachIndexed { index, (target, label, icon, currentFrame) ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(label)) },
-                            shape = MenuDefaults.itemShape(index, targets.size).shape,
-                            leadingIcon = { Icon(icon, contentDescription = null) },
-                            onClick = {
-                                sourceMenuOpen = false
-                                onUseAsSource(target, currentFrame)
-                            }
-                        )
-                    }
-                }
-            }
-        }
-        TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_info), stringResource(R.string.button_show_metadata), onInfo)
-        TooltipIconButton(androidx.compose.material.icons.Icons.Rounded.AspectRatio, stringResource(R.string.button_file_stats), onFileStats)
-        onDelete?.let {
-            TooltipIconButton(
-                ImageVector.vectorResource(R.drawable.ic_delete),
-                stringResource(R.string.media_viewer_delete),
-                it,
-                tint = MaterialTheme.colorScheme.error
-            )
+            action(R.drawable.ic_download, R.string.media_viewer_save, onSave)
+            action(R.drawable.ic_auto_fix_high, R.string.action_upscale, onUpscale)
+            action(R.drawable.ic_edit, R.string.h3_edit, onEdit)
+            if (isVideo) action(R.drawable.ic_movie, R.string.action_to_film, onFilm)
+            else action(R.drawable.ic_animation, R.string.action_animate, onAnimate)
+            action(R.drawable.ic_more_horiz, R.string.action_more, onMore)
         }
     }
 }
@@ -784,7 +744,8 @@ private fun MediaContent(
                 ImageViewer(
                     bitmap = bitmap,
                     modifier = Modifier.fillMaxSize(),
-                    onSingleTap = onSingleTap
+                    onSingleTap = onSingleTap,
+                    onHold = onHold
                 )
             }
             isVideo || isLoading -> {
@@ -817,11 +778,3 @@ private fun resumeVideo(context: Context) {
 
 // Overlays hide after this long of playback without interaction (adjusted by the system's accessibility timeout)
 private const val AUTO_HIDE_MS = 3000
-
-/** An entry of the viewer's Use as source menu: the screen, its label and icon, and whether it takes the frame shown. */
-private data class SourceChoice(
-    val target: SourceTarget,
-    val label: Int,
-    val icon: ImageVector,
-    val currentFrame: Boolean = false
-)

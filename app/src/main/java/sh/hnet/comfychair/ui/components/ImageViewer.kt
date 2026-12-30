@@ -23,9 +23,10 @@ import androidx.compose.ui.unit.IntSize
 fun ImageViewer(
     bitmap: Bitmap,
     modifier: Modifier = Modifier,
-    onSingleTap: () -> Unit = {}
+    onSingleTap: () -> Unit = {},
+    onHold: () -> Unit = {}
 ) {
-    val zoomState = rememberZoomState(IntSize(bitmap.width, bitmap.height), onSingleTap = onSingleTap)
+    val zoomState = rememberZoomState(IntSize(bitmap.width, bitmap.height), onSingleTap = onSingleTap, onHold = onHold)
     val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
 
     // No background of its own: the viewer's backdrop is behind it and fades on its own while a swipe or Back closes the

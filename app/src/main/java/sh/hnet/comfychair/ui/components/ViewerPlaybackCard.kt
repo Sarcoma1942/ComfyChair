@@ -63,12 +63,11 @@ import kotlinx.coroutines.delay
 import sh.hnet.comfychair.R
 
 /**
- * The media viewer's playback card for a video page, small and in the thumb's corner: sharpening, a slim seek slider, and under it
- * one row with the time, previous frame / play-pause / next frame, the sound and loop toggles and the item's actions.
+ * The media viewer's playback card for a video page, its buttons in the thumb's corner: sharpening, a slim seek slider, and under it
+ * one row with the time, previous frame / play-pause / next frame, the sound and loop toggles.
  * Give it [keepFromDismiss], so a finger slipping off a button doesn't close the viewer.
  *
  * @param onInteraction Any use of a control (restarts the overlays' auto-hide)
- * @param actionsShown The item's actions (save, share, delete...) are open; [onActions] opens or closes them
  * @param onCopy Makes a copy with the look it has here, to save or (true) to share
  * @param onAnimate Makes the next clip from the frame shown; offered while the video is stopped
  * @param onDraggingChange The slider is held (no auto-hide meanwhile)
@@ -78,8 +77,6 @@ import sh.hnet.comfychair.R
 fun ViewerPlaybackCard(
     onInteraction: () -> Unit,
     onDraggingChange: (Boolean) -> Unit,
-    actionsShown: Boolean,
-    onActions: () -> Unit,
     onAnimate: () -> Unit,
     onCopy: (share: Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -123,7 +120,7 @@ fun ViewerPlaybackCard(
         shape = MaterialTheme.shapes.extraLarge,
         shadowElevation = FloatingToolbarDefaults.ContainerExpandedElevation,
         modifier = modifier
-            .widthIn(max = 356.dp)
+            .widthIn(max = 420.dp)
             .fillMaxWidth()
     ) {
         Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 6.dp)) {
@@ -231,7 +228,7 @@ fun ViewerPlaybackCard(
             }
 
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides BUTTON_SIZE) {
-                // Row 2: time | frame back, play/pause, frame forward, sound, loop, actions
+                // Row 2: time | frame back, play/pause, frame forward, sound, loop
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -321,17 +318,6 @@ fun ViewerPlaybackCard(
                                 contentDescription = null
                             )
                         }
-                        IconToggleButton(
-                            checked = actionsShown,
-                            onCheckedChange = { act(onActions) },
-                            colors = toggleColors,
-                            modifier = Modifier.size(BUTTON_SIZE)
-                        ) {
-                            Icon(
-                                ImageVector.vectorResource(R.drawable.ic_more_vert),
-                                contentDescription = stringResource(R.string.button_more_options)
-                            )
-                        }
                     }
                 }
             }
@@ -375,7 +361,7 @@ private fun FrameStepButton(icon: ImageVector, label: String, enabled: Boolean, 
     }
 }
 
-// Six of these and the time fit across a phone
+// Five of these and the time fit across a phone
 private val BUTTON_SIZE = 42.dp
 private val SLIDER_HEIGHT = 32.dp
 private val CHIP_HEIGHT = 40.dp

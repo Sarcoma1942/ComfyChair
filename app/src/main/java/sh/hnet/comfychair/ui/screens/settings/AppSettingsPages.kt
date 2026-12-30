@@ -30,6 +30,8 @@ import sh.hnet.comfychair.ui.components.settings.SettingsGroup
 import sh.hnet.comfychair.ui.components.settings.SettingsInfoRow
 import sh.hnet.comfychair.ui.components.settings.SettingsPage
 import sh.hnet.comfychair.ui.components.settings.SettingsRadioRow
+import sh.hnet.comfychair.ui.theme.AppLook
+import sh.hnet.comfychair.ui.theme.Brightness
 import sh.hnet.comfychair.ui.components.settings.SettingsSwitchRow
 import sh.hnet.comfychair.util.SharpLook
 import sh.hnet.comfychair.util.SharpVideo
@@ -261,6 +263,35 @@ fun LanguageSettingsPage(onNavigateBack: () -> Unit) {
                         }
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Look: light or dark, whose colours, and where the tabs are. */
+@Composable
+fun LookSettingsPage(onNavigateBack: () -> Unit) {
+    val context = LocalContext.current
+    SettingsPage(stringResource(R.string.title_settings_look), onNavigateBack) {
+        SettingsGroup {
+            listOf(Brightness.PHONE to R.string.look_phone, Brightness.LIGHT to R.string.look_light, Brightness.DARK to R.string.look_dark).forEach { (brightness, label) ->
+                row { shapes ->
+                    SettingsRadioRow(shapes = shapes, title = stringResource(label), selected = AppLook.brightness == brightness, onSelect = { AppLook.setBrightness(context, brightness) })
+                }
+            }
+        }
+        SettingsGroup {
+            row { shapes ->
+                SettingsSwitchRow(
+                    shapes = shapes, title = stringResource(R.string.look_wallpaper), supporting = stringResource(R.string.look_wallpaper_about),
+                    checked = AppLook.wallpaper, onCheckedChange = { AppLook.setWallpaper(context, it) }
+                )
+            }
+            row { shapes ->
+                SettingsSwitchRow(
+                    shapes = shapes, title = stringResource(R.string.look_tabs_top), supporting = stringResource(R.string.look_tabs_top_about),
+                    checked = AppLook.tabsOnTop, onCheckedChange = { AppLook.setTabsOnTop(context, it) }
+                )
             }
         }
     }

@@ -9,22 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -41,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
@@ -60,28 +52,6 @@ fun findByCardsLabel(filter: CardFilter, choices: CardFilter.Choices): String =
     if (filter.isEmpty) stringResource(R.string.find_cards)
     else (filter.sexes.map { sexLabel(it) } + choices.people.filter { it.first.id in filter.people }.map { it.first.name } + filter.cards.map { it.second })
         .joinToString(", ").ifEmpty { stringResource(R.string.find_cards) }
-
-/** Opens [FindByCardsSheet]; while the Gallery is narrowed down it says to what, with a button beside it to end that. */
-@Composable
-fun FindByCardsButton(filter: CardFilter, choices: CardFilter.Choices, onOpen: () -> Unit, onClear: () -> Unit) {
-    val label = findByCardsLabel(filter, choices)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ExtendedFloatingActionButton(
-            onClick = onOpen,
-            // The button keeps its text from screen readers, so the icon says it
-            icon = { Icon(Icons.Rounded.Style, contentDescription = label) },
-            text = {
-                Text(
-                    label,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp)
-                )
-            }
-        )
-        if (!filter.isEmpty) {
-            SmallFloatingActionButton(onClick = onClear) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.find_cards_all)) }
-        }
-    }
-}
 
 /**
  * What the Gallery can be narrowed down to: men and women, people by name, and every kind of card things were made with,

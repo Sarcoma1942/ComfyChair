@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components.generation
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -86,6 +87,8 @@ import sh.hnet.comfychair.ui.components.config.ConfigBottomSheetContent
 import sh.hnet.comfychair.ui.components.config.UnifiedCallbacks
 import sh.hnet.comfychair.ui.components.config.customFieldEntries
 import sh.hnet.comfychair.ui.components.config.optionsLayout
+import sh.hnet.comfychair.ui.navigation.OutputTab
+import sh.hnet.comfychair.ui.navigation.outputTab
 import sh.hnet.comfychair.util.AppError
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.viewmodel.ContentType
@@ -226,25 +229,30 @@ fun rememberPromptInputState(): PromptInputState {
 }
 
 /**
- * Top app bar of a generation screen: source switch and queue chip. The running job's progress is shown on the
- * preview ([ScreenJobStatus]).
- *
- * @param actions The screen's own actions, shown after the queue chip
+ * The row at the top of a generation screen that has a choice to make there: which of the other models' kinds it is, and
+ * what it's made from. The running job's progress is shown on the preview ([ScreenJobStatus]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GenerationTopBar(
     screen: MainRoute,
-    ownerId: String,
-    generationViewModel: GenerationViewModel,
-    /** Under Edit, which H3 alone has: no choice of what makes it */
-    editing: Boolean = false,
-    /** What the screen generates from (what makes it, H3, Images or Videos, is chosen above) */
+    /** What the screen generates from */
     title: @Composable () -> Unit = { SourceSwitchPlaceholder(screen) },
-    /** Shown before the queue chip */
-    leading: @Composable RowScope.() -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    if (screen.outputTab == OutputTab.IMAGE || screen.outputTab == OutputTab.VIDEO) MakerSwitch(screen)
+    TopAppBar(
+        expandedHeight = 48.dp,
+        // The source switch itself is drawn over the screens; the bar keeps its place
+        title = title,
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        actions = actions
+    )
+}
+
+/** The queue's button in the dock; the queue it opens is [QueueSheetHost]. */
+@Composable
+fun DockQueue() {
     val context = LocalContext.current
     val queueState by JobRegistry.queueState.collectAsState()
     val isConnecting by ConnectionManager.isConnecting.collectAsState()
@@ -255,29 +263,13 @@ fun GenerationTopBar(
         isConnecting -> QueueChipState.Connecting
         else -> QueueChipState.Counts(own = queueState.ownActiveJobCount + helpers, others = queueState.otherJobCount - helpers)
     }
+    QueueChip(queueChipState, onClick = if (isOfflineMode) null else ({ QueueSheetController.visible = true }))
+}
 
-    if (!editing) MakerSwitch(screen)
-    TopAppBar(
-        expandedHeight = 48.dp,
-        // The source switch itself is drawn over the screens; the bar keeps its place
-        title = title,
-        windowInsets = WindowInsets(0, 0, 0, 0),
-        actions = {
-            leading()
-            // The bar leaves 4 dp at the end for icon buttons, which bring their own inset; the chip doesn't, so it gets
-            // the rest of the 16 dp the dock below keeps from the edge
-            QueueChip(
-                queueChipState,
-                modifier = Modifier.padding(end = 12.dp),
-                onClick = if (isOfflineMode) null else ({ QueueSheetController.visible = true })
-            )
-            actions()
-        }
-    )
-
-    if (QueueSheetController.visible) {
-        QueueSheet(generationViewModel, onDismiss = { QueueSheetController.visible = false })
-    }
+/** The queue, while it's open. Not in the dock, which makes way while something is typed. */
+@Composable
+fun QueueSheetHost(generationViewModel: GenerationViewModel) {
+    if (QueueSheetController.visible) QueueSheet(generationViewModel, onDismiss = { QueueSheetController.visible = false })
 }
 
 /**
@@ -508,7 +500,9 @@ fun GenerationControls(
     submit: (front: Boolean) -> Unit,
     isUploading: Boolean = false,
     missingSource: Boolean = false,
-    sourceIsVideo: Boolean = false
+    sourceIsVideo: Boolean = false,
+    /** Before Generate, e.g. the way to the result */
+    leading: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val queueState by JobRegistry.queueState.collectAsState()
@@ -520,8 +514,9 @@ fun GenerationControls(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             // The recipe chips above provide the gap
-            .padding(bottom = 16.dp)
+            .padding(bottom = 10.dp)
     ) {
+        leading()
         GenerationButton(
             disabledReason = when {
                 isOfflineMode -> stringResource(R.string.state_generate_offline)
@@ -564,7 +559,10 @@ fun GenerationControls(
                 .size(56.dp)
                 .semantics { stateDescription = optionsState }
         ) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = optionsLabel)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = optionsLabel, modifier = Modifier.size(22.dp))
+                Text(stringResource(R.string.label_options), style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
+            }
         }
     }
 }

@@ -2,14 +2,17 @@
 
 package sh.hnet.comfychair.ui.screens
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material3.TopAppBar
+import sh.hnet.comfychair.ui.components.DockTool
+import sh.hnet.comfychair.ui.components.DockToolsOf
+import sh.hnet.comfychair.ui.components.cards.findByCardsLabel
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -37,15 +40,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.SmallExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -112,21 +110,16 @@ import sh.hnet.comfychair.ui.components.LocalAppSnackbarHostState
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.SortMenu
 import sh.hnet.comfychair.ui.components.sortLabel
-import sh.hnet.comfychair.ui.components.cards.FindByCardsButton
 import sh.hnet.comfychair.ui.components.cards.FindByCardsSheet
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.formatPlaybackTime
-import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 import sh.hnet.comfychair.ui.components.mediaOrigin
 import sh.hnet.comfychair.ui.components.mediaOriginKey
-import sh.hnet.comfychair.ui.components.shared.LocalSnackbarLift
 import sh.hnet.comfychair.ui.components.shared.NoOverscrollContainer
 import sh.hnet.comfychair.ui.components.shared.SelectableFrame
 import sh.hnet.comfychair.ui.components.shared.SelectionState
 import sh.hnet.comfychair.ui.components.shared.TileMark
 import sh.hnet.comfychair.ui.components.shared.TooltipIconButton
-import sh.hnet.comfychair.ui.components.shared.mainActionPlace
-import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
 import sh.hnet.comfychair.ui.navigation.LocalTabReselects
 import sh.hnet.comfychair.ui.navigation.expandAnimated
 import sh.hnet.comfychair.util.AppErrors
@@ -156,7 +149,6 @@ fun GalleryScreen(
     val isOfflineMode = remember { AppSettings.isOfflineMode(context) }
 
     val mediaViewer = LocalMediaViewer.current
-    val navigate = LocalScreenNavigator.current
 
     // Initialize ViewModel
     LaunchedEffect(Unit) {
@@ -272,7 +264,6 @@ fun GalleryScreen(
     var step by remember { mutableStateOf(AppSettings.getGalleryStep(context)) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var confirmDelete by remember { mutableStateOf(false) }
-    var showFilms by remember { mutableStateOf(false) }
     var showCards by remember { mutableStateOf(false) }
     val sort by galleryViewModel.sort.collectAsState()
     LaunchedEffect(Unit) { galleryViewModel.loadSort(context) }
@@ -300,7 +291,7 @@ fun GalleryScreen(
         }
     }
 
-    // A selection doesn't outlive the tab: the navigation bar is hidden while selecting
+    // A selection doesn't outlive the tab
     DisposableEffect(Unit) { onDispose { galleryViewModel.clearSelection() } }
 
     // Create prefetch items list from gallery items
@@ -353,16 +344,35 @@ fun GalleryScreen(
         }
     }
 
+    // Finding by cards, the order and selecting, by the thumb
+    DockToolsOf(alone = uiState.isSelectionMode) {
+        if (uiState.isSelectionMode) {
+            val some = uiState.selectedItems.isNotEmpty()
+            DockTool(ImageVector.vectorResource(R.drawable.ic_close), stringResource(R.string.button_cancel)) { galleryViewModel.clearSelection() }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_select_all), stringResource(R.string.gallery_filter_all)) { galleryViewModel.selectAll() }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_download), stringResource(R.string.button_save), enabled = some) { galleryViewModel.saveSelectedToGallery(context) }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_share), stringResource(R.string.button_share).trimEnd('…', '.'), enabled = some) { galleryViewModel.shareSelected(context) }
+            DockTool(Icons.Rounded.Favorite, stringResource(R.string.gallery_favourite), enabled = some) { galleryViewModel.toggleFavouriteSelected(context) }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_delete), stringResource(R.string.button_delete), enabled = some, tint = MaterialTheme.colorScheme.error) { confirmDelete = true }
+        } else {
+            val narrowed = !uiState.cards.isEmpty
+            DockTool(Icons.Rounded.Style, findByCardsLabel(uiState.cards, uiState.choices), active = narrowed) { showCards = true }
+            if (narrowed) DockTool(Icons.Rounded.Close, stringResource(R.string.find_cards_all)) { galleryViewModel.onCardsChange(CardFilter()) }
+            Box {
+                var sorting by remember { mutableStateOf(false) }
+                DockTool(Icons.AutoMirrored.Rounded.Sort, sortLabel(sort)) { sorting = true }
+                SortMenu(sorting, sort, onPick = { galleryViewModel.onSortChange(context, it) }, onDismiss = { sorting = false })
+            }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_checklist), stringResource(R.string.gallery_select)) { galleryViewModel.enterSelectionMode() }
+        }
+    }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GalleryTopBar(
                 selecting = uiState.isSelectionMode,
                 selectedCount = uiState.selectedItems.size,
                 itemCount = uiState.items.size,
-                scrollBehavior = scrollBehavior,
-                onSelect = { galleryViewModel.enterSelectionMode() },
-                onSelectAll = { galleryViewModel.selectAll() },
-                onCloseSelection = { galleryViewModel.clearSelection() }
+                scrollBehavior = scrollBehavior
             )
             // Search by prompt, and what to show: everything, pictures, videos or favourites
             LaunchedEffect(Unit) {
@@ -407,8 +417,8 @@ fun GalleryScreen(
                         gridColumns = columns
                         tilePx = cellPx
                     }
-                    // Room under the last row for what floats over it: Films, the cards' button and the order above it, or the selection toolbar
-                    val bottomPadding = 152.dp
+                    // Room under the last row for the selection toolbar, which floats over it
+                    val bottomPadding = 16.dp
 
                     // The pinch between steps (as the family's Gallery): past a threshold the step changes, every tile
                     // visible in either step moving from its place in one to its place in the other in a layer over
@@ -618,97 +628,8 @@ fun GalleryScreen(
                 }
             }
         }
-
-        // The films, in the corner the thumb reaches; it makes way for the selection's actions
-        AnimatedVisibility(
-            visible = !uiState.isSelectionMode,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomEnd).mainActionPlace(systemBar = false)
-        ) {
-            ExtendedFloatingActionButton(
-                onClick = { showFilms = true },
-                // Down to its icon on a narrow screen while the cards' button beside it names what's picked
-                expanded = uiState.cards.isEmpty || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 400,
-                // The button keeps its text from screen readers: the icon says it
-                icon = { Icon(androidx.compose.material.icons.Icons.Rounded.Movie, contentDescription = stringResource(R.string.button_films)) },
-                text = { Text(stringResource(R.string.button_films)) }
-            )
-        }
-
-        // Finding by cards, where the thumb reaches; it makes way for the selection's actions
-        AnimatedVisibility(
-            visible = !uiState.isSelectionMode && (uiState.totalCount > 0 || !uiState.cards.isEmpty),
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomStart).mainActionPlace(systemBar = false)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box {
-                    var sorting by remember { mutableStateOf(false) }
-                    val label = sortLabel(sort)
-                    val description = stringResource(R.string.sort_by, label)
-                    SmallExtendedFloatingActionButton(
-                        onClick = { sorting = true },
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        icon = { Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Sort, contentDescription = description) },
-                        text = { Text(label) }
-                    )
-                    SortMenu(sorting, sort, onPick = { galleryViewModel.onSortChange(context, it) }, onDismiss = { sorting = false })
-                }
-                FindByCardsButton(
-                    filter = uiState.cards,
-                    choices = uiState.choices,
-                    onOpen = { showCards = true },
-                    onClear = { galleryViewModel.onCardsChange(CardFilter()) }
-                )
-            }
-        }
-
-        // Selection actions, where the navigation bar was: Delete apart from Save and Share; above a showing snackbar
-        // (the family's decision of 28 Nov 2026), which stands where the navigation bar was too
-        val lift by animateDpAsState(LocalSnackbarLift.current, MaterialTheme.motionScheme.defaultSpatialSpec())
-        AnimatedVisibility(
-            visible = uiState.isSelectionMode,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp + lift.coerceAtLeast(0.dp))
-        ) {
-            val hasSelection = uiState.selectedItems.isNotEmpty()
-            HorizontalFloatingToolbar(expanded = true) {
-                TooltipIconButton(
-                    ImageVector.vectorResource(R.drawable.ic_download),
-                    stringResource(R.string.button_save_image),
-                    { galleryViewModel.saveSelectedToGallery(context) },
-                    enabled = hasSelection
-                )
-                TooltipIconButton(
-                    ImageVector.vectorResource(R.drawable.ic_share),
-                    stringResource(R.string.button_share),
-                    { galleryViewModel.shareSelected(context) },
-                    enabled = hasSelection
-                )
-                TooltipIconButton(
-                    androidx.compose.material.icons.Icons.Rounded.Favorite,
-                    stringResource(R.string.gallery_favourite),
-                    { galleryViewModel.toggleFavouriteSelected(context) },
-                    enabled = hasSelection
-                )
-                TooltipIconButton(
-                    ImageVector.vectorResource(R.drawable.ic_delete),
-                    stringResource(R.string.button_delete_history_item),
-                    { confirmDelete = true },
-                    enabled = hasSelection,
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-        }
     }
 
-    if (showFilms) FilmsSheet(onDismiss = { showFilms = false }, onScenes = { navigate(MainRoute.Storyboard) }, onStory = { navigate(MainRoute.Story) })
     if (showCards) {
         val unread by galleryViewModel.unread.collectAsState()
         FindByCardsSheet(
@@ -742,41 +663,28 @@ fun GalleryScreen(
     }
 }
 
-/**
- * The gallery's top bar, large like the Settings tab's: the title and the number of items, collapsing on scroll; while selecting, Close, the number
- * selected and Select all.
- */
+/** The gallery's title and how many there are in it (or how many are selected), out of the way once scrolled. */
 @Composable
-private fun GalleryTopBar(
-    selecting: Boolean,
-    selectedCount: Int,
-    itemCount: Int,
-    scrollBehavior: TopAppBarScrollBehavior,
-    onSelect: () -> Unit,
-    onSelectAll: () -> Unit,
-    onCloseSelection: () -> Unit
-) {
-    LargeFlexibleTopAppBar(
+private fun GalleryTopBar(selecting: Boolean, selectedCount: Int, itemCount: Int, scrollBehavior: TopAppBarScrollBehavior) {
+    TopAppBar(
+        expandedHeight = 56.dp,
         title = {
-            Text(
-                if (selecting) pluralStringResource(R.plurals.gallery_selected_count, selectedCount, selectedCount)
-                else stringResource(R.string.title_gallery)
-            )
-        },
-        subtitle = if (!selecting && itemCount > 0) {
-            { Text(pluralStringResource(R.plurals.label_gallery_subtitle, itemCount, itemCount)) }
-        } else null,
-        navigationIcon = {
-            if (selecting) TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_close), stringResource(R.string.button_cancel_selection), onCloseSelection)
-        },
-        actions = {
-            if (selecting) {
-                TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_select_all), stringResource(R.string.button_select_all), onSelectAll)
-            } else {
-                TooltipIconButton(ImageVector.vectorResource(R.drawable.ic_checklist), stringResource(R.string.button_gallery_select), onSelect)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    if (selecting) pluralStringResource(R.plurals.gallery_selected_count, selectedCount, selectedCount)
+                    else stringResource(R.string.title_gallery),
+                    style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 1
+                )
+                if (!selecting && itemCount > 0) Text(
+                    pluralStringResource(R.plurals.label_gallery_subtitle, itemCount, itemCount),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    modifier = Modifier.padding(bottom = 5.dp)
+                )
             }
         },
         windowInsets = WindowInsets(0, 0, 0, 0),
+        colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface),
         scrollBehavior = scrollBehavior
     )
 }
