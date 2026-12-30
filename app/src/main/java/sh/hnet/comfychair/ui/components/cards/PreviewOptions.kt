@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -20,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -154,6 +158,7 @@ fun TestStartSheet(
     var strong by remember { mutableStateOf(false) }
     var tried by remember { mutableStateOf(emptyList<String>()) }
     var one by remember { mutableStateOf<String?>(null) }
+    var picking by remember { mutableStateOf(false) }
     var strengths by remember { mutableStateOf(Loras.FIRST_STRENGTHS) }
     val loras = if (strong) one?.let { name -> strengths.map { LoraSelection(name, it) } }.orEmpty() else tried.map(::loraToUse)
     CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { footer(loras) }) {
@@ -165,25 +170,26 @@ fun TestStartSheet(
         }
         val about = if (pictures) { if (strong) R.string.test_strengths_pictures else R.string.test_loras_pictures } else if (strong) R.string.lora_strengths_about else R.string.lora_compare_about
         Text(stringResource(about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (shelf.suiting.isEmpty() && !shelf.loading) Text(stringResource(if (shelf.names.isEmpty()) R.string.lora_none else if (pictures) R.string.test_none_fit else R.string.lora_none_h3))
-        if (strong) {
-            PickLoras(shelf, listOfNotNull(one)) { name -> one = name.takeIf { it != one } }
-            if (one != null) PickStrengths(strengths) { strengths = it }
-        } else PickLoras(shelf, tried) { name -> tried = if (name in tried) tried - name else tried + name }
+        if (shelf.names.isEmpty() && !shelf.loading) Text(stringResource(R.string.lora_none))
+        val chosen = if (strong) listOfNotNull(one) else tried
+        FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(stringResource(if (strong) R.string.lora_files_one else R.string.lora_files), modifier = Modifier.padding(start = 8.dp))
+        }
+        if (chosen.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            chosen.take(MOST_SHOWN).forEach { name ->
+                key(name) {
+                    LoraChip(name, strength = if (strong) null else loraToUse(name).strength, note = shelf.note(name), missing = shelf.lacks(name), onRemove = { if (strong) one = null else tried = tried - name })
+                }
+            }
+            if (chosen.size > MOST_SHOWN) Text(stringResource(R.string.lora_files_rest, chosen.size - MOST_SHOWN), modifier = Modifier.align(Alignment.CenterVertically))
+        }
+        if (strong && one != null) PickStrengths(strengths) { strengths = it }
         below(loras)
     }
-}
-
-/** The LoRAs that can be tested; those [chosen] are ticked. */
-@Composable
-private fun PickLoras(shelf: LoraShelf, chosen: List<String>, onTap: (String) -> Unit) {
-    var find by remember { mutableStateOf("") }
-    if (shelf.suiting.size > FEW) OutlinedTextField(find, { find = it }, label = { Text(stringResource(R.string.lora_find)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    val wish = find.trim()
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        items(shelf.suiting.filter { it in chosen || wish.isEmpty() || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }, key = { it }) { name ->
-            FilterChip(selected = name in chosen, onClick = { onTap(name) }, label = { Text(Loras.label(name)) })
-        }
+    if (picking) LoraFiles(shelf, wanted, if (strong) listOfNotNull(one) else tried, one = strong, onDismiss = { picking = false }) {
+        picking = false
+        if (strong) one = it.firstOrNull() else tried = it
     }
 }
 
@@ -198,5 +204,5 @@ private fun PickStrengths(chosen: List<Float>, onChange: (List<Float>) -> Unit) 
     }
 }
 
-/** More than these are easier found by name */
-private const val FEW = 12
+/** More of those picked than these are only counted */
+private const val MOST_SHOWN = 12

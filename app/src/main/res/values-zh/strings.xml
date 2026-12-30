@@ -2283,7 +2283,6 @@
     <string name="test_none_pictures">看看 LoRA 到底有什么作用。你会得到并排的同一张图片，分别使用不同的 LoRA，或以不同强度使用同一个。种子相同，所以差别就来自 LoRA。</string>
     <string name="test_loras_pictures">勾选想试的。你会得到一张不使用它们的图片，以及每个各一张，种子全部相同，所以差别就来自 LoRA。</string>
     <string name="test_strengths_pictures">选一个。你会得到一张不使用它的图片，以及每个强度各一张，种子全部相同。</string>
-    <string name="test_none_fit">你的 LoRA 看起来都不是为这个模型制作的。可以在“素材库”的 LoRA 里注明每个的用途。</string>
     <string name="test_no_loras">这个工作流不能使用 LoRA，请换一个。</string>
     <string name="test_always">每张图片都启用：%1$s</string>
     <string name="test_use_at">以 %1$s 用于我的图片</string>
@@ -2292,10 +2291,23 @@
     <string name="test_not_sent">这一张没有送到你的电脑。</string>
     <string name="test_remove">删除这个测试</string>
     <string name="test_remove_text">这个测试会从应用中删除。保留的图片仍在图库中，文件仍在电脑上。</string>
+    <string name="lora_files">选择 LoRA</string>
+    <string name="lora_files_one">选择一个 LoRA</string>
+    <string name="lora_files_all">全选</string>
+    <string name="lora_files_no_more">全不选</string>
+    <string name="lora_files_whole">%1$s 中的全部</string>
+    <string name="lora_files_up">上一级文件夹</string>
+    <string name="lora_files_picked">已选 %1$d 个</string>
+    <string name="lora_files_none">这里没有这个名称</string>
+    <string name="lora_files_ok">确定</string>
+    <string name="lora_files_ok_count">确定（%1$d）</string>
+    <string name="lora_files_rest">还有 %1$d 个</string>
+    <plurals name="lora_files_in">
+        <item quantity="other">%1$d 个 LoRA</item>
+    </plurals>
     <plurals name="test_make_pictures">
         <item quantity="other">生成 %1$d 张图片</item>
     </plurals>
-    <string name="lora_none_h3">你的 LoRA 看起来都不是为 H3 制作的。可以在“素材库”的 LoRA 里注明每个的用途。</string>
     <string name="lora_strengths">用哪些强度</string>
     <string name="lora_strengths_about">选一个。你会得到一个不使用它的预览，以及每个强度各一个，种子全部相同。</string>
     <string name="lora_use_at">以 %1$s 用在“创作”里</string>

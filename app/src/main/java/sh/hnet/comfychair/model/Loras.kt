@@ -31,6 +31,30 @@ object Loras {
     /** [name] as it's shown. */
     fun label(name: String): String = key(name).removeSuffix(".safetensors").replace('_', ' ').trim().ifEmpty { name }
 
+    /** The folder [name] is in, "" at the top. A server on Windows writes them with backslashes. */
+    fun folderOf(name: String): String = name.replace('\\', '/').substringBeforeLast('/', "").trim('/')
+
+    /** Whether [name] is in the folder [path] or in one inside it. */
+    fun isIn(name: String, path: String): Boolean = path.isEmpty() || (folderOf(name) + "/").startsWith("$path/")
+
+    /** A folder of LoRAs, with the [names] of all that's in it and in the folders inside it. */
+    class Folder(val path: String, val names: List<String>) {
+        val name: String get() = path.substringAfterLast('/')
+    }
+
+    /** What one sees in a folder. */
+    class Inside(val folders: List<Folder>, val files: List<String>)
+
+    /** The folder [path] of the LoRAs [names], in the order of their names. */
+    fun folder(names: List<String>, path: String): Inside {
+        val (files, deeper) = names.filter { isIn(it, path) }.partition { folderOf(it) == path }
+        val below = if (path.isEmpty()) "" else "$path/"
+        return Inside(
+            deeper.groupBy { below + folderOf(it).removePrefix(below).substringBefore('/') }.map { (at, those) -> Folder(at, those) }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),
+            files.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { label(it) })
+        )
+    }
+
     /** What [text], a file's name or what it says about itself, says it's made for. */
     fun guess(text: String): LoraFor {
         val words = text.lowercase()
@@ -109,7 +133,7 @@ object Loras {
     val FIRST_STRENGTHS = listOf(0.4f, 0.6f, 0.8f, 1f, 1.2f)
 
     /** The one LoRA all of [tried] are, at different strengths; null when they're different ones. */
-    fun single(tried: List<LoraSelection>): String? = tried.map { it.name }.distinctBy(::key).singleOrNull()
+    fun single(tried: List<LoraSelection>): String? = tried.map { it.name }.distinct().singleOrNull()
 
     /** One way to make the same thing: with the LoRAs [chain], of which [lora] is the one that's tested. */
     class Try(val name: String, val chain: List<LoraSelection>, val lora: LoraSelection? = null)
@@ -124,7 +148,10 @@ object Loras {
     fun tries(chain: List<LoraSelection>, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Try> {
         val byStrength = tried.size > 1 && single(tried) != null
         val rest = always(chain, tried)
-        return listOf(Try(plain, rest)) + tried.map { Try(if (byStrength) strength(it.strength) else label(it.name), rest + it, it) }
+        // Files of the same name in two folders go by those too
+        val twice = tried.groupBy { label(it.name) }.filterValues { it.size > 1 }.keys
+        fun called(lora: LoraSelection) = label(lora.name).let { if (it in twice) "${folderOf(lora.name)}/$it".trimStart('/') else it }
+        return listOf(Try(plain, rest)) + tried.map { Try(if (byStrength) strength(it.strength) else called(it), rest + it, it) }
     }
 
     /** Boards to compare LoRAs by: [board] with each of the [tries]. */

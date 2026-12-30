@@ -17,7 +17,7 @@ for f in glob.glob('app/src/main/res/raw/*.json'):
 info = {c: dict(input=dict(required={k: [sorted(v), {}] for k, v in i.items()}, optional={}), output=[], output_name=[], name=c, display_name=c, category='') for c, i in NODES.items()}
 for c, k in (('CLIPLoader', 'clip_name'), ('VAELoader', 'vae_name'), ('UNETLoader', 'unet_name'), ('CheckpointLoaderSimple', 'ckpt_name'), ('LoraLoaderModelOnly', 'lora_name')):
     info.setdefault(c, dict(input=dict(required={}, optional={}), output=[], name=c))['input']['required'].setdefault(k, [['model.safetensors'], {}])
-LORAS = ['h3/film_grain.safetensors', 'h3/slow_walk.safetensors', 'h3/neon_night.safetensors', 'MiniMax_H3_zoom.safetensors', 'mystery.safetensors', 'myface.safetensors', 'SDXL/ink_lines.safetensors', 'SDXL/speed_4step.safetensors', 'pony/soft_light.safetensors', 'wan2.2_fast.safetensors']
+LORAS = ['h3/film_grain.safetensors', 'h3/slow_walk.safetensors', 'h3/neon_night.safetensors', 'MiniMax_H3_zoom.safetensors', 'mystery.safetensors', 'myface.safetensors', 'SDXL/ink_lines.safetensors', 'SDXL/speed_4step.safetensors', 'SDXL/styles/oil_paint.safetensors', 'SDXL/styles/ink_wash.safetensors', 'pony/soft_light.safetensors', 'wan2.2_fast.safetensors']
 info['LoraLoaderModelOnly']['input']['required']['lora_name'] = [LORAS, {}]
 META = {'myface.safetensors': dict(ss_base_model_version='sdxl_base_v1-0')}
 async def meta(r):

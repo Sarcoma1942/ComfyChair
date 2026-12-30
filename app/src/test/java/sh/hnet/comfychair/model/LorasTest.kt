@@ -135,6 +135,21 @@ class LorasTest {
     }
 
     @Test
+    fun `folders as they are on the PC`() {
+        val names = listOf("top.safetensors", "SDXL\\styles\\ink.safetensors", "SDXL/b.safetensors", "SDXL/A.safetensors", "h3/ink.safetensors", "SDXL2/c.safetensors")
+        val top = Loras.folder(names, "")
+        assertEquals(listOf("h3", "SDXL", "SDXL2"), top.folders.map { it.path })
+        assertEquals(listOf(1, 3, 1), top.folders.map { it.names.size })
+        assertEquals(listOf("top.safetensors"), top.files)
+        val inside = Loras.folder(names, "SDXL")
+        assertEquals(listOf("SDXL/styles"), inside.folders.map { it.path })
+        assertEquals(listOf("A", "b"), inside.files.map(Loras::label))
+        assertEquals(1, Loras.folder(names, "SDXL/styles").files.size)
+        val tries = Loras.tries(emptyList(), listOf(lora(names[1]), lora(names[4])), "Without") { "$it" }
+        assertEquals(listOf("Without", "SDXL/styles/ink", "h3/ink"), tries.map { it.name })
+    }
+
+    @Test
     fun `those compared have one seed a round`() {
         var seed = 0L
         val set = PreviewSet("1", "t", listOf("a", "b", "c"), compared = true)

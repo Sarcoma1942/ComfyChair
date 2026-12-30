@@ -250,6 +250,14 @@ def german(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sl
 def ontop(): night(True); press('Settings'); time.sleep(1); press('Look*'); look('look', 2); print(words()); t = [w for w in words() if 'tabs' in w.lower() or 'top' in w.lower()]; print(t); press(t[0]); look('tabs-top', 2); press('Test', last=True); look('top-test', 2); night(False)
 def sheets():
     sh('wm size 1080x1920'); time.sleep(3); start(); press('Anna', last=True); press('Previews'); look('short-previews', 2); fits('Make 6 tiny previews' in words(), 'IN REACH'); back(); press('Test', last=True); press('New test', last=True); press('One, by strength'); press('film grain', last=True); look('short-test', 2); fits('Make 6 tiny previews' in words(), 'IN REACH TOO'); sh('wm size reset')
+def pick(*paths, one=False, name=None):
+    press('Choose a LoRA' if one else 'Choose LoRAs'); time.sleep(1.5)
+    for p in paths:
+        press('LoRAs', last=True); *f, x = p.split('/')
+        for d in f: press(d)
+        press(x)
+    if name: look(name, 1)
+    press('OK*'); time.sleep(1)
 def shots(): return [json.loads(l[6:]) for l in server('LORAS ') if 'comfychair_wall' in l]
 def posted(n, secs=40):
     end = time.time() + secs
@@ -273,13 +281,13 @@ def opening():
 def speed():
     press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl(); look('wall', 1); press('LoRA', last=True); time.sleep(1.5); press('speed 4step'); look('speed-on', 1); back(); time.sleep(1); fits(any(w.startswith('speed 4step 0.80') for w in words()), words())
 def different():
-    press('Test', last=True); time.sleep(1); fits('New test' in words() and not any('tiny clips' in w for w in words()), 'STAYED ON PICTURES'); press('New test', last=True); look('sheet', 2.5); w = words(); fits(any(x.startswith('On in every picture: speed 4step 0.80') for x in w) and 'ink lines' in w and 'film grain' not in w, w)
-    press('ink lines', last=True); press('soft light', last=True) if count('soft light') else print('SOFT LIGHT NOT SEEN'); look('sheet-ticked', 1); press('Make 3 pictures'); j = posted(3); print(j)
+    press('Test', last=True); time.sleep(1); fits('New test' in words() and not any('tiny clips' in w for w in words()), 'STAYED ON PICTURES'); press('New test', last=True); look('sheet', 2.5); w = words(); fits(any(x.startswith('On in every picture: speed 4step 0.80') for x in w) and 'Choose LoRAs' in w, w)
+    pick('SDXL/ink lines', 'pony/soft light', name='picker-two'); look('sheet-ticked', 1); press('Make 3 pictures'); j = posted(3); print(j)
     fits(chains(j) == [[['speed_4step', .8]], [['speed_4step', .8], ['ink_lines', 1]], [['speed_4step', .8], ['soft_light', 1]]], chains(j)); fits(len({str(x['seeds']) for x in j}) == 1, 'ONE SEED', [x['seeds'] for x in j]); time.sleep(1)
     arrived(3); look('three', 2); w = words(); fits(all(t in w for t in ('Without', 'ink lines', 'soft light', 'Make 3 more')), w)
     texts = [l for l in open('/tmp/server.log') if l.startswith('TEXTS ')]; print(texts[-3:]); fits(['inkwords' in t for t in texts[-3:]] == [False, True, False], 'WORDS')
 def strength():
-    n = len(shots()); press('New test'); time.sleep(2); press('One, by strength'); press('ink lines', last=True); look('sheet-strengths', 1.5); fits('Make 6 pictures' in words(), words()); press('Make 6 pictures'); j = posted(n + 6)[n:]
+    n = len(shots()); press('New test'); time.sleep(2); press('One, by strength'); pick('SDXL/ink lines', one=True); look('sheet-strengths', 1.5); fits('Make 6 pictures' in words(), words()); press('Make 6 pictures'); j = posted(n + 6)[n:]
     fits(chains(j) == [[['speed_4step', .8]]] + [[['speed_4step', .8], ['ink_lines', s]] for s in (.4, .6, .8, 1, 1.2)] and len({str(x['seeds']) for x in j}) == 1, chains(j)); arrived(6); look('six', 2)
 def again():
     n = len(shots()); press('Make 6 more'); j = posted(n + 6); fits(j[-1]['seeds'] != j[n - 1]['seeds'] and len({str(x['seeds']) for x in j[n:]}) == 1, 'NEW SEED'); time.sleep(9); look('two-rounds', 1); press('3 across'); look('four-across', 1.5); press('4 across'); look('two-across', 1.5); press('2 across')
@@ -288,7 +296,7 @@ def viewer():
     press('More'); look('viewer-more', 1.5); print(words()); flick(); press('Keep in Gallery'); look('viewer-kept', 1); back(); time.sleep(1); look('after-viewer', 1); fits(count('Picture, in your Gallery') >= 1, words())
 def use():
     hold('0.60', 'held'); w = words(); fits('ink lines 0.60' in w and 'Use it at 0.60 for my pictures' in w, w); press('Use it at 0.60*'); look('used', .5); press('Previews', last=True); look('on-wall', 2); fits('2 LoRAs' in words(), words()); press('2 LoRAs'); look('on-wall-list', 1.5); fits(any(w.startswith('0.60') for w in words()), words()); back()
-    press('Test', last=True); time.sleep(1); press('New test'); look('sheet-two-on', 2); press('One, by strength'); press('ink lines', last=True); time.sleep(1); flick(); look('sheet-two-on-tested', 1); fits('On in every picture: speed 4step 0.80' in words(), 'NOT ITSELF', words()); back()
+    press('Test', last=True); time.sleep(1); press('New test'); look('sheet-two-on', 2); press('One, by strength'); pick('SDXL/ink lines', one=True); time.sleep(1); flick(); look('sheet-two-on-tested', 1); fits('On in every picture: speed 4step 0.80' in words(), 'NOT ITSELF', words()); back()
 def gallery():
     press('Gallery', last=True); look('gallery', 4); press('Test', last=True); time.sleep(1.5)
 def failing():
@@ -298,14 +306,20 @@ def kept():
 def switching():
     w = [x for x in words() if x.startswith('ink lines, soft')]; print(w); press(w[0]); look('first-test', 2); fits('soft light' in words(), 'SWITCHED'); press('Delete', last=True); look('delete', 1.5); press('Delete', last=True); look('deleted', 1.5); fits('soft light' not in words() and '0.60' in words(), words())
 def fromcards():
-    press('Create', last=True); press('Anna', last=True); press('Previews'); time.sleep(2); press('Test LoRAs'); look('asked-clips', 3); fits('film grain' in words() and 'ink lines' not in words(), words()); press('film grain', last=True); press('Make 2 tiny*'); time.sleep(12); look('clips-test', 1); fits('Pictures' in words() and 'Without' in words(), 'CLIPS'); press('Pictures', last=True); look('back-to-pictures', 1.5); fits('0.60' in words(), 'BACK')
-def quick(): press('Test', last=True); press('Pictures'); time.sleep(1.5); press('New test', last=True); time.sleep(2); sdxl(); look('quick-sheet', 1); press('One, by strength'); press('ink lines', last=True); press('Make 6 pictures'); posted(6); arrived(6); look('quick-six', 2)
-def short(): sh('wm size 1080x1920'); time.sleep(3); look('short', 2); press('New test'); look('short-sheet', 2.5); press('One, by strength'); press('ink lines', last=True); look('short-sheet-strengths', 1); fits('Make 6 pictures' in words(), 'IN REACH'); back(); sh('wm size reset'); time.sleep(3)
-def big(): sh('settings put system font_scale 1.3'); time.sleep(4); look('big', 2); press('New test'); look('big-sheet', 2); back(); sh('settings put system font_scale 1.0'); time.sleep(3)
-def dark(): night(True); look('dark', 2); press('New test'); look('dark-sheet', 2); back(); night(False)
-def deutsch(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); look('de', 1.5); press('Neuer Test'); look('de-sheet', 2); back(); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
+    press('Create', last=True); press('Anna', last=True); press('Previews'); time.sleep(2); press('Test LoRAs'); look('asked-clips', 3); fits('Choose LoRAs' in words(), words()); pick('h3/film grain', name='picker-h3'); press('Make 2 tiny*'); time.sleep(12); look('clips-test', 1); fits('Pictures' in words() and 'Without' in words(), 'CLIPS'); press('Pictures', last=True); look('back-to-pictures', 1.5); fits('0.60' in words(), 'BACK')
+def quick(): press('Test', last=True); press('Pictures'); time.sleep(1.5); press('New test', last=True); time.sleep(2); sdxl(); look('quick-sheet', 1); press('One, by strength'); pick('SDXL/ink lines', one=True); press('Make 6 pictures'); posted(6); arrived(6); look('quick-six', 2)
+def short(): sh('wm size 1080x1920'); time.sleep(3); look('short', 2); press('New test'); look('short-sheet', 2.5); press('One, by strength'); pick('SDXL/ink lines', one=True); look('short-sheet-strengths', 1); fits('Make 6 pictures' in words(), 'IN REACH'); press('Choose a LoRA'); look('short-picker', 1.5); press('Cancel'); back(); sh('wm size reset'); time.sleep(3)
+def big(): sh('settings put system font_scale 1.3'); time.sleep(4); look('big', 2); press('New test'); look('big-sheet', 2); press('Choose LoRAs'); look('big-picker', 1.5); press('Cancel'); back(); sh('settings put system font_scale 1.0'); time.sleep(3)
+def dark(): night(True); look('dark', 2); press('New test'); look('dark-sheet', 2); press('Choose LoRAs'); look('dark-picker', 1.5); press('Cancel'); back(); night(False)
+def deutsch(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); look('de', 1.5); press('Neuer Test'); look('de-sheet', 2); press('LoRAs auswählen'); look('de-picker', 1.5); press('Abbrechen'); back(); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
+def folders():
+    press('New test'); time.sleep(2); press('Choose LoRAs'); look('picker', 2); press('LoRAs', last=True); time.sleep(1); look('picker-top', 1); w = words(); fits(all(x in w for x in ('SDXL', 'h3', 'pony', 'mystery')) and 'ink lines' not in w, 'FOLDERS', w)
+    press('SDXL'); look('in-sdxl', 1); w = words(); fits('styles' in w and 'ink lines' in w and 'film grain' not in w, w); press('styles'); time.sleep(.7); fits('oil paint' in words(), words()); press('Select all'); look('all-ticked', 1); fits('OK (2)' in words() and 'Select none' in words(), words())
+    back(); time.sleep(.7); look('back-up', 1); fits('ink lines' in words(), 'UP A FOLDER'); press('Everything in styles'); time.sleep(.5); fits('OK' in words(), 'NONE'); press('Everything in styles'); press('ink lines'); fits('OK (3)' in words(), words())
+    press('Find by name or note'); sh('input text ink'); time.sleep(1.5); look('found', 1); w = words(); fits('ink wash' in w and 'ink lines' in w and 'oil paint' not in w, w); back(); time.sleep(.6); press('Clear search'); press('OK (3)'); look('picked-three', 1.5); w = words(); fits('Make 4 pictures' in w and 'oil paint' in w, w)
+    press('Choose LoRAs'); time.sleep(1.5); fits('OK (3)' in words() and 'ink lines' in words(), 'SAME FOLDER', words()); press('Select all'); press('Cancel'); time.sleep(1); fits('Make 4 pictures' in words(), 'CANCELLED', words()); press('Remove oil paint'); fits('Make 3 pictures' in words(), words()); back()
 P = os.environ.get('PART')
-for f in dict(a=[opening, speed, different, strength, again, viewer, use, kept, switching], b=[quick, failing, gallery, short, big, dark, deutsch, fromcards])[P]: step(f)
+for f in dict(a=[opening, speed, different, strength, again, viewer, use, kept, switching], b=[quick, folders, failing, gallery, short, big, dark, deutsch, fromcards])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print('\n'.join(server('LORAS ') + server('META '))[-6000:]); print(open('/tmp/server.log').read()[-3000:])
 SERVER.kill()
