@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 331:** **The prompt stays under the wall of pictures.** Change it a little or completely, tap the arrow, and the wall goes on with the new one. Each prompt is written out between two lines above its own pictures, so you can see where one ends and the next begins.
+  - What was still waiting for the old prompt is dropped, so the new one starts straight away.
+  - Going back to an earlier prompt: the pen beside it on the wall puts it in the bar again. A tap on a long prompt shows all of it.
+  - **The negative prompt has its own line** under the prompt, on the wall and in **Create > Others**. It's only there for workflows that have one.
+  - A new wall, the other walls and Delete are under the three dots. Pause and how many across are beside Clips and Pictures.
+  - The wall stays where you left it, and opens at your last prompt.
 - **Build 329:** **No more empty line above the tabs.** The queue and the settings are now at the end of the tabs, and stay put when you push the tabs along. The row above the tabs is only there when a page has buttons of its own for it, such as New, Across and Delete on a wall of pictures, so the page gets that room the rest of the time. The queue's button shows how many jobs are waiting or running.
 - **Build 326:** **A Test tab.** See side by side what a LoRA does, in tiny clips of your cards on Create, all with the same seed. Tap **New test** and pick one of two:
   - **Different LoRAs:** one clip without any and one with each you tick. This was under Previews before; the comparisons you made there have moved here.

@@ -164,6 +164,29 @@ def holds():
 def ingallery():
     press('Gallery'); time.sleep(9); look('gallery'); t = [w for w in words() if w.startswith('Server history')]; print('GALLERY', t); assert '20' in t[0]
     sh('input swipe 180 750 182 752 60'); look('gallery-open', 3); press('More'); assert 'Take out of Gallery' in words(); press('Take out of Gallery'); time.sleep(6); back(); look('gallery-after', 4); assert '19' in [w for w in words() if w.startswith('Server history')][0]
+def kinds(k): return [l.split()[2] for l in server('KIND ' + k)]
+def grows():
+    """Small ones only, until one is tapped: that one is made in full and takes its place, in the viewer too"""
+    print('KINDS', len(kinds('SMALL')), len(kinds('FULL')), len(kinds('PLAIN'))); assert kinds('SMALL') and not kinds('FULL') and not kinds('PLAIN')
+    b = [b for s, b in nodes() if s == 'Picture' and b[1] > 300][1]; press(b); shot('growing'); time.sleep(.6); shot('growing-2'); time.sleep(6); look('grown'); assert len(kinds('FULL')) == 1
+    for _ in range(4): sh('input swipe 900 1000 150 1000 150')
+    time.sleep(7); look('swiped-on'); print('AFTER SWIPES', kinds('FULL')); assert 2 <= len(kinds('FULL')) <= 4
+    press('More'); press('Info'); look('info', 2.5); back(); back(); look('back-on-wall', 2)
+def keepsmall():
+    """Holding a small one puts the one in full in the Gallery"""
+    n = len(kinds('FULL')); b = [b for s, b in nodes() if s == 'Picture' and b[1] > 700][-1]; press(b, ms=900); shot('keep-small'); time.sleep(7); look('kept-full'); assert len(kinds('FULL')) == n + 1 and desc('Picture, in your') >= 1
+    press('Gallery'); time.sleep(9); look('gallery-kept'); t = [w for w in words() if w.startswith('Server history')]; print('GALLERY', t); assert '19' in t[0]; press('Previews', last=True); time.sleep(2)
+def oldgrows():
+    """After another prompt and a restart, one of the first prompt can still be made in full"""
+    write('a zebra on a beach'); time.sleep(12); sh(f'am force-stop {PKG}'); start(); press('Previews', last=True); time.sleep(4)
+    for _ in range(12): flick(False)
+    look('top-again'); n = len(kinds('FULL')); b = [b for s, b in nodes() if s == 'Picture' and b[1] > 300][-1]; press(b); time.sleep(6); look('old-grown'); back(); assert len(kinds('FULL')) == n + 1
+def failsfull():
+    """An error in full leaves the small one, and the wall goes on"""
+    open('/tmp/failwall', 'w').write('x'); m = desc('Picture'); b = [b for s, b in nodes() if s == 'Picture' and b[1] > 300][0]; press(b); time.sleep(3); look('full-failed'); back(); time.sleep(1); look('after-fail'); assert 'Retry' not in words() and desc('Picture') >= m - 1
+def larger():
+    press('More options'); look('sizes', .5); press('In full straight away'); a = len(kinds('PLAIN')); write('a heron by a lake'); time.sleep(10); look('plain'); assert len(kinds('PLAIN')) > a
+    press('More options'); press('Tiny first, in full when tapped'); write('a small heron'); time.sleep(10); print(server('WALL ')[-1]); look('tiny')
 def pauses():
     press('Previews', last=True); look('again', 2); press('Pause'); time.sleep(4); a = len(server('WALL '))
     for _ in range(12): flick()
@@ -209,7 +232,7 @@ def restart():
 def quiet():
     """The server tells nothing: found out by asking"""
     open('/tmp/quiet', 'w').write('x'); a = len(server('WALL '))
-    for _ in range(4): flick(); time.sleep(1)
+    for _ in range(14): flick()
     time.sleep(25); os.remove('/tmp/quiet'); b = len(server('WALL ')); print('QUIET', a, b); assert b > a + 4; look('quiet')
 def away():
     press('Create'); time.sleep(6); a = len(server('WALL ')); time.sleep(5); assert a == len(server('WALL ')); sh(f'am force-stop {PKG}'); start(); press('Previews', last=True); look('restarted', 4); assert desc('Picture') > 3 and 'Pictures' in words()
@@ -220,7 +243,7 @@ def clips(): press('Clips'); look('clips-again', 2); assert 'Make some previews'
 def dark(): night(True); start(); press('Previews', last=True); look('dark', 4); night(False)
 def others(): press('Create'); press('Others'); look('others', 3)
 P = os.environ.get('PART')
-for f in dict(a=[towall, fillit, negative, newprompt, quick], b=[towall, fillit, scrolls, opens, holds, deletes, ingallery, pauses, fails, across, second, quiet, away])[P]: step(f)
+for f in dict(a=[towall, fillit, grows, keepsmall, oldgrows, failsfull, larger, dark], b=[towall, fillit, scrolls, opens, holds, deletes, ingallery, pauses, fails, newprompt, second, quiet, away])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
