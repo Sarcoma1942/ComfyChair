@@ -1745,7 +1745,8 @@
     <string name="photo_button_change">修改此按钮</string>
     <string name="photo_button_name">按钮名称</string>
     <string name="photo_button_look">要看什么</string>
-    <string name="photo_button_look_hint">例如：每个纹身的位置和图案</string>
+    <string name="photo_button_look_hint">用自己的话说就行，例如：每个纹身的位置和图案</string>
+    <string name="photo_button_polish">把我的话说清楚</string>
     <string name="photo_button_section">卡片类型</string>
     <string name="photo_section_person">人物外观</string>
     <string name="photo_reading">正在查看：%1$s</string>

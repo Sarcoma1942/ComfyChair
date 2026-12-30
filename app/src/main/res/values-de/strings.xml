@@ -1781,7 +1781,8 @@
     <string name="photo_button_change">Diesen Knopf ändern</string>
     <string name="photo_button_name">Name des Knopfs</string>
     <string name="photo_button_look">Worauf geachtet wird</string>
-    <string name="photo_button_look_hint">Zum Beispiel: jedes Tattoo, wo es ist und was es zeigt</string>
+    <string name="photo_button_look_hint">Sag es mit deinen eigenen Worten, zum Beispiel: jedes Tattoo, wo es ist und was es zeigt</string>
+    <string name="photo_button_polish">Klarer formulieren</string>
     <string name="photo_button_section">Was seine Karten sind</string>
     <string name="photo_section_person">Aussehen einer Person</string>
     <string name="photo_reading">Wird angesehen für: %1$s</string>

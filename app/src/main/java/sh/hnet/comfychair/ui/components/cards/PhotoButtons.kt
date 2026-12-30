@@ -69,6 +69,7 @@ import kotlinx.coroutines.delay
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.CardRow
 import sh.hnet.comfychair.model.PhotoButton
+import sh.hnet.comfychair.model.Polish
 import sh.hnet.comfychair.model.Telling
 import sh.hnet.comfychair.ui.components.generation.SourceSheet
 import sh.hnet.comfychair.ui.components.generation.rememberPhoto
@@ -289,6 +290,10 @@ private fun PhotoButtonSheet(button: PhotoButton, new: Boolean, onDismiss: () ->
             label = { Text(stringResource(R.string.photo_button_look)) },
             supportingText = { Text(stringResource(R.string.photo_button_look_hint)) },
             modifier = Modifier.fillMaxWidth()
+        )
+        PolishWords(
+            "photo:${button.id}", Polish.LOOK, name, look, onWords = { look = it }, label = R.string.photo_button_polish,
+            question = { Polish.lookQuestion(section, name, it) }, onName = { if (name.isBlank()) name = it }
         )
         TellingChoice(telling, enabled = true, said = Telling.saidIn(look), closeUp = true) { telling = it }
         Text(stringResource(R.string.photo_button_section), style = MaterialTheme.typography.titleSmall)
