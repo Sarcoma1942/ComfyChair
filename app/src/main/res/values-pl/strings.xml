@@ -2447,6 +2447,13 @@
     <string name="lora_shared_about">Ta LoRA jest ustawiona w opcjach, więc ma ją wszystko, co robisz tym workflow. Inna siła tutaj dotyczy tylko tych kart.</string>
     <string name="lora_notes">Notatki</string>
     <string name="lora_notes_hint">Co naprawdę robi, najlepsza siła, skąd jest…</string>
+    <string name="lora_tags">Tagi</string>
+    <string name="lora_tags_hint">deszcz, noc, neony</string>
+    <string name="lora_tags_about">Gdy prompt zawiera jeden z nich, aplikacja proponuje tę LoRA. Oddziel je przecinkami.</string>
+    <string name="lora_hint_add">Dodaj %1$s</string>
+    <string name="lora_hint_why">„%1$s” jest w twoim prompcie</string>
+    <string name="lora_hint_on">%1$s jest włączona z siłą %2$s</string>
+    <string name="lora_hint_away">Nie teraz: %1$s</string>
     <string name="lora_words">Słowa, na które reaguje</string>
     <string name="lora_words_about">Same trafiają do promptu, gdy używasz tej LoRA</string>
     <string name="lora_made_for">Zrobiona dla</string>
@@ -2457,7 +2464,7 @@
     <string name="lora_pick_hint">Dotknij, by użyć lub odłożyć. Najwyżej %1$d naraz.</string>
     <string name="lora_full">Masz już %1$d LoRA, więcej się nie zmieści. Najpierw jedną zdejmij.</string>
     <string name="lora_in_use">W użyciu</string>
-    <string name="lora_find">Szukaj po nazwie lub notatce</string>
+    <string name="lora_find">Szukaj po nazwie, notatce lub tagu</string>
     <string name="lora_that_suit">Pasujące</string>
     <string name="lora_more">I jeszcze %1$d. Wpisz część nazwy, by je znaleźć.</string>
     <string name="lora_count">LoRA: %1$d</string>

@@ -175,6 +175,8 @@ import sh.hnet.comfychair.util.TextWriter
 import sh.hnet.comfychair.util.Tonight
 import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
+import sh.hnet.comfychair.ui.components.cards.LoraHints
+import sh.hnet.comfychair.model.Loras
 
 /** A text longer than this is shown to read, not to type in: a text field gets slow with it */
 private const val MOST_TYPED = 8000
@@ -449,6 +451,7 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
                 modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             ) { itemsIndexed(lines) { _, line -> Text(line, style = MaterialTheme.typography.bodyMedium) } }
         }
+        LoraHints(text, story.loras, LoraFor.H3) { StoryMaker.setLoras(story.id, Loras.put(story.loras, it)) }
         val size by produceState<Pair<Int, Int>?>(null, text) {
             value = withContext(Dispatchers.Default) { StoryText.words(text) to StoryText.chapters(StoryText.clean(text)).size }
         }
@@ -678,6 +681,7 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
                             Text(stringResource(R.string.period_clothes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(stringResource(R.string.lora_title), style = MaterialTheme.typography.titleSmall)
+                        LoraHints(story.text, story.loras, LoraFor.H3) { StoryMaker.setLoras(story.id, Loras.put(story.loras, it)) }
                         LoraButton(story.loras, LoraFor.H3) { StoryMaker.setLoras(story.id, it) }
                     }
                 }

@@ -125,6 +125,8 @@ import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.viewmodel.StoryboardViewModel
+import sh.hnet.comfychair.ui.components.cards.LoraHints
+import sh.hnet.comfychair.model.Loras
 
 /**
  * An adventure: a page's film plays up to where something has to be decided, and what's chosen is written and filmed
@@ -250,6 +252,7 @@ private fun Check(adventure: Adventure, page: Page, modifier: Modifier) {
             AdventureMaker.draft(adventure.id, page.id, it)
         }, label = { Text(stringResource(R.string.quest_happens)) }, textStyle = MaterialTheme.typography.bodyLarge, modifier = modifier.fillMaxWidth()
     )
+    LoraHints(text, adventure.story.loras, LoraFor.H3) { AdventureMaker.setLoras(adventure.id, Loras.put(adventure.story.loras, it)) }
 }
 
 /** Has [page] filmed as it is now, or written again: from another idea where it was the reader's own. */
@@ -516,6 +519,7 @@ fun AdventureSheet(people: List<PeopleStorage.Person>, storyboards: StoryboardVi
             idea, { idea = it }, minLines = 2, maxLines = 6, modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.tale_idea)) }, placeholder = { Text(stringResource(R.string.quest_idea_hint)) }
         )
+        LoraHints(idea, loras, LoraFor.H3) { loras = Loras.put(loras, it) }
         val named = people.filter { it.name.isNotBlank() }
         if (named.isNotEmpty()) {
             Text(stringResource(R.string.quest_starring), style = MaterialTheme.typography.titleSmall)

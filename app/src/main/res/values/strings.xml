@@ -2361,6 +2361,13 @@
     <string name="lora_shared_about">This one is set in Options, so everything you make with this workflow has it. Another strength here is for these cards only.</string>
     <string name="lora_notes">Notes</string>
     <string name="lora_notes_hint">What it really does, best strength, where it\'s from…</string>
+    <string name="lora_tags">Tags</string>
+    <string name="lora_tags_hint">rain, night, neon lights</string>
+    <string name="lora_tags_about">When a prompt has one of these, the app offers this LoRA. Put commas between them.</string>
+    <string name="lora_hint_add">Add %1$s</string>
+    <string name="lora_hint_why">“%1$s” is in your prompt</string>
+    <string name="lora_hint_on">%1$s is on at %2$s</string>
+    <string name="lora_hint_away">Not now: %1$s</string>
     <string name="lora_words">Words it listens for</string>
     <string name="lora_words_about">They go into the prompt by themselves whenever this LoRA is used</string>
     <string name="lora_made_for">Made for</string>
@@ -2371,7 +2378,7 @@
     <string name="lora_pick_hint">Tap to use one, or to put it back. Up to %1$d at a time.</string>
     <string name="lora_full">That\'s %1$d LoRAs, which is as many as fit. Take one off first.</string>
     <string name="lora_in_use">In use</string>
-    <string name="lora_find">Find by name or note</string>
+    <string name="lora_find">Find by name, note or tag</string>
     <string name="lora_that_suit">Those that fit</string>
     <string name="lora_more">And %1$d more. Type part of the name to find them.</string>
     <string name="lora_count">%1$d LoRAs</string>

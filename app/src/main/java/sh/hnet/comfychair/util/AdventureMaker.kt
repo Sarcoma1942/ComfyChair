@@ -95,6 +95,9 @@ object AdventureMaker {
         storage.save(_adventures.value, _openId.value)
     }
 
+    /** What the pages still to be filmed are made with. */
+    fun setLoras(id: String, loras: List<LoraSelection>) = change(id) { it.copy(story = it.story.copy(loras = loras)) }
+
     private fun change(id: String, edit: (Adventure) -> Adventure) = save { list -> list.map { if (it.id == id) edit(it) else it } }
 
     /** Shows the adventure [id]; false when there's none. Empty: the stories are shown again. */

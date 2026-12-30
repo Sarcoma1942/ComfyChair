@@ -2379,6 +2379,13 @@
     <string name="lora_shared_about">Celui-ci est réglé dans les options : tout ce que vous faites avec ce workflow l\'utilise. Une autre force ici ne vaut que pour ces cartes.</string>
     <string name="lora_notes">Notes</string>
     <string name="lora_notes_hint">Ce qu\'il fait vraiment, la meilleure force, d\'où il vient…</string>
+    <string name="lora_tags">Étiquettes</string>
+    <string name="lora_tags_hint">pluie, nuit, néons</string>
+    <string name="lora_tags_about">Si un prompt contient l\'une d\'elles, l\'appli propose ce LoRA. Séparez-les par des virgules.</string>
+    <string name="lora_hint_add">Ajouter %1$s</string>
+    <string name="lora_hint_why">« %1$s » est dans votre prompt</string>
+    <string name="lora_hint_on">%1$s est actif à %2$s</string>
+    <string name="lora_hint_away">Pas maintenant : %1$s</string>
     <string name="lora_words">Mots déclencheurs</string>
     <string name="lora_words_about">Ils s\'ajoutent d\'eux-mêmes au prompt quand ce LoRA est utilisé</string>
     <string name="lora_made_for">Fait pour</string>
@@ -2389,7 +2396,7 @@
     <string name="lora_pick_hint">Touchez pour en utiliser un ou le retirer. Jusqu\'à %1$d à la fois.</string>
     <string name="lora_full">Cela fait %1$d LoRA, il n\'y a plus de place. Retirez-en un d\'abord.</string>
     <string name="lora_in_use">Utilisés</string>
-    <string name="lora_find">Chercher par nom ou note</string>
+    <string name="lora_find">Chercher par nom, note ou étiquette</string>
     <string name="lora_that_suit">Adaptés</string>
     <string name="lora_more">Et %1$d de plus. Tapez une partie du nom pour les trouver.</string>
     <string name="lora_count">%1$d LoRA</string>

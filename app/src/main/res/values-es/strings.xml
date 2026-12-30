@@ -2379,6 +2379,13 @@
     <string name="lora_shared_about">Este está puesto en Opciones, así que lo lleva todo lo que haces con este flujo. Otra intensidad aquí vale solo para estas tarjetas.</string>
     <string name="lora_notes">Notas</string>
     <string name="lora_notes_hint">Qué hace de verdad, mejor intensidad, de dónde es…</string>
+    <string name="lora_tags">Etiquetas</string>
+    <string name="lora_tags_hint">lluvia, noche, luces de neón</string>
+    <string name="lora_tags_about">Si un prompt contiene una de ellas, la app te ofrece este LoRA. Sepáralas con comas.</string>
+    <string name="lora_hint_add">Añadir %1$s</string>
+    <string name="lora_hint_why">«%1$s» está en tu prompt</string>
+    <string name="lora_hint_on">%1$s está activo a %2$s</string>
+    <string name="lora_hint_away">Ahora no: %1$s</string>
     <string name="lora_words">Palabras que lo activan</string>
     <string name="lora_words_about">Se añaden solas al prompt cuando se usa este LoRA</string>
     <string name="lora_made_for">Hecho para</string>
@@ -2389,7 +2396,7 @@
     <string name="lora_pick_hint">Toca uno para usarlo o quitarlo. Hasta %1$d a la vez.</string>
     <string name="lora_full">Ya son %1$d LoRAs, no caben más. Quita uno primero.</string>
     <string name="lora_in_use">En uso</string>
-    <string name="lora_find">Buscar por nombre o nota</string>
+    <string name="lora_find">Buscar por nombre, nota o etiqueta</string>
     <string name="lora_that_suit">Los que sirven</string>
     <string name="lora_more">Y %1$d más. Escribe parte del nombre para encontrarlos.</string>
     <string name="lora_count">%1$d LoRAs</string>

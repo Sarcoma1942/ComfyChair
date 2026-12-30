@@ -2325,6 +2325,13 @@
     <string name="lora_shared_about">Dieses LoRA ist in den Optionen eingestellt und gilt für alles, was du mit diesem Workflow machst. Eine andere Stärke hier gilt nur für diese Karten.</string>
     <string name="lora_notes">Notizen</string>
     <string name="lora_notes_hint">Was es wirklich macht, beste Stärke, woher es ist…</string>
+    <string name="lora_tags">Tags</string>
+    <string name="lora_tags_hint">Regen, Nacht, Neonlicht</string>
+    <string name="lora_tags_about">Steht eins davon in einem Prompt, schlägt die App dieses LoRA vor. Mit Kommas trennen.</string>
+    <string name="lora_hint_add">%1$s dazunehmen</string>
+    <string name="lora_hint_why">„%1$s“ steht in deinem Prompt</string>
+    <string name="lora_hint_on">%1$s ist mit %2$s an</string>
+    <string name="lora_hint_away">Jetzt nicht: %1$s</string>
     <string name="lora_words">Wörter, auf die es hört</string>
     <string name="lora_words_about">Sie kommen von selbst in den Prompt, wenn dieses LoRA benutzt wird</string>
     <string name="lora_made_for">Gemacht für</string>
@@ -2335,7 +2342,7 @@
     <string name="lora_pick_hint">Antippen zum Benutzen oder Zurücklegen. Bis zu %1$d auf einmal.</string>
     <string name="lora_full">Das sind %1$d LoRAs, mehr passen nicht. Nimm erst eins weg.</string>
     <string name="lora_in_use">In Benutzung</string>
-    <string name="lora_find">Nach Name oder Notiz suchen</string>
+    <string name="lora_find">Nach Name, Notiz oder Tag suchen</string>
     <string name="lora_that_suit">Passende</string>
     <string name="lora_more">Und %1$d weitere. Tipp einen Teil des Namens ein, um sie zu finden.</string>
     <string name="lora_count">%1$d LoRAs</string>

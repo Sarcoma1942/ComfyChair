@@ -120,6 +120,7 @@ import sh.hnet.comfychair.viewmodel.PromptPresetViewModel
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 import sh.hnet.comfychair.viewmodel.TextToImageUiState
 import sh.hnet.comfychair.viewmodel.TextToImageViewModel
+import sh.hnet.comfychair.ui.components.cards.LoraHints
 
 /** Where LoRAs are tried out: on tiny clips of the cards, or on pictures. */
 @Composable
@@ -264,6 +265,7 @@ private fun PictureTestSheet(viewModel: TextToImageViewModel, onDismiss: () -> U
         if (state.capabilities.hasPositivePrompt) OutlinedTextField(
             state.positivePrompt, viewModel::onPositivePromptChange, label = { Text(stringResource(R.string.hint_prompt)) }, minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth()
         )
+        if (takes && state.capabilities.hasPositivePrompt) LoraHints(state.positivePrompt, state.loraChain, wanted) { viewModel.onLorasChange(Loras.put(state.loraChain, it)) }
         RecipeChips(state, viewModel, WorkflowIcons.default, singleWorkflowGroup(state.availableWorkflows, viewModel::onWorkflowChange))
         FilledTonalButton(onClick = { options = true }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(20.dp))

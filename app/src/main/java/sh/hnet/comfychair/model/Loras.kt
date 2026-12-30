@@ -128,6 +128,19 @@ object Loras {
         }
     }
 
+    /** The user's own tags for a LoRA, as they're typed: one after the other, with commas between. */
+    fun tags(text: String): List<String> = text.split(',', ';', '\n', '\uFF0C', '\u3001').map { it.trim().trimStart('#').trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+    /**
+     * Finds [tag] in a prompt: as words of their own, whatever is between them, also when there's more than one of it.
+     * Chinese and the like have nothing between their words.
+     */
+    fun finder(tag: String): Regex {
+        val words = tag.split(' ', '-', '_').filter { it.isNotEmpty() }.ifEmpty { listOf(tag) }.joinToString("[\\s_-]+") { Regex.escape(it) }
+        val together = tag.any { it in '\u3040'..'\u9FFF' }
+        return Regex(if (together) words else "(?<![\\p{L}\\p{N}])$words(?:e?s)?(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+    }
+
     /** How strong one LoRA may be tried beside itself, and how strong it is at first: with one without it, two rows of three. */
     val STRENGTHS = listOf(0.2f, 0.4f, 0.6f, 0.8f, 1f, 1.2f, 1.4f, 1.6f)
     val FIRST_STRENGTHS = listOf(0.4f, 0.6f, 0.8f, 1f, 1.2f)

@@ -84,6 +84,10 @@ class LoraShelf(val names: List<String>, val suiting: List<String>, val notes: M
     fun lacks(name: String): Boolean = Loras.find(LoraSelection(name), names) == null
 
     fun note(name: String): String = notes[LoraNotes.key(name)].orEmpty()
+
+    /** Whether [name] is one that's looked for with [wish]: by its name, its folder, its note or its tags. */
+    fun isFound(name: String, wish: String): Boolean =
+        wish.isEmpty() || listOf(name, Loras.label(name), note(name), LoraDetails.of(name).tags).any { it.contains(wish, ignoreCase = true) }
 }
 
 @Composable
@@ -255,13 +259,14 @@ fun LoraSheet(
     val before = LoraNotes.remember()[LoraNotes.key(name)].orEmpty()
     var note by remember(name) { mutableStateOf(before) }
     var words by remember(name) { mutableStateOf(LoraDetails.of(name).words) }
+    var tags by remember(name) { mutableStateOf(LoraDetails.of(name).tags) }
     var strong by remember(name) { mutableFloatStateOf(strength ?: LoraSelection.DEFAULT_STRENGTH) }
 
     /** What's typed is only taken in once the field is left */
     fun save(alsoStrength: Boolean = true) {
         focus.clearFocus(force = true)
         if (note.trim() != before) LoraNotes.set(context, name, note)
-        LoraDetails.change(name) { it.copy(words = words.trim()) }
+        LoraDetails.change(name) { it.copy(words = words.trim(), tags = tags.trim()) }
         if (alsoStrength && strength != null && strong != strength) {
             LoraDetails.change(name) { it.copy(strength = strong) }
             onStrength(strong)
@@ -280,6 +285,10 @@ fun LoraSheet(
         OutlinedTextField(
             note, { note = it }, label = { Text(stringResource(R.string.lora_notes)) }, placeholder = { Text(stringResource(R.string.lora_notes_hint)) },
             minLines = 2, modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            tags, { tags = it }, label = { Text(stringResource(R.string.lora_tags)) }, placeholder = { Text(stringResource(R.string.lora_tags_hint)) },
+            supportingText = { Text(stringResource(R.string.lora_tags_about)) }, modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             words, { words = it }, label = { Text(stringResource(R.string.lora_words)) },
@@ -366,7 +375,7 @@ fun LoraPicker(chosen: List<LoraSelection>?, wanted: LoraFor, onDismiss: () -> U
             }
         }
         val wish = find.trim()
-        val found = (if (every) shelf.names else shelf.suiting).filter { wish.isEmpty() || it.contains(wish, ignoreCase = true) || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }
+        val found = (if (every) shelf.names else shelf.suiting).filter { shelf.isFound(it, wish) }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(min = 240.dp)) {
             found.take(MOST_SHOWN).forEach { name ->
                 key(name) {

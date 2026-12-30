@@ -149,6 +149,20 @@ class LorasTest {
     }
 
     @Test
+    fun `tags in a prompt`() {
+        assertEquals(listOf("rain", "neon lights", "\u96E8"), Loras.tags(" rain, #neon lights;; Rain\n\u96E8,"))
+        fun has(tag: String, prompt: String) = Loras.finder(tag).containsMatchIn(prompt)
+        assertTrue(has("rain", "Heavy Rain, at night"))
+        assertTrue(has("cat", "two cats."))
+        assertTrue(has("neon lights", "neon_lights all over"))
+        assertTrue(has("c++ (old)", "in C++ (old) style"))
+        assertTrue(has("\u96E8", "\u5927\u96E8\u4E2D"))
+        assertFalse(has("rain", "a train in the brainy trainer"))
+        assertFalse(has("cat", "a category"))
+        assertFalse(has("neon lights", "neon blue lights"))
+    }
+
+    @Test
     fun `folders as they are on the PC`() {
         val names = listOf("top.safetensors", "SDXL\\styles\\ink.safetensors", "SDXL/b.safetensors", "SDXL/A.safetensors", "h3/ink.safetensors", "SDXL2/c.safetensors")
         val top = Loras.folder(names, "")

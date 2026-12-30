@@ -158,6 +158,9 @@ fun BoardPanel(
     // Set for everything in Options, but for those the board has its own say about
     val shared = state.params.loraChain.filterNot { Loras.has(board.loras, it.name) }
     val writing = board.own?.on == true
+    // What the cards come to, and what they're called
+    val said = remember(state) { (board.cards.map { it.name } + viewModel.boardJob(state).prompt).joinToString("\n") }
+    val away = rememberWavedAway()
     val photos = remember(state.people, state.references, board, state.editMode) { viewModel.boardPhotoFiles(state) }
 
     // What's open over the board
@@ -219,6 +222,7 @@ fun BoardPanel(
             }
             if (writing) {
                 OwnPromptEditor(state, viewModel, Modifier.weight(1f))
+                LoraHints(state.board.own?.text.orEmpty(), shared + board.loras, LoraFor.H3, away = away, onUse = ::useLora)
                 // They count whoever wrote the prompt
                 if (!typingOwnPrompt(state)) LoraRow(board.loras, shared, loras, drag = null, selected = false, onSelect = { allLoras = true }, onOpen = { loraOpen = it.name }, onRemove = ::removeLora)
                 return@Column
@@ -251,6 +255,7 @@ fun BoardPanel(
                     state, viewModel, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp)
                 )
             }
+            LoraHints(said, shared + board.loras, LoraFor.H3, away = away, onUse = ::useLora)
             if (!state.editMode && onSurprise != null) {
                 written.firstOrNull { it.key == viewModel.detailsKey(state) }?.error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))

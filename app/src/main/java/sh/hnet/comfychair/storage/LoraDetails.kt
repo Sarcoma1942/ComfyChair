@@ -25,9 +25,10 @@ import sh.hnet.comfychair.model.Loras
  * @param chosen What the user says it's made for
  * @param found What its file says it's made for; null until it's been looked at
  * @param strength What it was last used at
+ * @param tags When a prompt has one of these it's offered, see [Loras.tags]
  */
-data class LoraDetail(val words: String = "", val chosen: LoraFor? = null, val found: LoraFor? = null, val strength: Float = LoraSelection.DEFAULT_STRENGTH) {
-    fun toJson(): JSONObject = JSONObject().put("words", words).put("strength", strength.toDouble()).apply {
+data class LoraDetail(val words: String = "", val chosen: LoraFor? = null, val found: LoraFor? = null, val strength: Float = LoraSelection.DEFAULT_STRENGTH, val tags: String = "") {
+    fun toJson(): JSONObject = JSONObject().put("words", words).put("strength", strength.toDouble()).put("tags", tags).apply {
         chosen?.let { put("for", it.name) }
         found?.let { put("found", it.name) }
     }
@@ -35,7 +36,7 @@ data class LoraDetail(val words: String = "", val chosen: LoraFor? = null, val f
     companion object {
         fun fromJson(text: String): LoraDetail? = runCatching {
             val o = JSONObject(text)
-            LoraDetail(o.optString("words"), LoraFor.of(o.optString("for")), LoraFor.of(o.optString("found")), o.optDouble("strength", 1.0).toFloat())
+            LoraDetail(o.optString("words"), LoraFor.of(o.optString("for")), LoraFor.of(o.optString("found")), o.optDouble("strength", 1.0).toFloat(), o.optString("tags"))
         }.getOrNull()
     }
 }

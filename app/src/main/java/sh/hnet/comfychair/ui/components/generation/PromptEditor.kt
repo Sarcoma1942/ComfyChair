@@ -106,6 +106,11 @@ import sh.hnet.comfychair.ui.components.shared.menuScroll
 import sh.hnet.comfychair.ui.components.shared.rememberSpellCheckOutputTransformation
 import sh.hnet.comfychair.viewmodel.PromptPresetUiState
 import sh.hnet.comfychair.viewmodel.PromptPresetViewModel
+import sh.hnet.comfychair.model.LoraSelection
+import sh.hnet.comfychair.model.Loras
+import sh.hnet.comfychair.ui.components.cards.LoraHints
+import sh.hnet.comfychair.ui.components.cards.lorasFor
+import sh.hnet.comfychair.ui.components.cards.rememberWavedAway
 
 /** The two prompts of a workflow, as tabs of the prompt editor. */
 enum class PromptTab { POSITIVE, NEGATIVE }
@@ -120,6 +125,7 @@ private val ComposerShape = RoundedCornerShape(24.dp)
  * @param preview Shown small in the editor, so what is described stays in view
  * @param generateEnabled Whether the editor's Generate may submit (as the dock's Generate button)
  * @param onGenerate Submits a job; the editor closes, back to the screen to follow it
+ * @param onLoras Changes the LoRAs, so that those the prompt mentions can be offered
  */
 @Composable
 fun PromptDock(
@@ -131,7 +137,8 @@ fun PromptDock(
     presetUiState: PromptPresetUiState,
     spellCheckEnabled: Boolean,
     generateEnabled: Boolean,
-    onGenerate: () -> Unit
+    onGenerate: () -> Unit,
+    onLoras: ((List<LoraSelection>) -> Unit)? = null
 ) {
     val hasPositive = state.capabilities.hasPositivePrompt
     val hasNegative = state.capabilities.hasNegativePrompt
@@ -142,7 +149,14 @@ fun PromptDock(
         presetViewModel.clearActivePreset()
     }
 
+    val away = rememberWavedAway()
+    val hints: @Composable (Modifier) -> Unit = { modifier ->
+        if (onLoras != null && hasPositive && state.capabilities.hasLora) LoraHints(state.positivePrompt, state.loraChain, lorasFor(state), modifier, away) {
+            onLoras(Loras.put(state.loraChain, it))
+        }
+    }
     if (hasPositive) {
+        hints(Modifier.padding(horizontal = 16.dp))
         PromptComposer(
             text = state.positivePrompt,
             placeholderRes = R.string.hint_describe_generation,
@@ -179,7 +193,8 @@ fun PromptDock(
                 onGenerate()
                 editorTab = null
             },
-            onDismiss = { editorTab = null }
+            onDismiss = { editorTab = null },
+            hints = hints
         )
     }
 }
@@ -295,7 +310,8 @@ private fun PromptEditor(
     spellCheckEnabled: Boolean,
     generateEnabled: Boolean,
     onGenerate: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    hints: @Composable (Modifier) -> Unit
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var showHistory by remember { mutableStateOf(false) }
@@ -553,6 +569,8 @@ private fun PromptEditor(
                             }
                         }
                     }
+
+                    if (tab == PromptTab.POSITIVE) hints(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
 
                     // Above the keyboard
                     Row(

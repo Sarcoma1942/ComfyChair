@@ -80,7 +80,7 @@ fun LoraFiles(shelf: LoraShelf, wanted: LoraFor, chosen: List<String>, one: Bool
     val folders = if (wish.isEmpty()) inside.folders else emptyList()
     // Looks through the folder that's open and those in it
     val files = if (wish.isEmpty()) inside.files else shelf.names.filter {
-        Loras.isIn(it, path) && (it.contains(wish, ignoreCase = true) || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true))
+        Loras.isIn(it, path) && shelf.isFound(it, wish)
     }
     // In sight, in the folders in sight too
     val here = folders.flatMap { it.names } + files
