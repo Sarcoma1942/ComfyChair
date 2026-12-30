@@ -249,7 +249,7 @@ object PromptHelp {
         append("SAY <Subject 1> | how the voice sounds, in a few words | the exact words they say (no such line when nobody talks)\n")
         append("CAMERA | two sentences: the framing and angle, and the camera's movement\n")
         append("LIGHT | two sentences: where the light comes from, its colour, the shadows\n")
-        append("STYLE | one sentence: the kind of picture, its colours and grain\n")
+        append("STYLE | one sentence: the kind of picture (real film footage, unless the idea asks for something else), its colours and grain\n")
         append("SOUND | two sentences: the sounds of the place and of the movements, no speech and no music")
         if (wantsMusic.containsMatchIn(idea)) append("\nMUSIC | one or two sentences: the music the idea asks for: the kind, the instruments, the tempo")
     }

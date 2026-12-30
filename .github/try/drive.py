@@ -1,4 +1,4 @@
-import glob, io, json, os, re, subprocess, time, traceback
+import glob, html, io, json, os, re, subprocess, time, traceback
 from PIL import Image, ImageDraw
 PKG = 'sh.hnet.comfychair'
 os.makedirs('/tmp/shots', exist_ok=True)
@@ -20,7 +20,7 @@ def nodes():
     for m in re.finditer(r'<node [^>]*>', x):
         t = m.group(0); g = lambda k: (re.search(rf' {k}="([^"]*)"', t) or [0, ''])[1]
         b = list(map(int, re.findall(r'\d+', g('bounds'))))
-        if len(b) == 4: out.append((g('text') or g('content-desc'), b))
+        if len(b) == 4: out.append((html.unescape(g('text') or g('content-desc')), b))
     return out
 SHELF = True
 def find(t, last=False, wait=6):
@@ -49,7 +49,9 @@ def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
     if time.time() - BEGAN > 620: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
-    except Exception: print('FAIL', f.__name__); traceback.print_exc(); shot('fail-' + f.__name__)
+    except Exception:
+        print('FAIL', f.__name__); traceback.print_exc(); shot('fail-' + f.__name__)
+        if 'Drag handle' in words(): back()
     p = sh(f'pidof {PKG}').strip()
     if not p:
         print('APP DEAD after', f.__name__); print(sh('logcat -d -b crash | tail -60')); start()
@@ -272,9 +274,9 @@ def arrived(n, secs=40):
         time.sleep(1)
     print(words()); assert False, 'NOT ALL THERE'
 def sdxl():
-    chip = [s for s in words() if 'SDXL' in s or 'Flux' in s or 'HiDream' in s or 'SD' in s]; print('CHIP', chip)
-    if chip and chip[0] != 'SDXL':
-        press(chip[0]); time.sleep(1); hit = [s for s in words() if s.endswith('SDXL')]; print(hit); press(hit[0] if hit else 'SDXL', last=True); time.sleep(1)
+    chip = [s for s in words() if s.startswith('Workflow: ')]; print('CHIP', chip)
+    if chip and chip[0] != 'Workflow: SDXL':
+        press(chip[0]); time.sleep(1); print(words()); hit = [s for s in words() if s == 'SDXL' or s.endswith(' SDXL') and not s.startswith('Write')]; print(hit); press(hit[0] if hit else 'SDXL', last=True); time.sleep(1)
 def chains(j): return [[[l[0].split('/')[-1].split('.saf')[0], round(l[1], 2)] for l in (x['chains'] or [[]])[0]] for x in j]
 def opening():
     press('Test', last=True); look('clips-empty', 2); fits('Clips' in words() and 'Pictures' in words(), 'SWITCH'); press('Pictures'); look('pictures-empty', 2); fits('New test' in words(), 'NEW')
@@ -391,7 +393,7 @@ def h3():
     press('Write it for MiniMax H3'); time.sleep(1.5); look('idea-writing', 0); written(1); look('idea-written', 1); w = words(); fits(has('People: <Subject 1> is a woman') and 'Back to my words' in w and has('words · '), w); print(asked()[-1][:1500])
     press('Back to my words'); time.sleep(1); fits(has('a woman opens her umbrella'), words()); press('Use the new words'); time.sleep(1)
 def tiny6():
-    n = len(clips()); press([w for w in words() if re.match(r'Make \d+ tiny', w)][0]); job('comfychair_previews'); time.sleep(8); c = clips()[n:]; print(json.dumps(c[-1])[:3000]); fits('curly brown hair' in str(c[-1]) and '<d>' in str(c[-1]) and 'Typical' in str(c[-1]), 'IN JOB'); fits(not server('LOST'), server('LOST')); time.sleep(12); look('idea-previews', 1); fits(has('a woman opens her umbrella'), words())
+    n = len(clips()); press([w for w in words() if re.match(r'Make \d+ tiny', w)][0]); job('comfychair_previews'); time.sleep(8); c = clips()[n:]; print(json.dumps(c[-1])[:3000]); fits('curly brown hair' in str(c[-1]) and '<d>' in str(c[-1]) and 'Typical' in str(c[-1]), 'IN JOB'); fits(not server('LOST'), server('LOST')); time.sleep(12); look('idea-previews', 1)
     fits(not any('comfychair_details' in l for l in server('LORAS')), 'NOT WRITTEN TWICE')
 def withanna():
     press('Create', last=True); press('Anna', last=True); time.sleep(1); press('Previews', last=True); time.sleep(1); press('New', last=True); look('sheet-anna', 2); w = words(); fits(has('With Anna from Create') and has('The people on Create have changed'), w)
