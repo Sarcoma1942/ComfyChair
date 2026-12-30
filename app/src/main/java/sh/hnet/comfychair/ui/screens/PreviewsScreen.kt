@@ -288,7 +288,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         }, onFull = {
             held = null
             full(preview)
-        }, onUse = { lora ->
+        }, onUse = { lora: LoraSelection ->
             held = null
             if (viewModel.useLora(lora)) Toast.makeText(context, context.getString(R.string.lora_used, Loras.label(lora.name), strengthText(lora.strength)), Toast.LENGTH_SHORT).show()
             else Toast.makeText(context, context.getString(R.string.lora_full, LoraSelection.MAX_CHAIN_LENGTH), Toast.LENGTH_LONG).show()
