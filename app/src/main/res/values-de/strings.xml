@@ -2359,4 +2359,9 @@
     <string name="wall_new">Neue Wand anfangen</string>
     <string name="wall_use">Diesen Prompt wieder ins Feld schreiben</string>
     <string name="prompt_negative_line">Negativ: %1$s</string>
+    <string name="wall_small">Erst klein, beim Antippen in voller Größe</string>
+    <string name="wall_tiny">Erst winzig, beim Antippen in voller Größe</string>
+    <string name="wall_large">Gleich in voller Größe</string>
+    <string name="wall_growing">Wird in voller Größe gemacht…</string>
+    <string name="wall_intro_small">Beschreib ein Bild, und die Seite füllt sich mit kleinen, schnellen Varianten davon. Tipp eine an, die dir gefällt, und dein PC macht sie in voller Größe. Scroll weiter, und es kommen mehr.</string>
 </resources>
