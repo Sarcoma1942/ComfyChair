@@ -186,4 +186,15 @@ class BoardPromptTest {
         assertEquals(Card.READY_MADE.size, Card.READY_MADE.map { it.id }.toSet().size)
         Card.READY_MADE.forEach { assertTrue(it.section in PromptSections.ALL) }
     }
+
+    @Test
+    fun clothesHaveARowOfTheirOwn() {
+        val suit = ready("Smart suit").copy(by = listOf("Ben"))
+        val board = Board(listOf(anna)).drop(ben).drop(suit)
+        assertEquals(listOf("Anna", "Ben"), board.row(CardRow.WHO).map { it.id })
+        assertEquals(listOf("Smart suit"), board.row(CardRow.WEAR).map { it.name })
+        // Every section has a row, and what's worn is still said with the people
+        PromptSections.ALL.forEach { section -> assertEquals(1, CardRow.entries.count { section in it.sections }) }
+        assertTrue("<Subject 2> wears a tailored charcoal suit" in PromptSections.sections(BoardPrompt.write(board, BoardPrompt.Media()))["People"].orEmpty())
+    }
 }

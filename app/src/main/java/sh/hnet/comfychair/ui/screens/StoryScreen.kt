@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Movie
@@ -110,6 +111,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.Adventure
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
 import sh.hnet.comfychair.model.Character
@@ -160,6 +162,7 @@ import sh.hnet.comfychair.ui.components.generation.TonightSheet
 import sh.hnet.comfychair.ui.components.generation.timeOf
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.navigation.LocalScreenNavigator
+import sh.hnet.comfychair.util.AdventureMaker
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.FilmJoiner
 import sh.hnet.comfychair.util.FilmClock
@@ -193,6 +196,7 @@ private class Asked(val running: Boolean, val error: String?)
 fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: StoryboardViewModel) {
     val context = LocalContext.current
     remember { StoryMaker.ensureLoaded(context) }
+    remember { AdventureMaker.ensureLoaded(context) }
     LaunchedEffect(Unit) {
         // The films are made as the storyboard makes them; what it shows is changed from here
         storyboards.restoreSaved(context)
@@ -211,6 +215,13 @@ fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: Storyboar
     val people by produceState(emptyList<PeopleStorage.Person>(), version) {
         value = withContext(Dispatchers.IO) { PeopleStorage(context).people() }
     }
+    // An adventure takes the place of the stories while it's open
+    val adventures by AdventureMaker.adventures.collectAsState()
+    val adventureId by AdventureMaker.openId.collectAsState()
+    var beginning by remember { mutableStateOf(false) }
+    if (beginning) AdventureSheet(people, storyboards, onDismiss = { beginning = false })
+    adventures.firstOrNull { it.id == adventureId }?.let { return AdventureScreen(it, adventures, storyboards, onNew = { beginning = true }) }
+
     fun asked(chapterId: String?): Asked = jobs.filter { it.key.startsWith(StoryMaker.key(story.id, chapterId)) }
         .let { mine -> Asked((story.id in asking && chapterId != StoryMaker.WRITE) || mine.any { it.running }, mine.firstNotNullOfOrNull { it.error }) }
 
@@ -226,7 +237,7 @@ fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: Storyboar
     val step = Step.valueOf(chosen).let { if (it.ordinal > furthest.ordinal) furthest else it }
 
     Column(Modifier.fillMaxSize()) {
-        StoryMenu(story, stories)
+        StoryMenu(story, stories, adventures, onAdventure = { beginning = true })
         PrimaryTabRow(selectedTabIndex = step.ordinal) {
             Step.entries.forEach { s ->
                 Tab(selected = s == step, onClick = { chosen = s.name }, enabled = s.ordinal <= furthest.ordinal, text = {
@@ -236,7 +247,7 @@ fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: Storyboar
         }
         key(story.id) {
             when (step) {
-                Step.TEXT -> TextStep(story, people, asked("read"), asked(StoryMaker.WRITE))
+                Step.TEXT -> TextStep(story, people, asked("read"), asked(StoryMaker.WRITE), onAdventure = { beginning = true })
                 Step.PEOPLE -> PeopleStep(story, people, onScenes = { chosen = Step.SCENES.name })
                 Step.SCENES -> ScenesStep(story, people, storyboards, ::asked)
             }
@@ -246,7 +257,7 @@ fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: Storyboar
 
 /** The story's name, with the others and what can be done with this one behind it. */
 @Composable
-private fun StoryMenu(story: Story, stories: List<Story>) {
+private fun StoryMenu(story: Story, stories: List<Story>, adventures: List<Adventure>, onAdventure: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -271,6 +282,9 @@ private fun StoryMenu(story: Story, stories: List<Story>) {
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.tale_new)) }, leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) }, onClick = then(StoryMaker::add))
             DropdownMenuItem(text = { Text(stringResource(R.string.night_title)) }, leadingIcon = { Icon(Icons.Rounded.Bedtime, contentDescription = null) }, onClick = then { tonight = true })
+            HorizontalDivider()
+            adventures.forEach { AdventureItem(it, then { AdventureMaker.show(it.id) }) }
+            DropdownMenuItem(text = { Text(stringResource(R.string.quest_new)) }, leadingIcon = { Icon(Icons.Rounded.Explore, contentDescription = null) }, onClick = then(onAdventure))
             if (story.text.isNotBlank()) {
                 HorizontalDivider()
                 DropdownMenuItem(text = { Text(stringResource(R.string.people_rename)) }, onClick = then { renaming = true })
@@ -321,7 +335,7 @@ private fun Progress(text: String, done: Int, count: Int, asked: Asked, more: Fl
 /** The story, pasted, typed, opened from a file or written by the language model. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: Asked, written: Asked) {
+private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: Asked, written: Asked, onAdventure: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf(story.text) }
@@ -453,9 +467,15 @@ private fun TextStep(story: Story, people: List<PeopleStorage.Person>, asked: As
                 if (story.reading.size == 1) stringResource(R.string.tale_reading) else stringResource(R.string.tale_reading_part, (done + 1).coerceAtMost(story.reading.size), story.reading.size),
                 done, story.reading.size, asked, onStop = { StoryMaker.stop(story.id) }, onGoOn = { StoryMaker.goOn(story.id) }
             )
-        } else if (text.isBlank()) WideButton(Icons.Rounded.AutoAwesome, R.string.tale_write) {
-            keep()
-            composing = true
+        } else if (text.isBlank()) {
+            WideButton(Icons.Rounded.AutoAwesome, R.string.tale_write) {
+                keep()
+                composing = true
+            }
+            FilledTonalButton(onClick = onAdventure, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Rounded.Explore, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.quest_name), modifier = Modifier.padding(start = 8.dp))
+            }
         } else Button(
             onClick = { if (story.chapters.any { it.begun || it.boardId != null }) again = true else read() },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)

@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 278:** **Clothing has its own tab and colour.** Clothes and hair are no longer mixed in with the people under Who. They have a magenta **Clothing** tab, and a row of their own on the board, so you can see at a glance who's there and what they have on. Drop clothes on a face as before, and the card shows who's wearing them. It's the same in the Library, Watch, Surprise me and the Gallery's **Find by cards**. Your cards are all still there; they've just moved.
+- **Build 275:** **Choose your own adventure films.** On the Story tab, tap **Choose your own adventure**, or **New adventure** in the menu with your stories. Say what it's about in a line, tap your hero and anyone else from your library, and pick how long it should be. The first page is written and filmed, stops where something has to be decided, and shows two or three choices over its last picture. The next page is made from what you pick.
+  - Not every choice is a good one. Some cost you, and one can end the story badly. You can always go back and choose again, and pages you've already seen play at once.
+  - **Something else…** lets you type your own move.
+  - When it's over, **Make it one film** joins the way you took. It's listed under **Films** in the Gallery too. Adventures are in the backup.
+- **Build 272:** **The Info button shows the whole prompt.** It used to stop after five lines. The model, seed and the other settings now come first, and the prompt follows underneath in full, over the whole width. **File info** works for videos again too; it could say "Couldn't read this file".
 - **Build 266:** **Sharpen has learned real faces, and there's a lot more to play with.** The small AI network was made for cartoons. It has now been taught on 2,800 real photos, mostly of people, so eyes, hair and skin come out clearly crisper. The new button next to **Sharpen** opens all of its controls:
   - **Clean up** smooths blocky and noisy patches as it sharpens, so higher amounts look less gritty.
   - **Colour pop** gives richer colour and contrast, and goes easy on skin. **Film grain** adds a light sprinkle that hides the plastic look. Each has its own plus and minus.

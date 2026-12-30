@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Female
@@ -67,6 +68,8 @@ enum class RowLook(
 ) {
     WHO(CardRow.WHO, R.string.board_who, R.string.board_hint_who, R.string.board_same_who, R.string.tray_hint_who,
         Icons.Rounded.Person, Color(0xFFFFB59D), Color(0xFF6B2F1C), Color(0xFFFFDBD0)),
+    WEAR(CardRow.WEAR, R.string.board_wear, R.string.board_hint_wear, R.string.board_same_wear, R.string.tray_hint_wear,
+        Icons.Rounded.Checkroom, Color(0xFFFFB0EC), Color(0xFFA01C8E), Color(0xFFFFE3F7)),
     WHERE(CardRow.WHERE, R.string.board_where, R.string.board_hint_where, R.string.board_same_where, R.string.tray_hint,
         Icons.Rounded.Place, Color(0xFF8FD8A8), Color(0xFF1D4D31), Color(0xFFC5F2D1)),
     WHAT(CardRow.WHAT, R.string.board_what, R.string.board_hint_what, R.string.board_same_what, R.string.tray_hint_what,

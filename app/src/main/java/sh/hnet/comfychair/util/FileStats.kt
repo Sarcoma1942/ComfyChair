@@ -7,6 +7,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.cache.InMemoryVideo
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
 import sh.hnet.comfychair.viewmodel.MediaViewerItem
@@ -75,14 +76,14 @@ data class FileStats(
             return withContext(Dispatchers.IO) {
                 val retriever = MediaMetadataRetriever()
                 try {
-                    retriever.setDataSource(context, source)
+                    InMemoryVideo.setDataSource(retriever, context, source)
                     fun key(k: Int) = retriever.extractMetadata(k)
                     var width = key(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
                     var height = key(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
                     // As it plays: a clip filmed turned is shown turned
                     val rotation = key(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
                     if (rotation == 90 || rotation == 270) width = height.also { height = width }
-                    val size = try {
+                    val size = InMemoryVideo.bytes(source)?.size?.toLong() ?: try {
                         context.contentResolver.openAssetFileDescriptor(source, "r")?.use { it.length }?.takeIf { it > 0 }
                     } catch (_: Exception) {
                         null

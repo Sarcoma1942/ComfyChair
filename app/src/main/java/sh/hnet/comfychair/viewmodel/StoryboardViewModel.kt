@@ -267,6 +267,13 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
         makeFilms(listOf(FilmMaker.open().id), anySeed = true)
     }
 
+    /** Makes every clip of the storyboard [id] anew; those there are can still be chosen again. */
+    fun makeAnew(id: String) {
+        keep()
+        FilmMaker.changeBoard(id) { board -> board.copy(scenes = board.scenes.map { it.copy(take = null, spares = it.takes, error = null) }) }
+        makeFilms(listOf(id), anySeed = true)
+    }
+
     private fun makeFilms(ids: List<String>, anySeed: Boolean) {
         keep()
         val context = savedContext ?: return

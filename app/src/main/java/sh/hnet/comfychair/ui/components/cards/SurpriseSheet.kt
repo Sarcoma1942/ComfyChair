@@ -70,36 +70,36 @@ fun SurpriseSheet(
     CardSheetFrame(stringResource(R.string.surprise_title), onDismiss) {
         Text(stringResource(R.string.surprise_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TrayTabs(tab) { tab = it }
+        if (tab == CardRow.WHO && people.isNotEmpty()) {
+            val ids = people.mapTo(HashSet()) { it.id }
+            Heading(stringResource(R.string.surprise_people), ticked = choice.people.count { it in ids }, all = ids.size) { on ->
+                choice = choice.copy(people = if (on) ids else emptySet())
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                people.forEach { person ->
+                    val on = person.id in choice.people
+                    CardChip(person.card(person.id), people, highlighted = on, modifier = Modifier.tick(on) {
+                        choice = choice.copy(people = if (it) choice.people + person.id else choice.people - person.id)
+                    })
+                }
+            }
+            val here = choice.people.count { it in ids }
+            if (here > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.surprise_together), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                (1..minOf(here, 3)).forEach { n ->
+                    FilterChip(selected = choice.together.coerceAtMost(here) == n, onClick = { choice = choice.copy(together = n) }, label = { Text("$n") })
+                }
+            }
+        }
+        if (tab == CardRow.WEAR && people.any { it.id in choice.people && (it.wardrobe.outfits.isNotEmpty() || it.wardrobe.hair.isNotEmpty()) }) {
+            FilterChip(selected = choice.dress, onClick = { choice = choice.copy(dress = !choice.dress) }, label = { Text(stringResource(R.string.surprise_dress)) })
+        }
         tab.sections.forEach { section ->
             val cards = library.filter { !it.isPerson && it.section == section }
-            if (section == "People" && people.isNotEmpty()) {
-                val ids = people.mapTo(HashSet()) { it.id }
-                Heading(stringResource(R.string.surprise_people), ticked = choice.people.count { it in ids }, all = ids.size) { on ->
-                    choice = choice.copy(people = if (on) ids else emptySet())
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    people.forEach { person ->
-                        val on = person.id in choice.people
-                        CardChip(person.card(person.id), people, highlighted = on, modifier = Modifier.tick(on) {
-                            choice = choice.copy(people = if (it) choice.people + person.id else choice.people - person.id)
-                        })
-                    }
-                }
-                val here = choice.people.count { it in ids }
-                if (here > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.surprise_together), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    (1..minOf(here, 3)).forEach { n ->
-                        FilterChip(selected = choice.together.coerceAtMost(here) == n, onClick = { choice = choice.copy(together = n) }, label = { Text("$n") })
-                    }
-                }
-            }
-            if (section == "People" && people.any { it.id in choice.people && (it.wardrobe.outfits.isNotEmpty() || it.wardrobe.hair.isNotEmpty()) }) {
-                FilterChip(selected = choice.dress, onClick = { choice = choice.copy(dress = !choice.dress) }, label = { Text(stringResource(R.string.surprise_dress)) })
-            }
             if (cards.isNotEmpty()) {
                 val ids = cards.mapTo(HashSet()) { it.id }
                 Heading(
-                    stringResource(if (section == "People") R.string.section_people else sectionLabel(section)),
+                    stringResource(sectionLabel(section)),
                     ticked = choice.cards.count { it in ids }, all = ids.size
                 ) { on -> choice = choice.copy(cards = if (on) choice.cards + ids else choice.cards - ids) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
