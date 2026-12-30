@@ -2382,6 +2382,7 @@
     <string name="lora_tags">Etiquetas</string>
     <string name="lora_tags_hint">lluvia, noche, luces de neón</string>
     <string name="lora_tags_about">Si un prompt contiene una de ellas, la app te ofrece este LoRA. Sepáralas con comas.</string>
+    <string name="lora_tag_add">Añadir la etiqueta %1$s</string>
     <string name="lora_hint_add">Añadir %1$s</string>
     <string name="lora_hint_why">«%1$s» está en tu prompt</string>
     <string name="lora_hint_on">%1$s está activo a %2$s</string>
@@ -2452,7 +2453,7 @@
     <string name="lora_use_at">Usarlo a %1$s en Crear</string>
     <string name="lora_used">%1$s está en tu tablero a %2$s</string>
     <string name="lora_whole_film">Tus otras escenas tenían los mismos LoRAs que esta. ¿Cambiarlas también?</string>
-    <string name="lora_library_hint">Toca Ver todos para escribir notas sobre tus LoRAs. Los que tengan notas aparecerán aquí.</string>
+    <string name="lora_library_hint">Toca uno para ver sus notas y etiquetas, y para indicar para qué modelo es.</string>
     <string name="wall_send">Hacer imágenes de esto</string>
     <string name="wall_new">Empezar un muro nuevo</string>
     <string name="wall_use">Volver a poner este prompt en el campo</string>

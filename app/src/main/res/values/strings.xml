@@ -2364,6 +2364,7 @@
     <string name="lora_tags">Tags</string>
     <string name="lora_tags_hint">rain, night, neon lights</string>
     <string name="lora_tags_about">When a prompt has one of these, the app offers this LoRA. Put commas between them.</string>
+    <string name="lora_tag_add">Add the tag %1$s</string>
     <string name="lora_hint_add">Add %1$s</string>
     <string name="lora_hint_why">“%1$s” is in your prompt</string>
     <string name="lora_hint_on">%1$s is on at %2$s</string>
@@ -2434,7 +2435,7 @@
     <string name="lora_use_at">Use it at %1$s on Create</string>
     <string name="lora_used">%1$s is on your board at %2$s</string>
     <string name="lora_whole_film">Your other scenes had the same LoRAs as this one. Change them too?</string>
-    <string name="lora_library_hint">Tap Show them all to write notes on your LoRAs. Those with notes turn up here.</string>
+    <string name="lora_library_hint">Tap one for its notes and tags, and to say which model it\'s for.</string>
     <string name="wall_send">Make pictures of this</string>
     <string name="wall_new">Start a new wall</string>
     <string name="wall_use">Write this prompt in the bar again</string>

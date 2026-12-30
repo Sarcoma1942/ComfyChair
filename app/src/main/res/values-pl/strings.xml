@@ -2450,6 +2450,7 @@
     <string name="lora_tags">Tagi</string>
     <string name="lora_tags_hint">deszcz, noc, neony</string>
     <string name="lora_tags_about">Gdy prompt zawiera jeden z nich, aplikacja proponuje tę LoRA. Oddziel je przecinkami.</string>
+    <string name="lora_tag_add">Dodaj tag %1$s</string>
     <string name="lora_hint_add">Dodaj %1$s</string>
     <string name="lora_hint_why">„%1$s” jest w twoim prompcie</string>
     <string name="lora_hint_on">%1$s jest włączona z siłą %2$s</string>
@@ -2524,7 +2525,7 @@
     <string name="lora_use_at">Użyj z siłą %1$s w Twórz</string>
     <string name="lora_used">%1$s jest na tablicy z siłą %2$s</string>
     <string name="lora_whole_film">Pozostałe sceny miały te same LoRA co ta. Zmienić je też?</string>
-    <string name="lora_library_hint">Dotknij Pokaż wszystkie, by pisać notatki do swoich LoRA. Te z notatkami pojawią się tutaj.</string>
+    <string name="lora_library_hint">Dotknij jednej, by zobaczyć notatki i tagi oraz wskazać, do którego modelu jest.</string>
     <string name="wall_send">Twórz obrazy z tego</string>
     <string name="wall_new">Zacznij nową ścianę</string>
     <string name="wall_use">Wpisz ten prompt z powrotem w pole</string>

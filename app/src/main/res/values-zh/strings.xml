@@ -2273,6 +2273,7 @@
     <string name="lora_tags">标签</string>
     <string name="lora_tags_hint">雨, 夜晚, 霓虹灯</string>
     <string name="lora_tags_about">提示词中出现其中之一时，应用会推荐此 LoRA。请用逗号分隔。</string>
+    <string name="lora_tag_add">添加标签 %1$s</string>
     <string name="lora_hint_add">添加 %1$s</string>
     <string name="lora_hint_why">你的提示词里有“%1$s”</string>
     <string name="lora_hint_on">%1$s 已启用，强度 %2$s</string>
@@ -2341,7 +2342,7 @@
     <string name="lora_use_at">以 %1$s 用在“创作”里</string>
     <string name="lora_used">%1$s 已放上面板，强度 %2$s</string>
     <string name="lora_whole_film">其他场景之前与此场景使用相同的 LoRA。也一起更改吗？</string>
-    <string name="lora_library_hint">点按“全部显示”为你的 LoRA 写笔记。有笔记的会显示在这里。</string>
+    <string name="lora_library_hint">点按可查看笔记和标签，并指定它适用的模型。</string>
     <string name="wall_send">生成这个提示词的图片</string>
     <string name="wall_new">新建一面图片墙</string>
     <string name="wall_use">把这个提示词放回输入框</string>

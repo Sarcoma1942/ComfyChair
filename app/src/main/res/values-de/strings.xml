@@ -2328,6 +2328,7 @@
     <string name="lora_tags">Tags</string>
     <string name="lora_tags_hint">Regen, Nacht, Neonlicht</string>
     <string name="lora_tags_about">Steht eins davon in einem Prompt, schlägt die App dieses LoRA vor. Mit Kommas trennen.</string>
+    <string name="lora_tag_add">Tag %1$s hinzufügen</string>
     <string name="lora_hint_add">%1$s dazunehmen</string>
     <string name="lora_hint_why">„%1$s“ steht in deinem Prompt</string>
     <string name="lora_hint_on">%1$s ist mit %2$s an</string>
@@ -2398,7 +2399,7 @@
     <string name="lora_use_at">Mit %1$s unter Erstellen verwenden</string>
     <string name="lora_used">%1$s liegt mit %2$s auf deinem Brett</string>
     <string name="lora_whole_film">Deine anderen Szenen hatten dieselben LoRAs wie diese. Auch ändern?</string>
-    <string name="lora_library_hint">Tipp auf Alle zeigen, um Notizen zu deinen LoRAs zu schreiben. Die mit Notizen erscheinen hier.</string>
+    <string name="lora_library_hint">Tippe eins an für Notizen und Tags, und um zu sagen, für welches Modell es ist.</string>
     <string name="wall_send">Bilder davon machen</string>
     <string name="wall_new">Neue Wand anfangen</string>
     <string name="wall_use">Diesen Prompt wieder ins Feld schreiben</string>
