@@ -1,12 +1,14 @@
 package sh.hnet.comfychair.ui.components.cards
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Button
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,6 +45,7 @@ import sh.hnet.comfychair.model.LoraFor
 import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.PreviewChoice
+import sh.hnet.comfychair.storage.LoraDetails
 import sh.hnet.comfychair.util.PreviewMaker
 
 /** How previews are made: how small, how many at a time, and how close the whole clip stays to one; with [page], how they're shown too. A test says itself how many it makes. */
@@ -159,8 +163,13 @@ fun TestStartSheet(
     var tried by remember { mutableStateOf(emptyList<String>()) }
     var one by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
-    var strengths by remember { mutableStateOf(Loras.FIRST_STRENGTHS) }
-    val loras = if (strong) one?.let { name -> strengths.map { LoraSelection(name, it) } }.orEmpty() else tried.map(::loraToUse)
+    var strengths by remember { mutableStateOf(LoraDetails.testStrengths) }
+    var each by remember { mutableStateOf(LoraDetails.testsEach) }
+    fun change(new: List<Float>) {
+        strengths = new
+        LoraDetails.testStrengths = new
+    }
+    val loras = if (strong) Loras.atEach(listOfNotNull(one), strengths) else if (each) Loras.atEach(tried, strengths) else tried.map(::loraToUse)
     CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { footer(loras) }) {
         above()
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -179,12 +188,30 @@ fun TestStartSheet(
         if (chosen.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             chosen.take(MOST_SHOWN).forEach { name ->
                 key(name) {
-                    LoraChip(name, strength = if (strong) null else loraToUse(name).strength, note = shelf.note(name), missing = shelf.lacks(name), onRemove = { if (strong) one = null else tried = tried - name })
+                    LoraChip(name, strength = if (strong || each) null else loraToUse(name).strength, note = shelf.note(name), missing = shelf.lacks(name), onRemove = { if (strong) one = null else tried = tried - name })
                 }
             }
             if (chosen.size > MOST_SHOWN) Text(stringResource(R.string.lora_files_rest, chosen.size - MOST_SHOWN), modifier = Modifier.align(Alignment.CenterVertically))
         }
-        if (strong && one != null) PickStrengths(strengths) { strengths = it }
+        if (!strong) Row(
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().toggleable(each, role = Role.Switch) {
+                each = it
+                LoraDetails.testsEach = it
+            }
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.test_each))
+                Text(
+                    if (!each) stringResource(R.string.test_each_off)
+                    else if (tried.isEmpty() || strengths.isEmpty()) stringResource(R.string.test_each_on)
+                    else stringResource(R.string.test_each_count, tried.size, strengths.size, loras.size + 1),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = each, onCheckedChange = null)
+        }
+        if (if (strong) one != null else each) PickStrengths(strengths, ::change)
         below(loras)
     }
     if (picking) LoraFiles(shelf, wanted, if (strong) listOfNotNull(one) else tried, one = strong, onDismiss = { picking = false }) {

@@ -2474,6 +2474,10 @@
     <string name="test_loras_pictures">Zaznacz te do wypróbowania. Dostaniesz jeden obraz bez nich i po jednym z każdą, wszystkie z tym samym ziarnem, więc różnicę robi LoRA.</string>
     <string name="test_strengths_pictures">Wybierz jedną. Dostaniesz jeden obraz bez niej i po jednym z każdą siłą, wszystkie z tym samym ziarnem.</string>
     <string name="test_no_loras">Ten workflow nie obsługuje LoRA. Wybierz inny.</string>
+    <string name="test_each">Każda z kilkoma siłami</string>
+    <string name="test_each_off">Teraz każda działa z siłą, której ostatnio dla niej użyto.</string>
+    <string name="test_each_on">Każda wybrana LoRA jest testowana z każdą siłą zaznaczoną poniżej.</string>
+    <string name="test_each_count">LoRA: %1$d, siły: %2$d. Razem z wersją bez LoRA daje to %3$d.</string>
     <string name="test_always">Włączone w każdym obrazie: %1$s</string>
     <string name="test_always_title">Zawsze włączone</string>
     <string name="test_always_about">Są w każdym obrazie testu, na przykład LoRA na 4 kroki. Pozostają włączone także w innych obrazach.</string>

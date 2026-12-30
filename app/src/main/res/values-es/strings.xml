@@ -2406,6 +2406,10 @@
     <string name="test_loras_pictures">Marca los que quieras probar. Tendrás una imagen sin ellos y una con cada uno, todas con la misma semilla, así que lo que cambia es el LoRA.</string>
     <string name="test_strengths_pictures">Elige uno. Tendrás una imagen sin él y una con cada fuerza, todas con la misma semilla.</string>
     <string name="test_no_loras">Este flujo de trabajo no admite LoRAs. Elige otro.</string>
+    <string name="test_each">Cada uno con varias intensidades</string>
+    <string name="test_each_off">Ahora cada uno usa la última intensidad que le pusiste.</string>
+    <string name="test_each_on">Cada LoRA elegido se prueba con cada intensidad marcada abajo.</string>
+    <string name="test_each_count">LoRAs: %1$d, intensidades: %2$d. Con la que no lleva ninguno, son %3$d.</string>
     <string name="test_always">Activos en todas las imágenes: %1$s</string>
     <string name="test_always_title">Siempre activos</string>
     <string name="test_always_about">Están en todas las imágenes de la prueba, como un LoRA de 4 pasos. También siguen activos en tus otras imágenes.</string>
