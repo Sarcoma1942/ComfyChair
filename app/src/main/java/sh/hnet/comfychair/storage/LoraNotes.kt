@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import sh.hnet.comfychair.model.Loras
 
 /**
  * The owner's own notes on LoRAs (what one really does, its trigger words), as their file names often don't say.
@@ -16,7 +17,7 @@ object LoraNotes {
     const val PREFS = "LoraNotes"
     private val notes = MutableStateFlow<Map<String, String>?>(null)
 
-    fun key(loraName: String): String = loraName.replace('\\', '/').substringAfterLast('/')
+    fun key(loraName: String): String = Loras.key(loraName)
 
     private fun load(context: Context): Map<String, String> = notes.value ?: context.applicationContext
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE).all

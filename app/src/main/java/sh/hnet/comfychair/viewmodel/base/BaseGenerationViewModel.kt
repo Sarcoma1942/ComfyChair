@@ -434,6 +434,9 @@ abstract class BaseGenerationViewModel<UiState> : ViewModel() {
     fun onLoraStrengthChange(kind: LoraChainKind, index: Int, strength: Float) =
         updateLoraChain(kind) { LoraChainManager.updateLoraStrength(it.loraChain(kind), index, strength) }
 
+    /** All of the chain at once. */
+    fun onLorasChange(chain: List<LoraSelection>) = updateLoraChain(LoraChainKind.MAIN) { chain }
+
     fun onAddLora() = onAddLora(LoraChainKind.MAIN)
     fun onRemoveLora(index: Int) = onRemoveLora(LoraChainKind.MAIN, index)
     fun onLoraNameChange(index: Int, name: String) = onLoraNameChange(LoraChainKind.MAIN, index, name)

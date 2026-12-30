@@ -94,6 +94,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import java.io.File
+import sh.hnet.comfychair.ui.components.cards.LoraButton
+import sh.hnet.comfychair.model.LoraFor
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Adventure
 import sh.hnet.comfychair.model.Ending
@@ -386,6 +389,7 @@ fun AdventureSheet(people: List<PeopleStorage.Person>, storyboards: StoryboardVi
     var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var length by rememberSaveable { mutableStateOf(Adventure.LENGTHS[1]) }
     var clips by rememberSaveable { mutableStateOf(2) }
+    var loras by remember { mutableStateOf(emptyList<LoraSelection>()) }
     CardSheetFrame(stringResource(R.string.quest_name), onDismiss = onDismiss) {
         OutlinedTextField(
             idea, { idea = it }, minLines = 2, maxLines = 6, modifier = Modifier.fillMaxWidth(),
@@ -418,10 +422,12 @@ fun AdventureSheet(people: List<PeopleStorage.Person>, storyboards: StoryboardVi
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Adventure.CLIPS.forEach { n -> FilterChip(selected = n == clips, onClick = { clips = n }, label = { Text("$n · ${DateUtils.formatElapsedTime((n * (FilmLength.SHORT + FilmLength.LONG) / 2).toLong())}") }) }
         }
+        Text(stringResource(R.string.lora_title), style = MaterialTheme.typography.titleSmall)
+        LoraButton(loras, LoraFor.H3) { loras = it }
         Text(stringResource(R.string.quest_deadly), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         WideButton(Icons.Rounded.Explore, R.string.quest_begin) {
             onDismiss()
-            AdventureMaker.begin(idea, chosen.mapNotNull { id -> named.firstOrNull { it.id == id } }.map { it.name to it.sex }, length, clips) { storyboards.makeFilms(listOf(it)) }
+            AdventureMaker.begin(idea, chosen.mapNotNull { id -> named.firstOrNull { it.id == id } }.map { it.name to it.sex }, length, clips, loras) { storyboards.makeFilms(listOf(it)) }
         }
     }
 }

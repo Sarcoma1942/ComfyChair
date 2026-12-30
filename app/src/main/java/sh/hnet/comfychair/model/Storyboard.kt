@@ -125,7 +125,8 @@ data class Scene(
             id = id,
             board = Board(
                 cards = board.cards.filter { it.section != "Actions" && it.section != "Dialogue" }.map { it.copy(enters = null) },
-                pictureRoles = board.pictureRoles.filterValues { it != PictureRole.START }
+                pictureRoles = board.pictureRoles.filterValues { it != PictureRole.START },
+                loras = board.loras
             ),
             references = kept,
             seconds = seconds
@@ -265,6 +266,14 @@ data class Storyboard(
     /** The scenes [ids] set in the time [period]; null: in none. */
     fun inTime(ids: List<String>, period: Card?): Storyboard =
         copy(scenes = scenes.map { if (it.id in ids) it.copy(board = Periods.set(it.board, period)) else it })
+
+    /** The other scenes still to be made that have the same LoRAs [before] as the scene [sceneId] had. */
+    fun sameLoras(sceneId: String, before: List<LoraSelection>): List<String> =
+        scenes.drop(firstNew).filter { it.id != sceneId && it.board.loras == before }.map { it.id }
+
+    /** The scenes [ids] made with [loras]. */
+    fun withLoras(ids: List<String>, loras: List<LoraSelection>): Storyboard =
+        copy(scenes = scenes.map { if (it.id in ids) it.copy(board = it.board.copy(loras = loras)) else it })
 
     /** The scenes without a clip that still fits: new or changed ones, and those that carry on from one of them. */
     fun toMake(): List<Int> {

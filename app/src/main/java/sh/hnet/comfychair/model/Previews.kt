@@ -33,15 +33,23 @@ data class Preview(
 }
 
 /** Previews made of the same cards, or of the same mixes: [names] says what each of its workflows is. */
-data class PreviewSet(val id: String, val title: String, val names: List<String>, val previews: List<Preview> = emptyList()) {
+data class PreviewSet(
+    val id: String, val title: String, val names: List<String>, val previews: List<Preview> = emptyList(),
+    /** They're the same but for one thing, so each round of them has one seed */
+    val compared: Boolean = false
+) {
     val busy: Boolean get() = previews.any { it.making }
 
     /** What the next [count] previews are of: the workflows in turn. */
     fun next(count: Int): List<Int> = List(count) { (previews.size + it) % names.size.coerceAtLeast(1) }
 
+    /** What the next previews are of, with their seeds: a whole round of those compared, else [count] with seeds of their own. */
+    fun nextSeeded(count: Int, seed: () -> Long): List<Pair<Int, Long>> =
+        if (!compared) next(count).map { it to seed() } else seed().let { one -> names.indices.map { it to one } }
+
     fun with(id: String, change: (Preview) -> Preview) = copy(previews = previews.map { if (it.id == id) change(it) else it })
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("names", JSONArray(names))
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("names", JSONArray(names)).put("compared", compared)
         .put("previews", JSONArray().apply { previews.forEach { put(it.toJson()) } })
 
     companion object {
@@ -50,7 +58,7 @@ data class PreviewSet(val id: String, val title: String, val names: List<String>
             val previews = o.getJSONArray("previews")
             return PreviewSet(
                 o.getString("id"), o.optString("title"), (0 until names.length()).map(names::getString),
-                (0 until previews.length()).map { Preview.fromJson(previews.getJSONObject(it)) }
+                (0 until previews.length()).map { Preview.fromJson(previews.getJSONObject(it)) }, o.optBoolean("compared")
             )
         }
     }

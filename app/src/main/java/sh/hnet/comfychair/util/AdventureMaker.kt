@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Adventure
@@ -92,11 +93,11 @@ object AdventureMaker {
     }
 
     /** Begins an adventure about [idea] with [players] in it, the hero first; [film] makes the clips of a storyboard. */
-    fun begin(idea: String, players: List<Pair<String, Sex>>, length: Int, clips: Int, film: (String) -> Unit) {
+    fun begin(idea: String, players: List<Pair<String, Sex>>, length: Int, clips: Int, loras: List<LoraSelection> = emptyList(), film: (String) -> Unit) {
         val id = FilmMaker.newId()
         val period = StoryWriter.time(idea)?.let { (name, words) -> Card(FilmMaker.newId(), Periods.SECTION, name, words) }
         val first = Page(FilmMaker.newId())
-        save { it + Adventure(id, idea.trim(), players, length, clips, Story(id, period = period), pages = listOf(first), openId = first.id) }
+        save { it + Adventure(id, idea.trim(), players, length, clips, Story(id, period = period, loras = loras), pages = listOf(first), openId = first.id) }
         show(id)
         goOn(id, first.id, film)
     }
@@ -140,7 +141,7 @@ object AdventureMaker {
         storage.forget(id, gone.map { it.id })
         change(id) { a ->
             // The first page says who's in it
-            val story = if (a.page(pageId)?.parent == null) Story(id, period = a.story.period.takeIf { StoryWriter.time(a.idea) != null }) else a.story
+            val story = if (a.page(pageId)?.parent == null) Story(id, period = a.story.period.takeIf { StoryWriter.time(a.idea) != null }, loras = a.story.loras) else a.story
             a.unwrite(pageId).copy(story = story, isCast = a.isCast && a.page(pageId)?.parent != null)
         }
         goOn(id, pageId, film)
@@ -219,7 +220,7 @@ object AdventureMaker {
         val number = whole.path(pageId).size
         // Taken away meanwhile
         if (now() == null) return null
-        val board = FilmMaker.add(app.getString(R.string.quest_board, whole.title.ifBlank { app.getString(R.string.quest_name) }, number), plan.scenes, show = false, page = true)
+        val board = FilmMaker.add(app.getString(R.string.quest_board, whole.title.ifBlank { app.getString(R.string.quest_name) }, number), plan.scenes.map { it.copy(board = it.board.copy(loras = story.loras)) }, show = false, page = true)
         change(id) { a ->
             val cast = a.story.cast + plan.story.cast.filter { new -> a.story.cast.none { it.id == new.id } }
             a.copy(story = a.story.copy(cast = cast, places = plan.story.places)).with(pageId) { it.copy(boardId = board) }

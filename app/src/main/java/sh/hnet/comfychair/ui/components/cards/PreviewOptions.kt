@@ -5,17 +5,22 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +31,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.LoraFor
+import sh.hnet.comfychair.model.LoraSelection
+import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.PreviewChoice
 import sh.hnet.comfychair.util.PreviewMaker
 
@@ -76,21 +84,48 @@ private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>
  * Before previews are made of the cards.
  *
  * @param cards What's on Create now, where that isn't in sight
+ * @param comparing LoRAs can be compared: what's on Create is made of cards
+ * @param onMake Makes them; of LoRAs to compare one without and one with each, else as many as chosen
  * @param onShow To the previews there are; null on their own page
  * @param onCards To Create, in place of making any while there's nothing on it
  */
 @Composable
-fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
+fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: (List<LoraSelection>) -> Unit, comparing: Boolean = true, onShow: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
+    var tried by remember { mutableStateOf(emptyList<String>()) }
     CardSheetFrame(stringResource(R.string.preview_title), onDismiss) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
+        if (comparing) CompareLoras(tried) { tried = it }
         PreviewOptions()
         if (onShow != null && sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
         if (!ready && onCards != null) Button(onClick = onCards, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_cards_first)) }
-        else Button(onClick = onMake, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, choice.count, choice.count)) }
+        else {
+            val count = if (tried.isEmpty()) choice.count else tried.size + 1
+            Button(onClick = { onMake(tried.map(::loraToUse)) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, count, count)) }
+        }
     }
 }
+
+/** The LoRAs to try out beside each other; those [tried] are ticked. */
+@Composable
+private fun CompareLoras(tried: List<String>, onChange: (List<String>) -> Unit) {
+    val shelf = rememberLoras(LoraFor.H3)
+    if (shelf.suiting.isEmpty()) return
+    var find by remember { mutableStateOf("") }
+    Text(stringResource(R.string.lora_compare), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.lora_compare_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (shelf.suiting.size > FEW) OutlinedTextField(find, { find = it }, label = { Text(stringResource(R.string.lora_find)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    val wish = find.trim()
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        items(shelf.suiting.filter { it in tried || wish.isEmpty() || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }, key = { it }) { name ->
+            FilterChip(selected = name in tried, onClick = { onChange(if (name in tried) tried - name else tried + name) }, label = { Text(Loras.label(name)) })
+        }
+    }
+}
+
+/** More than these are easier found by name */
+private const val FEW = 12

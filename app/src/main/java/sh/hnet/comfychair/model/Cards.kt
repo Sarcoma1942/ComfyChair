@@ -294,7 +294,9 @@ data class Board(
     val pictureRoles: Map<String, PictureRole> = emptyMap(),
     val editStyle: EditStyle = EditStyle.CHANGE,
     /** The prompt as the user has edited it, if they have */
-    val own: OwnPrompt? = null
+    val own: OwnPrompt? = null,
+    /** The LoRAs it's made with, besides those set in Options */
+    val loras: List<LoraSelection> = emptyList()
 ) {
 
     val people: List<Card> get() = cards.filter { it.isPerson }
@@ -432,6 +434,8 @@ data class Board(
         put("cards", Card.listToJson(cards))
         put("editStyle", editStyle.name)
         own?.let { put("own", it.toJson()) }
+        // Only when there are some: what was made before there were any hasn't changed
+        if (loras.isNotEmpty()) put("loras", LoraSelection.toJsonString(loras))
         put("roles", JSONObject().apply { pictureRoles.forEach { (id, role) -> put(id, role.name) } })
     }
 
@@ -445,7 +449,8 @@ data class Board(
                     PictureRole.entries.firstOrNull { it.name == roles.optString(key) }?.let { key to it }
                 }?.toMap().orEmpty(),
                 editStyle = EditStyle.entries.firstOrNull { it.name == o.optString("editStyle") } ?: EditStyle.CHANGE,
-                own = OwnPrompt.fromJson(o.optJSONObject("own"))
+                own = OwnPrompt.fromJson(o.optJSONObject("own")),
+                loras = LoraSelection.fromJsonString(o.optString("loras"))
             )
         } catch (_: Exception) {
             Board()
