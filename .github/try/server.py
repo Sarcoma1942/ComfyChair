@@ -149,6 +149,7 @@ async def wall(pid, g, prefix):
         t = PngInfo(); t.add_text('prompt', json.dumps(g)); art.scene(wmade[0], 832, 1216).save(f, pnginfo=t)
         out = dict(images=[dict(filename=os.path.basename(f), subfolder=os.path.dirname(prefix), type='output')]); n = next(k for k, v in g.items() if v['class_type'] == 'SaveImage')
         pending.remove(pid); history[pid] = dict(prompt=[1, pid, g, {}, []], outputs={n: out}, status=dict(status_str='success', completed=True, messages=[]))
+        print('TEXT', max((str(v['inputs']['text']) for v in g.values() if isinstance(v['inputs'].get('text'), str)), key=lambda t: ('zebra' in t or 'lantern' in t or 'heron' in t, len(t)))[:60].replace(chr(10), ' '), flush=True)
         print('WALL', prefix, [v['inputs'].get('seed') for v in g.values() if 'seed' in v['inputs']], [v['inputs'] for v in g.values() if v['class_type'].startswith('EmptyLatent')], 'waiting', len(pending), flush=True)
         if not os.path.exists('/tmp/quiet'):
             await say('executed', node=n, output=out, prompt_id=pid); await say('execution_success', prompt_id=pid)

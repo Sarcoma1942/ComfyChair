@@ -146,7 +146,7 @@ def fillit():
     if chip and chip[0] != 'SDXL':
         press(chip[0]); time.sleep(1); look('workflows'); hit = [s for s in words() if s.endswith('SDXL')]; print(hit); press(hit[0] if hit else 'SDXL', last=True)
     look('wall-ready', 1); press('Fill the wall'); shot('wall-start'); time.sleep(4); look('wall-some'); time.sleep(16); look('wall-full'); n = len(server('WALL ')); print('MADE', n); assert n >= 12
-    assert '3 across' in words() and 'New' in words(); time.sleep(8); a = len(server('WALL ')); time.sleep(5); b = len(server('WALL ')); print('STAYS AT', a, b); assert a == b
+    assert '3 across' in words() and 'More options' in words(); time.sleep(8); a = len(server('WALL ')); time.sleep(5); b = len(server('WALL ')); print('STAYS AT', a, b); assert a == b
     seeds = [re.search(r'\[(.*?)\]', l).group(1) for l in server('WALL ')]; assert len(set(seeds)) == len(seeds)
     ids = [l.split()[1] for l in server('WALL ')]; assert len(set(ids)) == len(ids); print(server('WALL ')[0]); assert max(int(l.split()[-1]) for l in server('WALL ')) <= 4
 def scrolls():
@@ -173,6 +173,36 @@ def fails():
     for _ in range(3): flick(); time.sleep(1)
     time.sleep(6); look('failed'); assert any('CUDA' in w for w in words()); a = len(server('WALL ')); time.sleep(4); assert a == len(server('WALL ')); press('Retry'); time.sleep(8); look('retried'); assert len(server('WALL ')) > a and not any('CUDA' in w for w in words())
 def across(): press('3 across'); look('four', 3); press('4 across'); look('two', 3); press('2 across'); time.sleep(1)
+def write(text, send=True):
+    """Changes the prompt in the bar"""
+    press('Clear'); time.sleep(.5); press('Describe*'); time.sleep(1.5); sh('input text "' + text.replace(' ', '%s') + '"'); time.sleep(1); look('editor')
+    if send: press('Generate', last=True)
+    else: back(); [back() for _ in range(2) if 'Previews' not in words()]
+def texts(): return [l[5:] for l in server('TEXT ')]
+def tops(): return [(s, b[1]) for s, b in nodes() if b[1] < 1500 and s]
+def newprompt():
+    a = len(texts()); write('a zebra on a beach'); time.sleep(1); look('zebra-start', 0); time.sleep(3); look('zebra-some'); time.sleep(16); look('zebra')
+    t = texts(); print('TEXTS', a, len(t), t[a - 1:a + 3]); assert 'zebra' in t[-1]; z = [('zebra' in x) for x in t]; assert z == sorted(z), z
+    assert sum(z) >= 10; h = [y for s, y in tops() if s == 'a zebra on a beach']; print('HEAD AT', h); assert h and h[0] < 500
+    print('STOPPED', server('DELETE')[-2:], server('INTERRUPT')[-2:])
+def tweak():
+    write('a lantern in the snow', send=False); look('typed', 1); a = len(texts()); assert 'Write this prompt in the bar again' in words()
+    press('Make pictures of this'); time.sleep(12); look('lantern'); assert 'lantern' in texts()[-1]
+    flick(False); look('both', 2); assert count('a zebra on a beach') or count('a lantern in the snow')
+def again():
+    """The same once more goes on, without another line"""
+    n = len(texts()); press('Make pictures of this'); time.sleep(12); look('same'); print('MORE', n, len(texts())); assert len(texts()) > n
+def useold():
+    for _ in range(12):
+        if count('a zebra on a beach'): break
+        flick(False)
+    look('old-head', 1); press('Write this prompt in the bar again'); look('used', 1); assert count('a zebra on a beach') == 2
+def quick():
+    """Changed twice while the first is still being made: nothing is left of it but what was done"""
+    write('a heron by a lake'); write('a small heron'); time.sleep(12); look('quick'); print(texts()[-14:]); assert 'small' in texts()[-1]
+    time.sleep(6); print('LEFT', desc('Picture on')); assert not any('PC' in w for w in words())
+def restart():
+    sh(f'am force-stop {PKG}'); start(); press('Previews', last=True); look('restarted', 4); assert count('a small heron')
 def quiet():
     """The server tells nothing: found out by asking"""
     open('/tmp/quiet', 'w').write('x'); a = len(server('WALL '))
@@ -181,12 +211,13 @@ def quiet():
 def away():
     press('Create'); time.sleep(6); a = len(server('WALL ')); time.sleep(5); assert a == len(server('WALL ')); sh(f'am force-stop {PKG}'); start(); press('Previews', last=True); look('restarted', 4); assert desc('Picture') > 3 and 'Pictures' in words()
 def second():
-    press('New'); look('new-wall', 1.5); back(); time.sleep(1); assert 'Fill the wall' not in words(); press('New'); press('Fill the wall'); time.sleep(12); look('two-walls'); press('Delete'); look('remove', 1); press('Delete', last=True); look('one-wall', 3)
+    press('More options'); look('menu', .5); press('Start a new wall'); look('new-wall', 1.5); back(); time.sleep(1); assert 'Fill the wall' not in words(); press('More options'); press('Start a new wall'); press('Fill the wall'); time.sleep(12); look('new-one'); press('More options'); look('two-walls', .5)
+    press('Delete this wall'); look('remove', 1); press('Delete', last=True); look('one-wall', 3); assert 'Fill the wall' not in words()
 def clips(): press('Clips'); look('clips-again', 2); assert 'Make some previews' in words(); press('Pictures')
-def dark(): night(True); start(); press('Previews', last=True); look('dark', 4); press('New'); look('dark-new', 1.5); night(False)
+def dark(): night(True); start(); press('Previews', last=True); look('dark', 4); night(False)
 def others(): press('Create'); press('Others'); look('others', 3)
 P = os.environ.get('PART')
-for f in dict(a=[towall, fillit, across, second])[P]: step(f)
+for f in dict(a=[towall, fillit, newprompt, tweak, again, useold, quick, restart, dark], b=[towall, fillit, scrolls, opens, holds, deletes, ingallery, pauses, fails, across, second, quiet, away])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
