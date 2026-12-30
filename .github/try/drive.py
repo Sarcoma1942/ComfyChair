@@ -427,13 +427,17 @@ def big(): sh('settings put system font_scale 1.3'); time.sleep(4); tour('big');
 def dark(): night(True); tour('dark'); night(False)
 def deutsch():
     sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); w = words(); print(w); tour('de', [x for x in w if x.startswith('Vorschau')][-1], 'Vorschauen machen', 'Bilder', 'Clips', 'Testen', 'Neuer Test'); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
-def leave(t='Previews'): [back() for _ in range(3) if t not in words()]; time.sleep(.7)
+def leave(t='Previews'):
+    for _ in range(4):
+        time.sleep(1.2)
+        if t in words(): return
+        back()
 def wallon(): press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl()
 def fresh(text):
     if 'Clear' in words(): press('Clear'); time.sleep(.5)
     press('Describe*'); time.sleep(1.5); typed(text)
 def tagit():
-    wallon(); press('LoRA', last=True); time.sleep(1.5); b = [x for x in words() if x.lower().startswith('note') and 'ink lines' in x]; print(b, words()); press(b[0]); time.sleep(1.5); look('sheet', 1); fits('Tags' in words(), words()); press('Tags'); time.sleep(.7); typed('sketch, ink drawing'); hidekeys(); look('sheet-tagged', 1); press('Done'); time.sleep(1)
+    wallon(); press('LoRA', last=True); time.sleep(1.5); b = [x for x in words() if x.lower().startswith('note') and 'ink lines' in x]; print(b, words()); press(b[0]); time.sleep(1.5); look('sheet', 1); fits('Tags' in words(), words()); press('Tags'); time.sleep(.7); typed('sketch, ink drawing'); hidekeys(); look('sheet-tagged', 1); back(); time.sleep(1.2)
     press('Find by name*'); time.sleep(.5); typed('sketch'); look('found-by-tag', 1); fits('ink lines' in words() and 'soft light' not in words(), words()); leave()
 def offered():
     fresh('a sketch of two cats in a train'); look('editor-hints', 1); w = words(); fits('Add ink lines' in w and '“sketch” is in your prompt' in w and 'Add oil paint' in w and 'Add film grain' not in w, w)
@@ -459,11 +463,11 @@ def telling():
 def dressed():
     press('Create', last=True); time.sleep(1); press('Anna', last=True); press('What', last=True); time.sleep(1); press('Dances', last=True); time.sleep(1); wallon(); fresh('a cat on canvas'); leave(); look('wall-dressed', 1)
 def looks(name):
-    press('Create', last=True); look(name + '-board', 1.5); press('Previews', last=True); look(name + '-wall', 2)
+    press('Create', last=True); look(name + '-board', 1.5); press('Previews', last=True); press('Pictures', last=True); look(name + '-wall', 2); fits('Add oil paint' in words(), words())
 def short2(): sh('wm size 1080x1920'); time.sleep(4); looks('short'); sh('wm size reset'); time.sleep(3)
 def big2(): sh('settings put system font_scale 1.3'); time.sleep(4); looks('big'); sh('settings put system font_scale 1.0'); time.sleep(3)
 def dark2(): night(True); looks('dark'); night(False)
-def deutsch2(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); look('de-wall', 1); [w for w in words() if 'dazunehmen' in w] or fits(False, words()); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
+def deutsch2(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); press('Vorschau', last=True); press('Bilder', last=True); look('de-wall', 2); [w for w in words() if 'dazunehmen' in w] or fits(False, words()); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
 P = os.environ.get('PART')
 for f in dict(a=[tagit, offered, waved, inwall, intest, others, keptags], b=[onboard, ownwords, ideas, questing, telling], c=[dressed, short2, big2, dark2, deutsch2])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
