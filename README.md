@@ -18,6 +18,15 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 317:** **LoRAs on the board.** Create has a new **LoRA** row, and a **LoRA** tab beside the others under it. Drag a LoRA up, or tap it, and what you make next has it. Tap it on the board to change its strength. Drag it to the bin, or tap its ×, to take it off. Up to five at a time.
+  - **Notes on every LoRA.** Hold one in the tray, or tap it on the board, and write down what it really does. The note shows on the LoRA itself, and you can search by it. (Notes were there since build 57, but only deep in Options. The ones you wrote are still there.)
+  - **Words it listens for.** If a LoRA needs a trigger word, type it once and it goes into the prompt by itself whenever that LoRA is used.
+  - **Compare LoRAs with Tiny previews.** In **Previews**, tick the ones you want to try. You get one tiny clip without them and one with each, all with the same seed and with their names on, so what differs is the LoRA.
+  - **Films, stories and adventures too.** Each scene can have its own. Change a scene's LoRAs and the app asks if you want them in the whole film. A story has them beside its time and place, and an adventure when you begin one.
+  - **The picture wall** has a LoRA button next to **Fill the wall**.
+  - **Only those that fit are offered.** H3 LoRAs do nothing for SDXL and the other way round, so the app goes by the file's name and what's written in the file. Where it can't tell, the LoRA is shown everywhere until you say what it's for. **All** always shows every one.
+  - A LoRA your PC no longer has is crossed out and left out, instead of the whole clip failing. LoRAs set in H3's Options still count, and are shown on the board.
+  - **Library** has a LoRA shelf at the end, for reading and writing notes. It's all in the backup.
 - **Build 314:** **Walls of pictures.** The **Previews** tab now has **Clips** and **Pictures**. Under Pictures, describe something, choose your image workflow (SDXL, say) and tap **Fill the wall**. The page fills with takes on it, each made in full at your own size, and more are made as you scroll.
   - Tap a picture to see it large, and swipe to the next. Everything you can do with a picture is there too: upscale, edit, animate and the rest.
   - **Hold a picture to keep it in the Gallery.** The others stay on the wall only, so the Gallery doesn't fill up with them. Their files are in `comfychair_wall` in your PC's output folder, and the app never deletes those.

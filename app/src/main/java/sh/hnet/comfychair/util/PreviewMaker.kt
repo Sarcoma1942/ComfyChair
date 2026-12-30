@@ -116,21 +116,22 @@ object PreviewMaker {
 
     // Making
 
-    /** A new set of previews of [workflows], each with what it is; as many of them as chosen, or one of each. */
-    suspend fun start(title: String, workflows: List<Pair<String, String>>) = withContext(Dispatchers.IO) {
-        val set = PreviewSet(FilmMaker.newId(), title, workflows.map { it.first })
+    /** A new set of previews of [workflows], each with what it is; as many of them as chosen, or one of each. Those [compared] have the same seed. */
+    suspend fun start(title: String, workflows: List<Pair<String, String>>, compared: Boolean = false) = withContext(Dispatchers.IO) {
+        val set = PreviewSet(FilmMaker.newId(), title, workflows.map { it.first }, compared = compared)
         workflows.forEachIndexed { i, (_, workflow) -> workflow(set.id, i).writeText(workflow) }
         change { listOf(set) + it }
         show(set.id)
         val count = if (workflows.size > 1) workflows.size else _choice.value.count
         // The first of each has the seed it was given
-        add(set.id, set.next(count).mapIndexed { i, source -> source to PreviewGraph.seedOf(workflows[source].second).takeIf { i < workflows.size } })
+        if (compared) add(set.id, set.nextSeeded(count) { Random.nextLong(0, MAX_SEED) })
+        else add(set.id, set.next(count).mapIndexed { i, source -> source to PreviewGraph.seedOf(workflows[source].second).takeIf { i < workflows.size } })
     }
 
     /** More of the set [id]: the same with other seeds. */
     fun more(id: String) {
         val set = _sets.value.firstOrNull { it.id == id } ?: return
-        add(id, set.next(_choice.value.count).map { it to null })
+        add(id, set.nextSeeded(_choice.value.count) { Random.nextLong(0, MAX_SEED) })
     }
 
     /** More of the cards the preview [id] was made of. */
