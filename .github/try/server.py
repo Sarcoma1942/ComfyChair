@@ -179,13 +179,18 @@ async def drop(r):
     b = await r.json(); print('DELETE', b, flush=True)
     for p in b.get('delete', []): p in pending and pending.remove(p)
     return J({})
+async def forget(r):
+    b = await r.json(); print('HISTORY', b, flush=True)
+    for p in b.get('delete', []): history.pop(p, None)
+    if b.get('clear'): history.clear()
+    return J({})
 async def stop(r): print('INTERRUPT', await r.text(), flush=True); pending[:1] = []; return J({})
 app = web.Application(client_max_size=10**9)
 async def one(r): c = r.match_info['c']; return J({c: info[c]} if c in info else {})
 app.add_routes([web.get('/ws', ws), web.get('/internal/files/output', lambda r: _j([f + ' [output]' for f in sorted((f for f in os.listdir('/tmp/out') if os.path.isfile('/tmp/out/' + f)), key=lambda f: -os.path.getmtime('/tmp/out/' + f))])), web.post('/prompt', prompt), web.post('/upload/image', upload), web.get('/view', view), web.head('/view', view) if False else web.get('/view2', view),
     web.get('/object_info', lambda r: _j(info)), web.get('/object_info/{c}', one), web.get('/history', lambda r: _j(history)),
     web.get('/history/{p}', lambda r: _j({k: v for k, v in history.items() if k == r.match_info['p']})),
-    web.get('/queue', lambda r: _j(dict(queue_running=[[1, p, graphs[p], {}, []] for p in pending[:1]], queue_pending=[[1, p, graphs[p], {}, []] for p in pending[1:]]))), web.post('/queue', drop), web.post('/interrupt', stop), web.post('/history', lambda r: _j({})), web.post('/free', lambda r: _j({})),
+    web.get('/queue', lambda r: _j(dict(queue_running=[[1, p, graphs[p], {}, []] for p in pending[:1]], queue_pending=[[1, p, graphs[p], {}, []] for p in pending[1:]]))), web.post('/queue', drop), web.post('/interrupt', stop), web.post('/history', forget), web.post('/free', lambda r: _j({})),
     web.get('/prompt', lambda r: _j(dict(exec_info=dict(queue_remaining=len(pending))))),
     web.get('/system_stats', lambda r: _j(dict(system=dict(os='posix', comfyui_version='0.9', python_version='3.13', ram_total=1, ram_free=1), devices=[dict(name='x', type='cuda', index=0, vram_total=24, vram_free=20, torch_vram_total=1, torch_vram_free=1)])))])
 async def _j(d): return J(d)

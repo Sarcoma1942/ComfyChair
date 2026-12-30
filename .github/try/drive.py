@@ -195,26 +195,28 @@ def info():
 def infopic():
     [back() for _ in range(3) if 'Gallery' not in words()]; openat(540, 750); press('More'); press('Info'); look('info-picture', 2.5); back(); time.sleep(1); press('More'); press('File info'); look('file-info-picture', 2.5); back()
 def total(): return next((w for w in words() if w.startswith('Server history')), None)
-def delete():
+def gallery():
     for _ in range(4):
         if 'Gallery' in words(): break
         back()
-    press('Gallery'); time.sleep(3); n = total(); print('BEFORE', n); openclip(); press('Delete'); look('delete-clip', 1.5); press('Cancel'); look('delete-cancelled', 1.5)
-    holdat(); press('Delete'); press('Delete', last=True); look('deleted-clip', 3)
-    for _ in range(3):
-        if 'Gallery' in words(): break
-        back()
-    look('gallery-after', 2); m = total(); print('AFTER', m); assert m and m != n
-    openat(540, 750); press('More'); press('Delete'); look('delete-picture', 1.5); press('Delete', last=True); look('deleted-picture', 3)
-    for _ in range(3):
-        if 'Gallery' in words(): break
-        back()
-    k = total(); print('AFTER PICTURE', k); assert k and k != m
-    sh(f'am force-stop {PKG}'); start(); press('Gallery'); time.sleep(4); look('gallery-restarted'); assert total() == k
+    press('Gallery'); time.sleep(3)
+def sure():
+    """Several results of one job: it asks first; Cancel leaves it be"""
+    if 'Cancel' not in words(): return False
+    look('delete-asks', .3); press('Cancel'); look('delete-cancelled', 1); holdat() if 'More' not in words() else press('More')
+    press('Delete'); press('Delete', last=True); return True
+def delete():
+    gallery(); n = total(); print('BEFORE', n)
+    openclip(); press('Delete'); print('ASKED', sure()); look('deleted-clip', .5); press('Undo'); look('undone', 1.5); gallery(); u = total(); print('UNDONE', u); assert u == n
+    openclip(); press('Delete'); sure(); look('deleted-again', 7); gallery(); m = total(); look('gallery-after'); print('AFTER CLIP', m); assert m and m != n
+def deletepic():
+    gallery(); m = total(); openat(540, 750); press('More'); press('Delete'); sure(); look('deleted-picture', 7); gallery(); k = total(); print('AFTER PICTURE', k); assert k and k != m
+    time.sleep(8); assert total() == k
+    sh(f'am force-stop {PKG}'); start(); press('Gallery'); time.sleep(6); look('gallery-restarted'); print('RESTARTED', total()); assert total() == k
 def kept():
     press('Settings'); press('Look'); press('Dark'); sh(f'am force-stop {PKG}'); start(); press('Settings'); press('Look'); look('dark-kept'); im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p').stdout)).convert('L'); assert im.getpixel((20, 1500)) < 60
 P = os.environ.get('PART')
-for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[tofilm, infilms, tocards, info, infopic, delete, kept])[P]: step(f)
+for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[tofilm, infilms, tocards, info, infopic, delete, deletepic, kept])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
