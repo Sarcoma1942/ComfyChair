@@ -91,6 +91,22 @@ class PromptHelpTest {
         assertTrue(text, text.startsWith("People: <Subject 1> is a man, an old man with a white beard, in a blue coat. <Subject 2> is a dog, small and brown."))
         assertTrue(text, "<Subject 2> runs after it." in text)
         assertNull(PromptHelp.readClip("Sorry, no.", "x", "", emptyList()))
+        // As Qwen puts it now and then: the looks aren't behind a bar of their own
+        val loose = PromptHelp.readClip(
+            "PERSON <Subject 1> | man, middle-aged, wearing a stained brown leather apron over a grey t-shirt.\nPERSON <Subject 2> | A creature, pale green skin, ragged clothes.\nACTION | <Subject 2> rams the door. <Subject 1> swings a pan.\nSAY <Subject 1> | gruff | Get off my bar!",
+            "zombie and landlord", "", emptyList()
+        )!!
+        assertTrue(loose, "<Subject 1> is a man, middle-aged, wearing a stained brown leather apron over a grey t-shirt. <Subject 2> is a creature, pale green skin, ragged clothes." in loose)
+        assertTrue(loose, "Actions: <Subject 2> rams the door. <Subject 1> swings a pan." in loose && "<Subject 1> (S1) says" in loose)
+        // Words that say there are none would be spoken
+        fun said(line: String, idea: String) = "Dialogue:" in PromptHelp.readClip("PERSON <Subject 1> | dragon | green\nACTION | <Subject 1> flies.\nSAY <Subject 1> | $line", idea, "", emptyList())!!
+        assertFalse(said("no words | deep rumble of wind through throat but no speech sounds.", "a dragon"))
+        assertFalse(said("deep | (roars loudly)", "a dragon"))
+        assertFalse(said("calm | Silence", "a dragon"))
+        assertTrue(said("calm | I have no words.", "a dragon says I have no words"))
+        assertTrue(said("deep | Good morning.", "a dragon says good morning"))
+        // Nothing that happens is lost without a word
+        assertNull(PromptHelp.readClip("SCENE | A pub.\nACTION | <Subject 4> falls over.", "x", "", emptyList()))
     }
 
     @Test

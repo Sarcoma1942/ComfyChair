@@ -242,11 +242,11 @@ object PromptHelp {
         if (Details.violent.containsMatchIn(idea)) append(Details.TONE_RULE)
         append("- Write a SAY line only for words the idea has somebody say, or asks for. Otherwise nobody speaks, and there is no SAY line.\n")
         append("\nAnswer with lines in these forms and nothing else, about 350 to 450 words in all:\n")
-        append("PERSON <Subject $next> | man, woman, boy, girl or the kind of animal | one sentence: build, face, hair and what they wear, each with its colour\n")
+        append("PERSON <Subject $next> | man, woman, boy, girl, or else what the idea calls them, such as dog, robot or zombie | one sentence: build, face, hair and clothes, each with its colour; for anything but people, what covers the body\n")
         append("SCENE | two or three sentences: the place, what is in the foreground and background, the materials, the weather or time of day\n")
         append("START | one or two sentences: where everyone is and how they hold themselves before anything happens\n")
         append("ACTION | six to ten sentences: what happens, one thing after the other, step by step, to the end of the clip\n")
-        append("SAY <Subject 1> | how the voice sounds, in a few words | the exact words they say\n")
+        append("SAY <Subject 1> | how the voice sounds, in a few words | the exact words they say (no such line when nobody talks)\n")
         append("CAMERA | two sentences: the framing and angle, and the camera's movement\n")
         append("LIGHT | two sentences: where the light comes from, its colour, the shadows\n")
         append("STYLE | one sentence: the kind of picture, its colours and grain\n")
@@ -256,6 +256,7 @@ object PromptHelp {
 
     private val line = Regex("^(PERSON|SCENE|PLACE|START|ACTIONS?|SAYS?|CAMERA|LIGHT(?:ING)?|STYLE|SOUNDS?|MUSIC)\\b\\s*(<Subject \\d+>|\\d+)?\\s*\\d*\\s*[|:]\\s*(.*)$", RegexOption.IGNORE_CASE)
     private val subject = Regex("<Subject (\\d+)>")
+    private val silent = Regex("\\bno (?:words?|voice|speech|dialogue|spoken|one (?:speaks|talks))\\b|\\bwordless|\\b(?:does|do)(?:n't| not) (?:speak|talk|say)\\b|\\b(?:silence|silent)\\b|^[(\\[*][^)\\]]*[)\\]*]?$", RegexOption.IGNORE_CASE)
     private val otherTag = Regex("<(?:Picture|Video|Audio) \\d+>")
 
     /**
@@ -291,10 +292,12 @@ object PromptHelp {
         lines.filter { it.first == "PERSON" }.forEach { (_, tag, text) ->
             val number = who.size + new.size + 1
             val said = Regex("\\d+").find(tag)?.value?.toIntOrNull()
-            val noun = text.substringBefore('|', "").trim().lowercase().removePrefix("a ").removePrefix("an ").trimEnd('.')
-            val looks = text.substringAfter('|').trim().trimEnd('.').replace(subject, "").trim()
+            // Often enough it's all in one: "man, middle-aged, wearing a leather apron"
+            val cut = if ('|' in text) '|' else ','
+            val noun = text.substringBefore(cut).replace(subject, "").trim().replace(Regex("^(?:is )?(?:an?|the) ", RegexOption.IGNORE_CASE), "").replaceFirstChar { it.lowercase() }.trimEnd('.')
+            val looks = text.substringAfter(cut, "").replace('|', ',').trim().trimEnd('.').replace(subject, "").trim()
             // One who is there already, described once more, or out of turn
-            if (noun.isEmpty() || noun.length > 40 || (said != null && said != number)) return@forEach
+            if (noun.isEmpty() || (said != null && said != number)) return@forEach
             new += "<Subject $number> is ${if (noun[0] in "aeiou") "an" else "a"} $noun" + (if (looks.isEmpty()) "." else ", ${looks.replace(Regex("^(?:is|who is) ", RegexOption.IGNORE_CASE), "").replaceFirstChar { it.lowercase() }}.")
         }
         val known = (1..who.size + new.size).map { "<Subject $it>" }.toSet()
@@ -304,11 +307,14 @@ object PromptHelp {
             .joinToString(" ") { if (it.last() in ".!?") it else "$it." }
 
         val happens = all("START", "ACTION")
-        if (all("ACTION").isEmpty() && all("SCENE").isEmpty()) return null
+        // Without what happens it isn't the idea any more
+        if (all("ACTION").isEmpty()) return null
         val speakers = mutableListOf<String>()
         val dialogue = lines.filter { it.first == "SAY" }.mapNotNull { (_, tag, text) ->
             val words = text.substringAfterLast('|').trim().trim('"', '“', '”').replace(Regex("</?d>|\\[English\\]"), "").trim()
             if (words.none(Char::isLetter) || Regex("^(?:none|n/a|nothing|no one speaks)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words)) return@mapNotNull null
+            // A line that says there's no line would be read out loud
+            if (silent.containsMatchIn(words) && words.lowercase().trimEnd('.', '!', '?') !in idea.lowercase() || silent.containsMatchIn(text.substringBefore('|'))) return@mapNotNull null
             val voice = (if ('|' in text) text.substringBefore('|') else "").trim().trimEnd('.').replaceFirstChar { it.lowercase() }
                 .removePrefix("in ").ifEmpty { "a warm, natural voice" }.let { if (Regex("\\bvoice\\b").containsMatchIn(it)) it else "$it voice" }
                 .let { if (Regex("^(?:an?|the|his|her|their) ").containsMatchIn(it)) it else if (it[0] in "aeiou") "an $it" else "a $it" }
