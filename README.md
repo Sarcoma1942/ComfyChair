@@ -18,6 +18,9 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 346:** **Always-on LoRAs and all the options, right in the picture test.** New test on Test > Pictures has two new parts.
+  - **Always on** shows the LoRAs that are in every picture of the test, such as a 4-step one. Add one with **Always add a LoRA**, tap it to change how strong it is, or take it off with the ×. They stay on for your other pictures too.
+  - **Options** shows the sampler, scheduler and CFG, and opens all the settings. The scheduler is under **Sampling**.
 - **Build 342:** **Test LoRAs on pictures too, and pick them from your own folders.** The Test tab has **Clips | Pictures**. Pictures makes the same picture side by side with different LoRAs, or with one at several strengths, always with one without, all with the same seed.
   - The LoRAs already on for your pictures, such as one that makes SDXL quick, stay on in every picture of the test, and it says so. Prompt, workflow and size are those of the picture screens, and the prompt can be changed right there.
   - Tap a picture and swipe through them, with the LoRA and its strength written underneath. Hold one to use that LoRA at that strength for your pictures, or to keep the picture in the Gallery. The others stay out of it.

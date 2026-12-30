@@ -2407,6 +2407,10 @@
     <string name="test_strengths_pictures">Elige uno. Tendrás una imagen sin él y una con cada fuerza, todas con la misma semilla.</string>
     <string name="test_no_loras">Este flujo de trabajo no admite LoRAs. Elige otro.</string>
     <string name="test_always">Activos en todas las imágenes: %1$s</string>
+    <string name="test_always_title">Siempre activos</string>
+    <string name="test_always_about">Están en todas las imágenes de la prueba, como un LoRA de 4 pasos. También siguen activos en tus otras imágenes.</string>
+    <string name="test_always_add">Añadir siempre un LoRA</string>
+    <string name="test_always_tested">%1$s se está probando, así que esta vez no está en todas las imágenes.</string>
     <string name="test_use_at">Usarlo a %1$s en mis imágenes</string>
     <string name="test_used">%1$s está activo a %2$s en tus imágenes</string>
     <string name="test_hint">Toca para abrir y desliza para pasar de una a otra. Mantén pulsada para más.</string>

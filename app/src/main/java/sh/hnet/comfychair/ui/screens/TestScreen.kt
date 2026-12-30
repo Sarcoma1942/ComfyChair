@@ -4,11 +4,13 @@ import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -46,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -87,10 +91,18 @@ import sh.hnet.comfychair.ui.components.DockTool
 import sh.hnet.comfychair.ui.components.DockToolsOf
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
+import sh.hnet.comfychair.ui.components.cards.LoraChip
+import sh.hnet.comfychair.ui.components.cards.LoraFiles
+import sh.hnet.comfychair.ui.components.cards.LoraSheet
+import sh.hnet.comfychair.ui.components.cards.LoraShelf
 import sh.hnet.comfychair.ui.components.cards.TestStartSheet
+import sh.hnet.comfychair.ui.components.cards.loraToUse
+import sh.hnet.comfychair.ui.components.cards.rememberLoras
 import sh.hnet.comfychair.ui.components.cards.strengthText
 import sh.hnet.comfychair.ui.components.config.singleWorkflowGroup
+import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
+import sh.hnet.comfychair.ui.components.generation.GenerationOptionsSheet
 import sh.hnet.comfychair.ui.components.generation.GenerationScreenEffects
 import sh.hnet.comfychair.ui.components.generation.RecipeChips
 import sh.hnet.comfychair.ui.components.generation.WorkflowIcons
@@ -105,6 +117,7 @@ import sh.hnet.comfychair.viewmodel.GenerationViewModel
 import sh.hnet.comfychair.viewmodel.MediaViewerItem
 import sh.hnet.comfychair.viewmodel.PromptPresetViewModel
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
+import sh.hnet.comfychair.viewmodel.TextToImageUiState
 import sh.hnet.comfychair.viewmodel.TextToImageViewModel
 
 /** Where LoRAs are tried out: on tiny clips of the cards, or on pictures. */
@@ -233,19 +246,73 @@ private fun PictureTestSheet(viewModel: TextToImageViewModel, onDismiss: () -> U
     }
 
     val wanted = Loras.guess(state.selectedWorkflow + " " + state.selectedCheckpoint + " " + state.selectedUnet).takeIf { it != LoraFor.UNCLEAR } ?: LoraFor.PICTURES
+    val shelf = rememberLoras(wanted)
+    var options by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var opened by remember { mutableStateOf<String?>(null) }
     TestStartSheet(wanted, pictures = true, onDismiss, footer = { tried ->
         Button(onClick = { make(tried) }, enabled = tried.isNotEmpty() && takes && viewModel.hasValidConfiguration(), modifier = Modifier.fillMaxWidth()) {
             Text(if (tried.isEmpty()) stringResource(R.string.test_title) else pluralStringResource(R.plurals.test_make_pictures, tried.size + 1, tried.size + 1))
         }
     }, below = { tried ->
-        val always = Loras.always(state.loraChain, tried)
-        if (always.isNotEmpty()) Always(always)
+        // Its own pictures only have it as it's tested
+        state.loraChain.filter { Loras.has(tried, it.name) }.ifEmpty { null }?.let { both ->
+            Text(stringResource(R.string.test_always_tested, both.joinToString(", ") { Loras.label(it.name) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
     }) {
         if (state.capabilities.hasPositivePrompt) OutlinedTextField(
-            state.positivePrompt, viewModel::onPositivePromptChange, label = { Text(stringResource(R.string.hint_prompt)) }, minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()
+            state.positivePrompt, viewModel::onPositivePromptChange, label = { Text(stringResource(R.string.hint_prompt)) }, minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth()
         )
         RecipeChips(state, viewModel, WorkflowIcons.default, singleWorkflowGroup(state.availableWorkflows, viewModel::onWorkflowChange))
+        FilledTonalButton(onClick = { options = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                (listOf(stringResource(R.string.label_options)) + settings(state)).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
         if (!takes) Text(stringResource(R.string.test_no_loras), color = MaterialTheme.colorScheme.error)
+        else AlwaysOn(state.loraChain, shelf, onAdd = { adding = true }, onOpen = { opened = it }, onRemove = { viewModel.onLorasChange(Loras.remove(state.loraChain, it)) })
+    }
+    if (adding) LoraFiles(shelf, wanted, state.loraChain.map { it.name }, one = false, onDismiss = { adding = false }) { names ->
+        adding = false
+        if (names.size > LoraSelection.MAX_CHAIN_LENGTH) Toast.makeText(context, context.getString(R.string.lora_full, LoraSelection.MAX_CHAIN_LENGTH), Toast.LENGTH_LONG).show()
+        viewModel.onLorasChange(names.take(LoraSelection.MAX_CHAIN_LENGTH).map { name -> state.loraChain.firstOrNull { it.name == name } ?: loraToUse(name) })
+    }
+    opened?.let { name ->
+        val lora = state.loraChain.firstOrNull { it.name == name }
+        if (lora == null) LaunchedEffect(name) { opened = null }
+        else LoraSheet(
+            name, onDismiss = { opened = null }, strength = lora.strength, missing = shelf.lacks(name),
+            onStrength = { viewModel.onLorasChange(Loras.put(state.loraChain, lora.copy(strength = it))) },
+            onRemove = { viewModel.onLorasChange(Loras.remove(state.loraChain, name)) }
+        )
+    }
+    GenerationOptionsSheet(visible = options, onDismiss = { options = false }, viewModel = viewModel, state = state) { callbacks -> state.toBottomSheetConfig(callbacks) }
+}
+
+/** What the options are set to, of those that are easily looked for. */
+private fun settings(state: TextToImageUiState): List<String> = listOfNotNull(
+    state.sampler.takeIf { state.capabilities.hasSamplerName }, state.scheduler.takeIf { state.capabilities.hasScheduler }, "CFG ${state.cfg}".takeIf { state.capabilities.hasCfg }
+).filter { it.isNotBlank() }
+
+/** The LoRAs every picture of the test has, to add to them, change how strong they are or take them off. */
+@Composable
+private fun AlwaysOn(loras: List<LoraSelection>, shelf: LoraShelf, onAdd: () -> Unit, onOpen: (String) -> Unit, onRemove: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.test_always_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.test_always_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            loras.forEach { lora ->
+                key(lora.name) {
+                    LoraChip(lora.name, Modifier.clip(RoundedCornerShape(12.dp)).clickable { onOpen(lora.name) }, lora.strength, missing = shelf.lacks(lora.name), onRemove = { onRemove(lora.name) })
+                }
+            }
+            if (loras.size < LoraSelection.MAX_CHAIN_LENGTH) OutlinedButton(onClick = onAdd, contentPadding = PaddingValues(horizontal = 14.dp)) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.test_always_add), modifier = Modifier.padding(start = 6.dp))
+            }
+        }
     }
 }
 

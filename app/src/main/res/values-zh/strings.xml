@@ -2298,6 +2298,10 @@
     <string name="test_strengths_pictures">选一个。你会得到一张不使用它的图片，以及每个强度各一张，种子全部相同。</string>
     <string name="test_no_loras">这个工作流不能使用 LoRA，请换一个。</string>
     <string name="test_always">每张图片都启用：%1$s</string>
+    <string name="test_always_title">始终启用</string>
+    <string name="test_always_about">测试的每张图片都会使用它们，例如 4 步 LoRA。你的其他图片也会继续使用。</string>
+    <string name="test_always_add">始终添加一个 LoRA</string>
+    <string name="test_always_tested">正在测试 %1$s，所以这次不是每张图片都有它。</string>
     <string name="test_use_at">以 %1$s 用于我的图片</string>
     <string name="test_used">%1$s 已用于你的图片，强度 %2$s</string>
     <string name="test_hint">点一下打开，左右滑动切换，长按查看更多。</string>

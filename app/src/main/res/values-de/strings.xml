@@ -2353,6 +2353,10 @@
     <string name="test_strengths_pictures">Wähl eins aus. Du bekommst ein Bild ohne es und eins mit jeder Stärke, alle mit demselben Seed.</string>
     <string name="test_no_loras">Dieser Workflow kann keine LoRAs verwenden. Wähl einen anderen.</string>
     <string name="test_always">In jedem Bild an: %1$s</string>
+    <string name="test_always_title">Immer an</string>
+    <string name="test_always_about">Diese sind in jedem Bild des Tests, zum Beispiel ein 4-Schritte-LoRA. Sie bleiben auch für deine anderen Bilder an.</string>
+    <string name="test_always_add">Immer ein LoRA dazu</string>
+    <string name="test_always_tested">%1$s wird getestet, ist diesmal also nicht in jedem Bild.</string>
     <string name="test_use_at">Mit %1$s für meine Bilder verwenden</string>
     <string name="test_used">%1$s ist mit %2$s für deine Bilder an</string>
     <string name="test_hint">Tippen öffnet, wischen blättert durch. Halten zeigt mehr.</string>
