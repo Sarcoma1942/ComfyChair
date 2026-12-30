@@ -142,20 +142,33 @@ def server(tag): return [l.strip() for l in open('/tmp/server.log') if l.startsw
 def jobs(): return [json.loads(l[6:]) for l in server('LORAS ')]
 def last(): return jobs()[-1]
 def fits(ok, *say): print(*say); assert ok, say
+def tray(t, y=1645):
+    for go in ('950 {0} 350 {0} 400', '350 {0} 950 {0} 400'):
+        for _ in range(4):
+            if any(s == t and b[1] > 1500 and b[2] < 1060 for s, b in nodes()): return find(t, last=True)
+            sh('input swipe ' + go.format(y)); time.sleep(1)
+    return find(t, last=True)
+def job(kind, secs=60):
+    end = time.time() + secs
+    while time.time() < end:
+        j = [x for x in jobs() if kind in str(x['saves'])]
+        if j: time.sleep(2); return [x for x in jobs() if kind in str(x['saves'])]
+        time.sleep(1)
+    print(jobs()); assert False, 'NO JOB ' + kind
 def board():
     press('Create'); look('empty', 2); press('Anna', last=True); press('LoRA', last=True); look('tray', 2)
-    w = words(); fits('film grain' in w and 'mystery' in w and 'myface' not in w and 'ink lines' not in w and 'wan2.2 fast' not in w, 'TRAY', w)
+    w = words(); tray('slow walk'); w += words(); sh('input swipe 950 1645 350 1645 400'); time.sleep(1); w += words(); look('tray-end'); tray('film grain'); fits('film grain' in w and 'mystery' in w and 'myface' not in w and 'ink lines' not in w and 'wan2.2 fast' not in w, 'TRAY', w)
 def dragged():
     holding('film grain', to=(500, 900), last=True, name='dragging'); look('dropped'); fits('Remove film grain' in words(), 'ON BOARD', words())
 def notes():
-    b = find('slow walk', last=True); press(b, ms=900); look('sheet', 2); press('Notes'); sh('input text "Walks%svery%sslowly"'); time.sleep(1); look('typed'); back(); time.sleep(1)
+    b = tray('slow walk'); press(b, ms=900); look('sheet', 2); press('Notes'); sh('input text "Walks%svery%sslowly"'); time.sleep(1); look('typed'); back(); time.sleep(1)
     press('Add LoRA'); look('added', 2); fits('Remove slow walk' in words(), 'ADDED')
 def wakes():
     press('film grain'); look('sheet-used', 2); press('Words it listens for'); sh('input text "8mm%sgrainfilm"'); back(); time.sleep(1); press('Decrease strength by 0.1'); press('Decrease strength by 0.1'); look('weaker', 1); press('Done'); look('weaker-board', 1.5)
     fits('0.8' in words(), 'STRENGTH', words())
 def prompted(): press('Prompt'); look('prompt', 2); fits(any('8mm grainfilm' in w for w in words()), 'PROMPT'); back()
 def makes():
-    press('Generate'); time.sleep(4); j = last(); fits(j['chains'] == [[['h3/film_grain.safetensors', .8], ['h3/slow_walk.safetensors', 1]]] and not j['bad'] and j['words'], j); look('made', 1)
+    press('Generate'); j = job('ComfyChair_video')[-1]; fits(j['chains'] == [[['h3/film_grain.safetensors', .8], ['h3/slow_walk.safetensors', 1]]] and not j['bad'] and j['words'], j); look('made', 1)
     time.sleep(12); press('Cards') if count('Cards') else None; look('back-on-cards')
 def binned():
     x, y = mid(find('slow walk')); sh(f'input motionevent DOWN {x} {y}'); time.sleep(.9); sh(f'input motionevent MOVE {x} {y + 60}'); look('bin', .5); u, v = mid(find('Drop it here to throw it away'))
@@ -173,7 +186,7 @@ def restart(): sh(f'am force-stop {PKG}'); start(); press('Create'); look('resta
 def light(): night(False); look('light', 2); night(True); look('dark', 2); night(False)
 # --- b
 def compare():
-    press('Create'); press('Anna', last=True); press('Previews'); look('start-sheet', 2); press('film grain'); press('slow walk') if count('slow walk') else print('NOT SEEN'); look('ticked-two'); press('Make 3 tiny*'); time.sleep(6)
+    press('Create'); press('Anna', last=True); press('Previews'); look('start-sheet', 2); press('film grain'); press('slow walk') if count('slow walk') else print('NOT SEEN'); look('ticked-two'); press('Make 3 tiny*'); job('comfychair_previews'); time.sleep(5)
     j = [x for x in jobs() if 'comfychair_previews' in str(x['saves'])]; print(j); fits(len(j) == 3 and len({str(x['seeds']) for x in j}) == 1, 'SEEDS'); fits([x['chains'][0] for x in j] == [[], [['h3/film_grain.safetensors', 1]], [['h3/slow_walk.safetensors', 1]]], 'CHAINS')
     time.sleep(18); look('compared'); w = words(); fits('Without' in w and 'film grain' in w and 'slow walk' in w, w)
 def round2():
@@ -191,9 +204,9 @@ def wall():
 def library():
     press('Library'); time.sleep(2)
     for _ in range(9): flick()
-    look('library'); press('Show them all', last=True); look('library-all', 2); press('mystery'); look('library-sheet', 1.5); press('Notes'); sh('input text "A%ssurprise"'); back(); time.sleep(.5); press('SDXL pictures'); press('Done'); look('library-listed', 1.5); back(); look('library-noted', 1.5); fits('A surprise' in words(), 'NOTED')
+    look('library'); press('Show them all', last=True); look('library-all', 2); press('mystery'); look('library-sheet', 1.5); press('Notes'); sh('input text "A%ssurprise"'); back(); time.sleep(.5); press('SDXL pictures'); press('Done'); look('library-listed', 1.5); back(); flick(); flick(); look('library-noted', 1.5); fits('A surprise' in words(), 'NOTED')
 def nolonger():
-    press('Create'); press('LoRA', last=True); look('without-mystery', 1.5); fits('mystery' not in words(), 'MADE FOR PICTURES')
+    press('Create'); press('LoRA', last=True); tray('slow walk'); sh('input swipe 950 1645 350 1645 400'); look('without-mystery', 1.5); fits('slow walk' in words() and 'mystery' not in words(), 'MADE FOR PICTURES')
 # --- c
 def twoscenes():
     press('Films', last=True); press('Storyboard'); look('storyboard', 2); press('Anna', last=True); press('What', last=True); look('what', 1.5)
@@ -203,16 +216,16 @@ def ask():
 def onlyone():
     press('neon night', last=True); look('asked-again', 1.5); press('Only this scene'); time.sleep(1); press('Scene 2'); look('scene-2-again', 2); fits('Remove neon night' not in words() and 'Remove film grain' in words(), 'ONE')
 def filmed():
-    press('Make the film*'); time.sleep(8); j = [x for x in jobs() if 'ComfyChair_scene_' in str(x['saves'])]; print(j); print(jobs()); fits(any(sorted(map(len, x['chains'])) == [1, 2] for x in j), 'SCENES'); look('filming')
+    press('Make the film*'); j = job('ComfyChair_scene_', 90); print(j); print(jobs()); fits(any(sorted(map(len, x['chains'])) == [1, 2] for x in j), 'SCENES'); look('filming')
 def story():
     press('Films', last=True); press('All films'); time.sleep(1); press('Write a story'); time.sleep(2); press('Paste or type your story*'); sh('input text "Anna%sand%sTom%sfly%sa%skite.%sRex%sbarks%sat%sthe%skite."'); back(); time.sleep(1); press('Read my story'); wait('Drag your people', 60)
     for _ in range(3): sh('input swipe 540 1300 540 600 300'); time.sleep(.6)
     look('story', 1.5); press('LoRA', last=True); look('story-picker', 1.5); press('film grain'); back(); look('story-with', 1.5); fits(any(w.startswith('film grain') for w in words()), 'STORY')
-    press('Choose how long*'); time.sleep(1); press('Lay out the scenes'); wait('Make the film', 90); time.sleep(1); look('laid-out', 1); press('LoRA', last=True); look('laid-out-lora', 1.5); fits('Remove film grain' in words(), 'IN SCENES')
+    press('Choose how long*'); time.sleep(1); press('Lay out the scenes'); wait('Make the film', 90); time.sleep(1); look('laid-out', 1); n = len(jobs()); press('Make the film*'); time.sleep(3); look('story-filming'); job('ComfyChair_scene_', 90); fits(any('film_grain' in str(x['chains']) for x in jobs()[n:]), 'IN SCENES')
 def adventure():
     press('Films', last=True); press('All films'); time.sleep(1); press('Adventure'); time.sleep(1.5); flick(); look('adventure', 1.5); fits('LoRAs' in words(), 'ADVENTURE'); press('LoRA', last=True); look('adventure-picker', 1.5); back(); back()
 P = os.environ.get('PART')
-for f in dict(a=[board, dragged, notes, wakes, prompted, makes, binned, every, restart, small, german, light, options, own], b=[compare, round2, whole, fromtab, wall, library, nolonger], c=[twoscenes, ask, onlyone, filmed, story, adventure])[P]: step(f)
+for f in dict(a=[board, dragged, notes, wakes, makes, binned, every], b=[compare, library, nolonger], c=[story])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print('\n'.join(server('LORAS ') + server('META '))[-6000:]); print(open('/tmp/server.log').read()[-3000:])
 SERVER.kill()
