@@ -1989,10 +1989,14 @@
         <item quantity="many">Utwórz %1$d miniaturowych podglądów</item>
         <item quantity="other">Utwórz %1$d miniaturowych podglądów</item>
     </plurals>
+    <string name="tab_previews">Podglądy</string>
+    <string name="preview_new">Nowe</string>
+    <string name="preview_from">Z twoich kart w Utwórz: %1$s</string>
+    <string name="preview_cards_first">Najpierw połóż karty w Utwórz</string>
     <string name="preview_show">Pokaż te, które mam</string>
     <string name="preview_starting">Przygotowuję podglądy…</string>
     <string name="preview_hint">Dotknij, aby utworzyć cały klip. Przytrzymaj, aby zobaczyć więcej.</string>
-    <string name="preview_none">Nie ma jeszcze podglądów. Połóż karty w Utwórz i dotknij Miniaturowe podglądy.</string>
+    <string name="preview_none">Nie ma jeszcze podglądów. Powstają z kart, które masz w Utwórz.</string>
     <string name="preview_more">Utwórz więcej: %1$d</string>
     <string name="preview_more_like">Więcej takich</string>
     <string name="preview_options">Ustawienia podglądów</string>

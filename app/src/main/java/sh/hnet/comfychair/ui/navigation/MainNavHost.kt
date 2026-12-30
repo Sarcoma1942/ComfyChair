@@ -352,7 +352,7 @@ fun MainNavHost(
         currentScreen == MainRoute.Watch -> MainTab.WATCH
         currentScreen == MainRoute.Library -> MainTab.LIBRARY
         currentScreen == MainRoute.Gallery -> MainTab.GALLERY
-        currentScreen == MainRoute.Previews -> MainTab.CREATE
+        currentScreen == MainRoute.Previews -> MainTab.PREVIEWS
         currentTab == null -> null
         editing -> MainTab.EDIT
         else -> MainTab.CREATE
@@ -477,7 +477,8 @@ fun MainNavHost(
                             current = currentMainTab,
                             inSettings = isSettingsRoute(currentRoute),
                             jobs = mapOf(
-                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size } + sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets).size,
+                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
+                                MainTab.PREVIEWS to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets).size,
                                 MainTab.STORY to writingJobs.count { it.running && it.key.startsWith(sh.hnet.comfychair.util.StoryMaker.KEY) },
                                 MainTab.WATCH to watched.count { it.promptId != null }
                             ),
@@ -496,6 +497,7 @@ fun MainNavHost(
                                         setEditing(false)
                                         show(mainRouteOf(lastCreateRoute) ?: MainRoute.ReferenceToVideo)
                                     }
+                                    MainTab.PREVIEWS -> show(MainRoute.Previews)
                                     MainTab.EDIT -> {
                                         setEditing(true)
                                         show(mainRouteOf(lastH3Route) ?: MainRoute.ReferenceToVideo)
@@ -600,7 +602,10 @@ fun MainNavHost(
                                         navController.navigateToScreen(MainRoute.ReferenceToVideo)
                                     })
                                 }
-                                composable(MainRoute.Previews.route) { sh.hnet.comfychair.ui.screens.PreviewsScreen() }
+                                composable(MainRoute.Previews.route) { sh.hnet.comfychair.ui.screens.PreviewsScreen(referenceToVideoViewModel, onCards = {
+                                    setEditing(false)
+                                    navController.navigateToScreen(MainRoute.ReferenceToVideo)
+                                }) }
                                 composable(MainRoute.Library.route) { LibraryScreen() }
 
                                 // Server history; the same GenerationViewModel as the generation screens

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Style
@@ -45,6 +46,7 @@ import sh.hnet.comfychair.R
 /** The app's main tabs, along the top. */
 enum class MainTab(@param:StringRes val label: Int, val icon: ImageVector) {
     CREATE(R.string.h3_create, Icons.Rounded.AutoAwesome),
+    PREVIEWS(R.string.tab_previews, Icons.Rounded.GridView),
     EDIT(R.string.h3_edit, Icons.Rounded.Edit),
     STORY(R.string.tab_story, Icons.Rounded.AutoStories),
     WATCH(R.string.tab_watch, Icons.Rounded.Visibility),

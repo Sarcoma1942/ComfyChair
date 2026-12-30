@@ -1938,10 +1938,14 @@
         <item quantity="one">Créer %1$d mini-aperçu</item>
         <item quantity="other">Créer %1$d mini-aperçus</item>
     </plurals>
+    <string name="tab_previews">Aperçus</string>
+    <string name="preview_new">Nouveaux</string>
+    <string name="preview_from">À partir de tes cartes dans Créer : %1$s</string>
+    <string name="preview_cards_first">Pose d\'abord des cartes dans Créer</string>
     <string name="preview_show">Voir ceux que j\'ai</string>
     <string name="preview_starting">Préparation de tes aperçus…</string>
     <string name="preview_hint">Touche pour créer le clip entier. Appuie longtemps pour plus.</string>
-    <string name="preview_none">Pas encore d\'aperçus. Pose des cartes dans Créer et touche Mini-aperçus.</string>
+    <string name="preview_none">Pas encore d\'aperçus. Ils sont créés à partir de tes cartes dans Créer.</string>
     <string name="preview_more">En créer %1$d de plus</string>
     <string name="preview_more_like">D\'autres comme celui-ci</string>
     <string name="preview_options">Réglages des aperçus</string>
