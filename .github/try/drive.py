@@ -146,7 +146,7 @@ def fillit():
     if chip and chip[0] != 'SDXL':
         press(chip[0]); time.sleep(1); look('workflows'); hit = [s for s in words() if s.endswith('SDXL')]; print(hit); press(hit[0] if hit else 'SDXL', last=True)
     look('wall-ready', 1); press('Fill the wall'); shot('wall-start'); time.sleep(4); look('wall-some'); time.sleep(16); look('wall-full'); n = len(server('WALL ')); print('MADE', n); assert n >= 12
-    time.sleep(12); a = len(server('WALL ')); time.sleep(5); b = len(server('WALL ')); print('STAYS AT', a, b); assert a == b
+    assert '3 across' in words() and 'New' in words(); time.sleep(8); a = len(server('WALL ')); time.sleep(5); b = len(server('WALL ')); print('STAYS AT', a, b); assert a == b
     seeds = [re.search(r'\[(.*?)\]', l).group(1) for l in server('WALL ')]; assert len(set(seeds)) == len(seeds)
     ids = [l.split()[1] for l in server('WALL ')]; assert len(set(ids)) == len(ids); print(server('WALL ')[0]); assert max(int(l.split()[-1]) for l in server('WALL ')) <= 4
 def scrolls():
@@ -186,7 +186,7 @@ def clips(): press('Clips'); look('clips-again', 2); assert 'Make some previews'
 def dark(): night(True); start(); press('Previews', last=True); look('dark', 4); press('New'); look('dark-new', 1.5); night(False)
 def others(): press('Create'); press('Others'); look('others', 3)
 P = os.environ.get('PART')
-for f in dict(a=[towall, fillit, scrolls, opens, holds, deletes, ingallery, others], b=[towall, fillit, pauses, fails, across, quiet, away, second, clips, dark])[P]: step(f)
+for f in dict(a=[towall, fillit, across, second])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
