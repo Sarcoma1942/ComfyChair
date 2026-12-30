@@ -2407,6 +2407,10 @@
     <string name="test_strengths_pictures">Choisissez-en un. Vous obtenez une image sans lui et une à chaque force, toutes avec la même graine.</string>
     <string name="test_no_loras">Ce workflow n\'accepte pas les LoRA. Choisissez-en un autre.</string>
     <string name="test_always">Actifs dans chaque image : %1$s</string>
+    <string name="test_always_title">Toujours actifs</string>
+    <string name="test_always_about">Ils sont dans chaque image du test, comme un LoRA 4 étapes. Ils restent aussi actifs pour vos autres images.</string>
+    <string name="test_always_add">Toujours ajouter un LoRA</string>
+    <string name="test_always_tested">%1$s est en test, il n\'est donc pas dans chaque image cette fois.</string>
     <string name="test_use_at">L\'utiliser à %1$s pour mes images</string>
     <string name="test_used">%1$s est actif à %2$s pour vos images</string>
     <string name="test_hint">Touchez pour ouvrir et balayez pour passer de l\'une à l\'autre. Appui long pour plus.</string>

@@ -2389,6 +2389,10 @@
     <string name="test_strengths_pictures">Pick one. You get one picture without it and one at each strength, all with the same seed.</string>
     <string name="test_no_loras">This workflow can\'t take LoRAs. Choose another one.</string>
     <string name="test_always">On in every picture: %1$s</string>
+    <string name="test_always_title">Always on</string>
+    <string name="test_always_about">These are in every picture of the test, such as a 4-step LoRA. They stay on for your other pictures too.</string>
+    <string name="test_always_add">Always add a LoRA</string>
+    <string name="test_always_tested">%1$s is being tested, so it isn\'t in every picture this time.</string>
     <string name="test_use_at">Use it at %1$s for my pictures</string>
     <string name="test_used">%1$s is on at %2$s for your pictures</string>
     <string name="test_hint">Tap to open and swipe through them. Hold for more.</string>
