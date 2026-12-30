@@ -317,18 +317,15 @@ def always():
     press('Always add a LoRA'); time.sleep(1.5); press('LoRAs', last=True); press('SDXL'); press('speed 4step'); look('always-picker', 1); press('OK*'); time.sleep(1.5); look('always-on', 1); w = words(); fits('Remove speed 4step' in w and '0.80' in w, w)
 def strong(): press('speed 4step'); look('always-sheet', 1.5); press('Decrease strength by 0.1'); press('Done'); look('always-weaker', 1.5); fits('0.70' in words(), words())
 def setting():
-    press('Options ·*'); look('options', 2.5); print(words())
-    for _ in range(3):
-        if any(w in ('Scheduler',) for w in words()): break
-        flick()
-    look('options-scheduler', 1); w = words(); fits('Scheduler' in w and 'Sampler' in w, w); press('Scheduler'); look('schedulers', 1.5); w = words(); print(w); press('karras') if 'karras' in w else press([x for x in w if x in ('beta', 'simple', 'normal', 'sgm_uniform')][-1]); time.sleep(1); look('chosen', 1)
+    press([x for x in words() if x.startswith('Options ·')][0]); look('options', 2.5); press([x for x in words() if x.startswith('dpmpp_2m_sde, karras')][0]); time.sleep(1); flick(); look('options-scheduler', 1.5); w = words(); print(w); fits('Scheduler' in w and 'Sampler' in w, w)
+    press('Scheduler'); look('schedulers', 1.5); w = words(); print(w); press([x for x in w if x in ('simple', 'normal', 'sgm_uniform', 'exponential')][-1]); time.sleep(1); look('chosen', 1)
     for _ in range(3):
         if 'Always on' in words() and 'Scheduler' not in words(): break
         back()
-    look('back-on-sheet', 1.5); fits('Always on' in words(), words())
+    look('back-on-sheet', 1.5); w = words(); fits('Always on' in w and any(x.startswith('Options ·') and 'karras' not in x for x in w), w)
 def tested():
     pick('SDXL/ink lines'); look('ready', 1.5); fits('Make 2 pictures' in words(), words()); press('Make 2 pictures'); j = posted(2); fits(chains(j) == [[['speed_4step', .7]], [['speed_4step', .7], ['ink_lines', 1]]], chains(j)); arrived(2); look('two', 2); fits(any(w.startswith('On in every picture: speed 4step 0.70') for w in words()), words())
-    print([l for l in open('/tmp/server.log') if l.startswith('SAMPLER')][-2:])
+    l = [json.loads(x[8:])['scheduler'] for x in open('/tmp/server.log') if x.startswith('SAMPLER')][-2:]; fits(len(l) == 2 and 'karras' not in l, l)
 def itself():
     press('New test'); time.sleep(2); fits('Remove speed 4step' in words(), 'STILL ON'); press('One, by strength'); pick('SDXL/speed 4step', one=True); flick(); look('itself', 1.5); fits(any(w.startswith('speed 4step is being tested') for w in words()), words()); back()
 def stays(): sh(f'am force-stop {PKG}'); start(); press('Test', last=True); time.sleep(1.5); press('New test'); look('restarted-sheet', 2.5); fits('Remove speed 4step' in words() and '0.70' in words(), words()); press('Remove speed 4step'); look('taken-off', 1.5); fits('Remove speed 4step' not in words(), 'OFF'); back()
