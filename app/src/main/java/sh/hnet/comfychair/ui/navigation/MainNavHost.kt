@@ -108,6 +108,7 @@ import sh.hnet.comfychair.ui.components.DockTools
 import sh.hnet.comfychair.ui.components.LocalDockTools
 import sh.hnet.comfychair.ui.components.MainDock
 import sh.hnet.comfychair.ui.components.generation.DockQueue
+import sh.hnet.comfychair.ui.components.generation.QueueSheetHost
 import sh.hnet.comfychair.ui.screens.FilmsScreen
 import sh.hnet.comfychair.ui.screens.StoryScreen
 import sh.hnet.comfychair.ui.screens.settings.LookSettingsPage
@@ -566,7 +567,7 @@ fun MainNavHost(
                 }
             },
             onTop = AppLook.tabsOnTop,
-            queue = { DockQueue(generationViewModel) }
+            queue = { DockQueue() }
         )
     }
 
@@ -794,6 +795,7 @@ fun MainNavHost(
             }
             // Messages and the restore confirmation of every settings page
             SettingsEventsHost(settingsViewModel)
+            QueueSheetHost(generationViewModel)
             MediaViewerOverlay(mediaViewerViewModel, onUseAsSource = { target, media -> useAsSource(target) { media } })
         }
     }

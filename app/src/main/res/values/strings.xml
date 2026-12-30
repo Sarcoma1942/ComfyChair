@@ -255,7 +255,6 @@
     <string name="msg_backup_restore_confirm">Settings will be replaced with the backup’s, and its servers, workflows and prompts added to yours. Results stored on the device will be deleted.</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Delete from history</string>
     <string name="content_description_gallery_video_thumbnail">Generated video thumbnail</string>
 
     <!-- Text to Video fragment strings -->
@@ -325,7 +324,6 @@
 
     <!-- Save options -->
     <string name="button_share">Share…</string>
-    <string name="button_save_image">Save</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -336,7 +334,6 @@
         <item quantity="one">Server history (%d item)</item>
         <item quantity="other">Server history (%d items)</item>
     </plurals>
-    <string name="button_select_all">Select all</string>
     <string name="title_delete_selected">Delete from the server?</string>
     <string name="label_deleted_with_selection">Deleted with the selected items</string>
     <string name="msg_delete_job_results">The server deletes whole jobs, so every result generated together with this one goes too.</string>
@@ -349,7 +346,6 @@
         <item quantity="other">%d selected items will be deleted from the server history.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">The other results of the same jobs will be deleted with them.</string>
-    <string name="button_cancel_selection">Cancel selection</string>
     <string name="label_item_selected">Selected</string>
     <string name="msg_items_saved_to_gallery">Items saved to gallery</string>
     <string name="error_some_items_failed_to_save">Some items failed to save</string>

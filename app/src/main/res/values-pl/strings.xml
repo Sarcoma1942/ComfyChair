@@ -243,7 +243,6 @@
     <string name="button_restore_defaults">Przywróć ustawienia domyślne</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Usuń z historii</string>
     <string name="content_description_gallery_video_thumbnail">Miniatura wygenerowanego wideo</string>
 
     <!-- Text to Video fragment strings -->
@@ -324,7 +323,6 @@
 
     <!-- Save options -->
     <string name="button_share">Udostępnij…</string>
-    <string name="button_save_image">Zapisz</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -339,7 +337,6 @@
         <item quantity="many">Historia serwera (%d elementów)</item>
         <item quantity="other">Historia serwera (%d elementu)</item>
     </plurals>
-    <string name="button_select_all">Zaznacz wszystko</string>
     <string name="title_delete_selected">Usunąć z serwera?</string>
     <string name="label_deleted_with_selection">Zniknie razem z zaznaczonymi</string>
     <string name="msg_delete_job_results">Serwer usuwa całe zadania, więc znikną wszystkie wyniki wygenerowane razem z tym.</string>
@@ -356,7 +353,6 @@
         <item quantity="other">Zaznaczone elementy (%d) znikną z historii serwera.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Razem z nimi znikną pozostałe wyniki tych samych zadań.</string>
-    <string name="button_cancel_selection">Anuluj zaznaczenie</string>
     <string name="label_item_selected">Zaznaczono</string>
     <string name="msg_items_saved_to_gallery">Elementy zapisane do galerii</string>
     <string name="error_some_items_failed_to_save">Niektóre elementy nie zostały zapisane</string>

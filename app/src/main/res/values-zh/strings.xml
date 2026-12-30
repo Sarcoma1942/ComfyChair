@@ -231,7 +231,6 @@
     <string name="button_restore_defaults">恢复默认设置</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">从历史记录中删除</string>
     <string name="content_description_gallery_video_thumbnail">生成视频缩略图</string>
 
     <!-- Text to Video fragment strings -->
@@ -312,7 +311,6 @@
 
     <!-- Save options -->
     <string name="button_share">分享…</string>
-    <string name="button_save_image">保存</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -321,7 +319,6 @@
     <plurals name="label_gallery_subtitle">
         <item quantity="other">服务器历史（%d 项）</item>
     </plurals>
-    <string name="button_select_all">全选</string>
     <string name="title_delete_selected">从服务器删除？</string>
     <string name="label_deleted_with_selection">将随所选项一起删除</string>
     <string name="msg_delete_job_results">服务器会删除整个任务，因此与此结果一同生成的所有结果都会被删除。</string>
@@ -332,7 +329,6 @@
         <item quantity="other">将从服务器历史中删除 %d 个所选项目。</item>
     </plurals>
     <string name="msg_delete_whole_jobs">同一任务的其他结果也会一并删除。</string>
-    <string name="button_cancel_selection">取消选择</string>
     <string name="label_item_selected">已选择</string>
     <string name="msg_items_saved_to_gallery">项目已保存到相册</string>
     <string name="error_some_items_failed_to_save">部分项目保存失败</string>

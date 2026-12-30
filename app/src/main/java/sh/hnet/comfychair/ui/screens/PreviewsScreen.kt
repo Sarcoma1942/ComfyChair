@@ -13,6 +13,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +72,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -209,6 +213,8 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     }
     // All of a set have the same shape: those still to come take that of one that's there
     val shape = set.previews.firstNotNullOfOrNull { frames[it.id] }?.let { it.width.toFloat() / it.height } ?: 1f
+    // A quick swipe can reach a busy phone as a press and a release far apart, which a tile takes for a tap
+    val swiped = remember { booleanArrayOf(false) }
     val gap = if (choice.across > 2) 4.dp else 6.dp
     // A phone can only play so many at once: those nearest the middle of the page, the others stand still
     val playing by remember(grid) {
@@ -220,7 +226,19 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         // The first few are at the bottom, by the thumb; pulling in the room above them counts too
-        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
+                awaitEachGesture {
+                    val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+                    swiped[0] = false
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.any { (it.position - start).getDistance() > viewConfiguration.touchSlop * 2 }) swiped[0] = true
+                    } while (event.changes.any { it.pressed })
+                }
+            }.nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical),
+            contentAlignment = Alignment.BottomCenter
+        ) {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(choice.across),
                 state = grid,
@@ -230,7 +248,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(set.previews, key = { it.id }) { preview ->
-                    Tile(set, preview, frames, shape, progress, play = preview.id in playing, small = choice.across > 2, onTap = { tap(preview) }, onHold = { held = preview.id })
+                    Tile(set, preview, frames, shape, progress, play = preview.id in playing, small = choice.across > 2, onTap = { if (!swiped[0]) tap(preview) }, onHold = { held = preview.id })
                 }
             }
         }

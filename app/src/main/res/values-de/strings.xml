@@ -251,7 +251,6 @@
     <string name="msg_backup_restore_confirm">Die Einstellungen werden durch die der Sicherung ersetzt, ihre Server, Workflows und Prompts kommen zu deinen hinzu. Auf dem Gerät gespeicherte Ergebnisse werden gelöscht.</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Aus Verlauf löschen</string>
     <string name="content_description_gallery_video_thumbnail">Miniaturansicht des generierten Videos</string>
 
     <!-- Text to Video fragment strings -->
@@ -330,7 +329,6 @@
 
     <!-- Save options -->
     <string name="button_share">Teilen…</string>
-    <string name="button_save_image">Speichern</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -341,7 +339,6 @@
         <item quantity="one">Serververlauf (%d Element)</item>
         <item quantity="other">Serververlauf (%d Elemente)</item>
     </plurals>
-    <string name="button_select_all">Alle auswählen</string>
     <string name="title_delete_selected">Vom Server löschen?</string>
     <string name="label_deleted_with_selection">Wird mit der Auswahl gelöscht</string>
     <string name="msg_delete_job_results">Der Server löscht ganze Aufträge, also verschwinden alle zusammen erzeugten Ergebnisse.</string>
@@ -354,7 +351,6 @@
         <item quantity="other">%d ausgewählte Elemente werden aus dem Serververlauf gelöscht.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Die übrigen Ergebnisse derselben Aufträge werden mitgelöscht.</string>
-    <string name="button_cancel_selection">Auswahl aufheben</string>
     <string name="label_item_selected">Ausgewählt</string>
     <string name="msg_items_saved_to_gallery">Elemente in Galerie gespeichert</string>
     <string name="error_some_items_failed_to_save">Einige Elemente konnten nicht gespeichert werden</string>

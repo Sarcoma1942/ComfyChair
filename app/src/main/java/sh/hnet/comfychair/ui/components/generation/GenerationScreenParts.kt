@@ -250,9 +250,9 @@ fun GenerationTopBar(
     )
 }
 
-/** The queue's button in the dock, and the queue it opens. */
+/** The queue's button in the dock; the queue it opens is [QueueSheetHost]. */
 @Composable
-fun DockQueue(generationViewModel: GenerationViewModel) {
+fun DockQueue() {
     val context = LocalContext.current
     val queueState by JobRegistry.queueState.collectAsState()
     val isConnecting by ConnectionManager.isConnecting.collectAsState()
@@ -264,9 +264,12 @@ fun DockQueue(generationViewModel: GenerationViewModel) {
         else -> QueueChipState.Counts(own = queueState.ownActiveJobCount + helpers, others = queueState.otherJobCount - helpers)
     }
     QueueChip(queueChipState, onClick = if (isOfflineMode) null else ({ QueueSheetController.visible = true }))
-    if (QueueSheetController.visible) {
-        QueueSheet(generationViewModel, onDismiss = { QueueSheetController.visible = false })
-    }
+}
+
+/** The queue, while it's open. Not in the dock, which makes way while something is typed. */
+@Composable
+fun QueueSheetHost(generationViewModel: GenerationViewModel) {
+    if (QueueSheetController.visible) QueueSheet(generationViewModel, onDismiss = { QueueSheetController.visible = false })
 }
 
 /**

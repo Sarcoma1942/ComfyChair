@@ -18,6 +18,14 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build NNN:** **The whole app has been laid out again**, with a new look. Everything it could do is still there, and the buttons now say what they do.
+  - **The tabs are at the bottom, by your thumb:** Create, Previews, Films, Gallery and Library. The row above them has the parts of the tab you're in, or the page's own buttons, with the queue and the settings always at its end. If you'd rather have them at the top, there's a switch in **Settings > Look**.
+  - **Create** has Video, Picture, Edit and Others. Others is where the older image and video screens are. **Fill it in**, **Surprise me** and **Previews** are always in the same place under the board, and Undo, Clear, Saved and Options have their names on them.
+  - **Films is a page of its own.** Begin a story, a storyboard, an adventure or tonight's films from there, carry on with a story, and watch the films you've made. Story and Storyboard are next to it. It was behind a button in the Gallery.
+  - **One menu for everything you can do with a picture or a video.** Open it and Save, Upscale, Edit, To film or Animate, and More are along the bottom. **More**, or a long hold, has the rest in groups: take it further, keep it or share it, and about it. Your newest result on Create has the same menu under **What next?**
+  - **Animate** on a picture now uses H3, starting exactly from that picture. The older Image to Video is still in the menu, under **With the other models**.
+  - **Library** has your cards and **Watch a video** side by side.
+  - **New colours and lettering**, light or dark along with your phone. **Settings > Look** lets you choose one of them, or go back to your wallpaper's colours. The backup has these too.
 - **Build 295:** **Surprise me: the people you tick do things together.** Tick two or three people and they're all in each mix, sharing the action, instead of taking turns alone. A hug is one hug between them, so H3 has no reason to make up somebody to be hugged.
   - It works for your own cards too: hugs, kisses, slow dances, holding hands and anything done to "someone" name both people, on Create as well.
   - **How many of them in each** still lets you choose fewer. A hug always gets two, even when you choose one.

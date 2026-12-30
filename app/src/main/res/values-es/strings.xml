@@ -239,7 +239,6 @@
     <string name="button_restore_defaults">Restaurar valores predeterminados</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Eliminar del historial</string>
     <string name="content_description_gallery_video_thumbnail">Miniatura de vídeo generado</string>
 
     <!-- Text to Video fragment strings -->
@@ -320,7 +319,6 @@
 
     <!-- Save options -->
     <string name="button_share">Compartir…</string>
-    <string name="button_save_image">Guardar</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -333,7 +331,6 @@
         <item quantity="many">Historial del servidor (%d elementos)</item>
         <item quantity="other">Historial del servidor (%d elementos)</item>
     </plurals>
-    <string name="button_select_all">Seleccionar todo</string>
     <string name="title_delete_selected">¿Eliminar del servidor?</string>
     <string name="label_deleted_with_selection">Se elimina con la selección</string>
     <string name="msg_delete_job_results">El servidor elimina trabajos completos, así que desaparecen todos los resultados generados junto con este.</string>
@@ -348,7 +345,6 @@
         <item quantity="other">Se eliminarán %d elementos seleccionados del historial del servidor.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Los demás resultados de los mismos trabajos también se eliminarán.</string>
-    <string name="button_cancel_selection">Cancelar selección</string>
     <string name="label_item_selected">Seleccionado</string>
     <string name="msg_items_saved_to_gallery">Elementos guardados en galería</string>
     <string name="error_some_items_failed_to_save">Algunos elementos no se pudieron guardar</string>

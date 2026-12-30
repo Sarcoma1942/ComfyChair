@@ -239,7 +239,6 @@
     <string name="button_restore_defaults">Restaurer les paramètres par défaut</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Supprimer de l’historique</string>
     <string name="content_description_gallery_video_thumbnail">Miniature de la vidéo générée</string>
 
     <!-- Text to Video fragment strings -->
@@ -320,7 +319,6 @@
 
     <!-- Save options -->
     <string name="button_share">Partager…</string>
-    <string name="button_save_image">Enregistrer</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -333,7 +331,6 @@
         <item quantity="many">Historique du serveur (%d éléments)</item>
         <item quantity="other">Historique du serveur (%d éléments)</item>
     </plurals>
-    <string name="button_select_all">Tout sélectionner</string>
     <string name="title_delete_selected">Supprimer du serveur ?</string>
     <string name="label_deleted_with_selection">Supprimé avec la sélection</string>
     <string name="msg_delete_job_results">Le serveur supprime des tâches entières : tous les résultats générés avec celui-ci disparaissent aussi.</string>
@@ -348,7 +345,6 @@
         <item quantity="other">%d éléments sélectionnés seront supprimés de l’historique du serveur.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Les autres résultats des mêmes tâches seront supprimés avec eux.</string>
-    <string name="button_cancel_selection">Annuler la sélection</string>
     <string name="label_item_selected">Sélectionné</string>
     <string name="msg_items_saved_to_gallery">Éléments enregistrés dans la galerie</string>
     <string name="error_some_items_failed_to_save">Certains éléments n’ont pas pu être enregistrés</string>
