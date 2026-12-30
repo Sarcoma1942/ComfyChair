@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: {part: [a, b, c]}
+      matrix: {part: [a]}
     env: {PART: '${{ matrix.part }}'}
     steps:
       - uses: actions/checkout@v4

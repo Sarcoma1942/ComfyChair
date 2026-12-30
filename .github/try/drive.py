@@ -366,12 +366,12 @@ def wallidea():
     [back() for _ in range(3) if 'Previews' not in words()]; look('wall-typed', 1); w = words(); fits('9 words' in w, w)
 def writes():
     press('Write it for SDXL'); time.sleep(1.5); look('writing', 0); fits('Writing your prompt…' in words(), words()); written(1); look('written', 1); w = words()
-    fits(any('photo of an old wizard' in x for x in w) and any('good length for SDXL' in x for x in w) and 'Write it again' in w and 'Back to my words' in w and any(x.startswith('Negative: extra people') for x in w), w)
+    fits(any('photo of an old wizard' in x for x in w) and any('good length for SDXL' in x for x in w) and 'Write it again' in w and 'Back to my words' in w and any(x.startswith('Negative: text, watermark, extra people') for x in w), w)
     q = asked()[-1]; fits(ROUGH in q and 'SDXL' in q and 'NEGATIVE' in q, q); print('FRONT', server('POSTED')[-1])
 def fro():
     press('Back to my words'); look('mine', 1); w = words(); fits(ROUGH in w and 'Use the new words' in w and '9 words' in w, w); press('Use the new words'); time.sleep(1); fits(has('photo of an old wizard'), words())
 def filled():
-    press('Fill the wall') if 'Fill the wall' in words() else press('Make these pictures*'); j = posted(1); t = texts()[-1]; print(t); fits(any(x and x.startswith('photo of an old wizard') for x in t) and any(x and x.startswith('extra people') for x in t), t); time.sleep(6); look('filled', 1)
+    press('Fill the wall') if 'Fill the wall' in words() else press('Make these pictures*'); j = posted(1); t = texts()[-1]; print(t); fits(any(x and x.startswith('photo of an old wizard') for x in t) and any(x and 'extra people' in x for x in t), t); time.sleep(6); look('filled', 1)
 def ponykind():
     n = len(asked()); press("What it's written for"); look('kinds', 1); w = words(); fits('Pony (tags)' in w and 'Flux, Qwen and others' in w, w); press('Pony (tags)'); time.sleep(1); press('Write it again'); written(n + 1); look('pony', 1); fits(has('score_9, score_8_up, score_7_up, 1boy'), words()); fits(ROUGH in asked()[-1] and 'Pony' in asked()[-1], 'MY WORDS AGAIN', asked()[-1][:400])
 def refused():
@@ -381,12 +381,15 @@ def stopped():
 def sheet():
     press('Test', last=True); press('Pictures'); time.sleep(1.5); press('New test', last=True); time.sleep(2); look('test-sheet', 1); w = words(); fits('Write it again' in w and 'Negative prompt' in w and has('words · '), w)
     press('Back to my words'); time.sleep(1); look('test-mine', 1); fits(ROUGH in words(), words()); n = len(asked()); press("What it's written for"); press('SDXL', last=True); time.sleep(1); press('Write it for SDXL'); time.sleep(1); look('test-writing', 0); written(n + 1); look('test-written', 1); fits(has('photo of an old wizard') and has('extra people'), words())
+    for _ in range(3):
+        if 'Choose LoRAs' in words(): break
+        flick()
     pick('SDXL/ink lines'); n = len(shots()); press('Make 2 pictures'); posted(n + 2); t = texts()[-2:]; print(t); fits(all(any(y and 'photo of an old wizard' in y for y in x) for x in t), t)
 def again_(): sh(f'am force-stop {PKG}'); start(); press('Previews', last=True); time.sleep(2); look('restarted', 1); w = words(); fits('Write it again' in w and 'Back to my words' in w, w)
 def away():
     n = len(asked()); press('Write it again'); time.sleep(2); press('Gallery', last=True); time.sleep(14); press('Previews', last=True); time.sleep(3); look('came-in-meanwhile', 1); fits(len(asked()) == n + 1 and 'Write it again' in words(), words())
 def cfgone():
-    press('Test', last=True); press('Pictures'); time.sleep(1); press('New test', last=True); time.sleep(2); sdxl(); fits(not has('At CFG 1'), 'NOT YET'); press([x for x in words() if x.startswith('Options ·')][0]); time.sleep(2); look('cfg-options', 1)
+    press('Test', last=True); press('Pictures'); time.sleep(1); press('New test', last=True); time.sleep(2); sdxl(); fits(not has('At CFG 1'), 'NOT YET'); print(words()); press([x for x in words() if x.startswith('Options ·')][0]); time.sleep(2); look('cfg-options', 1)
     for _ in range(4):
         b = [b for s, b in nodes() if s in ('4.0', '4')]
         if b: break
@@ -395,7 +398,7 @@ def cfgone():
     for _ in range(4):
         if 'Always on' in words(): break
         back()
-    look('cfg-one', 1); fits(has('At CFG 1 the negative prompt does nothing'), words())
+    look('cfg-one', 1); fits(has('At CFG 1 the negative prompt does nothing'), words()); back()
 def longone():
     press('Clear'); time.sleep(.5); press('Describe what you want*'); time.sleep(1.5); [typed('red blue ' * 7) for _ in range(5)]; time.sleep(8); look('long-editor', 1); fits(has('a bit long for SDXL'), words()); [typed('red blue ' * 5) for _ in range(4)]; time.sleep(6); look('too-long-editor', 1); fits(has('too long for SDXL'), words()); [back() for _ in range(3) if 'Previews' not in words()]; look('too-long-wall', 1)
 # --- b: clips
@@ -416,7 +419,7 @@ def withanna():
 def rough():
     press('New', last=True); time.sleep(2); press('Back to my words'); time.sleep(1); look('rough', 1); n = len(clips()); m = len(server('ASKED')); press([w for w in words() if re.match(r'Make \d+ tiny', w)][0]); time.sleep(35); print(server('ASKED')[m:][:1]); c = clips()[n:]; print(json.dumps(c[-1:])[:3000]); fits(len(server('ASKED')) > m and c, 'WRITTEN BY ITSELF'); look('rough-previews', 1)
 def without():
-    press('New', last=True); time.sleep(2); press('With Anna from Create'); time.sleep(1); look('without-anna', 1); press('With Anna from Create'); time.sleep(.5); press('My cards'); look('back-to-cards', 1); fits(has('Anna') and 'What happens in the clip?' not in words(), words()); press('An idea'); time.sleep(.5); back()
+    press('New', last=True); time.sleep(2); press('With Anna from Create'); time.sleep(1); look('without-anna', 1); press('With Anna from Create'); time.sleep(.5); press('My cards'); look('back-to-cards', 1); fits(has('Anna') and 'What happens in the clip?' not in words(), words()); press('An idea'); time.sleep(.5); back(); 'Drag handle' in words() and back()
 def testclips():
     press('Test', last=True); time.sleep(1); press('Clips') if 'Clips' in words() else None; press('New test', last=True); time.sleep(2.5); look('clip-test', 1); w = words(); fits('An idea' in w and has('a woman opens her umbrella'), w); press('Use the new words'); time.sleep(1); look('clip-test-new', 1)
     for _ in range(3):
@@ -427,7 +430,7 @@ def keptidea(): sh(f'am force-stop {PKG}'); start(); press('Previews', last=True
 def h3bad(): open('/tmp/badidea', 'w').write(''); press('New', last=True); time.sleep(2); n = len(asked()); press('Write it again'); written(n + 1); look('h3-refused', 1); fits("The details couldn't be written" in words() and has('People: <Subject 1>'), words()); back()
 # --- c: looks
 def fill():
-    press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl(); 'Clear' in words() and press('Clear'); press('Describe what you want*'); time.sleep(1.5); typed(ROUGH); [back() for _ in range(3) if 'Previews' not in words()]; press('Write it for SDXL'); written(1); look('wall-ready', 1)
+    press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl(); 'Clear' in words() and press('Clear'); press('Describe what you want*'); time.sleep(1.5); typed(ROUGH); [back() for _ in range(3) if 'Previews' not in words()]; press('Write it for SDXL'); written(1); look('wall-ready', 1); fits(has('Negative: text, watermark, extra people'), words())
     press('Create', last=True); press('Anna', last=True); press('Previews', last=True); press('Clips', last=True); time.sleep(1); press('Make some previews'); time.sleep(2); press('An idea'); time.sleep(.5); field('What happens in the clip?'); typed('she opens her umbrella'); hidekeys(); press('Write it for MiniMax H3'); written(2); look('sheet-ready', 1); back()
 def tour(name, previews='Previews', make='Make some previews', pics='Pictures', clip='Clips', test='Test', new='New test'):
     press(previews, last=True); time.sleep(1); press(make); look(name + '-clip-sheet', 2); back(); press(pics, last=True); look(name + '-wall', 2); press(test, last=True); press(pics, last=True); time.sleep(1); press(new, last=True); look(name + '-picture-test', 2.5); back(); press(clip, last=True); time.sleep(1); press(new, last=True); look(name + '-clip-test', 2.5); back(); press(previews, last=True); press(clip, last=True)
@@ -437,7 +440,7 @@ def dark(): night(True); tour('dark'); night(False)
 def deutsch():
     sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); w = words(); print(w); tour('de', [x for x in w if x.startswith('Vorschau')][-1], 'Vorschauen machen', 'Bilder', 'Clips', 'Testen', 'Neuer Test'); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
 P = os.environ.get('PART')
-for f in dict(a=[wallidea, writes, fro, filled, ponykind, refused, stopped, sheet, again_, away, longone, cfgone], b=[nocards, h3, tiny6, withanna, rough, without, testclips, keptidea, h3bad], c=[fill, short, big, dark, deutsch])[P]: step(f)
+for f in dict(a=[wallidea, writes, fro, filled, cfgone, sheet, ponykind, refused, stopped, again_, away, longone], b=[nocards, h3, tiny6, withanna, rough, without, testclips, keptidea, h3bad], c=[fill, short, big, dark, deutsch])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print('\n'.join(server('LORAS '))[-4000:]); print(open('/tmp/server.log').read()[-4000:])
 SERVER.kill()
