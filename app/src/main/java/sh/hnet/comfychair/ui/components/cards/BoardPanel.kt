@@ -1,5 +1,8 @@
 package sh.hnet.comfychair.ui.components.cards
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import sh.hnet.comfychair.ui.components.StackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,18 +42,14 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -210,24 +209,20 @@ fun BoardPanel(
                             viewModel.changeBoard { it.remove(card.id).replace(if (card.isHair) person.copy(hair = kept.id) else person.copy(outfit = kept.id)) }
                         })
                 }
-                // With all three, they only fit on one line without the dice's name; a second line would be out of sight
-                val tight = onPreview != null && board.cards.isNotEmpty() && !writingDetails
-                val padding = if (tight) PaddingValues(horizontal = 14.dp) else ButtonDefaults.ContentPadding
-                if (!state.editMode) FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 8.dp, Alignment.CenterHorizontally),
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
-                ) {
-                    if (board.cards.isNotEmpty() && !writingDetails) DetailsButton(state, viewModel, padding = padding)
-                    if (onSurprise != null && tight) FilledTonalIconButton(onClick = { surpriseOpen = true }) {
-                        Icon(ImageVector.vectorResource(R.drawable.ic_casino), contentDescription = stringResource(R.string.surprise_title), modifier = Modifier.size(20.dp))
-                    } else if (onSurprise != null) FilledTonalButton(onClick = { surpriseOpen = true }) {
-                        Icon(ImageVector.vectorResource(R.drawable.ic_casino), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.surprise_title), modifier = Modifier.padding(start = 8.dp))
-                    }
-                    if (onPreview != null) FilledTonalButton(onClick = { previewOpen = true }, contentPadding = padding) {
-                        Icon(ImageVector.vectorResource(R.drawable.ic_grid_view), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.preview_title), modifier = Modifier.padding(start = 8.dp))
-                    }
+                // A scene of a film has only this one; Create has it by the thumb, below
+                if (!state.editMode && onSurprise == null && board.cards.isNotEmpty() && !writingDetails) DetailsButton(
+                    state, viewModel, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp)
+                )
+            }
+            if (!state.editMode && onSurprise != null) {
+                written.firstOrNull { it.key == viewModel.detailsKey(state) }?.error?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+                // Always in the same place, by the thumb
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Helper(Icons.Rounded.AutoAwesome, R.string.helper_fill, Modifier.weight(1f), enabled = board.cards.isNotEmpty() && !writingDetails) { viewModel.fillInDetails() }
+                    Helper(ImageVector.vectorResource(R.drawable.ic_casino), R.string.surprise_title, Modifier.weight(1f)) { surpriseOpen = true }
+                    if (onPreview != null) Helper(ImageVector.vectorResource(R.drawable.ic_grid_view), R.string.tab_previews, Modifier.weight(1f)) { previewOpen = true }
                 }
             }
             // The tray; the bin takes its place while something added is held
@@ -261,9 +256,9 @@ fun BoardPanel(
                         val beside = if (state.editMode) state.editItem != null else state.references.isNotEmpty()
                         ClearButton(enabled = beside || board != Board()) { if (beside || board.own != null) confirmClear = true else viewModel.clearAll() }
                         if (!state.editMode && onSets != null) {
-                            Tool(Icons.Rounded.Bookmarks, R.string.sets_title, onClick = onSets)
+                            Tool(Icons.Rounded.Bookmarks, R.string.tool_saved, onClick = onSets)
                         }
-                        Tool(Icons.Rounded.Visibility, R.string.board_prompt_title) { promptOpen = true }
+                        Tool(Icons.Rounded.Visibility, R.string.label_back_prompt) { promptOpen = true }
                     }
                     TrayTabs(tab) { tab = it }
                     Tray(
@@ -449,23 +444,27 @@ private fun MomentSwitch(alongside: Boolean, modifier: Modifier = Modifier, onCh
 
 @Composable
 private fun Tool(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
-        Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(22.dp))
-    }
+    StackButton(icon, stringResource(label), onClick, Modifier.heightIn(min = 42.dp).widthIn(min = 48.dp), enabled = enabled)
 }
 
-/** Takes everything off the board: named and in red, as it's often looked for. */
+/** Takes everything off the board: in red, as it's often looked for. */
 @Composable
 private fun ClearButton(enabled: Boolean, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = Modifier.height(40.dp)
+    StackButton(
+        Icons.Rounded.DeleteSweep, stringResource(R.string.button_clear), onClick, Modifier.heightIn(min = 42.dp).widthIn(min = 48.dp),
+        enabled = enabled, tint = MaterialTheme.colorScheme.error
+    )
+}
+
+/** Something that helps to come up with a scene. */
+@Composable
+private fun Helper(icon: ImageVector, label: Int, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 6.dp), shape = RoundedCornerShape(14.dp),
+        modifier = modifier.height(42.dp)
     ) {
-        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(22.dp))
-        Text(stringResource(R.string.button_clear), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
@@ -603,21 +602,25 @@ fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
         RowLook.entries.forEach { look ->
             val selected = look.row == tab
             val name = stringResource(look.label)
-            Text(
-                name,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) look.ink else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     // Longer names get more room, so all of them can be read on a narrow phone
-                    .weight(name.length + 3f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .weight(name.length + 4f)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(if (selected) look.tone else MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable { onChange(look.row) }
-                    .padding(vertical = 6.dp)
-            )
+                    .selectable(selected, role = Role.Tab) { onChange(look.row) }
+                    .padding(vertical = 4.dp)
+            ) {
+                Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(20.dp))
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) look.ink else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

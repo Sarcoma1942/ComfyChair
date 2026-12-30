@@ -79,7 +79,7 @@ fun LibraryScreen() {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp)
     ) {
-        Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.library_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PhotoButtons()
         RowLook.entries.forEach { look ->

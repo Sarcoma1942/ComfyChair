@@ -97,9 +97,7 @@ fun TextToImageScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         GenerationTopBar(
-            screen = MainRoute.TextToImage,
-            ownerId = ownerId,
-            generationViewModel = generationViewModel
+            screen = MainRoute.TextToImage
         )
 
         GenerationPreviewArea {

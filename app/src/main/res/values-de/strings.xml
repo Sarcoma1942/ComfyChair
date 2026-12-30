@@ -2253,4 +2253,47 @@
         <item quantity="one">Dein Film ist fertig.</item>
         <item quantity="other">Alle %1$d Filme sind fertig.</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">Bild</string>
+    <string name="section_others">Andere</string>
+    <string name="section_all_films">Alle Filme</string>
+    <string name="section_cards">Karten</string>
+    <string name="section_watch">Video ansehen</string>
+    <string name="helper_fill">Ausfüllen</string>
+    <string name="tool_saved">Sets</string>
+    <string name="label_options">Optionen</string>
+    <string name="gallery_select">Auswählen</string>
+    <string name="preview_begin">Vorschauen machen</string>
+    <string name="actions_open">Und jetzt?</string>
+    <string name="actions_title">Was möchtest du tun?</string>
+    <string name="actions_next">Mach mehr daraus</string>
+    <string name="actions_keep">Behalten oder teilen</string>
+    <string name="actions_about">Darüber</string>
+    <string name="actions_others">Mit den anderen Modellen</string>
+    <string name="action_upscale">Hochskalieren</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_animate">Animieren</string>
+    <string name="action_animate_end">Vom Ende an animieren</string>
+    <string name="action_to_film">Zum Film</string>
+    <string name="action_to_cards">In Karten verwandeln</string>
+    <string name="action_in_picture">In neuem Bild nutzen</string>
+    <string name="action_in_video">In neuem Video nutzen</string>
+    <string name="action_more">Mehr</string>
+    <string name="films_start_story">Eine Geschichte schreiben</string>
+    <string name="films_start_story_hint">Deine oder für dich geschrieben, dann verfilmt</string>
+    <string name="films_start_board_hint">Szene für Szene zusammenstellen</string>
+    <string name="films_start_adventure">Abenteuer</string>
+    <string name="films_start_adventure_hint">Du bestimmst, wie es weitergeht</string>
+    <string name="films_start_night_hint">Aufreihen und im Schlaf verfilmen lassen</string>
+    <string name="films_going">Laufende Geschichten</string>
+    <string name="title_settings_look">Aussehen</string>
+    <string name="desc_settings_look">Hell oder dunkel, Farben, Platz der Tabs</string>
+    <string name="look_phone">Wie mein Handy</string>
+    <string name="look_light">Hell</string>
+    <string name="look_dark">Dunkel</string>
+    <string name="look_wallpaper">Farben meines Hintergrundbilds</string>
+    <string name="look_wallpaper_about">Statt der eigenen Farben der App</string>
+    <string name="look_tabs_top">Tabs oben</string>
+    <string name="look_tabs_top_about">Sonst sind sie unten, beim Daumen</string>
 </resources>

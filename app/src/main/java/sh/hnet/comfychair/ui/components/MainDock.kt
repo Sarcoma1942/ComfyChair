@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -36,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -85,6 +85,13 @@ fun DockToolsOf(content: @Composable RowScope.() -> Unit) {
         onDispose { if (tools.content === mine) tools.content = null }
     }
 }
+
+/** One of the screen's own buttons in the dock; [active] while it has a hand in what's shown. */
+@Composable
+fun DockTool(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) = StackButton(
+    icon, label, onClick, Modifier.height(46.dp).widthIn(min = 56.dp, max = 130.dp),
+    tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+)
 
 /**
  * Finding one's way around the app, at the bottom by the thumb: the tabs, and over them the parts of the tab shown (or

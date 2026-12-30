@@ -119,9 +119,7 @@ fun TextToVideoScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         GenerationTopBar(
-            screen = MainRoute.TextToVideo,
-            ownerId = ownerId,
-            generationViewModel = generationViewModel
+            screen = MainRoute.TextToVideo
         )
 
         GenerationPreviewArea {

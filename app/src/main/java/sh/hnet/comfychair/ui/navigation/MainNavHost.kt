@@ -12,7 +12,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -71,7 +73,6 @@ import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
 import sh.hnet.comfychair.ui.components.LocalMediaOrigins
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.MainTab
-import sh.hnet.comfychair.ui.components.MainTabBar
 import sh.hnet.comfychair.ui.components.MediaOrigins
 import sh.hnet.comfychair.ui.components.MediaViewerOpener
 import sh.hnet.comfychair.ui.components.MediaViewerOverlay
@@ -102,7 +103,15 @@ import sh.hnet.comfychair.ui.components.generation.FilmsSheet
 import sh.hnet.comfychair.update.UpdatePrompt
 import sh.hnet.comfychair.util.MediaExport
 import sh.hnet.comfychair.ui.components.SharedVideoPlayer
+import sh.hnet.comfychair.ui.components.DockSection
+import sh.hnet.comfychair.ui.components.DockTools
+import sh.hnet.comfychair.ui.components.LocalDockTools
+import sh.hnet.comfychair.ui.components.MainDock
+import sh.hnet.comfychair.ui.components.generation.DockQueue
+import sh.hnet.comfychair.ui.screens.FilmsScreen
 import sh.hnet.comfychair.ui.screens.StoryScreen
+import sh.hnet.comfychair.ui.screens.settings.LookSettingsPage
+import sh.hnet.comfychair.ui.theme.AppLook
 import sh.hnet.comfychair.ui.screens.StoryboardScreen
 import sh.hnet.comfychair.ui.screens.WatchScreen
 import sh.hnet.comfychair.ui.screens.WhatsNewSettingsScreen
@@ -134,12 +143,14 @@ import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 import sh.hnet.comfychair.viewmodel.WorkflowManagementViewModel
 
 /**
- * Main navigation host, under the tabs along the top: Create (H3, or the image and video workflows' screens), Edit (H3
- * changing one picture or clip), Watch, Library and Gallery, and Settings with its pages.
+ * Main navigation host, over the tabs at the bottom ([MainDock]): Create (H3's video, picture and edit, or the other
+ * image and video workflows' screens), Previews, Films (all of them, Story and Storyboard), Gallery and Library (the
+ * cards, and videos watched for more), and Settings with its pages.
  *
  * @param onLeftSettings Called with the route shown when the user leaves the Settings tab (a change made there may
  *   need the generation screens reloaded)
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MainNavHost(
     generationViewModel: GenerationViewModel,
@@ -339,26 +350,32 @@ fun MainNavHost(
     }
 
     // The screen used last of each maker, and in Create, so they open where the user left them
+    var lastOtherRoute by rememberSaveable { mutableStateOf(MainRoute.TextToImage.route) }
     var lastImageRoute by rememberSaveable { mutableStateOf(MainRoute.TextToImage.route) }
     var lastVideoRoute by rememberSaveable { mutableStateOf(MainRoute.TextToVideo.route) }
     var lastH3Route by rememberSaveable { mutableStateOf(MainRoute.ReferenceToVideo.route) }
     var lastCreateRoute by rememberSaveable { mutableStateOf(MainRoute.ReferenceToVideo.route) }
+    var lastFilmsRoute by rememberSaveable { mutableStateOf(MainRoute.Films.route) }
+    var lastLibraryRoute by rememberSaveable { mutableStateOf(MainRoute.Library.route) }
     val h3StillState by stillImageViewModel.uiState.collectAsState()
     val h3VideoState by referenceToVideoViewModel.uiState.collectAsState()
     // Edit is H3's two screens turned to editing
     val editing = (currentScreen == MainRoute.H3Still && h3StillState.editMode) || (currentScreen == MainRoute.ReferenceToVideo && h3VideoState.editMode)
     val currentMainTab = when {
-        currentScreen == MainRoute.Story -> MainTab.STORY
-        currentScreen == MainRoute.Watch -> MainTab.WATCH
-        currentScreen == MainRoute.Library -> MainTab.LIBRARY
+        currentScreen == MainRoute.Films || currentScreen == MainRoute.Story || currentTab == OutputTab.STORY -> MainTab.FILMS
+        currentScreen == MainRoute.Watch || currentScreen == MainRoute.Library -> MainTab.LIBRARY
         currentScreen == MainRoute.Gallery -> MainTab.GALLERY
         currentScreen == MainRoute.Previews -> MainTab.PREVIEWS
         currentTab == null -> null
-        editing -> MainTab.EDIT
         else -> MainTab.CREATE
     }
-    LaunchedEffect(currentScreen, editing) {
-        if (currentScreen?.outputTab != null && !editing) lastCreateRoute = currentScreen.route
+    LaunchedEffect(currentScreen) {
+        when (currentMainTab) {
+            MainTab.CREATE -> currentScreen?.let { lastCreateRoute = it.route }
+            MainTab.FILMS -> currentScreen?.let { lastFilmsRoute = it.route }
+            MainTab.LIBRARY -> currentScreen?.let { lastLibraryRoute = it.route }
+            else -> Unit
+        }
     }
     fun setEditing(on: Boolean) {
         stillImageViewModel.onEditModeChange(on)
@@ -366,8 +383,14 @@ fun MainNavHost(
     }
     LaunchedEffect(currentScreen) {
         when (currentScreen?.outputTab) {
-            OutputTab.IMAGE -> lastImageRoute = currentScreen.route
-            OutputTab.VIDEO -> lastVideoRoute = currentScreen.route
+            OutputTab.IMAGE -> {
+                lastImageRoute = currentScreen.route
+                lastOtherRoute = currentScreen.route
+            }
+            OutputTab.VIDEO -> {
+                lastVideoRoute = currentScreen.route
+                lastOtherRoute = currentScreen.route
+            }
             OutputTab.H3 -> lastH3Route = currentScreen.route
             OutputTab.STORY -> Unit
             null -> Unit
@@ -462,6 +485,91 @@ fun MainNavHost(
     // The app's errors, here unless the media viewer covers this screen (it shows them itself)
     ErrorSnackbars(snackbarHostState, active = !viewerOpen)
 
+    val dockTools = remember { DockTools() }
+    fun show(route: MainRoute) {
+        if (currentRoute == route.route) {
+            // On the screen itself: it scrolls back to its top
+            tabReselects.tryEmit(route)
+        } else {
+            navController.navigateToScreen(route)
+        }
+    }
+    // The parts of the tab shown
+    val sections = when (currentMainTab) {
+        MainTab.CREATE -> listOf(
+            DockSection(R.string.label_source_video, selected = currentScreen == MainRoute.ReferenceToVideo && !editing) {
+                setEditing(false)
+                show(MainRoute.ReferenceToVideo)
+            },
+            DockSection(R.string.section_picture, selected = currentScreen == MainRoute.H3Still && !editing) {
+                setEditing(false)
+                show(MainRoute.H3Still)
+            },
+            DockSection(R.string.h3_edit, selected = editing) {
+                setEditing(true)
+                show(mainRouteOf(lastH3Route) ?: MainRoute.ReferenceToVideo)
+            },
+            DockSection(R.string.section_others, selected = currentTab == OutputTab.IMAGE || currentTab == OutputTab.VIDEO) {
+                setEditing(false)
+                show(mainRouteOf(lastOtherRoute) ?: MainRoute.TextToImage)
+            }
+        )
+        MainTab.FILMS -> listOf(
+            DockSection(R.string.section_all_films, selected = currentScreen == MainRoute.Films) { show(MainRoute.Films) },
+            DockSection(R.string.tab_story, selected = currentScreen == MainRoute.Story, busy = writingJobs.any { it.running && it.key.startsWith(sh.hnet.comfychair.util.StoryMaker.KEY) }) { show(MainRoute.Story) },
+            DockSection(R.string.nav_storyboard, selected = currentScreen == MainRoute.Storyboard) { show(MainRoute.Storyboard) }
+        )
+        MainTab.LIBRARY -> listOf(
+            DockSection(R.string.section_cards, selected = currentScreen == MainRoute.Library) { show(MainRoute.Library) },
+            DockSection(R.string.section_watch, selected = currentScreen == MainRoute.Watch, busy = watched.any { it.promptId != null }) { show(MainRoute.Watch) }
+        )
+        else -> emptyList()
+    }
+    val dock: @Composable () -> Unit = {
+        MainDock(
+            current = currentMainTab,
+            sections = sections,
+            tools = dockTools,
+            inSettings = isSettingsRoute(currentRoute),
+            jobs = mapOf(
+                MainTab.CREATE to ownJobsPerTab.filterKeys { it != OutputTab.STORY }.values.sum(),
+                MainTab.PREVIEWS to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets).size,
+                MainTab.FILMS to (ownJobsPerTab[OutputTab.STORY] ?: 0) + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
+                MainTab.LIBRARY to watched.count { it.promptId != null }
+            ),
+            unseen = buildSet {
+                if (unseenResults.any { it != OutputTab.STORY }) add(MainTab.CREATE)
+                if (OutputTab.STORY in unseenResults) add(MainTab.FILMS)
+            },
+            onSelect = { tab ->
+                // The one shown, tapped again: to where it begins
+                val again = tab == currentMainTab
+                when (tab) {
+                    MainTab.CREATE -> if (!again) show(mainRouteOf(lastCreateRoute) ?: MainRoute.ReferenceToVideo) else {
+                        setEditing(false)
+                        show(MainRoute.ReferenceToVideo)
+                    }
+                    MainTab.PREVIEWS -> show(MainRoute.Previews)
+                    MainTab.FILMS -> show(if (again) MainRoute.Films else mainRouteOf(lastFilmsRoute) ?: MainRoute.Films)
+                    MainTab.GALLERY -> show(MainRoute.Gallery)
+                    MainTab.LIBRARY -> show(if (again) MainRoute.Library else mainRouteOf(lastLibraryRoute) ?: MainRoute.Library)
+                }
+            },
+            onSettings = {
+                if (!isSettingsRoute(currentRoute)) {
+                    navController.navigateToScreen(MainRoute.Settings)
+                } else if (currentRoute == MainRoute.Settings.route) {
+                    tabReselects.tryEmit(MainRoute.Settings)
+                } else {
+                    transitions.reopening = true
+                    navController.reopenScreen(MainRoute.Settings)
+                }
+            },
+            onTop = AppLook.tabsOnTop,
+            queue = { DockQueue(generationViewModel) }
+        )
+    }
+
     CompositionLocalProvider(
         LocalMediaViewer provides mediaViewer,
         LocalMediaOrigins provides mediaOrigins,
@@ -472,54 +580,9 @@ fun MainNavHost(
             // Video players under the viewer step aside while it's open (the player is shared)
             CompositionLocalProvider(LocalCoveredByMediaViewer provides viewerOpen) {
                 Scaffold(
-                    topBar = {
-                        MainTabBar(
-                            current = currentMainTab,
-                            inSettings = isSettingsRoute(currentRoute),
-                            jobs = mapOf(
-                                MainTab.CREATE to ownJobsPerTab.values.sum() + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
-                                MainTab.PREVIEWS to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets).size,
-                                MainTab.STORY to writingJobs.count { it.running && it.key.startsWith(sh.hnet.comfychair.util.StoryMaker.KEY) },
-                                MainTab.WATCH to watched.count { it.promptId != null }
-                            ),
-                            unseen = if (unseenResults.isEmpty()) emptySet() else setOf(MainTab.CREATE),
-                            onSelect = { tab ->
-                                fun show(route: MainRoute) {
-                                    if (currentRoute == route.route) {
-                                        // On the screen itself: it scrolls back to its top
-                                        tabReselects.tryEmit(route)
-                                    } else {
-                                        navController.navigateToScreen(route)
-                                    }
-                                }
-                                when (tab) {
-                                    MainTab.CREATE -> {
-                                        setEditing(false)
-                                        show(mainRouteOf(lastCreateRoute) ?: MainRoute.ReferenceToVideo)
-                                    }
-                                    MainTab.PREVIEWS -> show(MainRoute.Previews)
-                                    MainTab.EDIT -> {
-                                        setEditing(true)
-                                        show(mainRouteOf(lastH3Route) ?: MainRoute.ReferenceToVideo)
-                                    }
-                                    MainTab.STORY -> show(MainRoute.Story)
-                                    MainTab.WATCH -> show(MainRoute.Watch)
-                                    MainTab.LIBRARY -> show(MainRoute.Library)
-                                    MainTab.GALLERY -> show(MainRoute.Gallery)
-                                }
-                            },
-                            onSettings = {
-                                if (!isSettingsRoute(currentRoute)) {
-                                    navController.navigateToScreen(MainRoute.Settings)
-                                } else if (currentRoute == MainRoute.Settings.route) {
-                                    tabReselects.tryEmit(MainRoute.Settings)
-                                } else {
-                                    transitions.reopening = true
-                                    navController.reopenScreen(MainRoute.Settings)
-                                }
-                            }
-                        )
-                    },
+                    topBar = { if (AppLook.tabsOnTop) dock() },
+                    // Typing gets the room over the keyboard
+                    bottomBar = { if (!AppLook.tabsOnTop && !WindowInsets.isImeVisible) dock() },
                     snackbarHost = {
                         // Above the generation screens' Generate row (16 dp under it, its 56 dp, 16 dp above), as over a form
                         // page's button (the family's decision of 28 Nov 2026): the Scaffold puts it on the navigation bar,
@@ -539,6 +602,7 @@ fun MainNavHost(
                 ) { paddingValues ->
                     // The source switch shows the other screens of its tab
                     CompositionLocalProvider(
+                        LocalDockTools provides dockTools,
                         LocalSnackbarLift provides snackbarLift,
                         LocalTabReselects provides tabReselects,
                         LocalScreenNavigator provides { route: MainRoute ->
@@ -618,7 +682,7 @@ fun MainNavHost(
 
                                 // Settings tab: the list, and the pages it opens (Back returns to the list)
                                 composable(MainRoute.Settings.route) {
-                                    SettingsRootScreen(settingsViewModel, onOpenPage = { page -> navController.navigate(page.route) })
+                                    SettingsRootScreen(settingsViewModel, onNavigateBack = { navController.popBackStack() }, onOpenPage = { page -> navController.navigate(page.route) })
                                 }
                                 composable(SettingsRoute.Server.route) {
                                     ServerSettingsScreen(
@@ -664,6 +728,7 @@ fun MainNavHost(
                                 composable(SettingsRoute.Connection.route) { ConnectionSettingsPage(settingsViewModel, back) }
                                 composable(SettingsRoute.Generation.route) { GenerationSettingsPage(settingsViewModel, back) }
                                 composable(SettingsRoute.MediaPrivacy.route) { MediaPrivacySettingsPage(settingsViewModel, back) }
+                                composable(SettingsRoute.Look.route) { LookSettingsPage(back) }
                                 composable(SettingsRoute.Language.route) { LanguageSettingsPage(back) }
                                 composable(SettingsRoute.WorkflowEditor.route) { WorkflowEditorSettingsPage(settingsViewModel, back) }
                                 composable(SettingsRoute.Backup.route) { BackupSettingsPage(settingsViewModel, back) }
@@ -708,6 +773,7 @@ fun MainNavHost(
                                     )
                                 }
 
+                                composable(MainRoute.Films.route) { FilmsScreen() }
                                 composable(MainRoute.Story.route) { StoryScreen(generationViewModel, storyboardViewModel) }
                                 composable(MainRoute.Storyboard.route) { StoryboardScreen(generationViewModel, storyboardViewModel) }
 
@@ -721,7 +787,7 @@ fun MainNavHost(
                             }
                             // One switch for the tab over the screens, so choosing a source animates it as a toggle
                             // group does; each screen's top bar keeps its place (SourceSwitchPlaceholder)
-                            SourceSwitchOverlay(currentScreen, sourceSwitchAnchors)
+                            SourceSwitchOverlay(currentScreen?.takeIf { it.showsSourceSwitch(editing) }, sourceSwitchAnchors)
                         }
                     }
                 }

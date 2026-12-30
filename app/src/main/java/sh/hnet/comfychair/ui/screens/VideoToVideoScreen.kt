@@ -150,9 +150,7 @@ fun VideoToVideoScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         GenerationTopBar(
-            screen = MainRoute.VideoToVideo,
-            ownerId = ownerId,
-            generationViewModel = generationViewModel
+            screen = MainRoute.VideoToVideo
         )
 
         // Picture-in-picture thumbnails: the side that isn't shown full size

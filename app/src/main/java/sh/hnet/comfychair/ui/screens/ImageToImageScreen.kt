@@ -241,9 +241,7 @@ fun ImageToImageScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         // Top App Bar with image options
         GenerationTopBar(
-            screen = MainRoute.ImageToImage,
-            ownerId = ownerId,
-            generationViewModel = generationViewModel
+            screen = MainRoute.ImageToImage
         )
 
         // Picture-in-picture thumbnails: the side that isn't shown full size

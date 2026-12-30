@@ -218,7 +218,8 @@ fun StoryScreen(generationViewModel: GenerationViewModel, storyboards: Storyboar
     // An adventure takes the place of the stories while it's open
     val adventures by AdventureMaker.adventures.collectAsState()
     val adventureId by AdventureMaker.openId.collectAsState()
-    var beginning by remember { mutableStateOf(false) }
+    var beginning by remember { mutableStateOf(StoryDoor.adventure) }
+    LaunchedEffect(Unit) { StoryDoor.adventure = false }
     if (beginning) AdventureSheet(people, storyboards, onDismiss = { beginning = false })
     adventures.firstOrNull { it.id == adventureId }?.let { return AdventureScreen(it, adventures, storyboards, onNew = { beginning = true }) }
 

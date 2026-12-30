@@ -171,8 +171,6 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     Column(Modifier.fillMaxSize()) {
         GenerationTopBar(
             screen = MainRoute.Storyboard,
-            ownerId = StoryboardViewModel.OWNER_ID,
-            generationViewModel = generationViewModel,
             title = { StoryboardMenu(board, boards, viewModel, onStory = { navigate(MainRoute.Story) }, onFilm = { showFilm = true }, onCheck = { checkOpen = true }) }
         )
         if (!typing) {

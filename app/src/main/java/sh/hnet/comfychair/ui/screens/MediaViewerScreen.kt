@@ -551,7 +551,7 @@ fun MediaViewerScreen(
                 }
             }
         }
-        if (videoActions && uiState.currentItem != null) MediaActionsSheet(
+        if (videoActions) MediaActionsSheet(
             mediaActionGroups(
                 isVideo = currentIsVideo,
                 use = ::use,
@@ -607,7 +607,7 @@ fun MediaViewerScreen(
                 )
             }
             AnimatedVisibility(
-                visible = overlaysShown && uiState.currentItem != null,
+                visible = overlaysShown,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier.padding(horizontal = 8.dp)

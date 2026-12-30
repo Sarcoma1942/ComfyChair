@@ -2198,4 +2198,47 @@
     <plurals name="night_ready">
         <item quantity="other">全部 %1$d 部影片都可以观看了。</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">图片</string>
+    <string name="section_others">其他</string>
+    <string name="section_all_films">全部影片</string>
+    <string name="section_cards">卡片</string>
+    <string name="section_watch">观看视频</string>
+    <string name="helper_fill">补充细节</string>
+    <string name="tool_saved">已存</string>
+    <string name="label_options">选项</string>
+    <string name="gallery_select">选择</string>
+    <string name="preview_begin">制作预览</string>
+    <string name="actions_open">接下来？</string>
+    <string name="actions_title">你想做什么？</string>
+    <string name="actions_next">继续加工</string>
+    <string name="actions_keep">保存或分享</string>
+    <string name="actions_about">关于它</string>
+    <string name="actions_others">用其他模型</string>
+    <string name="action_upscale">放大</string>
+    <string name="action_edit">编辑它</string>
+    <string name="action_animate">动起来</string>
+    <string name="action_animate_end">从结尾继续</string>
+    <string name="action_to_film">加入影片</string>
+    <string name="action_to_cards">变成卡片</string>
+    <string name="action_in_picture">用于新图片</string>
+    <string name="action_in_video">用于新视频</string>
+    <string name="action_more">更多</string>
+    <string name="films_start_story">写一个故事</string>
+    <string name="films_start_story_hint">自己写或由它代写，然后拍成影片</string>
+    <string name="films_start_board_hint">一幕一幕地拼起来</string>
+    <string name="films_start_adventure">冒险</string>
+    <string name="films_start_adventure_hint">由你决定接下来发生什么</string>
+    <string name="films_start_night_hint">排好队，睡觉时拍摄</string>
+    <string name="films_going">进行中的故事</string>
+    <string name="title_settings_look">外观</string>
+    <string name="desc_settings_look">浅色或深色、颜色、标签位置</string>
+    <string name="look_phone">跟随手机</string>
+    <string name="look_light">浅色</string>
+    <string name="look_dark">深色</string>
+    <string name="look_wallpaper">使用壁纸颜色</string>
+    <string name="look_wallpaper_about">代替应用自己的配色</string>
+    <string name="look_tabs_top">标签放在顶部</string>
+    <string name="look_tabs_top_about">否则在底部，拇指更容易够到</string>
 </resources>

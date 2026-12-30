@@ -980,6 +980,7 @@
     <string name="desc_licenses">Open-source components used by ComfyChair</string>
     <string name="label_apache_license" translatable="false">Apache License 2.0</string>
     <string name="label_bsd_2_clause_license" translatable="false">BSD 2-Clause License</string>
+    <string name="label_ofl_license" translatable="false">SIL Open Font License 1.1</string>
     <string name="label_mpl_license" translatable="false">Mozilla Public License 2.0</string>
     <string name="button_close">Close</string>
     <string name="error_no_browser">No app to open the link.</string>
@@ -2288,4 +2289,47 @@
         <item quantity="one">Your film is ready to watch.</item>
         <item quantity="other">Your %1$d films are ready to watch.</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">Picture</string>
+    <string name="section_others">Others</string>
+    <string name="section_all_films">All films</string>
+    <string name="section_cards">Cards</string>
+    <string name="section_watch">Watch a video</string>
+    <string name="helper_fill">Fill it in</string>
+    <string name="tool_saved">Saved</string>
+    <string name="label_options">Options</string>
+    <string name="gallery_select">Select</string>
+    <string name="preview_begin">Make some previews</string>
+    <string name="actions_open">What next?</string>
+    <string name="actions_title">What would you like to do?</string>
+    <string name="actions_next">Take it further</string>
+    <string name="actions_keep">Keep it or share it</string>
+    <string name="actions_about">About it</string>
+    <string name="actions_others">With the other models</string>
+    <string name="action_upscale">Upscale</string>
+    <string name="action_edit">Edit it</string>
+    <string name="action_animate">Animate</string>
+    <string name="action_animate_end">Animate from the end</string>
+    <string name="action_to_film">To film</string>
+    <string name="action_to_cards">Turn into cards</string>
+    <string name="action_in_picture">Use in a new picture</string>
+    <string name="action_in_video">Use in a new video</string>
+    <string name="action_more">More</string>
+    <string name="films_start_story">Write a story</string>
+    <string name="films_start_story_hint">Yours or written for you, then filmed</string>
+    <string name="films_start_board_hint">Put it together scene by scene</string>
+    <string name="films_start_adventure">Adventure</string>
+    <string name="films_start_adventure_hint">You choose what happens next</string>
+    <string name="films_start_night_hint">Line them up, filmed while you sleep</string>
+    <string name="films_going">Stories on the go</string>
+    <string name="title_settings_look">Look</string>
+    <string name="desc_settings_look">Light or dark, colours, where the tabs are</string>
+    <string name="look_phone">Same as my phone</string>
+    <string name="look_light">Light</string>
+    <string name="look_dark">Dark</string>
+    <string name="look_wallpaper">My wallpaper’s colours</string>
+    <string name="look_wallpaper_about">Instead of the app’s own amber and ink</string>
+    <string name="look_tabs_top">Tabs along the top</string>
+    <string name="look_tabs_top_about">They’re at the bottom otherwise, by your thumb</string>
 </resources>

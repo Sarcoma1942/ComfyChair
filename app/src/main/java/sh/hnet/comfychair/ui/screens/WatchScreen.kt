@@ -178,7 +178,7 @@ fun WatchScreen(onUse: (item: WatchItem, cards: List<Card>, edit: Boolean, style
     LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.watch_title), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.watch_title), style = MaterialTheme.typography.headlineMedium)
                 Text(stringResource(R.string.watch_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SetupNote(setup)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

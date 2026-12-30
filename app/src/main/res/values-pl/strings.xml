@@ -2375,4 +2375,47 @@
         <item quantity="many">Wszystkie %1$d filmów jest gotowych.</item>
         <item quantity="other">Wszystkie %1$d filmu są gotowe.</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">Obraz</string>
+    <string name="section_others">Inne</string>
+    <string name="section_all_films">Wszystkie</string>
+    <string name="section_cards">Karty</string>
+    <string name="section_watch">Obejrzyj film</string>
+    <string name="helper_fill">Uzupełnij</string>
+    <string name="tool_saved">Zestawy</string>
+    <string name="label_options">Opcje</string>
+    <string name="gallery_select">Zaznacz</string>
+    <string name="preview_begin">Zrób podglądy</string>
+    <string name="actions_open">Co dalej?</string>
+    <string name="actions_title">Co chcesz zrobić?</string>
+    <string name="actions_next">Zrób z tym więcej</string>
+    <string name="actions_keep">Zachowaj lub udostępnij</string>
+    <string name="actions_about">Informacje</string>
+    <string name="actions_others">Z innymi modelami</string>
+    <string name="action_upscale">Powiększ</string>
+    <string name="action_edit">Edytuj</string>
+    <string name="action_animate">Animuj</string>
+    <string name="action_animate_end">Animuj od końca</string>
+    <string name="action_to_film">Do filmu</string>
+    <string name="action_to_cards">Zamień w karty</string>
+    <string name="action_in_picture">Użyj w nowym obrazie</string>
+    <string name="action_in_video">Użyj w nowym filmie</string>
+    <string name="action_more">Więcej</string>
+    <string name="films_start_story">Napisz historię</string>
+    <string name="films_start_story_hint">Twoja lub napisana dla ciebie, potem sfilmowana</string>
+    <string name="films_start_board_hint">Złóż film scena po scenie</string>
+    <string name="films_start_adventure">Przygoda</string>
+    <string name="films_start_adventure_hint">Ty wybierasz, co dalej</string>
+    <string name="films_start_night_hint">Ustaw w kolejce, nakręcą się, gdy śpisz</string>
+    <string name="films_going">Rozpoczęte historie</string>
+    <string name="title_settings_look">Wygląd</string>
+    <string name="desc_settings_look">Jasny lub ciemny, kolory, miejsce kart</string>
+    <string name="look_phone">Tak jak telefon</string>
+    <string name="look_light">Jasny</string>
+    <string name="look_dark">Ciemny</string>
+    <string name="look_wallpaper">Kolory mojej tapety</string>
+    <string name="look_wallpaper_about">Zamiast własnych kolorów aplikacji</string>
+    <string name="look_tabs_top">Karty na górze</string>
+    <string name="look_tabs_top_about">W przeciwnym razie są na dole, przy kciuku</string>
 </resources>
