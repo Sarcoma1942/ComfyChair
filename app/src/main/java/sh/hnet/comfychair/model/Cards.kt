@@ -3,18 +3,22 @@ package sh.hnet.comfychair.model
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The rows of the card board; each takes the prompt sections that belong to it. */
+/** The rows of the card board; each takes the prompt sections whose words belong to it. */
 enum class CardRow(val sections: List<String>) {
-    WHO(listOf("People")),
+    /** The people themselves: faces, no words */
+    WHO(emptyList()),
+    /** What they have on, and their hair: said in the prompt's section on people */
+    WEAR(listOf("People")),
     WHERE(listOf("Scene", Periods.SECTION)),
     WHAT(listOf("Actions")),
     HOW(listOf("Camera", "Lighting", "Style")),
     SOUNDS(listOf("Sound", "Music", "Dialogue"));
 
     /** The section a card written for this row goes to unless another is chosen. */
-    val mainSection: String get() = sections.first()
+    val mainSection: String get() = sections.firstOrNull() ?: "People"
 
     companion object {
+        /** The row of words said in [section]; a person's own card is in [WHO] ([Card.row]). */
         fun of(section: String): CardRow = entries.firstOrNull { section in it.sections } ?: WHAT
     }
 }
@@ -93,7 +97,7 @@ data class Card(
     /** Whether a person comes into a scene that carries on, instead of being there already; null: told by the scene before */
     val enters: Boolean? = null
 ) {
-    val row: CardRow get() = CardRow.of(section)
+    val row: CardRow get() = if (isPerson) CardRow.WHO else CardRow.of(section)
     val isPerson: Boolean get() = kind == CardKind.PERSON
 
     /** Words someone says: written as H3 reads speech. A line already written that way goes as it is. */
@@ -290,7 +294,9 @@ data class Board(
     val pictureRoles: Map<String, PictureRole> = emptyMap(),
     val editStyle: EditStyle = EditStyle.CHANGE,
     /** The prompt as the user has edited it, if they have */
-    val own: OwnPrompt? = null
+    val own: OwnPrompt? = null,
+    /** The LoRAs it's made with, besides those set in Options */
+    val loras: List<LoraSelection> = emptyList()
 ) {
 
     val people: List<Card> get() = cards.filter { it.isPerson }
@@ -428,6 +434,8 @@ data class Board(
         put("cards", Card.listToJson(cards))
         put("editStyle", editStyle.name)
         own?.let { put("own", it.toJson()) }
+        // Only when there are some: what was made before there were any hasn't changed
+        if (loras.isNotEmpty()) put("loras", LoraSelection.toJsonString(loras))
         put("roles", JSONObject().apply { pictureRoles.forEach { (id, role) -> put(id, role.name) } })
     }
 
@@ -441,7 +449,8 @@ data class Board(
                     PictureRole.entries.firstOrNull { it.name == roles.optString(key) }?.let { key to it }
                 }?.toMap().orEmpty(),
                 editStyle = EditStyle.entries.firstOrNull { it.name == o.optString("editStyle") } ?: EditStyle.CHANGE,
-                own = OwnPrompt.fromJson(o.optJSONObject("own"))
+                own = OwnPrompt.fromJson(o.optJSONObject("own")),
+                loras = LoraSelection.fromJsonString(o.optString("loras"))
             )
         } catch (_: Exception) {
             Board()
@@ -539,9 +548,11 @@ object BoardPrompt {
                 val several = card.plural.isNotEmpty()
                 if (several && card.pair) fill(card.plural, list(doers.map(::name)), "their")
                 else if (several) "At the same moment, " + fill(card.plural, list(doers.map(::name)), "their")
+                // A hug is one hug, not one each with somebody made up
+                else Aim.together(card, doers.map(::name), list(doers.drop(1).map(::name)), doers.drop(1).singleOrNull()?.sex ?: Sex.UNSET, doers[0].sex)?.takeIf { targets.isEmpty() }?.let(::sentence)
                 // Words for one person can't be said of several, so the others join in
-                else clause(fill(card.text, name(doers[0]), doers[0].sex.his)) + ", while at the same moment " +
-                    list(doers.drop(1).map(::name)) + (if (doers.size > 2) " do" else " does") + " exactly the same."
+                ?: clause(fill(card.text, name(doers[0]), doers[0].sex.his)).let { it + ", while at the same moment " +
+                    list(doers.drop(1).map(::name)) + (if (doers.size > 2) " do" else " does") + " exactly the same." }
             }
             card.plural.isNotEmpty() && !card.inTurn -> fill(card.plural, list(doers.map(::name)), "their")
             else -> doers.joinToString(" ") { fill(card.text, name(it), it.sex.his) }

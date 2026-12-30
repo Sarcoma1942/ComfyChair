@@ -243,7 +243,6 @@
     <string name="button_restore_defaults">Przywróć ustawienia domyślne</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">Usuń z historii</string>
     <string name="content_description_gallery_video_thumbnail">Miniatura wygenerowanego wideo</string>
 
     <!-- Text to Video fragment strings -->
@@ -324,7 +323,6 @@
 
     <!-- Save options -->
     <string name="button_share">Udostępnij…</string>
-    <string name="button_save_image">Zapisz</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -339,7 +337,6 @@
         <item quantity="many">Historia serwera (%d elementów)</item>
         <item quantity="other">Historia serwera (%d elementu)</item>
     </plurals>
-    <string name="button_select_all">Zaznacz wszystko</string>
     <string name="title_delete_selected">Usunąć z serwera?</string>
     <string name="label_deleted_with_selection">Zniknie razem z zaznaczonymi</string>
     <string name="msg_delete_job_results">Serwer usuwa całe zadania, więc znikną wszystkie wyniki wygenerowane razem z tym.</string>
@@ -356,8 +353,6 @@
         <item quantity="other">Zaznaczone elementy (%d) znikną z historii serwera.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Razem z nimi znikną pozostałe wyniki tych samych zadań.</string>
-    <string name="button_gallery_select">Zaznacz elementy</string>
-    <string name="button_cancel_selection">Anuluj zaznaczenie</string>
     <string name="label_item_selected">Zaznaczono</string>
     <string name="msg_items_saved_to_gallery">Elementy zapisane do galerii</string>
     <string name="error_some_items_failed_to_save">Niektóre elementy nie zostały zapisane</string>
@@ -589,16 +584,11 @@
     <string name="button_edit_this_image">Edytuj ten obraz</string>
     <string name="button_animate_it">Animuj</string>
     <string name="button_edit_this_video">Edytuj to wideo</string>
-    <string name="button_carry_on_last_frame">Kontynuuj od ostatniej klatki</string>
-    <string name="button_add_to_refs">Dodaj do wideo H3</string>
     <string name="button_edit_this_frame">Edytuj tę klatkę</string>
     <string name="button_carry_on_this_frame">Animuj od tego miejsca</string>
     <string name="error_frame_unreadable">Nie udało się odczytać tej klatki</string>
     <string name="error_last_frame_unreadable">Nie udało się odczytać ostatniej klatki</string>
     <string name="button_use_as_reference">Dodaj jako referencję</string>
-    <string name="button_details">Szczegóły</string>
-    <string name="button_share_result">Udostępnij</string>
-    <string name="button_save_result">Zapisz</string>
     <string name="content_description_result_actions">Akcje wyniku</string>
     <string name="content_description_video_actions">Akcje wideo</string>
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
@@ -718,7 +708,6 @@
     <!-- Media viewer action buttons -->
     <string name="media_viewer_delete">Usuń</string>
     <string name="button_undo">Cofnij</string>
-    <string name="button_use_as_source">Użyj jako źródła</string>
     <string name="content_description_copy_value">Skopiuj: %1$s</string>
     <plurals name="msg_deleted_from_history">
         <item quantity="one">Usunięto z historii</item>
@@ -1466,8 +1455,6 @@
     <string name="button_save_to_gallery">Zapisz w galerii</string>
     <string name="msg_added_to_person">Dodano do: %1$s</string>
     <string name="msg_reference_saved">Obraz zapisany w Pictures/ComfyChair</string>
-    <string name="nav_tab_h3">H3</string>
-    <string name="label_source_still">Obraz</string>
     <string name="nav_h3_still">H3 Obraz</string>
     <string name="label_h3_still_hint">Wpisz prompt i dotknij Generuj albo dodaj obrazy lub osoby jako podstawę. Każde zadanie tworzy jeden obraz zapisany w Pictures/ComfyChair</string>
     <string name="h3_create">Twórz</string>
@@ -1481,8 +1468,6 @@
     <string name="h3_edit_crop_erase">Przytnij lub wymaż</string>
     <string name="h3_edit_continue">Kontynuuj od ostatniej klatki</string>
     <string name="msg_no_edit_item">Najpierw wybierz obraz lub wideo do edycji</string>
-    <string name="button_add_to_h3_still">Dodaj do obrazu H3</string>
-    <string name="button_edit_in_h3">Edytuj w H3</string>
     <string name="button_sets">Zapisane</string>
     <string name="button_swap_reference">Zamień %1$s na inny plik</string>
     <string name="msg_reference_swapped">Zamieniono, tag pozostaje ten sam</string>
@@ -1553,6 +1538,9 @@
     <string name="process_upscale_smooth">Powiększ 2× i wygładź</string>
     <string name="process_to_film">Dodaj do filmu po zakończeniu</string>
     <string name="process_hint">Działa na serwerze (4x-UltraSharp, RIFE). Wynik pojawi się w Galerii.</string>
+    <string name="label_smooth_every_clip">Wygładzaj każdy nowy klip</string>
+    <string name="desc_smooth_every_clip">Podwaja liczbę klatek każdego filmu już przy tworzeniu, także w filmach, historiach i przygodach. Każdy trwa trochę dłużej.</string>
+    <string name="msg_smooth_missing">Nie wygładzono: serwer nie ma modelu interpolacji klatek</string>
     <string name="process_start">Start</string>
     <string name="msg_process_queued">W kolejce: wynik pojawi się w Galerii</string>
     <string name="error_process_failed">Nie udało się dodać do kolejki</string>
@@ -1595,28 +1583,31 @@
     <string name="hint_lora_note">Co naprawdę robi, słowa wyzwalające, najlepsza siła…</string>
 
     <!-- Tabs, cards, Library and Watch -->
-    <string name="tab_watch">Oglądaj</string>
     <string name="tab_library">Biblioteka</string>
     <string name="create_images">Obrazy</string>
     <string name="create_videos">Inne wideo</string>
     <string name="sex_female">Kobieta</string>
     <string name="sex_male">Mężczyzna</string>
     <string name="board_who">Kto</string>
+    <string name="board_wear">Ubrania</string>
     <string name="board_where">Gdzie</string>
     <string name="board_what">Co</string>
     <string name="board_how">Jak</string>
     <string name="board_sounds">Dźwięk</string>
     <string name="board_hint_who">Przeciągnij twarz z dołu</string>
+    <string name="board_hint_wear">Dotknij tu, by wybrać ubrania i włosy</string>
     <string name="board_hint_where">Dotknij, aby zobaczyć miejsca i czasy</string>
     <string name="board_hint_what">Dotknij, aby zobaczyć czynności</string>
     <string name="board_hint_how">Przeciągnij kamerę, światło lub styl</string>
     <string name="board_hint_sounds">Dotknij, aby dodać dźwięki i mowę</string>
     <string name="board_same_who">Te same osoby</string>
+    <string name="board_same_wear">Te same ubrania</string>
     <string name="board_same_where">To samo miejsce</string>
     <string name="board_same_what">Te same czynności</string>
     <string name="board_same_how">Ten sam wygląd</string>
     <string name="board_same_sounds">Te same dźwięki</string>
-    <string name="tray_hint_who">Przeciągnij twarz w górę lub jej dotknij. Upuść ubranie na twarz.</string>
+    <string name="tray_hint_who">Przeciągnij twarz w górę lub jej dotknij</string>
+    <string name="tray_hint_wear">Przeciągnij ubranie lub włosy na osobę albo ich dotknij</string>
     <string name="tray_hint_what">Przeciągnij czynność na osobę lub jej dotknij</string>
     <string name="tray_hint">Przeciągnij w górę lub dotknij</string>
     <string name="board_thin">H3 lubi szczegóły. Dodaj: %1$s</string>
@@ -1660,6 +1651,7 @@
     <string name="surprise_list">Dotknij jednej, aby położyć ją na swoich kartach.</string>
     <string name="surprise_again">Wymieszaj ponownie</string>
     <string name="surprise_nothing">Zaznacz coś powyżej, aby zobaczyć mieszanki.</string>
+    <string name="surprise_takes_two">Do tego potrzeba dwóch osób: %1$s. Zaznacz jeszcze kogoś w „Kto”, a trafi to do mieszanek.</string>
     <string name="surprise_failed">Nie udało się dodać: %1$d.</string>
     <plurals name="surprise_only">
         <item quantity="one">Jest tylko %1$d taka mieszanka.</item>
@@ -1760,7 +1752,8 @@
     <string name="edit_style_carry_on">Kontynuuj</string>
     <string name="library_title">Twoje karty</string>
     <string name="library_hint">Przygotuj raz, potem tylko przeciągaj. Dotknij, aby zmienić.</string>
-    <string name="shelf_people">Osoby i stroje</string>
+    <string name="shelf_people">Osoby</string>
+    <string name="shelf_wear">Ubrania i włosy</string>
     <string name="shelf_places">Miejsca</string>
     <string name="shelf_actions">Czynności</string>
     <string name="shelf_how">Kamera i światło</string>
@@ -1783,8 +1776,6 @@
     <string name="watch_add">Dodaj wideo</string>
     <string name="watch_start_all">Uruchom wszystkie</string>
     <string name="watch_adding">Dodawanie…</string>
-    <string name="watch_added">Dodano do karty Oglądaj</string>
-    <string name="watch_add_to">Obejrzyj i zrób notatki</string>
     <string name="watch_clip_name">Klip</string>
     <string name="watch_leave">Ogląda komputer, więc możesz zamknąć aplikację. Komputer musi być włączony.</string>
     <string name="watch_status_waiting">Nie rozpoczęto</string>
@@ -1860,7 +1851,8 @@
     <string name="photo_button_change">Zmień ten przycisk</string>
     <string name="photo_button_name">Nazwa przycisku</string>
     <string name="photo_button_look">Na co zwrócić uwagę</string>
-    <string name="photo_button_look_hint">Na przykład: każdy tatuaż, gdzie jest i co przedstawia</string>
+    <string name="photo_button_look_hint">Powiedz to po swojemu, na przykład: każdy tatuaż, gdzie jest i co przedstawia</string>
+    <string name="photo_button_polish">Ujmij to jaśniej</string>
     <string name="photo_button_section">Czym są jego karty</string>
     <string name="photo_section_person">Wygląd osoby</string>
     <string name="photo_reading">Sprawdzanie: %1$s</string>
@@ -1972,6 +1964,57 @@
     <string name="clock_soon">Obliczanie czasu…</string>
     <string name="clock_waiting">Czeka na swoją kolej</string>
     <string name="clock_percent">%1$d%%</string>
+    <string name="preview_title">Miniaturowe podglądy</string>
+    <string name="preview_intro">Twój komputer tworzy małe, szybkie wersje twoich kart, każdą inną. Przewijaj i dotknij tej, która ci się podoba: tylko ona powstanie w całości, w twoim rozmiarze i liczbie klatek.</string>
+    <plurals name="preview_make">
+        <item quantity="one">Utwórz %1$d miniaturowy podgląd</item>
+        <item quantity="few">Utwórz %1$d miniaturowe podglądy</item>
+        <item quantity="many">Utwórz %1$d miniaturowych podglądów</item>
+        <item quantity="other">Utwórz %1$d miniaturowych podglądów</item>
+    </plurals>
+    <string name="tab_previews">Podglądy</string>
+    <string name="preview_new">Nowe</string>
+    <string name="preview_from">Z twoich kart w Utwórz: %1$s</string>
+    <string name="preview_cards_first">Najpierw połóż karty w Utwórz</string>
+    <string name="preview_show">Pokaż te, które mam</string>
+    <string name="preview_starting">Przygotowuję podglądy…</string>
+    <string name="preview_hint">Dotknij, aby utworzyć cały klip. Przytrzymaj, aby zobaczyć więcej.</string>
+    <string name="preview_none">Nie ma jeszcze podglądów. Powstają z kart, które masz w Utwórz.</string>
+    <string name="preview_more">Utwórz więcej: %1$d</string>
+    <string name="preview_more_like">Więcej takich</string>
+    <string name="preview_options">Ustawienia podglądów</string>
+    <string name="preview_size">Jak małe</string>
+    <string name="preview_size_about">Mniejsze są szybsze, ale cierpią małe twarze. Najmniejsze służą do wyboru ruchu i kadru, Większe pasują do szerokich ujęć.</string>
+    <string name="preview_size_smallest">Najmniejsze</string>
+    <string name="preview_across">Ile obok siebie</string>
+    <string name="preview_size_tiny">Maleńkie</string>
+    <string name="preview_size_small">Małe</string>
+    <string name="preview_size_larger">Większe</string>
+    <string name="preview_close">Cały klip</string>
+    <string name="preview_close_about">Ile zostanie narysowane od nowa w pełnym rozmiarze. Więcej daje ostrzejsze szczegóły, ale bardziej odbiega od podglądu.</string>
+    <string name="preview_close_most">Najwierniej</string>
+    <string name="preview_close_middle">Pośrodku</string>
+    <string name="preview_close_detail">Więcej szczegółów</string>
+    <string name="preview_count">Ile naraz</string>
+    <string name="preview_go_on">Twórz kolejne, gdy przewinę do końca</string>
+    <string name="preview_upscaler">Twój komputer ma upscaler H3, więc całe klipy powstają szybszym sposobem.</string>
+    <string name="preview_no_upscaler">Twój komputer nie ma upscalera H3, więc całe klipy powstają wolniej. Aby przyspieszyć, umieść plik 3D z LBH-123-AI/Minimax_h3_latent_Upscaler (Hugging Face) w ComfyUI/models/latent_upscale_models. Wymaga ComfyUI 0.44 lub nowszego.</string>
+    <string name="preview_one">Podgląd</string>
+    <string name="preview_coming">Podgląd w drodze</string>
+    <string name="preview_failed">Podgląd się nie udał, dotknij, aby spróbować ponownie</string>
+    <string name="preview_full_started">Cały klip będzie następny</string>
+    <string name="preview_full_making">Tworzę cały klip</string>
+    <string name="preview_full_ready">Cały klip</string>
+    <string name="preview_full_failed">Cały klip się nie udał</string>
+    <string name="preview_full_make">Utwórz cały klip</string>
+    <string name="preview_full_watch">Obejrzyj cały klip</string>
+    <string name="preview_full_again">Utwórz cały klip ponownie</string>
+    <string name="preview_full_stop">Zatrzymaj cały klip</string>
+    <string name="preview_remove_all">Usuń te podglądy</string>
+    <string name="preview_remove_text">Pokazane tu podglądy zostaną usunięte z aplikacji. Całe klipy zostaną w Galerii.</string>
+    <string name="preview_error">Komputer skończył, ale tego nie utworzył. Spróbuj ponownie.</string>
+    <string name="preview_other_workflow">Podglądy wymagają wbudowanego przepływu H3 lub takiego z tymi samymi krokami</string>
+    <string name="queue_preview">Podglądy: %1$s</string>
     <string name="queue_film">Film: %1$s</string>
     <string name="queue_writing">Qwen pisze</string>
     <string name="queue_watching">Qwen ogląda klip</string>
@@ -2314,4 +2357,115 @@
         <item quantity="many">Wszystkie %1$d filmów jest gotowych.</item>
         <item quantity="other">Wszystkie %1$d filmu są gotowe.</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">Obraz</string>
+    <string name="section_others">Inne</string>
+    <string name="section_all_films">Wszystkie</string>
+    <string name="section_cards">Karty</string>
+    <string name="section_watch">Obejrzyj film</string>
+    <string name="helper_fill">Uzupełnij</string>
+    <string name="tool_saved">Zestawy</string>
+    <string name="label_options">Opcje</string>
+    <string name="gallery_select">Zaznacz</string>
+    <string name="preview_begin">Zrób podglądy</string>
+    <string name="actions_open">Co dalej?</string>
+    <string name="actions_title">Co chcesz zrobić?</string>
+    <string name="actions_next">Zrób z tym więcej</string>
+    <string name="actions_keep">Zachowaj lub udostępnij</string>
+    <string name="actions_about">Informacje</string>
+    <string name="actions_others">Z innymi modelami</string>
+    <string name="action_upscale">Powiększ</string>
+    <string name="action_edit">Edytuj</string>
+    <string name="action_animate">Animuj</string>
+    <string name="action_animate_end">Animuj od końca</string>
+    <string name="action_to_film">Do filmu</string>
+    <string name="action_to_cards">Zamień w karty</string>
+    <string name="action_in_picture">Użyj w nowym obrazie</string>
+    <string name="action_in_video">Użyj w nowym filmie</string>
+    <string name="action_more">Więcej</string>
+    <string name="films_start_story">Napisz historię</string>
+    <string name="films_start_story_hint">Twoja lub napisana dla ciebie, potem sfilmowana</string>
+    <string name="films_start_board_hint">Złóż film scena po scenie</string>
+    <string name="films_start_adventure">Przygoda</string>
+    <string name="films_start_adventure_hint">Ty wybierasz, co dalej</string>
+    <string name="films_start_night_hint">Ustaw w kolejce, nakręcą się, gdy śpisz</string>
+    <string name="films_going">Rozpoczęte historie</string>
+    <string name="title_settings_look">Wygląd</string>
+    <string name="desc_settings_look">Jasny lub ciemny, kolory, miejsce kart</string>
+    <string name="look_phone">Tak jak telefon</string>
+    <string name="look_light">Jasny</string>
+    <string name="look_dark">Ciemny</string>
+    <string name="look_wallpaper">Kolory mojej tapety</string>
+    <string name="look_wallpaper_about">Zamiast własnych kolorów aplikacji</string>
+    <string name="look_tabs_top">Karty na górze</string>
+    <string name="look_tabs_top_about">W przeciwnym razie są na dole, przy kciuku</string>
+    <string name="queue_wall">Obrazy: %1$s</string>
+    <string name="wall_clips">Klipy</string>
+    <string name="wall_pictures">Obrazy</string>
+    <string name="wall_title">Ściana obrazów</string>
+    <string name="wall_intro">Opisz obraz, a strona wypełni się jego wersjami, każda od razu w pełnym rozmiarze i z twoim modelem. Przewijaj dalej, a powstaną kolejne.</string>
+    <string name="wall_make">Wypełnij ścianę</string>
+    <string name="wall_hint">Dotknij, aby otworzyć. Przytrzymaj, aby zachować w Galerii.</string>
+    <string name="wall_pause">Wstrzymaj</string>
+    <string name="wall_go_on">Dalej</string>
+    <string name="wall_across">%1$d obok siebie</string>
+    <string name="wall_keep">Zachowaj w Galerii</string>
+    <string name="wall_unkeep">Usuń z Galerii</string>
+    <string name="wall_kept">Jest teraz w Galerii</string>
+    <string name="wall_unkept">Usunięto z Galerii</string>
+    <string name="wall_remove">Usuń tę ścianę</string>
+    <string name="wall_remove_text">Ściana zostanie usunięta z aplikacji. Zachowane obrazy zostaną w Galerii, a pliki na komputerze.</string>
+    <string name="wall_error">Komputer zakończył pracę bez obrazu.</string>
+    <string name="wall_no_seed">Ten workflow nie ma ziarna, więc wszystkie obrazy byłyby takie same. Wybierz inny.</string>
+    <string name="wall_coming">Obraz w drodze</string>
+    <string name="wall_lost">Nie udało się pobrać obrazu, dotknij, aby ponowić</string>
+    <string name="wall_one">Obraz</string>
+    <string name="wall_one_kept">Obraz, w Galerii</string>
+    <string name="lora_title">LoRA</string>
+    <string name="lora_row_hint">Upuść tu LoRA, żeby ją wypróbować</string>
+    <string name="lora_tray_hint">Przeciągnij w górę albo dotknij. Przytrzymaj, by zobaczyć notatki</string>
+    <string name="lora_none">Nie znaleziono LoRA. Umieść je w ComfyUI/models/loras na komputerze</string>
+    <string name="lora_none_suit">Żadna nie wygląda na zrobioną dla H3. Dotknij Wszystko, by je zobaczyć</string>
+    <string name="lora_look_again">Szukaj ponownie</string>
+    <string name="lora_missing">Brak na komputerze</string>
+    <string name="lora_missing_about">Komputer nie ma teraz tej LoRA, więc jest pomijana.</string>
+    <string name="lora_from_options">Z opcji</string>
+    <string name="lora_shared_about">Ta LoRA jest ustawiona w opcjach, więc ma ją wszystko, co robisz tym workflow. Inna siła tutaj dotyczy tylko tych kart.</string>
+    <string name="lora_notes">Notatki</string>
+    <string name="lora_notes_hint">Co naprawdę robi, najlepsza siła, skąd jest…</string>
+    <string name="lora_words">Słowa, na które reaguje</string>
+    <string name="lora_words_about">Same trafiają do promptu, gdy używasz tej LoRA</string>
+    <string name="lora_made_for">Zrobiona dla</string>
+    <string name="lora_for_h3">Klipy H3</string>
+    <string name="lora_for_pictures">Obrazy SDXL</string>
+    <string name="lora_for_other">Inny model</string>
+    <string name="lora_for_unclear">Nie wiadomo</string>
+    <string name="lora_pick_hint">Dotknij, by użyć lub odłożyć. Najwyżej %1$d naraz.</string>
+    <string name="lora_full">Masz już %1$d LoRA, więcej się nie zmieści. Najpierw jedną zdejmij.</string>
+    <string name="lora_in_use">W użyciu</string>
+    <string name="lora_find">Szukaj po nazwie lub notatce</string>
+    <string name="lora_that_suit">Pasujące</string>
+    <string name="lora_more">I jeszcze %1$d. Wpisz część nazwy, by je znaleźć.</string>
+    <string name="lora_count">LoRA: %1$d</string>
+    <string name="lora_left_out">Pominięto, bo komputer jej nie ma: %1$s</string>
+    <string name="lora_compare_about">Zaznacz te do wypróbowania. Dostaniesz jeden podgląd bez nich i po jednym z każdą, wszystkie z tym samym ziarnem, więc różnicę robi LoRA.</string>
+    <string name="lora_without">Bez</string>
+    <string name="tab_test">Testy</string>
+    <string name="test_title">Testuj LoRA</string>
+    <string name="test_new">Nowy test</string>
+    <string name="test_loras">Różne LoRA</string>
+    <string name="test_strengths">Jedna, wg siły</string>
+    <string name="test_none">Zobacz, co naprawdę robi LoRA. Dostaniesz obok siebie maleńkie klipy z twoich kart w Twórz, wszystkie z tym samym ziarnem, więc różnicę robi LoRA. Porównaj kilka albo jedną z różną siłą.</string>
+    <string name="lora_none_h3">Żadna z twoich LoRA nie wygląda na zrobioną dla H3. W Bibliotece, pod LoRA, możesz wskazać, do czego jest każda.</string>
+    <string name="lora_strengths">Z jaką siłą</string>
+    <string name="lora_strengths_about">Wybierz jedną. Dostaniesz jeden podgląd bez niej i po jednym z każdą siłą, wszystkie z tym samym ziarnem.</string>
+    <string name="lora_use_at">Użyj z siłą %1$s w Twórz</string>
+    <string name="lora_used">%1$s jest na tablicy z siłą %2$s</string>
+    <string name="lora_whole_film">Pozostałe sceny miały te same LoRA co ta. Zmienić je też?</string>
+    <string name="lora_library_hint">Dotknij Pokaż wszystkie, by pisać notatki do swoich LoRA. Te z notatkami pojawią się tutaj.</string>
+    <string name="wall_send">Twórz obrazy z tego</string>
+    <string name="wall_new">Zacznij nową ścianę</string>
+    <string name="wall_use">Wpisz ten prompt z powrotem w pole</string>
+    <string name="prompt_negative_line">Negatywny: %1$s</string>
 </resources>

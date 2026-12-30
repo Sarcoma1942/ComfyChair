@@ -412,6 +412,12 @@ internal object H3Layout {
         return head + if (FIRST_SHOT in rest) rest.replaceFirst(FIRST_SHOT, "$FIRST_SHOT $words") else rest.replaceFirst("\n", "\n$FIRST_SHOT $words ").replace("$words \n", "$words\n")
     }
 
+    /** [prompt], laid out for H3, with [words] said of the look of the whole. */
+    fun withStyle(prompt: String, words: String): String {
+        val at = Regex("(?m)^\\s*(?:$DETAIL|integrated_multimodal_description)\\s*:[ \\t]*\\n?").find(prompt)?.range?.last?.plus(1) ?: return "$words $prompt"
+        return prompt.substring(0, at) + words + (if (prompt.startsWith("$FIRST_SHOT", at)) "\n" else " ") + prompt.substring(at)
+    }
+
     /** What says that the shot starts from <Picture [picture]>, in a prompt in sections or any other. */
     fun startsFrom(picture: Int): String = "It starts from <Picture $picture>, exactly as shown."
 

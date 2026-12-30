@@ -39,7 +39,7 @@ import sh.hnet.comfychair.viewmodel.SettingsViewModel
  * its current value where it has one.
  */
 @Composable
-fun SettingsRootScreen(viewModel: SettingsViewModel, onOpenPage: (SettingsRoute) -> Unit) {
+fun SettingsRootScreen(viewModel: SettingsViewModel, onNavigateBack: () -> Unit, onOpenPage: (SettingsRoute) -> Unit) {
     val context = LocalContext.current
     val serverName = remember {
         ConnectionManager.currentServerId?.let { ServerStorage(context).getServer(it)?.name }
@@ -57,7 +57,7 @@ fun SettingsRootScreen(viewModel: SettingsViewModel, onOpenPage: (SettingsRoute)
     val scrollToTop = remember(reselects) { reselects.filter { it == MainRoute.Settings }.map { } }
     SettingsPage(
         title = stringResource(R.string.action_settings),
-        onNavigateBack = null,
+        onNavigateBack = onNavigateBack,
         subtitle = (serverName ?: address)?.let { stringResource(R.string.label_settings_connected_to, it) },
         scrollToTop = scrollToTop
     ) {
@@ -98,6 +98,12 @@ fun SettingsRootScreen(viewModel: SettingsViewModel, onOpenPage: (SettingsRoute)
                         }
                     )
                 ) { onOpenPage(SettingsRoute.MediaPrivacy) }
+            }
+            row { shapes ->
+                SettingsNavigationRow(
+                    shapes, ImageVector.vectorResource(R.drawable.ic_invert_colors), stringResource(R.string.title_settings_look),
+                    supporting = stringResource(R.string.desc_settings_look)
+                ) { onOpenPage(SettingsRoute.Look) }
             }
             row { shapes ->
                 SettingsNavigationRow(

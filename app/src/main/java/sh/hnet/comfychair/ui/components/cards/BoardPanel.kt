@@ -1,5 +1,14 @@
 package sh.hnet.comfychair.ui.components.cards
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import sh.hnet.comfychair.ui.components.StackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Delete
@@ -39,17 +49,14 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -84,6 +91,9 @@ import sh.hnet.comfychair.model.Board
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.CardRow
 import sh.hnet.comfychair.model.EditStyle
+import sh.hnet.comfychair.model.LoraFor
+import sh.hnet.comfychair.model.LoraSelection
+import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.PromptSections
 import sh.hnet.comfychair.model.Surprise
 import sh.hnet.comfychair.storage.CardLibrary
@@ -94,6 +104,7 @@ import sh.hnet.comfychair.viewmodel.ReferenceItem
 import sh.hnet.comfychair.WorkflowManager.ReferenceKind
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
+import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.TextWriter
 
@@ -106,7 +117,7 @@ class EditActions(
 
 /**
  * The prompt put together from cards: what goes with it at the top (Create: pictures, clips and sounds; Edit: the one
- * being changed), the rows Who, Where, What, How and Sounds, and the tray the cards are dragged from. Something people
+ * being changed), the rows Who, Clothing, Where, What, How and Sounds, and the tray the cards are dragged from. Something people
  * do, wear or say can be dropped on a person, and a person on it. Anything already added can be held and dragged to the
  * bin that comes up, or held and let go for a menu of what to remove.
  */
@@ -121,7 +132,12 @@ fun BoardPanel(
     /** Null where there are no saved sets */
     onSets: (() -> Unit)?,
     /** Makes a batch of mixes; null where Surprise me has no place */
-    onSurprise: ((List<Surprise.Mix>) -> Unit)? = null
+    onSurprise: ((List<Surprise.Mix>) -> Unit)? = null,
+    /** Makes tiny previews of the board, or of mixes; null where they have no place */
+    onPreview: ((mixes: List<Surprise.Mix>?) -> Unit)? = null,
+    onShowPreviews: () -> Unit = {},
+    /** To where LoRAs are tested */
+    onTest: () -> Unit = {}
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
@@ -131,7 +147,16 @@ fun BoardPanel(
     val drag = remember { BoardDrag() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     var tab by rememberSaveable { mutableStateOf(CardRow.WHO) }
+    // The tray shows the LoRAs in place of a row's cards
+    var loraTab by rememberSaveable { mutableStateOf(false) }
+    val loras = rememberLoras(LoraFor.H3)
+    fun turnTo(row: CardRow) {
+        tab = row
+        loraTab = false
+    }
     val board = state.board
+    // Set for everything in Options, but for those the board has its own say about
+    val shared = state.params.loraChain.filterNot { Loras.has(board.loras, it.name) }
     val writing = board.own?.on == true
     val photos = remember(state.people, state.references, board, state.editMode) { viewModel.boardPhotoFiles(state) }
 
@@ -152,17 +177,27 @@ fun BoardPanel(
     var personOpen by remember { mutableStateOf<List<String?>>(emptyList()) }
     var promptOpen by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var previewOpen by remember { mutableStateOf(false) }
     var surpriseOpen by remember { mutableStateOf(false) }
+    var loraOpen by remember { mutableStateOf<String?>(null) }
+    var allLoras by remember { mutableStateOf(false) }
 
     fun place(card: Card, onto: String? = null) {
         // Shown where it went
-        tab = card.row
+        turnTo(card.row)
         viewModel.changeBoard { it.drop(card, onto) }
     }
+    fun useLora(lora: LoraSelection) {
+        if (board.loras.size >= LoraSelection.MAX_CHAIN_LENGTH && !Loras.has(board.loras, lora.name)) AppErrors.report(context.getString(R.string.lora_full, LoraSelection.MAX_CHAIN_LENGTH))
+        else viewModel.changeBoard { it.copy(loras = Loras.put(it.loras, lora)) }
+    }
+    fun removeLora(name: String) = viewModel.changeBoard { it.copy(loras = Loras.remove(it.loras, name)) }
     fun drop() {
         val held = drag.held ?: return
         val card = held.card
+        val lora = held.lora
         when {
+            lora != null -> if (drag.overTrash) removeLora(lora.name) else if (drag.overBoard && !held.added && !Loras.has(board.loras, lora.name)) useLora(lora)
             drag.overTrash -> if (card != null) viewModel.changeBoard { it.remove(card.id) } else held.reference?.let(media.onRemove)
             card != null && drag.overBoard -> {
                 val onto = drag.over
@@ -184,17 +219,22 @@ fun BoardPanel(
             }
             if (writing) {
                 OwnPromptEditor(state, viewModel, Modifier.weight(1f))
+                // They count whoever wrote the prompt
+                if (!typingOwnPrompt(state)) LoraRow(board.loras, shared, loras, drag = null, selected = false, onSelect = { allLoras = true }, onOpen = { loraOpen = it.name }, onRemove = ::removeLora)
                 return@Column
             }
+            val rows = rememberScrollState()
+            // Its row is the last, and may be out of sight
+            LaunchedEffect(loraTab, board.loras.size, rows.maxValue) { if (loraTab) rows.animateScrollTo(rows.maxValue) }
             Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .weight(1f)
                     .onGloballyPositioned { drag.board = it.boundsInWindow() }
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rows)
             ) {
                 RowLook.entries.forEach { look ->
-                    BoardRow(look, board, state, drag, selected = tab == look.row, onSelect = { tab = look.row }, onOpen = { opened = it }, onDrop = ::drop,
+                    BoardRow(look, board, state, drag, selected = !loraTab && tab == look.row, onSelect = { turnTo(look.row) }, onOpen = { opened = it }, onDrop = ::drop,
                         onRemove = { card -> viewModel.changeBoard { it.remove(card.id) } },
                         onTakeOff = { card, person -> viewModel.changeBoard { it.takeOff(card.id, person.id) } },
                         onChange = { card -> viewModel.changeBoard { it.replace(card) } },
@@ -205,15 +245,21 @@ fun BoardPanel(
                             viewModel.changeBoard { it.remove(card.id).replace(if (card.isHair) person.copy(hair = kept.id) else person.copy(outfit = kept.id)) }
                         })
                 }
-                if (!state.editMode) FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
-                ) {
-                    if (board.cards.isNotEmpty() && !writingDetails) DetailsButton(state, viewModel)
-                    if (onSurprise != null) FilledTonalButton(onClick = { surpriseOpen = true }) {
-                        Icon(ImageVector.vectorResource(R.drawable.ic_casino), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.surprise_title), modifier = Modifier.padding(start = 8.dp))
-                    }
+                LoraRow(board.loras, shared, loras, drag, selected = loraTab, onSelect = { loraTab = true }, onOpen = { loraOpen = it.name }, onRemove = ::removeLora, onDrop = ::drop)
+                // A scene of a film has only this one; Create has it by the thumb, below
+                if (!state.editMode && onSurprise == null && board.cards.isNotEmpty() && !writingDetails) DetailsButton(
+                    state, viewModel, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp)
+                )
+            }
+            if (!state.editMode && onSurprise != null) {
+                written.firstOrNull { it.key == viewModel.detailsKey(state) }?.error?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+                // Always in the same place, by the thumb
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Helper(Icons.Rounded.AutoAwesome, R.string.helper_fill, Modifier.weight(1f), enabled = board.cards.isNotEmpty() && !writingDetails) { viewModel.fillInDetails() }
+                    Helper(ImageVector.vectorResource(R.drawable.ic_casino), R.string.surprise_title, Modifier.weight(1f)) { surpriseOpen = true }
+                    if (onPreview != null) Helper(ImageVector.vectorResource(R.drawable.ic_grid_view), R.string.tab_previews, Modifier.weight(1f)) { previewOpen = true }
                 }
             }
             // The tray; the bin takes its place while something added is held
@@ -221,7 +267,7 @@ fun BoardPanel(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // Once a scene is under way: what would help H3 picture it, and a tap to the first of it
-                        val missing = if (state.editMode || board.cards.size < 2) emptyList() else board.missing(
+                        val missing = if (loraTab || state.editMode || board.cards.size < 2) emptyList() else board.missing(
                             state.references.filter { it.kind == ReferenceKind.IMAGE }.map { board.roleOf(it.id) },
                             clip = state.references.any { it.kind == ReferenceKind.VIDEO },
                             sound = still || state.references.any { it.kind == ReferenceKind.AUDIO }
@@ -230,7 +276,7 @@ fun BoardPanel(
                         if (writingDetails) DetailsButton(state, viewModel, Modifier.weight(1f))
                         else if (writingFull != null) WritingFirst(viewModel.writesFor, writingFull, Modifier.weight(1f))
                         else Text(
-                            if (missing.isEmpty()) stringResource(RowLook.of(tab).trayHint)
+                            if (missing.isEmpty()) stringResource(if (loraTab) R.string.lora_tray_hint else RowLook.of(tab).trayHint)
                             else stringResource(R.string.board_thin, missing.take(2).map { stringResource(sectionLabel(it)) }.joinToString(", ")),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (missing.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
@@ -239,7 +285,7 @@ fun BoardPanel(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = missing.isNotEmpty(), role = Role.Button) { tab = CardRow.of(missing.first()) }
+                                .clickable(enabled = missing.isNotEmpty(), role = Role.Button) { turnTo(CardRow.of(missing.first())) }
                                 .padding(4.dp)
                         )
                         Tool(Icons.Rounded.Undo, R.string.board_undo, enabled = if (state.editMode) state.canUndoEdit else state.canUndoCreate, onClick = viewModel::undoBoard)
@@ -247,16 +293,18 @@ fun BoardPanel(
                         val beside = if (state.editMode) state.editItem != null else state.references.isNotEmpty()
                         ClearButton(enabled = beside || board != Board()) { if (beside || board.own != null) confirmClear = true else viewModel.clearAll() }
                         if (!state.editMode && onSets != null) {
-                            Tool(Icons.Rounded.Bookmarks, R.string.sets_title, onClick = onSets)
+                            Tool(Icons.Rounded.Bookmarks, R.string.tool_saved, onClick = onSets)
                         }
-                        Tool(Icons.Rounded.Visibility, R.string.board_prompt_title) { promptOpen = true }
+                        Tool(Icons.Rounded.Visibility, R.string.label_back_prompt) { promptOpen = true }
                     }
-                    TrayTabs(tab) { tab = it }
-                    Tray(
+                    TrayTabs(tab.takeUnless { loraTab }, onLoras = { loraTab = true }) { turnTo(it) }
+                    if (loraTab) LoraTray(
+                        loras, board.loras, drag, ::drop, onPlace = { useLora(loraToUse(it)) }, onOpen = { loraOpen = it }, onAll = { allLoras = true }
+                    )
+                    else Tray(
                         tab, state, library, drag, ::drop,
                         onPlace = { place(it.forBoard()) },
                         onNew = { if (tab == CardRow.WHO) personOpen = listOf(null) else creating = newCard(tab) },
-                        onNewClothes = { creating = newCard(CardRow.WHO) },
                         onNewOwn = { creating = newCard(it) }
                     )
                 }
@@ -282,6 +330,7 @@ fun BoardPanel(
             val lift = with(LocalDensity.current) { 44.dp.toPx() }
             Box(Modifier.offset { (drag.position - origin).let { IntOffset((it.x - lift).roundToInt(), (it.y - lift).roundToInt()) } }) {
                 held.card?.let { CardChip(it, state.people) }
+                held.lora?.let { LoraChip(it.name, strength = it.strength) }
                 held.reference?.let { ReferenceThumb(it, Icons.Rounded.Image, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp))) }
             }
         }
@@ -327,6 +376,25 @@ fun BoardPanel(
             )
         }
     }
+    loraOpen?.let { name ->
+        val own = board.loras.firstOrNull { Loras.key(it.name) == Loras.key(name) }
+        val everywhere = shared.firstOrNull { Loras.key(it.name) == Loras.key(name) }
+        LoraSheet(
+            name, onDismiss = { loraOpen = null }, strength = (own ?: everywhere)?.strength, shared = own == null && everywhere != null, missing = loras.lacks(name),
+            onStrength = { useLora(LoraSelection(name, it)) },
+            onAdd = if (own != null || everywhere != null) null else ({ useLora(loraToUse(name)) }),
+            onRemove = if (own == null) null else ({ removeLora(name) })
+        )
+    }
+    if (allLoras) {
+        // One change, however many are picked
+        var chosen by remember { mutableStateOf(board.loras) }
+        LoraPicker(chosen, LoraFor.H3, onDismiss = {
+            allLoras = false
+            val picked = chosen
+            viewModel.changeBoard { it.copy(loras = picked) }
+        }) { chosen = it }
+    }
     creating?.let { card ->
         CardSheet(
             card, stringResource(R.string.card_new),
@@ -342,7 +410,7 @@ fun BoardPanel(
     if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
     if (promptOpen) {
         val full = remember(state, fullTexts, writesFull) { viewModel.toWrite(state)?.let { fullTexts[it.key] } }
-        val prompt = full ?: remember(state) { viewModel.boardJob(state).prompt }
+        val prompt = viewModel.withLoraWords(state, full ?: remember(state) { viewModel.boardJob(state).prompt })
         PromptSheet(
             prompt,
             isFull = full != null,
@@ -377,9 +445,31 @@ fun BoardPanel(
             onMake = { mixes ->
                 surpriseOpen = false
                 onSurprise(mixes)
+            },
+            onPreview = onPreview?.let { make ->
+                { mixes ->
+                    surpriseOpen = false
+                    make(mixes)
+                }
             }
         )
     }
+    if (previewOpen && onPreview != null) PreviewStartSheet(
+        ready = board.cards.isNotEmpty() || state.references.isNotEmpty(),
+        onDismiss = { previewOpen = false },
+        onMake = {
+            previewOpen = false
+            onPreview(null)
+        },
+        onTest = {
+            previewOpen = false
+            onTest()
+        },
+        onShow = {
+            previewOpen = false
+            onShowPreviews()
+        }
+    )
     if (confirmClear) {
         ConfirmDialog(
             title = stringResource(R.string.title_h3_clear_all),
@@ -418,25 +508,36 @@ private fun MomentSwitch(alongside: Boolean, modifier: Modifier = Modifier, onCh
 
 @Composable
 private fun Tool(icon: ImageVector, label: Int, enabled: Boolean = true, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
-        Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(22.dp))
+    StackButton(icon, stringResource(label), onClick, Modifier.heightIn(min = 42.dp).widthIn(min = 48.dp), enabled = enabled)
+}
+
+/** Takes everything off the board: in red, as it's often looked for. */
+@Composable
+private fun ClearButton(enabled: Boolean, onClick: () -> Unit) {
+    StackButton(
+        Icons.Rounded.DeleteSweep, stringResource(R.string.button_clear), onClick, Modifier.heightIn(min = 42.dp).widthIn(min = 48.dp),
+        enabled = enabled, tint = MaterialTheme.colorScheme.error
+    )
+}
+
+/** Something that helps to come up with a scene. */
+@Composable
+private fun Helper(icon: ImageVector, label: Int, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 6.dp), shape = RoundedCornerShape(14.dp),
+        modifier = modifier.height(42.dp)
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        FitText(stringResource(label), MaterialTheme.typography.labelLarge, LocalContentColor.current, Modifier.padding(start = 6.dp))
     }
 }
 
-/** Takes everything off the board: named and in red, as it's often looked for. */
+/** On one line, a little smaller where the phone's letters are large and it wouldn't fit. */
 @Composable
-private fun ClearButton(enabled: Boolean, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = Modifier.height(40.dp)
-    ) {
-        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(22.dp))
-        Text(stringResource(R.string.button_clear), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
-    }
-}
+internal fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) = BasicText(
+    text, modifier, style = style.copy(color = color), maxLines = 1,
+    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+)
 
 /** One row of the board: its name, and its cards or what to put there. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -466,7 +567,7 @@ private fun BoardRow(
             .fillMaxWidth()
             .clip(shape)
             .background(if (lit) look.tone else MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(if (selected) 1.dp else 0.dp, if (selected) look.color else Color.Transparent, shape)
+            .border(if (selected) 1.dp else 0.dp, if (selected) look.onPage() else Color.Transparent, shape)
             .clickable(onClick = onSelect)
             .heightIn(min = 42.dp)
             .padding(horizontal = 4.dp, vertical = 2.dp)
@@ -476,7 +577,7 @@ private fun BoardRow(
             modifier = Modifier.width(56.dp).clip(RoundedCornerShape(8.dp)).background(look.tone).padding(vertical = 1.dp)
         ) {
             Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(18.dp))
-            Text(stringResource(look.label), style = MaterialTheme.typography.labelSmall, color = look.ink, maxLines = 1)
+            FitText(stringResource(look.label), MaterialTheme.typography.labelSmall, look.ink)
         }
         if (cards.isEmpty()) {
             Text(
@@ -565,34 +666,36 @@ private fun CardMenu(
     }
 }
 
-/** The tray's tabs, one for each row, in its colours. */
+/** The tray's tabs, one for each row, in its colours, and with [onLoras] one for the LoRAs; [tab] is null while that's the one. */
 @Composable
-fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
+fun TrayTabs(tab: CardRow?, onLoras: (() -> Unit)? = null, onChange: (CardRow) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        RowLook.entries.forEach { look ->
-            val selected = look.row == tab
-            Text(
-                stringResource(look.label),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) look.ink else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        @Composable
+        fun one(name: String, icon: ImageVector, selected: Boolean, color: Color, tone: Color, ink: Color, page: Color, onClick: () -> Unit) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (selected) look.tone else MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable { onChange(look.row) }
-                    .padding(vertical = 6.dp)
-            )
+                    // Longer names get more room, so all of them can be read on a narrow phone
+                    .weight(name.length + 4f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) tone else MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .selectable(selected, role = Role.Tab, onClick = onClick)
+                    .padding(vertical = 4.dp)
+            ) {
+                Icon(icon, contentDescription = null, tint = if (selected) color else page, modifier = Modifier.size(20.dp))
+                FitText(name, MaterialTheme.typography.labelMedium, if (selected) ink else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
+        RowLook.entries.forEach { look ->
+            one(stringResource(look.label), look.icon, look.row == tab, look.color, look.tone, look.ink, look.onPage()) { onChange(look.row) }
+        }
+        if (onLoras != null) one(stringResource(R.string.label_lora), LoraLook.icon, tab == null, LoraLook.color, LoraLook.tone, LoraLook.ink, LoraLook.onPage(), onLoras)
     }
 }
 
 /**
- * The cards of the row [tab] to drag up or tap. For Who the library's faces, and under them what there is to wear, each
- * scrolling by itself so nobody has to get past all the people to dress them. For How the styles are under camera and
- * light in the same way. Long rows can be looked through at once.
+ * The cards of the row [tab] to drag up or tap: for Who the library's faces. For How the styles are under camera and
+ * light, each scrolling by itself. Long rows can be looked through at once.
  */
 @Composable
 private fun Tray(
@@ -603,7 +706,6 @@ private fun Tray(
     onDrop: () -> Unit,
     onPlace: (Card) -> Unit,
     onNew: () -> Unit,
-    onNewClothes: () -> Unit,
     onNewOwn: (OwnLook) -> Unit
 ) {
     val own = OwnLook.of(tab)
@@ -613,9 +715,6 @@ private fun Tray(
     // The list being looked through as a whole
     var all by remember(tab) { mutableStateOf<TrayList?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (tab == CardRow.WHO) TrayRow(tab, faces, 64.dp, onAll = { all = TrayList.FACES }, last = { NewButton(R.string.people_new, onNew) }) { card ->
-            TrayFace(card, state, Modifier.clickable { onPlace(card) }.dragSource(drag, Held(card), upwards = true, onDrop = onDrop))
-        }
         val chip: @Composable (Card) -> Unit = { card ->
             CardChip(
                 card, state.people,
@@ -625,9 +724,12 @@ private fun Tray(
                     .dragSource(drag, Held(card), upwards = true, onDrop = onDrop)
             )
         }
-        TrayRow(
-            tab, cards, if (tab == CardRow.WHO || own != null) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
-            last = { if (tab == CardRow.WHO) NewButton(R.string.card_new_clothes, onNewClothes) else NewButton(R.string.card_new, onNew) }, one = chip
+        if (tab == CardRow.WHO) TrayRow(tab, faces, 64.dp, onAll = { all = TrayList.FACES }, last = { NewButton(R.string.people_new, onNew) }) { card ->
+            TrayFace(card, state, Modifier.clickable { onPlace(card) }.dragSource(drag, Held(card), upwards = true, onDrop = onDrop))
+        }
+        else TrayRow(
+            tab, cards, if (own != null) 40.dp else 64.dp, onAll = { all = TrayList.CARDS },
+            last = { NewButton(if (tab == CardRow.WEAR) R.string.card_new_clothes else R.string.card_new, onNew) }, one = chip
         )
         if (own != null) {
             TrayRow(tab, apart, 40.dp, onAll = { all = TrayList.OWN }, last = { NewButton(own.new) { onNewOwn(own) } }, one = chip)
@@ -659,7 +761,18 @@ private fun TrayRow(tab: CardRow, cards: List<Card>, height: Dp, onAll: () -> Un
         if (!first && made.size == 1) scroll.animateScrollToItem(made[0])
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(height)) {
-        if (cards.size > MANY) Tool(Icons.Rounded.Search, R.string.tray_all, onClick = onAll)
+        if (cards.size > MANY) {
+            if (height >= 56.dp) Tool(Icons.Rounded.Search, R.string.tray_all, onClick = onAll)
+            // Two rows leave no room for the words under it
+            else Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onAll).padding(start = 6.dp, end = 10.dp)
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.tray_all), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                Text(stringResource(R.string.gallery_filter_all), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         LazyRow(
             state = scroll,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

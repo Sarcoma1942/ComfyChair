@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +48,7 @@ import sh.hnet.comfychair.storage.SurpriseStorage
  * what's on the board. The mixes are shown before anything is made.
  *
  * @param onTry Puts one mix on the board instead
+ * @param onPreview Makes tiny previews of them; null where there are none
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -56,7 +58,8 @@ fun SurpriseSheet(
     still: Boolean,
     onDismiss: () -> Unit,
     onTry: (Surprise.Mix) -> Unit,
-    onMake: (List<Surprise.Mix>) -> Unit
+    onMake: (List<Surprise.Mix>) -> Unit,
+    onPreview: ((List<Surprise.Mix>) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val library by CardLibrary.cards.collectAsState()
@@ -70,36 +73,36 @@ fun SurpriseSheet(
     CardSheetFrame(stringResource(R.string.surprise_title), onDismiss) {
         Text(stringResource(R.string.surprise_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TrayTabs(tab) { tab = it }
+        if (tab == CardRow.WHO && people.isNotEmpty()) {
+            val ids = people.mapTo(HashSet()) { it.id }
+            Heading(stringResource(R.string.surprise_people), ticked = choice.people.count { it in ids }, all = ids.size) { on ->
+                choice = choice.copy(people = if (on) ids else emptySet())
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                people.forEach { person ->
+                    val on = person.id in choice.people
+                    CardChip(person.card(person.id), people, highlighted = on, modifier = Modifier.tick(on) {
+                        choice = choice.copy(people = if (it) choice.people + person.id else choice.people - person.id)
+                    })
+                }
+            }
+            val here = choice.people.count { it in ids }
+            if (here > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.surprise_together), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                (1..minOf(here, Surprise.TOGETHER)).forEach { n ->
+                    FilterChip(selected = choice.together.coerceAtMost(here) == n, onClick = { choice = choice.copy(together = n) }, label = { Text("$n") })
+                }
+            }
+        }
+        if (tab == CardRow.WEAR && people.any { it.id in choice.people && (it.wardrobe.outfits.isNotEmpty() || it.wardrobe.hair.isNotEmpty()) }) {
+            FilterChip(selected = choice.dress, onClick = { choice = choice.copy(dress = !choice.dress) }, label = { Text(stringResource(R.string.surprise_dress)) })
+        }
         tab.sections.forEach { section ->
             val cards = library.filter { !it.isPerson && it.section == section }
-            if (section == "People" && people.isNotEmpty()) {
-                val ids = people.mapTo(HashSet()) { it.id }
-                Heading(stringResource(R.string.surprise_people), ticked = choice.people.count { it in ids }, all = ids.size) { on ->
-                    choice = choice.copy(people = if (on) ids else emptySet())
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    people.forEach { person ->
-                        val on = person.id in choice.people
-                        CardChip(person.card(person.id), people, highlighted = on, modifier = Modifier.tick(on) {
-                            choice = choice.copy(people = if (it) choice.people + person.id else choice.people - person.id)
-                        })
-                    }
-                }
-                val here = choice.people.count { it in ids }
-                if (here > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.surprise_together), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    (1..minOf(here, 3)).forEach { n ->
-                        FilterChip(selected = choice.together.coerceAtMost(here) == n, onClick = { choice = choice.copy(together = n) }, label = { Text("$n") })
-                    }
-                }
-            }
-            if (section == "People" && people.any { it.id in choice.people && (it.wardrobe.outfits.isNotEmpty() || it.wardrobe.hair.isNotEmpty()) }) {
-                FilterChip(selected = choice.dress, onClick = { choice = choice.copy(dress = !choice.dress) }, label = { Text(stringResource(R.string.surprise_dress)) })
-            }
             if (cards.isNotEmpty()) {
                 val ids = cards.mapTo(HashSet()) { it.id }
                 Heading(
-                    stringResource(if (section == "People") R.string.section_people else sectionLabel(section)),
+                    stringResource(sectionLabel(section)),
                     ticked = choice.cards.count { it in ids }, all = ids.size
                 ) { on -> choice = choice.copy(cards = if (on) choice.cards + ids else choice.cards - ids) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -119,6 +122,11 @@ fun SurpriseSheet(
             Text("${choice.count}", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { count(choice.count + 1) }, enabled = choice.count < Surprise.MAX) { Text("+", style = MaterialTheme.typography.titleLarge) }
         }
+        val leftOut = remember(choice, board, people, library) { choice.leftOut(board, people.map { it.card(it.id) }, library) }
+        if (leftOut.isNotEmpty()) Text(
+            stringResource(R.string.surprise_takes_two, leftOut.take(3).joinToString(", ") { it.name } + if (leftOut.size > 3) "…" else ""),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary
+        )
         if (mixes.isEmpty()) {
             Text(stringResource(R.string.surprise_nothing), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -138,6 +146,9 @@ fun SurpriseSheet(
                     )
                 }
             }
+        }
+        if (onPreview != null) FilledTonalButton(onClick = { onPreview(mixes) }, enabled = mixes.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            Text(mixes.size.coerceAtLeast(1).let { pluralStringResource(R.plurals.preview_make, it, it) })
         }
         Button(onClick = { onMake(mixes) }, enabled = mixes.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
             val n = mixes.size.coerceAtLeast(1)

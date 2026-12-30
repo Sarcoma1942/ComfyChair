@@ -3,7 +3,7 @@ package sh.hnet.comfychair.navigation
 import android.net.Uri
 
 /**
- * Navigation routes of the main activity: the generation screens and the Story, Watch, Library, Gallery and Settings tabs.
+ * Navigation routes of the main activity: the generation screens and the Previews, Films, Gallery and Library tabs, and Settings.
  */
 sealed class MainRoute(val route: String) {
     data object TextToImage : MainRoute("text_to_image")
@@ -14,7 +14,12 @@ sealed class MainRoute(val route: String) {
     data object ReferenceToVideo : MainRoute("reference_to_video")
     data object H3Still : MainRoute("h3_still")
     data object Storyboard : MainRoute("storyboard")
+    /** Every film, and the ways to begin one */
+    data object Films : MainRoute("films")
     data object Story : MainRoute("story")
+    /** Tiny previews of H3 clips, opened from Create */
+    data object Previews : MainRoute("previews")
+    data object Test : MainRoute("test")
     data object Watch : MainRoute("watch")
     data object Library : MainRoute("library")
     data object Gallery : MainRoute("gallery")
@@ -40,6 +45,7 @@ sealed class SettingsRoute(val route: String) {
     data object Connection : SettingsRoute("connection_settings")
     data object Generation : SettingsRoute("generation_settings")
     data object MediaPrivacy : SettingsRoute("media_privacy_settings")
+    data object Look : SettingsRoute("look_settings")
     data object Language : SettingsRoute("language_settings")
     data object WorkflowEditor : SettingsRoute("workflow_editor_settings")
 
@@ -57,7 +63,7 @@ sealed class SettingsRoute(val route: String) {
     companion object {
         val all: List<SettingsRoute>
             get() = listOf(
-                Server, Workflows, WorkflowDetail, ServerImport, Connection, Generation, MediaPrivacy, Language, WorkflowEditor,
+                Server, Workflows, WorkflowDetail, ServerImport, Connection, Generation, MediaPrivacy, Look, Language, WorkflowEditor,
                 Backup, Cache, DebugLog, Reset, About, WhatsNew, License, Licenses
             )
     }

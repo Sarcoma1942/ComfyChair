@@ -231,7 +231,6 @@
     <string name="button_restore_defaults">恢复默认设置</string>
 
     <!-- Gallery item strings -->
-    <string name="button_delete_history_item">从历史记录中删除</string>
     <string name="content_description_gallery_video_thumbnail">生成视频缩略图</string>
 
     <!-- Text to Video fragment strings -->
@@ -312,7 +311,6 @@
 
     <!-- Save options -->
     <string name="button_share">分享…</string>
-    <string name="button_save_image">保存</string>
 
     <!-- Gallery selection mode strings -->
     <plurals name="gallery_selected_count">
@@ -321,7 +319,6 @@
     <plurals name="label_gallery_subtitle">
         <item quantity="other">服务器历史（%d 项）</item>
     </plurals>
-    <string name="button_select_all">全选</string>
     <string name="title_delete_selected">从服务器删除？</string>
     <string name="label_deleted_with_selection">将随所选项一起删除</string>
     <string name="msg_delete_job_results">服务器会删除整个任务，因此与此结果一同生成的所有结果都会被删除。</string>
@@ -332,8 +329,6 @@
         <item quantity="other">将从服务器历史中删除 %d 个所选项目。</item>
     </plurals>
     <string name="msg_delete_whole_jobs">同一任务的其他结果也会一并删除。</string>
-    <string name="button_gallery_select">选择项目</string>
-    <string name="button_cancel_selection">取消选择</string>
     <string name="label_item_selected">已选择</string>
     <string name="msg_items_saved_to_gallery">项目已保存到相册</string>
     <string name="error_some_items_failed_to_save">部分项目保存失败</string>
@@ -547,16 +542,11 @@
     <string name="button_edit_this_image">编辑此图像</string>
     <string name="button_animate_it">制作动画</string>
     <string name="button_edit_this_video">编辑此视频</string>
-    <string name="button_carry_on_last_frame">从最后一帧继续</string>
-    <string name="button_add_to_refs">添加到 H3 视频</string>
     <string name="button_edit_this_frame">编辑此帧</string>
     <string name="button_carry_on_this_frame">从这里开始动画</string>
     <string name="error_frame_unreadable">无法读取此帧</string>
     <string name="error_last_frame_unreadable">无法读取最后一帧</string>
     <string name="button_use_as_reference">用作参考图</string>
-    <string name="button_details">详情</string>
-    <string name="button_share_result">分享</string>
-    <string name="button_save_result">保存</string>
     <string name="content_description_result_actions">结果操作</string>
     <string name="content_description_video_actions">视频操作</string>
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
@@ -664,7 +654,6 @@
     <!-- Media viewer action buttons -->
     <string name="media_viewer_delete">删除</string>
     <string name="button_undo">撤销</string>
-    <string name="button_use_as_source">用作来源</string>
     <string name="content_description_copy_value">复制%1$s</string>
     <plurals name="msg_deleted_from_history">
         <item quantity="other">已从历史中删除 %d 项</item>
@@ -1367,8 +1356,6 @@
     <string name="button_save_to_gallery">保存到图库</string>
     <string name="msg_added_to_person">已添加到 %1$s</string>
     <string name="msg_reference_saved">图像已保存到 Pictures/ComfyChair</string>
-    <string name="nav_tab_h3">H3</string>
-    <string name="label_source_still">静态图</string>
     <string name="nav_h3_still">H3 静态图</string>
     <string name="label_h3_still_hint">输入提示词后点击生成，或添加图像或人物作为参考。每个任务生成一张静态图像，保存到 Pictures/ComfyChair</string>
     <string name="h3_create">创作</string>
@@ -1382,8 +1369,6 @@
     <string name="h3_edit_crop_erase">裁剪或擦除</string>
     <string name="h3_edit_continue">从最后一帧继续</string>
     <string name="msg_no_edit_item">请先选择要编辑的图片或视频</string>
-    <string name="button_add_to_h3_still">添加到 H3 图片</string>
-    <string name="button_edit_in_h3">在 H3 中编辑</string>
     <string name="button_sets">已保存</string>
     <string name="button_swap_reference">将 %1$s 换成其他文件</string>
     <string name="msg_reference_swapped">已替换，标签保持不变</string>
@@ -1448,6 +1433,9 @@
     <string name="process_upscale_smooth">放大 2 倍并补帧</string>
     <string name="process_to_film">完成后添加到影片</string>
     <string name="process_hint">在服务器上运行（4x-UltraSharp、RIFE）。结果会出现在图库中。</string>
+    <string name="label_smooth_every_clip">为每个新片段补帧</string>
+    <string name="desc_smooth_every_clip">生成每个视频时将帧数翻倍，影片、故事和冒险中的片段也一样。每个片段会多花一点时间。</string>
+    <string name="msg_smooth_missing">未补帧：服务器上没有补帧模型</string>
     <string name="process_start">开始</string>
     <string name="msg_process_queued">已排队：结果将出现在图库中</string>
     <string name="error_process_failed">无法排队</string>
@@ -1490,28 +1478,31 @@
     <string name="hint_lora_note">它实际的效果、触发词、最佳强度……</string>
 
     <!-- Tabs, cards, Library and Watch -->
-    <string name="tab_watch">观看</string>
     <string name="tab_library">素材库</string>
     <string name="create_images">图片</string>
     <string name="create_videos">其他视频</string>
     <string name="sex_female">女</string>
     <string name="sex_male">男</string>
     <string name="board_who">人物</string>
+    <string name="board_wear">服装</string>
     <string name="board_where">地点</string>
     <string name="board_what">动作</string>
     <string name="board_how">镜头</string>
     <string name="board_sounds">声音</string>
     <string name="board_hint_who">从下方拖一张脸上来</string>
+    <string name="board_hint_wear">点这里选服装和发型</string>
     <string name="board_hint_where">点此选择地点和时代</string>
     <string name="board_hint_what">点此选择动作</string>
     <string name="board_hint_how">拖入镜头、光线或风格</string>
     <string name="board_hint_sounds">点此选择音效和对白</string>
     <string name="board_same_who">人物不变</string>
+    <string name="board_same_wear">服装不变</string>
     <string name="board_same_where">地点不变</string>
     <string name="board_same_what">动作不变</string>
     <string name="board_same_how">画面不变</string>
     <string name="board_same_sounds">声音不变</string>
-    <string name="tray_hint_who">把脸拖上去或点一下；把衣服拖到脸上。</string>
+    <string name="tray_hint_who">把脸拖上去，或点一下</string>
+    <string name="tray_hint_wear">把服装或发型拖到人物上，或点一下</string>
     <string name="tray_hint_what">把动作拖到人物上，或点一下</string>
     <string name="tray_hint">拖上去，或点一下</string>
     <string name="board_thin">H3 喜欢更多细节。试试：%1$s</string>
@@ -1555,6 +1546,7 @@
     <string name="surprise_list">点按其中一个可将它放到卡片上。</string>
     <string name="surprise_again">重新组合</string>
     <string name="surprise_nothing">在上面勾选一些内容即可查看组合。</string>
+    <string name="surprise_takes_two">这些动作需要两个人：%1$s。在“人物”里再勾选一个人，就会加入组合。</string>
     <string name="surprise_failed">有 %1$d 个未能添加。</string>
     <plurals name="surprise_only">
         <item quantity="other">只有 %1$d 种不同的组合。</item>
@@ -1640,7 +1632,8 @@
     <string name="edit_style_carry_on">继续下去</string>
     <string name="library_title">你的卡片</string>
     <string name="library_hint">设置一次，之后拖动即可。点一下可修改。</string>
-    <string name="shelf_people">人物与服装</string>
+    <string name="shelf_people">人物</string>
+    <string name="shelf_wear">服装与发型</string>
     <string name="shelf_places">地点</string>
     <string name="shelf_actions">动作</string>
     <string name="shelf_how">镜头与光线</string>
@@ -1663,8 +1656,6 @@
     <string name="watch_add">添加视频</string>
     <string name="watch_start_all">全部开始</string>
     <string name="watch_adding">正在添加…</string>
-    <string name="watch_added">已添加到“观看”标签</string>
-    <string name="watch_add_to">观看并记笔记</string>
     <string name="watch_clip_name">片段</string>
     <string name="watch_leave">由电脑观看，可以关闭应用。电脑需保持唤醒。</string>
     <string name="watch_status_waiting">未开始</string>
@@ -1740,7 +1731,8 @@
     <string name="photo_button_change">修改此按钮</string>
     <string name="photo_button_name">按钮名称</string>
     <string name="photo_button_look">要看什么</string>
-    <string name="photo_button_look_hint">例如：每个纹身的位置和图案</string>
+    <string name="photo_button_look_hint">用自己的话说就行，例如：每个纹身的位置和图案</string>
+    <string name="photo_button_polish">把我的话说清楚</string>
     <string name="photo_button_section">卡片类型</string>
     <string name="photo_section_person">人物外观</string>
     <string name="photo_reading">正在查看：%1$s</string>
@@ -1849,6 +1841,54 @@
     <string name="clock_soon">正在估算所需时间…</string>
     <string name="clock_waiting">等待中</string>
     <string name="clock_percent">%1$d%%</string>
+    <string name="preview_title">迷你预览</string>
+    <string name="preview_intro">电脑会为你的卡片快速生成多个小版本，每个都不一样。滚动浏览，点一下喜欢的：只有它会按你的尺寸和帧率完整生成。</string>
+    <plurals name="preview_make">
+        <item quantity="other">生成 %1$d 个迷你预览</item>
+    </plurals>
+    <string name="tab_previews">预览</string>
+    <string name="preview_new">新建</string>
+    <string name="preview_from">来自“创建”里的卡片：%1$s</string>
+    <string name="preview_cards_first">先在“创建”里放上卡片</string>
+    <string name="preview_show">查看已有的</string>
+    <string name="preview_starting">正在准备预览…</string>
+    <string name="preview_hint">点一下生成完整视频，长按查看更多。</string>
+    <string name="preview_none">还没有预览。预览由“创建”里的卡片生成。</string>
+    <string name="preview_more">再生成 %1$d 个</string>
+    <string name="preview_more_like">更多类似的</string>
+    <string name="preview_options">预览设置</string>
+    <string name="preview_size">大小</string>
+    <string name="preview_size_about">越小越快，但小的人脸会变差。“最小”适合挑选动作和构图，“较大”适合远景。</string>
+    <string name="preview_size_smallest">最小</string>
+    <string name="preview_across">每行几个</string>
+    <string name="preview_size_tiny">极小</string>
+    <string name="preview_size_small">小</string>
+    <string name="preview_size_larger">较大</string>
+    <string name="preview_close">完整视频</string>
+    <string name="preview_close_about">在完整尺寸下重画多少。越多细节越清晰，但与预览差别越大。</string>
+    <string name="preview_close_most">最接近</string>
+    <string name="preview_close_middle">适中</string>
+    <string name="preview_close_detail">更多细节</string>
+    <string name="preview_count">每次几个</string>
+    <string name="preview_go_on">滚动到底时继续生成</string>
+    <string name="preview_upscaler">电脑上有 H3 放大模型，完整视频会用更快的方式生成。</string>
+    <string name="preview_no_upscaler">电脑上没有 H3 潜空间放大模型，完整视频会慢一些。想加快，请把 LBH-123-AI/Minimax_h3_latent_Upscaler（Hugging Face）的 3D 文件放进 ComfyUI/models/latent_upscale_models。需要 ComfyUI 0.44 或更新版本。</string>
+    <string name="preview_one">预览</string>
+    <string name="preview_coming">预览生成中</string>
+    <string name="preview_failed">预览失败，点一下重试</string>
+    <string name="preview_full_started">接下来生成完整视频</string>
+    <string name="preview_full_making">正在生成完整视频</string>
+    <string name="preview_full_ready">完整视频</string>
+    <string name="preview_full_failed">完整视频失败</string>
+    <string name="preview_full_make">生成完整视频</string>
+    <string name="preview_full_watch">观看完整视频</string>
+    <string name="preview_full_again">重新生成完整视频</string>
+    <string name="preview_full_stop">停止生成完整视频</string>
+    <string name="preview_remove_all">删除这些预览</string>
+    <string name="preview_remove_text">这里的预览会从应用中删除。已生成的完整视频仍保留在图库中。</string>
+    <string name="preview_error">电脑已完成，但没有生成。请再试一次。</string>
+    <string name="preview_other_workflow">预览需要内置的 H3 工作流，或步骤相同的工作流</string>
+    <string name="queue_preview">预览：%1$s</string>
     <string name="queue_film">影片：%1$s</string>
     <string name="queue_writing">Qwen 正在写作</string>
     <string name="queue_watching">Qwen 正在观看片段</string>
@@ -2140,4 +2180,115 @@
     <plurals name="night_ready">
         <item quantity="other">全部 %1$d 部影片都可以观看了。</item>
     </plurals>
+
+    <!-- The layout of the redesign: the dock, what can be done with a picture or clip, Films, Look -->
+    <string name="section_picture">图片</string>
+    <string name="section_others">其他</string>
+    <string name="section_all_films">全部影片</string>
+    <string name="section_cards">卡片</string>
+    <string name="section_watch">观看视频</string>
+    <string name="helper_fill">补充细节</string>
+    <string name="tool_saved">已存</string>
+    <string name="label_options">选项</string>
+    <string name="gallery_select">选择</string>
+    <string name="preview_begin">制作预览</string>
+    <string name="actions_open">接下来？</string>
+    <string name="actions_title">你想做什么？</string>
+    <string name="actions_next">继续加工</string>
+    <string name="actions_keep">保存或分享</string>
+    <string name="actions_about">关于它</string>
+    <string name="actions_others">用其他模型</string>
+    <string name="action_upscale">放大</string>
+    <string name="action_edit">编辑它</string>
+    <string name="action_animate">动起来</string>
+    <string name="action_animate_end">从结尾继续</string>
+    <string name="action_to_film">加入影片</string>
+    <string name="action_to_cards">变成卡片</string>
+    <string name="action_in_picture">用于新图片</string>
+    <string name="action_in_video">用于新视频</string>
+    <string name="action_more">更多</string>
+    <string name="films_start_story">写一个故事</string>
+    <string name="films_start_story_hint">自己写或由它代写，然后拍成影片</string>
+    <string name="films_start_board_hint">一幕一幕地拼起来</string>
+    <string name="films_start_adventure">冒险</string>
+    <string name="films_start_adventure_hint">由你决定接下来发生什么</string>
+    <string name="films_start_night_hint">排好队，睡觉时拍摄</string>
+    <string name="films_going">进行中的故事</string>
+    <string name="title_settings_look">外观</string>
+    <string name="desc_settings_look">浅色或深色、颜色、标签位置</string>
+    <string name="look_phone">跟随手机</string>
+    <string name="look_light">浅色</string>
+    <string name="look_dark">深色</string>
+    <string name="look_wallpaper">使用壁纸颜色</string>
+    <string name="look_wallpaper_about">代替应用自己的配色</string>
+    <string name="look_tabs_top">标签放在顶部</string>
+    <string name="look_tabs_top_about">否则在底部，拇指更容易够到</string>
+    <string name="queue_wall">图片：%1$s</string>
+    <string name="wall_clips">视频</string>
+    <string name="wall_pictures">图片</string>
+    <string name="wall_title">图片墙</string>
+    <string name="wall_intro">描述一张图片，页面就会填满它的各种版本，每张都用你自己的模型和尺寸完整生成。继续往下滑，就会生成更多。</string>
+    <string name="wall_make">填满图片墙</string>
+    <string name="wall_hint">点一下打开，长按保留到图库。</string>
+    <string name="wall_pause">暂停</string>
+    <string name="wall_go_on">继续</string>
+    <string name="wall_across">每行 %1$d 张</string>
+    <string name="wall_keep">保留到图库</string>
+    <string name="wall_unkeep">从图库移除</string>
+    <string name="wall_kept">已放入图库</string>
+    <string name="wall_unkept">已从图库移除</string>
+    <string name="wall_remove">删除这面墙</string>
+    <string name="wall_remove_text">这面墙会从应用中删除。保留的图片仍在图库中，文件仍在电脑上。</string>
+    <string name="wall_error">电脑已完成，但没有生成图片。</string>
+    <string name="wall_no_seed">这个工作流没有种子，每张图片都会一样。请换一个。</string>
+    <string name="wall_coming">图片生成中</string>
+    <string name="wall_lost">无法获取图片，点一下重试</string>
+    <string name="wall_one">图片</string>
+    <string name="wall_one_kept">图片，已在图库中</string>
+    <string name="lora_title">LoRA</string>
+    <string name="lora_row_hint">把 LoRA 拖到这里试试</string>
+    <string name="lora_tray_hint">向上拖动或点按。按住可查看笔记</string>
+    <string name="lora_none">没有找到 LoRA。请放到电脑的 ComfyUI/models/loras 中</string>
+    <string name="lora_none_suit">似乎没有适用于 H3 的。点按“全部”查看</string>
+    <string name="lora_look_again">重新查找</string>
+    <string name="lora_missing">电脑上没有</string>
+    <string name="lora_missing_about">你的电脑上现在没有它，因此会被略过。</string>
+    <string name="lora_from_options">来自选项</string>
+    <string name="lora_shared_about">它是在选项中设置的，用此工作流制作的一切都会使用它。在这里改的强度只对这些卡片有效。</string>
+    <string name="lora_notes">笔记</string>
+    <string name="lora_notes_hint">实际效果、最佳强度、来源……</string>
+    <string name="lora_words">触发词</string>
+    <string name="lora_words_about">使用此 LoRA 时会自动加入提示词</string>
+    <string name="lora_made_for">适用于</string>
+    <string name="lora_for_h3">H3 短片</string>
+    <string name="lora_for_pictures">SDXL 图片</string>
+    <string name="lora_for_other">其他模型</string>
+    <string name="lora_for_unclear">不确定</string>
+    <string name="lora_pick_hint">点按即可使用或取消。最多同时 %1$d 个。</string>
+    <string name="lora_full">已有 %1$d 个 LoRA，放不下更多了。请先移除一个。</string>
+    <string name="lora_in_use">使用中</string>
+    <string name="lora_find">按名称或笔记查找</string>
+    <string name="lora_that_suit">适用的</string>
+    <string name="lora_more">还有 %1$d 个。输入部分名称即可找到。</string>
+    <string name="lora_count">%1$d 个 LoRA</string>
+    <string name="lora_left_out">电脑上没有，已略过：%1$s</string>
+    <string name="lora_compare_about">勾选想试的。你会得到一个不使用它们的预览，以及每个各一个的预览，种子全部相同，所以差别就来自 LoRA。</string>
+    <string name="lora_without">不使用</string>
+    <string name="tab_test">测试</string>
+    <string name="test_title">测试 LoRA</string>
+    <string name="test_new">新测试</string>
+    <string name="test_loras">不同 LoRA</string>
+    <string name="test_strengths">单个，按强度</string>
+    <string name="test_none">看看 LoRA 到底有什么作用。你会得到“创作”里卡片的迷你片段，并排显示，种子全部相同，所以差别就来自 LoRA。可以互相比较几个，也可以用不同强度测试一个。</string>
+    <string name="lora_none_h3">你的 LoRA 看起来都不是为 H3 制作的。可以在“素材库”的 LoRA 里注明每个的用途。</string>
+    <string name="lora_strengths">用哪些强度</string>
+    <string name="lora_strengths_about">选一个。你会得到一个不使用它的预览，以及每个强度各一个，种子全部相同。</string>
+    <string name="lora_use_at">以 %1$s 用在“创作”里</string>
+    <string name="lora_used">%1$s 已放上面板，强度 %2$s</string>
+    <string name="lora_whole_film">其他场景之前与此场景使用相同的 LoRA。也一起更改吗？</string>
+    <string name="lora_library_hint">点按“全部显示”为你的 LoRA 写笔记。有笔记的会显示在这里。</string>
+    <string name="wall_send">生成这个提示词的图片</string>
+    <string name="wall_new">新建一面图片墙</string>
+    <string name="wall_use">把这个提示词放回输入框</string>
+    <string name="prompt_negative_line">负面：%1$s</string>
 </resources>

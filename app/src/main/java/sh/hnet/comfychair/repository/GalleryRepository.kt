@@ -77,7 +77,8 @@ class GalleryRepository private constructor() {
     private var hasLoadedOnce = false
 
     // Track items being deleted to filter them from refresh results
-    private val pendingDeletions = mutableSetOf<String>()
+    // Each job with its files in the output folder, whose listing would show them without the job
+    private val pendingDeletions = mutableMapOf<String, List<String>>()
 
     companion object {
         private const val TAG = "GalleryRepo"
@@ -240,11 +241,13 @@ class GalleryRepository private constructor() {
 
             // Get pending deletions snapshot
             val deletionsSnapshot: Set<String>
+            val filesLeaving: List<String>
             synchronized(pendingDeletions) {
-                deletionsSnapshot = pendingDeletions.toSet()
+                deletionsSnapshot = pendingDeletions.keys.toSet()
+                filesLeaving = pendingDeletions.values.flatten()
             }
 
-            var items = parseHistoryToGalleryItems(historyJson)
+            var items = parseHistoryToGalleryItems(historyJson) + serverId?.let(sh.hnet.comfychair.util.WallMaker::kept).orEmpty()
 
             // Each job's prompt, for the Gallery's search (the server forgets its history on a restart)
             if (context != null && serverId != null) {
@@ -286,7 +289,7 @@ class GalleryRepository private constructor() {
                         val there = server.mapTo(HashSet()) { it.promptId to it.filename }
                         KeptGallery.setGone(context, serverId, known.filter { (it.promptId to it.filename) !in there })
                     }
-                    items = KeptGallery.withOutputFolder(server, names, hidden + deletionsSnapshot.map { it.removePrefix(KeptGallery.OUTPUT_PREFIX) }) {
+                    items = KeptGallery.withOutputFolder(server, names, hidden + filesLeaving) {
                         sh.hnet.comfychair.util.ServerInputs.isVideoName(it)
                     }
                 }
@@ -377,7 +380,7 @@ class GalleryRepository private constructor() {
         val removal = pendingRemoval?.takeIf { it.id == id } ?: return
         pendingRemoval = null
         _undoableDeletion.value = null
-        synchronized(pendingDeletions) { pendingDeletions.removeAll(removal.promptIds) }
+        synchronized(pendingDeletions) { pendingDeletions.keys.removeAll(removal.promptIds) }
         val items = _galleryItems.value.toMutableList()
         // In ascending order, each goes back to its old position
         removal.removed.forEach { items.add(it.index.coerceAtMost(items.size), it.value) }
@@ -407,8 +410,10 @@ class GalleryRepository private constructor() {
 
     /** Jobs out of the gallery, kept out of refreshes until their deletion is settled; returns what was removed. */
     private fun takeOut(promptIds: Set<String>): List<IndexedValue<GalleryItem>> {
-        synchronized(pendingDeletions) { pendingDeletions.addAll(promptIds) }
         val items = _galleryItems.value
+        synchronized(pendingDeletions) {
+            promptIds.forEach { id -> pendingDeletions[id] = KeptGallery.listedFiles(items.filter { it.promptId == id }) }
+        }
         _galleryItems.value = items.filter { it.promptId !in promptIds }
         return items.withIndex().filter { it.value.promptId in promptIds }
     }
@@ -418,6 +423,7 @@ class GalleryRepository private constructor() {
      * server: the user is told and the gallery is refreshed, so they come back.
      */
     private fun deleteOnServer(promptIds: Set<String>, items: List<GalleryItem>) {
+        sh.hnet.comfychair.util.WallMaker.forget(promptIds)
         scope.launch {
             val client = comfyUIClient
             var failed = 0
@@ -437,13 +443,19 @@ class GalleryRepository private constructor() {
                         }
                     }
                     if (success) {
-                        items.filter { it.promptId == promptId }.forEach { MediaCache.evict(MediaCacheKey(it.promptId, it.filename)) }
+                        val gone = items.filter { it.promptId == promptId }
+                        gone.forEach { MediaCache.evict(MediaCacheKey(it.promptId, it.filename)) }
+                        // Its files stay in the output folder, whose listing would bring them back without their job
+                        val files = KeptGallery.listedFiles(gone)
+                        if (files.isNotEmpty() && ctx != null && sid != null) {
+                            withContext(Dispatchers.IO) { KeptGallery.hide(ctx, sid, files) }
+                        }
                     } else {
                         failed++
                     }
                 }
             } finally {
-                synchronized(pendingDeletions) { pendingDeletions.removeAll(promptIds) }
+                synchronized(pendingDeletions) { pendingDeletions.keys.removeAll(promptIds) }
             }
             // Deleted jobs leave the kept gallery too, so they don't come back after a server restart
             val context = applicationContext
@@ -524,6 +536,10 @@ class GalleryRepository private constructor() {
                 if (output.isVideo && output.filename.contains(sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel.STILL_CLIP_PREFIX)) continue
                 // Kept for a storyboard's next scene to carry on from
                 if (output.subfolder == sh.hnet.comfychair.model.FilmGraph.TAIL_FOLDER) continue
+                // Tiny previews have a page of their own
+                if (output.subfolder == sh.hnet.comfychair.model.PreviewGraph.FOLDER) continue
+                // So do the walls of pictures; those kept come from there
+                if (output.subfolder == sh.hnet.comfychair.model.WallGraph.FOLDER) continue
                 items.add(GalleryItem(
                     promptId = promptId,
                     filename = output.filename,

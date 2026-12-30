@@ -392,12 +392,14 @@ object VideoWatcher {
         cancelOnServer(item.promptId ?: return)
     }
 
-    internal suspend fun cancelOnServer(promptId: String) {
+    internal suspend fun cancelOnServer(promptId: String) = cancelOnServer(listOf(promptId))
+
+    internal suspend fun cancelOnServer(promptIds: List<String>) {
         val client = ConnectionManager.clientOrNull ?: return
-        suspendCancellableCoroutine { c -> client.deleteFromQueue(listOf(promptId)) { if (c.isActive) c.resume(Unit) } }
-        // Interrupts this job only, if it's the one running
+        suspendCancellableCoroutine { c -> client.deleteFromQueue(promptIds) { if (c.isActive) c.resume(Unit) } }
+        // Interrupts one of these only, if it's the one running
         val queue = suspendCancellableCoroutine<JSONObject?> { c -> client.fetchQueue { if (c.isActive) c.resume(it) } }
         val running = queue?.optJSONArray("queue_running")?.optJSONArray(0)?.optString(1)
-        if (running == promptId) suspendCancellableCoroutine { c -> client.interruptExecution(promptId) { if (c.isActive) c.resume(Unit) } }
+        if (running != null && running in promptIds) suspendCancellableCoroutine { c -> client.interruptExecution(running) { if (c.isActive) c.resume(Unit) } }
     }
 }

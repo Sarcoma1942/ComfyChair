@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components.cards
 
+import androidx.compose.ui.graphics.luminance
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Female
@@ -67,6 +69,8 @@ enum class RowLook(
 ) {
     WHO(CardRow.WHO, R.string.board_who, R.string.board_hint_who, R.string.board_same_who, R.string.tray_hint_who,
         Icons.Rounded.Person, Color(0xFFFFB59D), Color(0xFF6B2F1C), Color(0xFFFFDBD0)),
+    WEAR(CardRow.WEAR, R.string.board_wear, R.string.board_hint_wear, R.string.board_same_wear, R.string.tray_hint_wear,
+        Icons.Rounded.Checkroom, Color(0xFFFFB0EC), Color(0xFFA01C8E), Color(0xFFFFE3F7)),
     WHERE(CardRow.WHERE, R.string.board_where, R.string.board_hint_where, R.string.board_same_where, R.string.tray_hint,
         Icons.Rounded.Place, Color(0xFF8FD8A8), Color(0xFF1D4D31), Color(0xFFC5F2D1)),
     WHAT(CardRow.WHAT, R.string.board_what, R.string.board_hint_what, R.string.board_same_what, R.string.tray_hint_what,
@@ -93,6 +97,13 @@ enum class OwnLook(val section: String, val row: CardRow, @param:StringRes val s
         fun of(row: CardRow): OwnLook? = entries.firstOrNull { it.row == row }
     }
 }
+
+/** [color] on the page itself rather than on [tone]: too pale for a light one, where the tone stands out. */
+@Composable
+fun RowLook.onPage(): Color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) tone else color
+
+@Composable
+fun OwnLook.onPage(): Color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) tone else color
 
 /** A person's colours: blue for a man, pink for a woman, the Who row's own when it isn't said. */
 class PersonColors(val tone: Color, val ink: Color, val symbol: Color) {

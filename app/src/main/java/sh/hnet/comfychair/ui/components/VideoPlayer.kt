@@ -420,7 +420,7 @@ private fun BoxScope.PreviewPlaybackControls(videoUri: Uri?, knownDurationMs: Lo
     Row(
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         modifier = Modifier
-            .align(Alignment.TopEnd)
+            .align(Alignment.BottomStart)
             .padding(12.dp)
     ) {
         // Play/pause and the time: never shown as checked, only the icon changes

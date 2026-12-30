@@ -1,5 +1,13 @@
 package sh.hnet.comfychair.ui.screens
 
+import androidx.compose.ui.text.style.TextAlign
+import sh.hnet.comfychair.ui.components.cards.rememberLoras
+import sh.hnet.comfychair.ui.components.cards.LoraSheet
+import sh.hnet.comfychair.ui.components.cards.LoraPicker
+import sh.hnet.comfychair.ui.components.cards.LoraLook
+import sh.hnet.comfychair.ui.components.cards.LoraChip
+import sh.hnet.comfychair.model.LoraFor
+import sh.hnet.comfychair.ui.components.cards.onPage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,20 +87,21 @@ fun LibraryScreen() {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp)
     ) {
-        Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.library_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PhotoButtons()
         RowLook.entries.forEach { look ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(22.dp))
+                Icon(look.icon, contentDescription = null, tint = look.onPage(), modifier = Modifier.size(22.dp))
                 Text(
                     stringResource(shelfLabel(look.row)),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(start = 8.dp)
                 )
-                TextButton(onClick = { editing = newCard(look.row) to true }) {
+                // New people have their place beside the faces
+                if (look != RowLook.WHO) TextButton(onClick = { editing = newCard(look.row) to true }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(if (look == RowLook.WHO) R.string.card_new_clothes else R.string.card_new), modifier = Modifier.padding(start = 4.dp))
+                    Text(stringResource(if (look == RowLook.WEAR) R.string.card_new_clothes else R.string.card_new), modifier = Modifier.padding(start = 4.dp))
                 }
             }
             if (look == RowLook.WHO) {
@@ -114,7 +123,7 @@ fun LibraryScreen() {
                         modifier = Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable { personOpen = listOf(null) }.padding(4.dp)
                     ) {
                         Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(32.dp)) }
-                        Text(stringResource(R.string.people_new), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.people_new), style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -125,7 +134,7 @@ fun LibraryScreen() {
             }
             OwnLook.of(look.row)?.let { own ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Icon(own.icon, contentDescription = null, tint = own.color, modifier = Modifier.size(22.dp))
+                    Icon(own.icon, contentDescription = null, tint = own.onPage(), modifier = Modifier.size(22.dp))
                     Text(stringResource(own.shelf), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
                     TextButton(onClick = { editing = newCard(own) to true }) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -139,6 +148,7 @@ fun LibraryScreen() {
                 }
             }
         }
+        LoraShelfPart()
         Spacer(Modifier.size(24.dp))
     }
 
@@ -159,8 +169,30 @@ fun LibraryScreen() {
     if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
 }
 
+/** The LoRAs with a note or words of their own, and the way to all of them. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LoraShelfPart() {
+    val shelf = rememberLoras(LoraFor.H3)
+    var all by remember { mutableStateOf(false) }
+    var opened by remember { mutableStateOf<String?>(null) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Icon(LoraLook.icon, contentDescription = null, tint = LoraLook.onPage(), modifier = Modifier.size(22.dp))
+        Text(stringResource(R.string.lora_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        TextButton(onClick = { all = true }) { Text(stringResource(R.string.tray_all)) }
+    }
+    val noted = shelf.names.filter { shelf.note(it).isNotBlank() }
+    if (noted.isEmpty()) Text(stringResource(R.string.lora_library_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        noted.forEach { name -> LoraChip(name, Modifier.clip(RoundedCornerShape(12.dp)).clickable { opened = name }, note = shelf.note(name)) }
+    }
+    if (all) LoraPicker(null, LoraFor.H3, onDismiss = { all = false })
+    opened?.let { LoraSheet(it, onDismiss = { opened = null }) }
+}
+
 private fun shelfLabel(row: CardRow): Int = when (row) {
     CardRow.WHO -> R.string.shelf_people
+    CardRow.WEAR -> R.string.shelf_wear
     CardRow.WHERE -> R.string.shelf_places
     CardRow.WHAT -> R.string.shelf_actions
     CardRow.HOW -> R.string.shelf_how

@@ -3,24 +3,15 @@ package sh.hnet.comfychair.ui.components.generation
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,28 +21,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.cache.MediaCache
 import sh.hnet.comfychair.cache.MediaCacheKey
 import sh.hnet.comfychair.storage.GalleryTags
+import sh.hnet.comfychair.ui.components.MediaActionsSheet
 import sh.hnet.comfychair.ui.components.MetadataBottomSheet
 import sh.hnet.comfychair.ui.components.SourceMedia
 import sh.hnet.comfychair.ui.components.SourceTarget
 import sh.hnet.comfychair.ui.components.UseAsSource
 import sh.hnet.comfychair.ui.components.loadResultBitmap
 import sh.hnet.comfychair.ui.components.loadResultVideo
+import sh.hnet.comfychair.ui.components.mediaActionGroups
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.GenerationMetadata
 import sh.hnet.comfychair.util.GenerationMetadataLoader
@@ -122,170 +111,88 @@ class ResultMedia(
     }
 }
 
-/** An action that sends the result to another screen (the menu's primary group). */
-class ResultSendAction(val labelRes: Int, @param:DrawableRes val icon: Int, val onClick: () -> Unit)
-
 /**
- * Send actions for an image result: edit it in Image to Image, animate it in Image to Video and, where the screen
- * offers it, use it as a reference image. Each switches screens in one tap and leaves the target's prompt as it is.
+ * Where a result can go from here ([mediaActionGroups]): each switches screens in one tap and leaves the target's prompt
+ * as it is.
  *
- * @param onUseAsReference Null unless Image to Image in Editing mode has a free reference slot
+ * @param onReference Null unless Image to Image in Editing mode has a free reference slot
  */
-fun imageSendActions(
-    onUseAsSource: UseAsSource,
-    load: suspend () -> Bitmap?,
-    onUseAsReference: (() -> Unit)? = null
-): List<ResultSendAction> {
+class ResultSendActions(val send: (SourceTarget) -> Unit, val onReference: (() -> Unit)? = null)
+
+/** Where a picture can go. */
+fun imageSendActions(onUseAsSource: UseAsSource, load: suspend () -> Bitmap?, onUseAsReference: (() -> Unit)? = null): ResultSendActions {
     val loadImage: suspend () -> SourceMedia? = { load()?.let { SourceMedia.Image(it) } }
-    return listOfNotNull(
-        ResultSendAction(R.string.button_edit_this_image, R.drawable.ic_edit) { onUseAsSource(SourceTarget.IMAGE_TO_IMAGE, loadImage) },
-        ResultSendAction(R.string.button_animate_it, R.drawable.ic_animation) { onUseAsSource(SourceTarget.IMAGE_TO_VIDEO, loadImage) },
-        onUseAsReference?.let { ResultSendAction(R.string.button_use_as_reference, R.drawable.ic_add_photo_alternate, it) },
-        ResultSendAction(R.string.button_edit_in_h3, R.drawable.ic_edit) { onUseAsSource(SourceTarget.H3_EDIT_IMAGE, loadImage) },
-        ResultSendAction(R.string.button_add_to_h3_still, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.H3_STILL, loadImage) },
-        ResultSendAction(R.string.button_add_to_refs, R.drawable.ic_add_photo_alternate) { onUseAsSource(SourceTarget.REFERENCE_TO_VIDEO, loadImage) },
-        ResultSendAction(R.string.button_process, R.drawable.ic_auto_awesome) { onUseAsSource(SourceTarget.PROCESS, loadImage) }
-    )
+    return ResultSendActions({ target -> onUseAsSource(target, loadImage) }, onUseAsReference)
 }
 
-/**
- * Send actions for a video result: edit it in Video to Video, or carry on from its last frame in H3 Video.
- * Each switches screens in one tap and leaves the target's prompt as it is.
- */
-fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> SourceMedia?): List<ResultSendAction> =
-    listOf(
-        ResultSendAction(R.string.button_edit_this_video, R.drawable.ic_movie_filter) { onUseAsSource(SourceTarget.VIDEO_TO_VIDEO, loadVideo) },
-        // A new clip in H3 Video that starts exactly where this one ends, with the cards
-        ResultSendAction(R.string.button_carry_on_last_frame, R.drawable.ic_animation) { onUseAsSource(SourceTarget.CARRY_ON, loadVideo) },
-        // Restyle the clip in H3 Video > Edit
-        ResultSendAction(R.string.button_edit_in_h3, R.drawable.ic_movie_filter) { onUseAsSource(SourceTarget.H3_EDIT_VIDEO, loadVideo) },
-        // Upscale or smooth it afterwards (optionally on to a film when done)
-        ResultSendAction(R.string.button_process, R.drawable.ic_auto_awesome) { onUseAsSource(SourceTarget.PROCESS, loadVideo) },
-        // What happens in it written down, as cards
-        ResultSendAction(R.string.watch_add_to, R.drawable.ic_visibility) { onUseAsSource(SourceTarget.WATCH, loadVideo) },
-        // The clip at the end of a film project (Films)
-        ResultSendAction(R.string.button_add_to_film, R.drawable.ic_movie) { onUseAsSource(SourceTarget.FILM, loadVideo) },
-        // The frame the preview is showing, saved to the gallery as an image
-        ResultSendAction(R.string.media_viewer_save_frame, R.drawable.ic_photo_camera) { onUseAsSource(SourceTarget.SAVE_FRAME, loadVideo) }
-    )
+/** Where a clip can go. */
+fun videoSendActions(onUseAsSource: UseAsSource, loadVideo: suspend () -> SourceMedia?): ResultSendActions =
+    ResultSendActions({ target -> onUseAsSource(target, loadVideo) })
 
-/** Send actions for a result of either kind. */
-fun resultSendActions(onUseAsSource: UseAsSource, output: GenerationOutput, loadImage: suspend () -> Bitmap?): List<ResultSendAction> =
+/** Where a result of either kind can go. */
+fun resultSendActions(onUseAsSource: UseAsSource, output: GenerationOutput, loadImage: suspend () -> Bitmap?): ResultSendActions =
     if (output.isVideo) videoSendActions(onUseAsSource) { loadResultVideo(output)?.let { SourceMedia.Video(it, GalleryTags.of(output.promptId, output.filename)) } }
     else imageSendActions(onUseAsSource, loadImage)
 
 /**
- * Actions for the result shown in the preview: one small round toggle FAB in the bottom-end corner that opens a menu
- * upward. The send actions come first; Details, Share and Save sit nearest the thumb. While open, a light scrim
- * covers the preview only; tapping it or Back closes the menu.
+ * The way to everything that can be done with the result shown in the preview: a named button in its corner by the thumb,
+ * which opens the same sheet as in the viewer ([MediaActionsSheet]).
  *
  * @param resultNumber Position of the result among several, for the content description
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.ResultActionsMenu(
     media: ResultMedia,
-    sendActions: List<ResultSendAction>,
+    sendActions: ResultSendActions,
     modifier: Modifier = Modifier,
     resultNumber: Int? = null
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = expanded) { expanded = false }
+    var open by rememberSaveable { mutableStateOf(false) }
 
     var showDetails by remember { mutableStateOf(false) }
     var detailsLoading by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<GenerationMetadata?>(null) }
-
-    // Standard M3 scrim (as under modal sheets), over the preview only, so the result stays recognizable behind the menu
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (expanded) 0.32f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "result actions scrim"
-    )
-    if (scrimAlpha > 0f) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = scrimAlpha))
-                // Catches taps meant for the preview below; Back closes the menu for TalkBack users
-                .pointerInput(Unit) { detectTapGestures { expanded = false } }
-        )
-    }
 
     val description = when {
         resultNumber != null -> stringResource(R.string.content_description_result_actions_numbered, resultNumber)
         media.isVideo -> stringResource(R.string.content_description_video_actions)
         else -> stringResource(R.string.content_description_result_actions)
     }
-    fun act(action: suspend () -> Unit) {
-        expanded = false
-        scope.launch { action() }
-    }
-
-    FloatingActionButtonMenu(
-        expanded = expanded,
+    FilledTonalButton(
+        onClick = { open = true },
+        elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 3.dp),
         modifier = modifier
             .align(Alignment.BottomEnd)
-            .padding(12.dp),
-        horizontalAlignment = Alignment.End,
-        button = {
-            ToggleFloatingActionButton(
-                checked = expanded,
-                onCheckedChange = { expanded = it },
-                // Standard toggle FAB colors (primary container, primary when open), so it stands out on any image
-                containerSize = { 48.dp },
-                // Circle when closed, rounded square when open
-                containerCornerRadius = { progress -> lerp(24.dp, 14.dp, progress) },
-                // A toggle: TalkBack announces its expanded state itself
-                modifier = Modifier.semantics { contentDescription = description }
-            ) {
-                val close = ImageVector.vectorResource(R.drawable.ic_close)
-                val more = ImageVector.vectorResource(R.drawable.ic_more_horiz)
-                val icon by remember(close, more) { derivedStateOf { if (checkedProgress > 0.5f) close else more } }
-                Icon(
-                    painter = rememberVectorPainter(icon),
-                    contentDescription = null,
-                    modifier = Modifier.animateIcon({ checkedProgress })
-                )
-            }
-        }
+            .padding(12.dp)
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = description }
     ) {
-        sendActions.forEach { action ->
-            FloatingActionButtonMenuItem(
-                onClick = { act { action.onClick() } },
-                icon = { Icon(ImageVector.vectorResource(action.icon), contentDescription = null) },
-                text = { MenuItemText(stringResource(action.labelRes)) },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
-        // Secondary group, separated from the send actions by a small gap
-        val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
-        val secondaryContent = MaterialTheme.colorScheme.onSecondaryContainer
-        val gap = if (sendActions.isNotEmpty()) Modifier.padding(top = 6.dp) else Modifier
-        media.loadDetails?.let { load ->
-            FloatingActionButtonMenuItem(
-                onClick = {
-                    act {
-                        showDetails = true
-                        detailsLoading = true
-                        details = load(context)
-                        detailsLoading = false
+        Icon(ImageVector.vectorResource(R.drawable.ic_auto_awesome), contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.actions_open), modifier = Modifier.padding(start = 8.dp))
+    }
+
+    if (open) MediaActionsSheet(
+        mediaActionGroups(
+            isVideo = media.isVideo,
+            use = { target, _ -> sendActions.send(target) },
+            onReference = sendActions.onReference,
+            onSave = {
+                scope.launch {
+                    val messageRes = when {
+                        media.saveToGallery(context) ->
+                            if (media.isVideo) R.string.msg_video_saved_to_gallery else R.string.msg_image_saved_to_gallery
+                        else -> if (media.isVideo) R.string.error_save_video else R.string.error_save_image
                     }
-                },
-                icon = { Icon(ImageVector.vectorResource(R.drawable.ic_info), contentDescription = null) },
-                text = { MenuItemText(stringResource(R.string.button_details)) },
-                modifier = gap,
-                containerColor = secondaryContainer,
-                contentColor = secondaryContent
-            )
-        }
-        FloatingActionButtonMenuItem(
-            onClick = {
-                act {
+                    AppErrors.notify(context, messageRes)
+                }
+            },
+            // The frame the preview is showing
+            onSaveFrame = if (media.isVideo) ({ sendActions.send(SourceTarget.SAVE_FRAME) }) else null,
+            onShare = {
+                scope.launch {
                     val uri = media.shareFile(context)
                     if (uri == null) {
                         val messageRes = if (media.isVideo) R.string.error_share_video else R.string.error_share_image
@@ -297,29 +204,19 @@ fun BoxScope.ResultActionsMenu(
                     }
                 }
             },
-            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_share), contentDescription = null) },
-            text = { MenuItemText(stringResource(R.string.button_share_result)) },
-            modifier = if (media.loadDetails == null) gap else Modifier,
-            containerColor = secondaryContainer,
-            contentColor = secondaryContent
-        )
-        FloatingActionButtonMenuItem(
-            onClick = {
-                act {
-                    val messageRes = when {
-                        media.saveToGallery(context) ->
-                            if (media.isVideo) R.string.msg_video_saved_to_gallery else R.string.msg_image_saved_to_gallery
-                        else -> if (media.isVideo) R.string.error_save_video else R.string.error_save_image
+            onInfo = media.loadDetails?.let { load ->
+                {
+                    scope.launch {
+                        showDetails = true
+                        detailsLoading = true
+                        details = load(context)
+                        detailsLoading = false
                     }
-                    AppErrors.notify(context, messageRes)
                 }
-            },
-            icon = { Icon(ImageVector.vectorResource(R.drawable.ic_download), contentDescription = null) },
-            text = { MenuItemText(stringResource(R.string.button_save_result)) },
-            containerColor = secondaryContainer,
-            contentColor = secondaryContent
-        )
-    }
+            }
+        ),
+        onDismiss = { open = false }
+    )
 
     if (showDetails) {
         MetadataBottomSheet(
@@ -331,9 +228,4 @@ fun BoxScope.ResultActionsMenu(
             }
         )
     }
-}
-
-@Composable
-private fun MenuItemText(text: String) {
-    Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }

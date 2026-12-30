@@ -92,7 +92,7 @@ private fun SourceSwitch(screen: MainRoute, modifier: Modifier = Modifier, enabl
     }
 }
 
-/** What makes it, at the top of Create: MiniMax H3, or the image (SDXL and others) and video workflows. */
+/** Which of the other models' kinds, at the top of Create's Others: the image (SDXL and others) or the video workflows. */
 @Composable
 fun MakerSwitch(screen: MainRoute) {
     val open = LocalOutputTabNavigator.current
@@ -100,7 +100,7 @@ fun MakerSwitch(screen: MainRoute) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).selectableGroup()
     ) {
-        listOf(OutputTab.H3 to R.string.nav_tab_h3, OutputTab.STORY to R.string.nav_storyboard, OutputTab.IMAGE to R.string.create_images, OutputTab.VIDEO to R.string.create_videos).forEach { (tab, label) ->
+        listOf(OutputTab.IMAGE to R.string.create_images, OutputTab.VIDEO to R.string.create_videos).forEach { (tab, label) ->
             FilterChip(
                 selected = screen.outputTab == tab,
                 onClick = { if (screen.outputTab != tab) open(tab) },

@@ -40,7 +40,7 @@ val OutputTab.sources: List<ScreenSource>
         )
         // MiniMax H3: stills and clips from references and People
         OutputTab.H3 -> listOf(
-            ScreenSource(R.string.label_source_still, MainRoute.H3Still),
+            ScreenSource(R.string.section_picture, MainRoute.H3Still),
             ScreenSource(R.string.label_source_video, MainRoute.ReferenceToVideo)
         )
         OutputTab.STORY -> listOf(ScreenSource(R.string.nav_storyboard, MainRoute.Storyboard))
@@ -49,6 +49,13 @@ val OutputTab.sources: List<ScreenSource>
 /** The tab a generation screen belongs to; null for other routes. */
 val MainRoute.outputTab: OutputTab?
     get() = OutputTab.entries.firstOrNull { tab -> tab.sources.any { it.route == this } }
+
+/** Whether the screen has its tab's source switch at its top: H3's only while editing, as Create has them at the bottom. */
+fun MainRoute.showsSourceSwitch(editing: Boolean): Boolean = when (outputTab) {
+    OutputTab.IMAGE, OutputTab.VIDEO -> true
+    OutputTab.H3 -> editing
+    else -> false
+}
 
 fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.TextToImage.route -> MainRoute.TextToImage
@@ -60,6 +67,9 @@ fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.H3Still.route -> MainRoute.H3Still
     MainRoute.Storyboard.route -> MainRoute.Storyboard
     MainRoute.Story.route -> MainRoute.Story
+    MainRoute.Films.route -> MainRoute.Films
+    MainRoute.Previews.route -> MainRoute.Previews
+    MainRoute.Test.route -> MainRoute.Test
     MainRoute.Watch.route -> MainRoute.Watch
     MainRoute.Library.route -> MainRoute.Library
     MainRoute.Gallery.route -> MainRoute.Gallery

@@ -56,7 +56,7 @@ import sh.hnet.comfychair.ui.components.generation.rememberPhoto
 
 /** A new, empty card for [row]; something people do or wear is said of whoever it's given to. */
 fun newCard(row: CardRow): Card =
-    Card(CardLibrary.newId(), row.mainSection, "", if (row == CardRow.WHO || row == CardRow.WHAT) "${Card.SUBJECT} " else "")
+    Card(CardLibrary.newId(), row.mainSection, "", if (row == CardRow.WEAR || row == CardRow.WHAT) "${Card.SUBJECT} " else "")
 
 /** A new, empty card with [look]: a whole style, or a time. */
 fun newCard(look: OwnLook): Card = newCard(look.row).copy(section = look.section)
@@ -66,19 +66,23 @@ fun Card.forBoard(): Card = copy(id = CardLibrary.newId())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CardSheetFrame(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun CardSheetFrame(title: String, onDismiss: () -> Unit, footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            content()
+        Column(Modifier.fillMaxWidth().imePadding()) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = if (footer == null) 24.dp else 8.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                content()
+            }
+            // Always in sight, however long the rest is
+            if (footer != null) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) { footer() }
         }
     }
 }

@@ -44,7 +44,7 @@ import sh.hnet.comfychair.util.TextWriter
  * field to be read and changed, and the user's own are one tap away until the sheet is closed.
  *
  * @param key What is being described, so its answer finds its way back
- * @param section The prompt section it's for, or [Polish.PERSON]
+ * @param section The prompt section it's for, [Polish.PERSON] or [Polish.LOOK]
  * @param pictures What the person looks like, for the model to see
  * @param onName A name for it, from the model
  */
@@ -60,6 +60,10 @@ fun PolishWords(
     pictures: List<File> = emptyList(),
     /** Something done to somebody else */
     aimed: Boolean = false,
+    /** What the button says before anything is written */
+    label: Int = R.string.polish_button,
+    /** What the model is asked about the user's own words */
+    question: (String) -> String = { Polish.question(section, name, it, seen = pictures.isNotEmpty(), aimed = aimed) },
     onName: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -112,7 +116,7 @@ fun PolishWords(
                 onClick = {
                     val rough = (if (again) other else null) ?: words
                     TextWriter.start(
-                        context, jobKey, Polish.question(section, name, rough, seen = pictures.isNotEmpty(), aimed = aimed), pictures,
+                        context, jobKey, question(rough), pictures,
                         JSONObject().put("section", section).put("rough", rough).toString(), Polish.MAX_LENGTH, Polish.FOLDER
                     )
                 },
@@ -120,7 +124,7 @@ fun PolishWords(
             ) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (again) R.string.polish_again else R.string.polish_button))
+                Text(stringResource(if (again) R.string.polish_again else label))
             }
             other?.let { version ->
                 TextButton(onClick = {

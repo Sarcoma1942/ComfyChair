@@ -12,6 +12,7 @@ import org.json.JSONObject
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Server
 import sh.hnet.comfychair.util.DebugLogger
+import sh.hnet.comfychair.ui.theme.AppLook
 import sh.hnet.comfychair.util.GridStep
 import sh.hnet.comfychair.util.Obfuscator
 import sh.hnet.comfychair.util.SharpVideo
@@ -263,6 +264,7 @@ class BackupManager(private val context: Context) {
             put("autoConnectEnabled", prefs.getBoolean("autoConnect", true))
             put("livePreviewEnabled", prefs.getBoolean("live_preview_enabled", true))
             put("viewerLoop", prefs.getBoolean("viewer_loop", true))
+            put("smoothEveryClip", AppSettings.isSmoothEveryClip(context))
             put("viewerSharpening", AppSettings.isViewerSharpen(context))
             val look = AppSettings.getViewerLook(context)
             put("viewerSharpenAmount", look.amount)
@@ -278,6 +280,9 @@ class BackupManager(private val context: Context) {
             put("disabledWorkflows", JSONArray(prefs.getStringSet("disabled_workflows", null).orEmpty().sorted()))
             put("promptSpellCheckEnabled", prefs.getBoolean("prompt_spell_check", false))
             put("galleryStep", AppSettings.getGalleryStep(context).name)
+            put("lookBrightness", AppSettings.getBrightness(context).name)
+            put("lookWallpaperColours", AppSettings.isWallpaperColours(context))
+            put("lookTabsOnTop", AppSettings.isTabsOnTop(context))
         }
     }
 
@@ -424,6 +429,10 @@ class BackupManager(private val context: Context) {
         if (json.has("viewerLoop")) {
             editor.putBoolean("viewer_loop", json.optBoolean("viewerLoop", true))
         }
+        if (json.has("lookBrightness")) editor.putString("look_brightness", json.optString("lookBrightness"))
+        if (json.has("lookWallpaperColours")) editor.putBoolean("look_wallpaper_colours", json.optBoolean("lookWallpaperColours", false))
+        if (json.has("lookTabsOnTop")) editor.putBoolean("look_tabs_on_top", json.optBoolean("lookTabsOnTop", false))
+        if (json.has("smoothEveryClip")) editor.putBoolean("smooth_every_clip", json.optBoolean("smoothEveryClip", false))
         if (json.has("viewerSharpening")) {
             editor.putBoolean("viewer_sharpening", json.optBoolean("viewerSharpening", true))
         }
@@ -465,6 +474,7 @@ class BackupManager(private val context: Context) {
         }
 
         editor.apply()
+        AppLook.ensureLoaded(context, again = true)
     }
 
     private fun restoreScreenPreferencesV4(json: JSONObject, serverIdMapping: Map<String, String>) {

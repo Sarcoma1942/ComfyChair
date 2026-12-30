@@ -151,6 +151,7 @@ fun PromptDock(
             composition = presetUiState.compositionOf(state.positivePrompt),
             leading = { PromptLibraryButton(state.positivePrompt, presetViewModel, presetUiState) }
         )
+        if (hasNegative) NegativeLine(state.negativePrompt) { editorTab = PromptTab.NEGATIVE }
     } else {
         PromptComposer(
             text = state.negativePrompt,
@@ -231,6 +232,29 @@ private fun PromptComposer(
             } else {
                 Spacer(Modifier.width(12.dp))
             }
+        }
+    }
+}
+
+/** The negative prompt under the positive one, in a single line: behind the editor's tabs alone it wasn't found. */
+@Composable
+private fun NegativeLine(text: String, onOpen: () -> Unit) {
+    Surface(
+        onClick = onOpen,
+        shape = ComposerShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+    ) {
+        Row(modifier = Modifier.heightIn(min = 40.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = if (text.isBlank()) stringResource(R.string.hint_negative_prompt) else stringResource(R.string.prompt_negative_line, text.trim()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

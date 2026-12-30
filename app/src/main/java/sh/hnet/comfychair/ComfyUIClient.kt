@@ -44,6 +44,7 @@ import sh.hnet.comfychair.util.NodeErrors
 import sh.hnet.comfychair.util.Obfuscator
 import sh.hnet.comfychair.util.ProgressTrackingRequestBody
 import sh.hnet.comfychair.util.ProgressTrackingResponseBody
+import sh.hnet.comfychair.util.SmoothEveryClip
 
 /**
  * ComfyUIClient - Handles communication with ComfyUI server
@@ -946,6 +947,19 @@ class ComfyUIClient(
     fun submitPrompt(
         workflowJson: String,
         front: Boolean = false,
+        callback: (success: Boolean, promptId: String?, errorMessage: String?, failureType: ConnectionFailure, skippedOutputs: List<String>) -> Unit
+    ) {
+        // Every job goes by here, whichever screen or film it's from
+        if (context != null && SmoothEveryClip.wanted(context, workflowJson)) {
+            smoothing.launch { postPrompt(SmoothEveryClip.apply(context, this@ComfyUIClient, workflowJson), front, callback) }
+        } else postPrompt(workflowJson, front, callback)
+    }
+
+    private val smoothing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private fun postPrompt(
+        workflowJson: String,
+        front: Boolean,
         callback: (success: Boolean, promptId: String?, errorMessage: String?, failureType: ConnectionFailure, skippedOutputs: List<String>) -> Unit
     ) {
         DebugLogger.i(TAG, "Submitting prompt${if (front) " (front of queue)" else ""}")

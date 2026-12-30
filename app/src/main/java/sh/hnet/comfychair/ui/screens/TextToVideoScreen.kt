@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -118,12 +120,7 @@ fun TextToVideoScreen(
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
-        GenerationTopBar(
-            screen = MainRoute.TextToVideo,
-            ownerId = ownerId,
-            generationViewModel = generationViewModel
-        )
-
+        Spacer(Modifier.height(8.dp))
         GenerationPreviewArea {
             Box(
                 modifier = Modifier
@@ -204,6 +201,8 @@ fun TextToVideoScreen(
                 ScreenJobStatus(ownerId, generationViewModel)
             }
         }
+        // Under what it makes, by the thumb
+        GenerationTopBar(MainRoute.TextToVideo)
 
         // The prompt; tapping it opens the full-screen editor (absent for workflows without prompts)
         PromptDock(

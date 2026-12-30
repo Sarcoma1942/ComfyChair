@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Finish
 import sh.hnet.comfychair.model.Scene
@@ -171,8 +172,6 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
     Column(Modifier.fillMaxSize()) {
         GenerationTopBar(
             screen = MainRoute.Storyboard,
-            ownerId = StoryboardViewModel.OWNER_ID,
-            generationViewModel = generationViewModel,
             title = { StoryboardMenu(board, boards, viewModel, onStory = { navigate(MainRoute.Story) }, onFilm = { showFilm = true }, onCheck = { checkOpen = true }) }
         )
         if (!typing) {
@@ -237,6 +236,16 @@ fun StoryboardScreen(generationViewModel: GenerationViewModel, viewModel: Storyb
             text = { Text(stringResource(R.string.period_whole_film_text)) },
             confirmButton = { TextButton(onClick = { viewModel.changeTime(all = true) }) { Text(stringResource(R.string.period_whole_film)) } },
             dismissButton = { TextButton(onClick = { viewModel.changeTime(all = false) }) { Text(stringResource(R.string.period_this_scene)) } }
+        )
+    }
+    val loraChange by viewModel.loraChange.collectAsState()
+    loraChange?.let { change ->
+        AlertDialog(
+            onDismissRequest = { viewModel.changeLoras(all = false) },
+            title = { Text(change.loras.joinToString(", ") { Loras.label(it.name) }.ifEmpty { stringResource(R.string.label_no_loras) }) },
+            text = { Text(stringResource(R.string.lora_whole_film)) },
+            confirmButton = { TextButton(onClick = { viewModel.changeLoras(all = true) }) { Text(stringResource(R.string.period_whole_film)) } },
+            dismissButton = { TextButton(onClick = { viewModel.changeLoras(all = false) }) { Text(stringResource(R.string.period_this_scene)) } }
         )
     }
     removing?.let { gone ->

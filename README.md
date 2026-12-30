@@ -18,6 +18,68 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 331:** **The prompt stays under the wall of pictures.** Change it a little or completely, tap the arrow, and the wall goes on with the new one. Each prompt is written out between two lines above its own pictures, so you can see where one ends and the next begins.
+  - What was still waiting for the old prompt is dropped, so the new one starts straight away.
+  - Going back to an earlier prompt: the pen beside it on the wall puts it in the bar again. A tap on a long prompt shows all of it.
+  - **The negative prompt has its own line** under the prompt, on the wall and in **Create > Others**. It's only there for workflows that have one.
+  - A new wall, the other walls and Delete are under the three dots. Pause and how many across are beside Clips and Pictures.
+  - The wall stays where you left it, and opens at your last prompt.
+- **Build 329:** **No more empty line above the tabs.** The queue and the settings are now at the end of the tabs, and stay put when you push the tabs along. The row above the tabs is only there when a page has buttons of its own for it, such as New, Across and Delete on a wall of pictures, so the page gets that room the rest of the time. The queue's button shows how many jobs are waiting or running.
+- **Build 326:** **A Test tab.** See side by side what a LoRA does, in tiny clips of your cards on Create, all with the same seed. Tap **New test** and pick one of two:
+  - **Different LoRAs:** one clip without any and one with each you tick. This was under Previews before; the comparisons you made there have moved here.
+  - **One, by strength:** one clip without it and one at each strength, 0.40 to 1.20 to start with, so you can spot the best one.
+  - Hold a clip and tap **Use it at 0.60 on Create** (or whichever it is) to put that LoRA on your board at that strength. Tap a clip to have it made in full.
+  - Your tests stay there, each by the name of its LoRA. They're in the backup.
+  - The main tabs can be pushed along when they don't all fit, at the bottom or along the top.
+  - The button that starts previews stays in sight, however long the page over it is.
+- **Build 317:** **LoRAs on the board.** Create has a new **LoRA** row, and a **LoRA** tab beside the others under it. Drag a LoRA up, or tap it, and what you make next has it. Tap it on the board to change its strength. Drag it to the bin, or tap its ×, to take it off. Up to five at a time.
+  - **Notes on every LoRA.** Hold one in the tray, or tap it on the board, and write down what it really does. The note shows on the LoRA itself, and you can search by it. (Notes were there since build 57, but only deep in Options. The ones you wrote are still there.)
+  - **Words it listens for.** If a LoRA needs a trigger word, type it once and it goes into the prompt by itself whenever that LoRA is used.
+  - **Compare LoRAs with Tiny previews.** In **Previews**, tick the ones you want to try. You get one tiny clip without them and one with each, all with the same seed and with their names on, so what differs is the LoRA.
+  - **Films, stories and adventures too.** Each scene can have its own. Change a scene's LoRAs and the app asks if you want them in the whole film. A story has them beside its time and place, and an adventure when you begin one.
+  - **The picture wall** has a LoRA button next to **Fill the wall**.
+  - **Only those that fit are offered.** H3 LoRAs do nothing for SDXL and the other way round, so the app goes by the file's name and what's written in the file. Where it can't tell, the LoRA is shown everywhere until you say what it's for. **All** always shows every one.
+  - A LoRA your PC no longer has is crossed out and left out, instead of the whole clip failing. LoRAs set in H3's Options still count, and are shown on the board.
+  - **Library** has a LoRA shelf at the end, for reading and writing notes. It's all in the backup.
+- **Build 314:** **Walls of pictures.** The **Previews** tab now has **Clips** and **Pictures**. Under Pictures, describe something, choose your image workflow (SDXL, say) and tap **Fill the wall**. The page fills with takes on it, each made in full at your own size, and more are made as you scroll.
+  - Tap a picture to see it large, and swipe to the next. Everything you can do with a picture is there too: upscale, edit, animate and the rest.
+  - **Hold a picture to keep it in the Gallery.** The others stay on the wall only, so the Gallery doesn't fill up with them. Their files are in `comfychair_wall` in your PC's output folder, and the app never deletes those.
+  - It uses the same prompt, workflow, size and LoRAs as **Create > Others**. **New** begins another wall and keeps the old one.
+  - Only four pictures are queued at a time, and none while you're not looking at the wall. **Pause** stops it.
+  - The walls are in the backup.
+- **Build 311:** **What you delete from the Gallery stays deleted.** A picture or clip the app had made could turn up again after the next refresh, because its file is still in your PC's output folder. As before, deleting only takes it out of the app: the file itself stays on the PC.
+  - **Turn into cards** now takes you straight to the clip in **Library > Watch a video**, ready to be watched and turned into cards.
+- **Build 306:** **The whole app has been laid out again**, with a new look. Everything it could do is still there, and the buttons now say what they do.
+  - **The tabs are at the bottom, by your thumb:** Create, Previews, Films, Gallery and Library. The row above them has the parts of the tab you're in, or the page's own buttons, with the queue and the settings always at its end. If you'd rather have them at the top, there's a switch in **Settings > Look**.
+  - **Create** has Video, Picture, Edit and Others. Others is where the older image and video screens are. **Fill it in**, **Surprise me** and **Previews** are always in the same place under the board, and Undo, Clear, Saved and Options have their names on them.
+  - **Films is a page of its own.** Begin a story, a storyboard, an adventure or tonight's films from there, carry on with a story, and watch the films you've made. Story and Storyboard are next to it. It was behind a button in the Gallery.
+  - **One menu for everything you can do with a picture or a video.** Open it and Save, Upscale, Edit, To film or Animate, and More are along the bottom. **More**, or a long hold, has the rest in groups: take it further, keep it or share it, and about it. Your newest result on Create has the same menu under **What next?**
+  - **Animate** on a picture now uses H3, starting exactly from that picture. The older Image to Video is still in the menu, under **With the other models**.
+  - **Library** has your cards and **Watch a video** side by side.
+  - **New colours and lettering**, light or dark along with your phone. **Settings > Look** lets you choose one of them, or go back to your wallpaper's colours. The backup has these too.
+- **Build 304:** **Tiny previews have their own tab.** **Previews** is at the top, right beside Create. All your previews are there, and **New** makes more from the cards you have on Create, so you no longer have to look for the button there (it's still there too). The number on the tab counts the previews and full clips on their way.
+  - **They're smaller too.** Your PC now makes them at half the size it did, and there's an even smaller **Smallest** in the settings, a quarter of what it was. That's quicker, but faces far away get rougher. If a full clip comes out soft, choose **More detail** or a larger size. Previews are shown three across instead of two, and you can choose two, three or four.
+- **Build 295:** **Surprise me: the people you tick do things together.** Tick two or three people and they're all in each mix, sharing the action, instead of taking turns alone. A hug is one hug between them, so H3 has no reason to make up somebody to be hugged.
+  - It works for your own cards too: hugs, kisses, slow dances, holding hands and anything done to "someone" name both people, on Create as well.
+  - **How many of them in each** still lets you choose fewer. A hug always gets two, even when you choose one.
+  - With only one person ticked, actions that take two are left out, and the sheet tells you which.
+  - When one does something to the other, such as a pat on the back, you get a mix each way round.
+- **Build 289:** **Smooth every new clip.** One switch, and every video is made with twice the frames, so you needn't do it by hand afterwards. It's in **Settings > Generation**, and under **Upscale / smooth** on any video. It's off until you turn it on.
+  - It counts for single clips and for those in films, stories and adventures, and for the whole clip you get from a tiny preview. Scenes still carry on from the clip as H3 made it.
+  - It doubles the frame rate the clip would have had: 24 becomes 48, and 48 becomes 96. If that's more than you need, set **Frame rate** to 24 in H3's options.
+  - It's done by your PC as part of making the clip, with the same model as **Smooth motion**. The backup has it too.
+- **Build 288:** **Tiny previews: pick a clip before your PC makes it in full.** With your cards on Create, tap **Tiny previews** and your PC makes several small, quick takes of them. They play in a page you scroll through, and more are made when you reach the end. Tap one you like and only that one is made in full, at your own size and frame rate, with the upscaling you've set. It goes to the front of the queue; the ring shows how far it is, and another tap plays it.
+  - The full clip is made out of the preview itself, not from its seed: the same seed at another size gives another clip. People, movement, camera and timing should stay as they were and the sound is the same, while small details are drawn anew. **Preview settings** has how close it stays, how small previews are and how many come at a time.
+  - Hold a preview to hear it, make more like it, stop its full clip or delete it. **Surprise me** can make tiny previews of its mixes too; once there are cards on the board, its button is just the dice.
+  - Full clips are made quicker with the 3D file of [Minimax_h3_latent_Upscaler](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler) in `ComfyUI/models/latent_upscale_models` (ComfyUI 0.44 or newer). Without it they're made a slower way.
+  - Previews stay out of the Gallery and full clips go in it. The previews are in the backup too.
+- **Build 287:** **Say it your own way under Make cards from a picture.** In the Library, make a **New button**, or hold one to change it. Type what it should look for however it comes out, then tap **Make my wording clear**. Qwen works out what you mean and turns it into a clear request: "there shoos n that" becomes the style, colour, material and laces of their shoes. If the button has no name yet, it gets one. Change the new words as you like, have them written again, or go **Back to my words**.
+- **Build 285:** **Info lists the steps, scheduler and size for H3 clips too.** With the size the clip was made at, you also see the file's own size when it was upscaled.
+- **Build 278:** **Clothing has its own tab and colour.** Clothes and hair are no longer mixed in with the people under Who. They have a magenta **Clothing** tab, and a row of their own on the board, so you can see at a glance who's there and what they have on. Drop clothes on a face as before, and the card shows who's wearing them. It's the same in the Library, Watch, Surprise me and the Gallery's **Find by cards**. Your cards are all still there; they've just moved.
+- **Build 275:** **Choose your own adventure films.** On the Story tab, tap **Choose your own adventure**, or **New adventure** in the menu with your stories. Say what it's about in a line, tap your hero and anyone else from your library, and pick how long it should be. The first page is written and filmed, stops where something has to be decided, and shows two or three choices over its last picture. The next page is made from what you pick.
+  - Not every choice is a good one. Some cost you, and one can end the story badly. You can always go back and choose again, and pages you've already seen play at once.
+  - **Something else…** lets you type your own move.
+  - When it's over, **Make it one film** joins the way you took. It's listed under **Films** in the Gallery too. Adventures are in the backup.
 - **Build 272:** **The Info button shows the whole prompt.** It used to stop after five lines. The model, seed and the other settings now come first, and the prompt follows underneath in full, over the whole width. **File info** works for videos again too; it could say "Couldn't read this file".
 - **Build 266:** **Sharpen has learned real faces, and there's a lot more to play with.** The small AI network was made for cartoons. It has now been taught on 2,800 real photos, mostly of people, so eyes, hair and skin come out clearly crisper. The new button next to **Sharpen** opens all of its controls:
   - **Clean up** smooths blocky and noisy patches as it sharpens, so higher amounts look less gritty.
@@ -241,6 +303,7 @@ A new **Refs** option on the Video tab, beside Text, Image and Video.
 ### Upscale and frame interpolation
 These are settings in the bundled Reference to Video workflow and in the included Image to Video workflow.
 - **Frame rate:** MiniMax H3 renders at 24 fps. Setting 48 doubles it with frame interpolation, 72 triples it, and 24 turns interpolation off. Other values snap to a multiple of 24, so the sound stays in sync.
+- **Smooth every new clip** (Settings > Generation): twice the frames for every video of every workflow, on top of the frame rate that is set.
 - **Interpolation model:** a dropdown listing the files in `models/frame_interpolation` (RIFE or FILM). It uses ComfyUI core's `FrameInterpolate` node, not the RIFE VFI custom node.
 - **Upscale:** an on/off toggle plus an **Upscale model** dropdown listing `models/upscale_models` (e.g. 4x-UltraSharp). It's followed by **Scale after upscale** (0.5 after a 4x model = 2x overall).
 

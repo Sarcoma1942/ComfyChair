@@ -44,7 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -100,7 +99,7 @@ import sh.hnet.comfychair.ui.components.generation.RecipeChips
 import sh.hnet.comfychair.ui.components.generation.ResultActionsMenu
 import sh.hnet.comfychair.ui.components.generation.ResultMedia
 import sh.hnet.comfychair.ui.components.generation.ScreenJobStatus
-import sh.hnet.comfychair.ui.components.generation.SourceResultPill
+import sh.hnet.comfychair.ui.components.generation.ResultButton
 import sh.hnet.comfychair.ui.components.generation.SourceResultSwitcher
 import sh.hnet.comfychair.ui.components.generation.SourceSheet
 import sh.hnet.comfychair.ui.components.generation.PeopleSheet
@@ -277,19 +276,7 @@ fun ReferenceToVideoScreen(
         val onShowSourceChange = { source: Boolean ->
             referenceToVideoViewModel.onViewModeChange(if (source) ReferenceToVideoViewMode.SOURCE else ReferenceToVideoViewMode.PREVIEW)
         }
-        GenerationTopBar(
-            screen = if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo,
-            ownerId = ownerId,
-            generationViewModel = generationViewModel,
-            editing = uiState.editMode,
-            leading = {
-                SourceResultPill(
-                    showSource, onShowSourceChange, resultThumb, resultPending,
-                    backLabel = stringResource(if (uiState.boardMode && uiState.board.own?.on != true) R.string.label_back_cards else R.string.label_back_prompt),
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-            }
-        )
+        Spacer(Modifier.height(8.dp))
 
         // While the prompt is typed over the keyboard, it gets the room
         val typing = typingOwnPrompt(uiState)
@@ -310,7 +297,7 @@ fun ReferenceToVideoScreen(
                     onShowSourceChange = onShowSourceChange,
                     sourceThumb = sourceThumb,
                     resultThumb = resultThumb,
-                    // The way between the two is in the bar above: the cards need the whole area
+                    // The way between the two is beside Generate: the cards need the whole area
                     floatingThumb = false,
                     source = { _ ->
                         if (uiState.boardMode) {
@@ -334,6 +321,15 @@ fun ReferenceToVideoScreen(
                                             }
                                         }
                                     }
+                                },
+                                onPreview = if (still) null else { mixes ->
+                                    Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
+                                    referenceToVideoViewModel.makePreviews(mixes) { if (isScreenVisible) navigate(MainRoute.Previews) }
+                                },
+                                onShowPreviews = { navigate(MainRoute.Previews) },
+                                onTest = {
+                                    sh.hnet.comfychair.util.PreviewMaker.askTest(true)
+                                    navigate(MainRoute.Test)
                                 }
                             )
                         } else Column(Modifier.fillMaxSize()) {
@@ -454,6 +450,7 @@ fun ReferenceToVideoScreen(
                 )
             }
         }
+        if (uiState.editMode) GenerationTopBar(if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo)
 
         // With cards there's nothing to type
         if (!uiState.boardMode) PromptDock(
@@ -489,7 +486,14 @@ fun ReferenceToVideoScreen(
             optionsOpen = showOptionsSheet,
             onOpenOptions = { showOptionsSheet = true },
             isUploading = uiState.isUploading,
-            submit = submitJob
+            submit = submitJob,
+            leading = {
+                ResultButton(
+                    showSource, onShowSourceChange, resultThumb, resultPending,
+                    backLabel = stringResource(if (uiState.boardMode && uiState.board.own?.on != true) R.string.label_back_cards else R.string.label_back_prompt),
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+            }
         )
     }
 
