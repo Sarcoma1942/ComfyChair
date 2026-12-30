@@ -356,10 +356,12 @@ object WallMaker {
     }
 
     /** The picture among what the job [job] has made ([made], by node); false when there's none. */
-    private suspend fun take(job: String, made: JSONObject): Boolean {
+    private suspend fun take(job: String, made: JSONObject): Boolean =
+        GenerationOutputs.parse(made, job).firstOrNull { !it.isVideo }?.let { take(job, it.filename, it.subfolder, it.type) } ?: (waiting(job) == null)
+
+    private suspend fun take(job: String, name: String, subfolder: String, type: String): Boolean {
         val picture = waiting(job) ?: return true
-        val file = GenerationOutputs.parse(made, job).firstOrNull { !it.isVideo } ?: return false
-        fun WallPicture.there() = copy(file = file.filename, folder = file.subfolder, type = file.type, time = System.currentTimeMillis())
+        fun WallPicture.there() = copy(file = name, folder = subfolder, type = type, time = System.currentTimeMillis())
         if (picture.growing) {
             var full: WallPicture? = null
             changePicture(picture.id) { it.there().copy(promptId = job, small = false, fullJob = null).also { one -> full = one } }
@@ -395,6 +397,12 @@ object WallMaker {
                 if (entry != null && take(job, entry.optJSONObject("outputs") ?: JSONObject())) continue
                 // The server may have told of its end while it was asked
                 if (waiting(job) == null) continue
+                if (entry == null) {
+                    // Done and off the history before the app could write it down, as when it was closed right then
+                    val name = "${picture.id}${if (picture.growing) "_full" else ""}_00001_.png"
+                    val there = suspendCancellableCoroutine<Boolean> { c -> client.fetchRawBytes(name, WallGraph.FOLDER) { bytes, _ -> if (c.isActive) c.resume(bytes != null && bytes.isNotEmpty()) } }
+                    if (there) { take(job, name, WallGraph.FOLDER, "output"); continue }
+                }
                 val error = VideoWatcher.errorOf(entry?.optJSONObject("status")?.optJSONArray("messages"))
                 if (entry == null || error == null && entry.optJSONObject("status")?.optString("status_str") == "error") stopped(picture)
                 else fail(picture.id, error)
