@@ -41,6 +41,24 @@ class AimTest {
     }
 
     @Test
+    fun whatTakesTwo() {
+        fun both(words: String) = says(Card("c", "Actions", "x", "{S} $words", by = listOf("Bob", "Anna Lee")))
+        val told = mapOf(
+            "hugs tightly" to "hugs <Subject 3> tightly.",
+            "gives a big hug" to "gives <Subject 3> a big hug.",
+            "opens {his} arms wide for a hug" to "opens his arms wide for a hug with <Subject 3>.",
+            "leans in and kisses softly" to "leans in and kisses <Subject 3> softly.",
+            "kisses her on the cheek" to "kisses <Subject 3> on the cheek.",
+            "slow dances" to "slow dances with <Subject 3>.",
+            "shakes hands" to "shakes hands with <Subject 3>."
+        )
+        told.forEach { (words, all) -> assertEquals("<Subject 2> $all", both(words)) }
+        assertEquals("<Subject 2> and <Subject 3> hold hands with each other.", both("hold hands with each other"))
+        // Each can do these alone
+        listOf("waves", "hugs a pillow", "hugs {his} knees", "blows a kiss to the camera", "fights back tears", "hugs herself", "claps {his} hands").forEach { assertTrue(it, both(it).endsWith("does exactly the same.")) }
+    }
+
+    @Test
     fun namesThatAreWords() {
         val will = person("Will", Sex.MALE)
         assertEquals("<Subject 1> looks up, as it will rain.", says(card("looks up, as it will rain", by = will, to = null), listOf(will)))
