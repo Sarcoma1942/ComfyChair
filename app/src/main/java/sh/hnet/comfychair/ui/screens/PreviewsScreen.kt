@@ -6,6 +6,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -210,8 +213,8 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        // The first few are at the bottom, by the thumb
-        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(pull), contentAlignment = Alignment.BottomCenter) {
+        // The first few are at the bottom, by the thumb; pulling in the room above them counts too
+        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical), contentAlignment = Alignment.BottomCenter) {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(choice.across),
                 state = grid,
