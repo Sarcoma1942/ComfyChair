@@ -2291,4 +2291,9 @@
     <string name="wall_new">新建一面图片墙</string>
     <string name="wall_use">把这个提示词放回输入框</string>
     <string name="prompt_negative_line">负面：%1$s</string>
+    <string name="wall_small">先出小图，点一下生成完整图</string>
+    <string name="wall_tiny">先出超小图，点一下生成完整图</string>
+    <string name="wall_large">直接生成完整图</string>
+    <string name="wall_growing">正在生成完整图…</string>
+    <string name="wall_intro_small">描述一张图片，页面就会填满又小又快的版本。点一下喜欢的，电脑就会生成完整图。继续往下滑，就会生成更多。</string>
 </resources>

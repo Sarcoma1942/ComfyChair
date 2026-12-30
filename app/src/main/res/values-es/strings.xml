@@ -2400,4 +2400,9 @@
     <string name="wall_new">Empezar un muro nuevo</string>
     <string name="wall_use">Volver a poner este prompt en el campo</string>
     <string name="prompt_negative_line">Negativo: %1$s</string>
+    <string name="wall_small">Primero pequeña, entera al tocarla</string>
+    <string name="wall_tiny">Primero diminuta, entera al tocarla</string>
+    <string name="wall_large">Entera desde el principio</string>
+    <string name="wall_growing">Haciéndola entera…</string>
+    <string name="wall_intro_small">Describe una imagen y la página se llena de versiones pequeñas y rápidas. Toca una que te guste y tu PC la hace entera. Sigue bajando y se harán más.</string>
 </resources>
