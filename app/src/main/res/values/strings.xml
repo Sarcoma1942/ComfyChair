@@ -2411,4 +2411,9 @@
     <string name="wall_new">Start a new wall</string>
     <string name="wall_use">Write this prompt in the bar again</string>
     <string name="prompt_negative_line">Negative: %1$s</string>
+    <string name="wall_small">Small first, in full when tapped</string>
+    <string name="wall_tiny">Tiny first, in full when tapped</string>
+    <string name="wall_large">In full straight away</string>
+    <string name="wall_growing">Making it in full…</string>
+    <string name="wall_intro_small">Describe a picture and the page fills with small, quick takes on it. Tap one you like and your PC makes it in full. Keep scrolling and more are made.</string>
 </resources>

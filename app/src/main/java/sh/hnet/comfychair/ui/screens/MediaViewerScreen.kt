@@ -46,6 +46,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import sh.hnet.comfychair.viewmodel.MediaViewerItem
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -553,7 +557,11 @@ fun MediaViewerScreen(
                 }
             }
         }
-        val ofWall = uiState.currentItem?.promptId?.let(WallMaker::ofJob)
+        val walls by WallMaker.walls.collectAsState()
+        val ofWall = remember(walls, uiState.currentItem) { uiState.currentItem?.promptId?.let(WallMaker::ofJob) }
+        LaunchedEffect(viewModel) {
+            WallMaker.replaced.collect { (job, full) -> viewModel.replace(job, MediaViewerItem(full.promptId.orEmpty(), full.file.orEmpty(), full.folder, full.type, isVideo = false)) }
+        }
         val ofTest = uiState.currentItem?.promptId?.let(PictureTester::ofJob)
         val keep = ofWall?.promptId?.let { job -> { WallMaker.keep(job) } } ?: ofTest?.promptId?.let { job -> { PictureTester.keep(job) } }
         if (videoActions) MediaActionsSheet(
@@ -587,11 +595,17 @@ fun MediaViewerScreen(
             // Which of a test this is, as one swipes from one to the next
             uiState.currentItem?.promptId?.let(PictureTester::nameOf)?.let { name ->
                 Text(
-                    name, style = MaterialTheme.typography.labelLarge, color = androidx.compose.ui.graphics.Color.White,
+                    name, style = MaterialTheme.typography.labelLarge, color = Color.White,
                     modifier = Modifier
-                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f), androidx.compose.foundation.shape.CircleShape)
+                        .background(Color.Black.copy(alpha = 0.6f), CircleShape)
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 )
+            }
+            if (ofWall?.growing == true) Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                    Text(stringResource(R.string.wall_growing), style = MaterialTheme.typography.labelLarge)
+                }
             }
             AnimatedVisibility(
                 visible = overlaysShown && currentIsVideo,
