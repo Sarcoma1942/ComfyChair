@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.widthIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -69,28 +70,34 @@ class DockSection(@param:StringRes val label: Int, val selected: Boolean, val bu
 /** What the screen shown puts in the dock's upper row in place of sections: its own buttons, within the thumb's reach. */
 class DockTools {
     var content by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+
+    /** The tools need the whole row, e.g. while things are being picked: the queue and the settings make way */
+    var alone by mutableStateOf(false)
 }
 
 val LocalDockTools = staticCompositionLocalOf { DockTools() }
 
 /** Puts [content] in the dock for as long as the screen calling this is shown. */
 @Composable
-fun DockToolsOf(content: @Composable RowScope.() -> Unit) {
+fun DockToolsOf(alone: Boolean = false, content: @Composable RowScope.() -> Unit) {
     val tools = LocalDockTools.current
     val latest by rememberUpdatedState(content)
     DisposableEffect(tools) {
         val mine: @Composable RowScope.() -> Unit = { latest() }
         tools.content = mine
+        tools.alone = false
         // The next screen may have put its own there already
         onDispose { if (tools.content === mine) tools.content = null }
     }
+    LaunchedEffect(tools, alone) { tools.alone = alone }
 }
 
 /** One of the screen's own buttons in the dock; [active] while it has a hand in what's shown. */
 @Composable
-fun DockTool(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) = StackButton(
+fun DockTool(icon: ImageVector, label: String, active: Boolean = false, enabled: Boolean = true, tint: Color? = null, onClick: () -> Unit) = StackButton(
     icon, label, onClick, Modifier.height(46.dp).widthIn(min = 56.dp, max = 130.dp),
-    tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    enabled = enabled,
+    tint = tint ?: if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 )
 
 /**
@@ -120,15 +127,19 @@ fun MainDock(
             val upper: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(48.dp).padding(start = 8.dp)) {
                     val own = tools.content
+                    val alone = sections.isEmpty() && own != null && tools.alone
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup()
+                        horizontalArrangement = if (alone) Arrangement.SpaceBetween else Arrangement.spacedBy(2.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(if (alone) Modifier.padding(end = 8.dp) else Modifier.horizontalScroll(rememberScrollState()))
+                            .selectableGroup()
                     ) {
                         if (sections.isEmpty() && own != null) own() else sections.forEach { Section(it) }
                     }
-                    queue()
-                    IconButton(onClick = onSettings) {
+                    if (!alone) queue()
+                    if (!alone) IconButton(onClick = onSettings) {
                         Icon(
                             Icons.Rounded.Settings,
                             contentDescription = stringResource(R.string.action_settings),

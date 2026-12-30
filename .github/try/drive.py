@@ -127,23 +127,23 @@ def cards():
         hits = [s for s in words()]; print(t, t in hits)
         if t in hits: press(t, last=True); look('tray-' + t)
 def surprise(): press('Surprise me'); look('surprise', 2); back()
-def options(): press('Options'); look('options', 2); back()
+def options(): press('All options'); look('options', 2); back()
 def saved(): press('Saved'); look('saved', 1.5); back()
 def generate():
-    press('Generate'); look('generating', 2); wait('What next?', 60); look('result'); press('What next?'); look('result-menu', 1.5); flick(); look('result-menu-2'); back()
+    press('Generate'); look('generating', 2); time.sleep(14); press('Result') if count('Result') else press('Result*'); look('result', 2); press('What next?'); look('result-menu', 1.5); flick(); look('result-menu-2'); back()
 def others():
     for t in ('Picture', 'Edit', 'Others', 'Video'): press(t); look('create-' + t.lower(), 2)
-def queue(): press('Queue*'); look('queue', 2); back()
+def queue(): press('No jobs in the queue'); look('queue', 2); back()
 def previews():
     press('Previews', last=True); look('previews-empty', 2); press('Make some previews') ; look('previews-sheet', 2); press('Make * tiny' if False else next(w for w in words() if re.match(r'Make \d+ tiny', w))); wait('Tap one', 30); look('previews-making', 2); time.sleep(20); look('previews')
 def dragging():
     press('Create'); x, y = mid(find('Clara', last=True)); holding('Clara', to=(300, 500), last=True, name='dragging'); look('dropped'); holding('Clara', name='held-on-board') if count('Clara') else None; look('after-hold'); back() if 'Create' not in words() else None
-def dark(): night(True); start(); press('Create'); look('dark-create'); press('Previews', last=True); look('dark-previews', 3); night(False); start()
+def darka(): night(True); start(); press('Create'); look('dark-create'); press('Previews', last=True); look('dark-previews', 3); night(False); start()
 def small(): sh('wm size 1080x1920'); time.sleep(3); press('Create'); look('short-phone', 2); sh('wm size reset; settings put system font_scale 1.3'); time.sleep(4); look('big-letters', 2); sh('settings put system font_scale 1.0'); time.sleep(3)
 # --- b: Gallery, viewer, Library, Settings
 def gallery(): press('Gallery'); look('gallery', 6); flick(); look('gallery-scrolled'); flick(False)
 def finding(): press('Find by cards'); look('find', 2); back()
-def sorting(): press('Sort*'); look('sort'); back()
+def sorting(): press('Newest first'); look('sort'); back()
 def selecting(): press('Select'); time.sleep(.5); sh('input tap 200 700'); sh('input tap 540 700'); look('selecting'); press('Cancel')
 def video():
     sh('input swipe 200 600 202 602 60'); look('viewer', 4); sh('input swipe 540 900 542 902 900'); look('viewer-held', 1.5); flick(); look('viewer-held-2'); back(); look('viewer-again')
@@ -152,18 +152,18 @@ def picture():
     sh('input swipe 900 1000 150 1000 200'); look('viewer-next', 3); sh('input swipe 540 900 542 902 60'); look('viewer-next-tapped', 1.5); press('More'); look('viewer-next-menu', 1.5); back(); back(); look('back-in-gallery')
 def library(): press('Library'); look('library', 2); press('Watch a video'); look('watch', 2); press('Cards'); time.sleep(1)
 def settings(): press('Settings') if count('Settings') else tap('Settings'); look('settings', 2); press('Look'); look('look', 1.5)
-def dark(): press('Dark'); look('look-dark', 2); press('Gallery'); look('dark-gallery', 4); sh('input swipe 200 600 202 602 60'); look('dark-viewer', 4); back(); press('Library'); look('dark-library', 2)
+def darkb(): press('Dark'); look('look-dark', 2); press('Gallery'); look('dark-gallery', 4); sh('input swipe 200 600 202 602 60'); look('dark-viewer', 4); back(); press('Library'); look('dark-library', 2)
 def top(): press('Settings'); press('Look') if not count('Dark') else None; press('Tabs along the top'); look('tabs-top', 2); press('Create'); look('tabs-top-create', 2); press('Gallery'); look('tabs-top-gallery', 3); press('Settings'); press('Look') if not count('Dark') else None; press('Tabs along the top'); press('Same as my phone')
 # --- c: Films
 def films(): press('Films', last=True); look('films-empty', 2); press('Storyboard'); look('storyboard', 2); press('All films'); time.sleep(1); press('Tonight*'); look('tonight', 2); back()
-def adventure(): press('Adventure'); look('adventure', 2); press('All films'); time.sleep(1)
+def adventure(): press('Adventure'); look('adventure', 2); back(); press('All films'); time.sleep(1)
 def story():
     press('Write a story'); look('story', 2); press('Paste or type your story*'); sh('input text "Anna%sand%sTom%sfly%sa%skite.%sRex%sbarks%sat%sthe%skite."'); look('typing'); back(); time.sleep(1); press('Read my story'); wait('Drag your people', 60); look('people', 1.5)
 def scenes(): press('Choose how long*'); look('length', 1.5); press('Lay out the scenes'); wait('Make the film', 90); look('scenes', 2)
 def film(): press('Make the film*'); look('filming', 6); press('All films'); look('films-going', 2); press('Story'); wait('Watch the film', 200); look('filmed'); press('All films'); look('films', 3)
-def dark(): night(True); start(); press('Films', last=True); look('dark-films', 2); press('Story'); look('dark-story', 2); night(False)
+def darkc(): night(True); start(); press('Films', last=True); look('dark-films', 2); press('Story'); look('dark-story', 2); night(False)
 P = os.environ.get('PART')
-for f in dict(a=[create, cards, surprise, options, saved, generate, others, queue, dragging, previews, dark, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, dark, top], c=[films, adventure, story, scenes, film, dark])[P]: step(f)
+for f in dict(a=[create, cards, surprise, options, saved, generate, others, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()

@@ -1,5 +1,6 @@
 package sh.hnet.comfychair.ui.components.cards
 
+import androidx.compose.ui.graphics.luminance
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -96,6 +97,13 @@ enum class OwnLook(val section: String, val row: CardRow, @param:StringRes val s
         fun of(row: CardRow): OwnLook? = entries.firstOrNull { it.row == row }
     }
 }
+
+/** [color] on the page itself rather than on [tone]: too pale for a light one, where the tone stands out. */
+@Composable
+fun RowLook.onPage(): Color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) tone else color
+
+@Composable
+fun OwnLook.onPage(): Color = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) tone else color
 
 /** A person's colours: blue for a man, pink for a woman, the Who row's own when it isn't said. */
 class PersonColors(val tone: Color, val ink: Color, val symbol: Color) {

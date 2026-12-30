@@ -5,19 +5,14 @@ package sh.hnet.comfychair.ui.screens
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.TopAppBar
 import sh.hnet.comfychair.ui.components.DockTool
 import sh.hnet.comfychair.ui.components.DockToolsOf
 import sh.hnet.comfychair.ui.components.cards.findByCardsLabel
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -45,7 +40,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -121,7 +115,6 @@ import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.formatPlaybackTime
 import sh.hnet.comfychair.ui.components.mediaOrigin
 import sh.hnet.comfychair.ui.components.mediaOriginKey
-import sh.hnet.comfychair.ui.components.shared.LocalSnackbarLift
 import sh.hnet.comfychair.ui.components.shared.NoOverscrollContainer
 import sh.hnet.comfychair.ui.components.shared.SelectableFrame
 import sh.hnet.comfychair.ui.components.shared.SelectionState
@@ -352,10 +345,15 @@ fun GalleryScreen(
     }
 
     // Finding by cards, the order and selecting, by the thumb
-    DockToolsOf {
+    DockToolsOf(alone = uiState.isSelectionMode) {
         if (uiState.isSelectionMode) {
-            DockTool(ImageVector.vectorResource(R.drawable.ic_close), stringResource(R.string.button_cancel_selection)) { galleryViewModel.clearSelection() }
-            DockTool(ImageVector.vectorResource(R.drawable.ic_select_all), stringResource(R.string.button_select_all)) { galleryViewModel.selectAll() }
+            val some = uiState.selectedItems.isNotEmpty()
+            DockTool(ImageVector.vectorResource(R.drawable.ic_close), stringResource(R.string.button_cancel)) { galleryViewModel.clearSelection() }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_select_all), stringResource(R.string.gallery_filter_all)) { galleryViewModel.selectAll() }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_download), stringResource(R.string.button_save), enabled = some) { galleryViewModel.saveSelectedToGallery(context) }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_share), stringResource(R.string.button_share).trimEnd('…', '.'), enabled = some) { galleryViewModel.shareSelected(context) }
+            DockTool(Icons.Rounded.Favorite, stringResource(R.string.gallery_favourite), enabled = some) { galleryViewModel.toggleFavouriteSelected(context) }
+            DockTool(ImageVector.vectorResource(R.drawable.ic_delete), stringResource(R.string.button_delete), enabled = some, tint = MaterialTheme.colorScheme.error) { confirmDelete = true }
         } else {
             val narrowed = !uiState.cards.isEmpty
             DockTool(Icons.Rounded.Style, findByCardsLabel(uiState.cards, uiState.choices), active = narrowed) { showCards = true }
@@ -420,7 +418,7 @@ fun GalleryScreen(
                         tilePx = cellPx
                     }
                     // Room under the last row for the selection toolbar, which floats over it
-                    val bottomPadding = 88.dp
+                    val bottomPadding = 16.dp
 
                     // The pinch between steps (as the family's Gallery): past a threshold the step changes, every tile
                     // visible in either step moving from its place in one to its place in the other in a layer over
@@ -628,46 +626,6 @@ fun GalleryScreen(
                     morph?.let { change -> GridMorphLayer(change, geometry(change.from), geometry(change.to), itemsByKey, heightPx) }
                   }
                 }
-            }
-        }
-
-        // Selection actions, over the dock: Delete apart from Save and Share; above a showing snackbar
-        val lift by animateDpAsState(LocalSnackbarLift.current, MaterialTheme.motionScheme.defaultSpatialSpec())
-        AnimatedVisibility(
-            visible = uiState.isSelectionMode,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp + lift.coerceAtLeast(0.dp))
-        ) {
-            val hasSelection = uiState.selectedItems.isNotEmpty()
-            HorizontalFloatingToolbar(expanded = true) {
-                TooltipIconButton(
-                    ImageVector.vectorResource(R.drawable.ic_download),
-                    stringResource(R.string.button_save_image),
-                    { galleryViewModel.saveSelectedToGallery(context) },
-                    enabled = hasSelection
-                )
-                TooltipIconButton(
-                    ImageVector.vectorResource(R.drawable.ic_share),
-                    stringResource(R.string.button_share),
-                    { galleryViewModel.shareSelected(context) },
-                    enabled = hasSelection
-                )
-                TooltipIconButton(
-                    androidx.compose.material.icons.Icons.Rounded.Favorite,
-                    stringResource(R.string.gallery_favourite),
-                    { galleryViewModel.toggleFavouriteSelected(context) },
-                    enabled = hasSelection
-                )
-                TooltipIconButton(
-                    ImageVector.vectorResource(R.drawable.ic_delete),
-                    stringResource(R.string.button_delete_history_item),
-                    { confirmDelete = true },
-                    enabled = hasSelection,
-                    tint = MaterialTheme.colorScheme.error
-                )
             }
         }
     }

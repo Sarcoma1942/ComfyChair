@@ -276,7 +276,7 @@ fun ReferenceToVideoScreen(
         val onShowSourceChange = { source: Boolean ->
             referenceToVideoViewModel.onViewModeChange(if (source) ReferenceToVideoViewMode.SOURCE else ReferenceToVideoViewMode.PREVIEW)
         }
-        if (uiState.editMode) GenerationTopBar(if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo) else Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp))
 
         // While the prompt is typed over the keyboard, it gets the room
         val typing = typingOwnPrompt(uiState)
@@ -446,6 +446,7 @@ fun ReferenceToVideoScreen(
                 )
             }
         }
+        if (uiState.editMode) GenerationTopBar(if (still) MainRoute.H3Still else MainRoute.ReferenceToVideo)
 
         // With cards there's nothing to type
         if (!uiState.boardMode) PromptDock(

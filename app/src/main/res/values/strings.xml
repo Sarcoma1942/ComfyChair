@@ -349,7 +349,6 @@
         <item quantity="other">%d selected items will be deleted from the server history.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">The other results of the same jobs will be deleted with them.</string>
-    <string name="button_gallery_select">Select items</string>
     <string name="button_cancel_selection">Cancel selection</string>
     <string name="label_item_selected">Selected</string>
     <string name="msg_items_saved_to_gallery">Items saved to gallery</string>
@@ -678,16 +677,11 @@
     <string name="button_edit_this_image">Edit this image</string>
     <string name="button_animate_it">Animate it</string>
     <string name="button_edit_this_video">Edit this video</string>
-    <string name="button_carry_on_last_frame">Animate from the last frame</string>
-    <string name="button_add_to_refs">Add to H3 video</string>
     <string name="button_edit_this_frame">Edit this frame</string>
     <string name="button_carry_on_this_frame">Animate from here</string>
     <string name="error_frame_unreadable">Couldn’t read this frame</string>
     <string name="error_last_frame_unreadable">Couldn’t read the last frame</string>
     <string name="button_use_as_reference">Use as reference</string>
-    <string name="button_details">Details</string>
-    <string name="button_share_result">Share</string>
-    <string name="button_save_result">Save</string>
     <string name="content_description_result_actions">Result actions</string>
     <string name="content_description_video_actions">Video actions</string>
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
@@ -800,7 +794,6 @@
     <!-- Media viewer action buttons -->
     <string name="media_viewer_delete">Delete</string>
     <string name="button_undo">Undo</string>
-    <string name="button_use_as_source">Use as source</string>
     <string name="content_description_copy_value">Copy %1$s</string>
     <plurals name="msg_deleted_from_history">
         <item quantity="one">Deleted from history</item>
@@ -1432,8 +1425,6 @@
     <string name="button_save_to_gallery">Save to gallery</string>
     <string name="msg_added_to_person">Added to %1$s</string>
     <string name="msg_reference_saved">Image saved to Pictures/ComfyChair</string>
-    <string name="nav_tab_h3">H3</string>
-    <string name="label_source_still">Still</string>
     <string name="nav_h3_still">H3 Still</string>
     <string name="label_h3_still_hint">Type a prompt and Generate, or add images or People to work from. Each job makes one still image, saved to Pictures/ComfyChair</string>
     <string name="h3_create">Create</string>
@@ -1447,8 +1438,6 @@
     <string name="h3_edit_crop_erase">Crop or erase</string>
     <string name="h3_edit_continue">Continue from last frame</string>
     <string name="msg_no_edit_item">Choose an image or video to edit first</string>
-    <string name="button_add_to_h3_still">Add to H3 still</string>
-    <string name="button_edit_in_h3">Edit in H3</string>
     <string name="button_sets">Sets</string>
     <string name="button_swap_reference">Swap %1$s for another file</string>
     <string name="msg_reference_swapped">Swapped, the tag stays the same</string>
@@ -1560,7 +1549,6 @@
     <string name="hint_lora_note">What it really does, trigger words, best strength…</string>
 
     <!-- Tabs, cards, Library and Watch -->
-    <string name="tab_watch">Watch</string>
     <string name="tab_library">Library</string>
     <string name="create_images">Images</string>
     <string name="create_videos">Other video</string>
@@ -1745,7 +1733,6 @@
     <string name="watch_start_all">Start them all</string>
     <string name="watch_adding">Adding…</string>
     <string name="watch_added">Added to the Watch tab</string>
-    <string name="watch_add_to">Watch and write notes</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">Your PC does the watching, so you can close the app. The PC needs to stay awake.</string>
     <string name="watch_status_waiting">Not started</string>

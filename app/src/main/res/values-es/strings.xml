@@ -348,7 +348,6 @@
         <item quantity="other">Se eliminarán %d elementos seleccionados del historial del servidor.</item>
     </plurals>
     <string name="msg_delete_whole_jobs">Los demás resultados de los mismos trabajos también se eliminarán.</string>
-    <string name="button_gallery_select">Seleccionar elementos</string>
     <string name="button_cancel_selection">Cancelar selección</string>
     <string name="label_item_selected">Seleccionado</string>
     <string name="msg_items_saved_to_gallery">Elementos guardados en galería</string>
@@ -575,16 +574,11 @@
     <string name="button_edit_this_image">Editar esta imagen</string>
     <string name="button_animate_it">Animar</string>
     <string name="button_edit_this_video">Editar este vídeo</string>
-    <string name="button_carry_on_last_frame">Continuar desde el último fotograma</string>
-    <string name="button_add_to_refs">Añadir a vídeo H3</string>
     <string name="button_edit_this_frame">Editar este fotograma</string>
     <string name="button_carry_on_this_frame">Animar desde aquí</string>
     <string name="error_frame_unreadable">No se pudo leer este fotograma</string>
     <string name="error_last_frame_unreadable">No se pudo leer el último fotograma</string>
     <string name="button_use_as_reference">Usar como referencia</string>
-    <string name="button_details">Detalles</string>
-    <string name="button_share_result">Compartir</string>
-    <string name="button_save_result">Guardar</string>
     <string name="content_description_result_actions">Acciones del resultado</string>
     <string name="content_description_video_actions">Acciones del vídeo</string>
     <string name="video_time_display" translatable="false">%1$s / %2$s</string>
@@ -700,7 +694,6 @@
     <!-- Media viewer action buttons -->
     <string name="media_viewer_delete">Eliminar</string>
     <string name="button_undo">Deshacer</string>
-    <string name="button_use_as_source">Usar como fuente</string>
     <string name="content_description_copy_value">Copiar: %1$s</string>
     <plurals name="msg_deleted_from_history">
         <item quantity="one">Eliminado del historial</item>
@@ -1429,8 +1422,6 @@
     <string name="button_save_to_gallery">Guardar en galería</string>
     <string name="msg_added_to_person">Añadida a %1$s</string>
     <string name="msg_reference_saved">Imagen guardada en Pictures/ComfyChair</string>
-    <string name="nav_tab_h3">H3</string>
-    <string name="label_source_still">Imagen</string>
     <string name="nav_h3_still">H3 Imagen</string>
     <string name="label_h3_still_hint">Escribe un prompt y pulsa Generar, o añade imágenes o personas como base. Cada trabajo crea una imagen fija, guardada en Pictures/ComfyChair</string>
     <string name="h3_create">Crear</string>
@@ -1444,8 +1435,6 @@
     <string name="h3_edit_crop_erase">Recortar o borrar</string>
     <string name="h3_edit_continue">Continuar desde el último fotograma</string>
     <string name="msg_no_edit_item">Primero elige una imagen o un vídeo para editar</string>
-    <string name="button_add_to_h3_still">Añadir a imagen H3</string>
-    <string name="button_edit_in_h3">Editar en H3</string>
     <string name="button_sets">Guardados</string>
     <string name="button_swap_reference">Cambiar %1$s por otro archivo</string>
     <string name="msg_reference_swapped">Cambiado, la etiqueta se mantiene</string>
@@ -1559,7 +1548,6 @@
     <string name="hint_lora_note">Lo que hace de verdad, palabras clave, mejor intensidad…</string>
 
     <!-- Tabs, cards, Library and Watch -->
-    <string name="tab_watch">Ver</string>
     <string name="tab_library">Biblioteca</string>
     <string name="create_images">Imágenes</string>
     <string name="create_videos">Otro vídeo</string>
@@ -1745,7 +1733,6 @@
     <string name="watch_start_all">Iniciar todos</string>
     <string name="watch_adding">Añadiendo…</string>
     <string name="watch_added">Añadido a la pestaña Ver</string>
-    <string name="watch_add_to">Ver y tomar notas</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">Los ve tu PC, así que puedes cerrar la app. El PC debe seguir encendido.</string>
     <string name="watch_status_waiting">Sin iniciar</string>

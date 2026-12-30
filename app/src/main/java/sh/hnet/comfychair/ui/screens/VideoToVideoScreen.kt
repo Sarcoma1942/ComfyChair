@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -149,10 +151,7 @@ fun VideoToVideoScreen(
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
-        GenerationTopBar(
-            screen = MainRoute.VideoToVideo
-        )
-
+        Spacer(Modifier.height(8.dp))
         // Picture-in-picture thumbnails: the side that isn't shown full size
         val sourceThumb = remember(sourceFrame) { sourceFrame?.asImageBitmap() }
         val liveThumb = remember(previewBitmap) { previewBitmap?.asImageBitmap() }
@@ -296,6 +295,8 @@ fun VideoToVideoScreen(
                 )
             }
         }
+        // Under what it makes, by the thumb
+        GenerationTopBar(MainRoute.VideoToVideo)
 
         // The prompt; tapping it opens the full-screen editor (absent for workflows without prompts)
         PromptDock(

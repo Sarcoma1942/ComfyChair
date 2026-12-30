@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -124,80 +124,78 @@ fun FilmsScreen() {
     val reselects = LocalTabReselects.current
     LaunchedEffect(reselects) { reselects.collect { if (it == MainRoute.Films) grid.animateScrollToItem(0) } }
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(160.dp),
-        state = grid,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        val whole: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
-        item(span = whole) { Text(stringResource(R.string.films_title), style = MaterialTheme.typography.headlineMedium) }
-        item {
-            val scheme = MaterialTheme.colorScheme
-            StartTile(Icons.Rounded.AutoStories, R.string.films_start_story, R.string.films_start_story_hint, scheme.primaryContainer, scheme.onPrimaryContainer) {
-                AdventureMaker.show("")
-                StoryMaker.add()
-                navigate(MainRoute.Story)
-            }
-        }
-        item {
-            val scheme = MaterialTheme.colorScheme
-            StartTile(Icons.Rounded.ViewCarousel, R.string.nav_storyboard, R.string.films_start_board_hint, scheme.secondaryContainer, scheme.onSecondaryContainer) { navigate(MainRoute.Storyboard) }
-        }
-        item {
-            val scheme = MaterialTheme.colorScheme
-            StartTile(Icons.Rounded.Explore, R.string.films_start_adventure, R.string.films_start_adventure_hint, scheme.tertiaryContainer, scheme.onTertiaryContainer) {
-                StoryDoor.adventure = true
-                navigate(MainRoute.Story)
-            }
-        }
-        item {
-            val scheme = MaterialTheme.colorScheme
-            StartTile(Icons.Rounded.Bedtime, R.string.night_title, R.string.films_start_night_hint, scheme.surfaceContainerHighest, scheme.onSurface) { tonight = true }
-        }
-        val going = adventures.map { Triple(it.id, it.title.ifBlank { it.idea }, true) } +
-            stories.filter { it.text.isNotBlank() }.map { story -> Triple(story.id, story.title.ifBlank { story.text.trim().lineSequence().first() }, false) }
-        if (going.isNotEmpty()) item(span = whole) {
-            Column {
-                Text(stringResource(R.string.films_going), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(going, key = { it.first }) { (id, title, adventure) ->
-                        AssistChip(
-                            onClick = { openStory(id) },
-                            label = { Text(title.take(32), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(if (adventure) Icons.Rounded.Explore else Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                        )
+    Column(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(160.dp),
+            state = grid,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        ) {
+            val whole: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
+            item(span = whole) { Text(stringResource(R.string.films_title), style = MaterialTheme.typography.headlineMedium) }
+            val going = adventures.map { Triple(it.id, it.title.ifBlank { it.idea }, true) } +
+                stories.filter { it.text.isNotBlank() }.map { story -> Triple(story.id, story.title.ifBlank { story.text.trim().lineSequence().first() }, false) }
+            if (going.isNotEmpty()) item(span = whole) {
+                Column {
+                    Text(stringResource(R.string.films_going), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(going, key = { it.first }) { (id, title, adventure) ->
+                            AssistChip(
+                                onClick = { openStory(id) },
+                                label = { Text(title.take(32), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                leadingIcon = { Icon(if (adventure) Icons.Rounded.Explore else Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            )
+                        }
                     }
                 }
             }
-        }
-        item(span = whole) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                Text(stringResource(R.string.films_yours), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                FilledTonalButton(onClick = { naming = true }) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.films_new), modifier = Modifier.padding(start = 6.dp))
+            item(span = whole) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Text(stringResource(R.string.films_yours), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    FilledTonalButton(onClick = { naming = true }) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.films_new), modifier = Modifier.padding(start = 6.dp))
+                    }
                 }
             }
+            if (films.isEmpty() && told.isEmpty()) item(span = whole) {
+                Text(stringResource(R.string.films_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(told, key = { "story_" + it.story.id }) { made ->
+                val film = made.film
+                Poster(
+                    made.story.title.ifBlank { stringResource(R.string.tale_untitled) },
+                    if (film != null) pluralStringResource(R.plurals.films_clip_count, made.of, made.of)
+                    else if (made.clips == made.of) stringResource(R.string.films_story_to_join)
+                    else stringResource(R.string.films_story_so_far, made.clips, made.of),
+                    made.cover, plays = film != null,
+                    onEdit = { openStory(made.story.id) }
+                ) { if (film != null) viewer.openVideo(Uri.fromFile(film)) else openStory(made.story.id) }
+            }
+            items(films, key = { it.id }) { film ->
+                Poster(film.name, pluralStringResource(R.plurals.films_clip_count, film.clips.size, film.clips.size), film.clips.firstOrNull()?.let { storage.clipFile(film, it) }) { open = film.id }
+            }
         }
-        if (films.isEmpty() && told.isEmpty()) item(span = whole) {
-            Text(stringResource(R.string.films_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        items(told, key = { "story_" + it.story.id }) { made ->
-            val film = made.film
-            Poster(
-                made.story.title.ifBlank { stringResource(R.string.tale_untitled) },
-                if (film != null) pluralStringResource(R.plurals.films_clip_count, made.of, made.of)
-                else if (made.clips == made.of) stringResource(R.string.films_story_to_join)
-                else stringResource(R.string.films_story_so_far, made.clips, made.of),
-                made.cover, plays = film != null,
-                onEdit = { openStory(made.story.id) }
-            ) { if (film != null) viewer.openVideo(Uri.fromFile(film)) else openStory(made.story.id) }
-        }
-        items(films, key = { it.id }) { film ->
-            Poster(film.name, pluralStringResource(R.plurals.films_clip_count, film.clips.size, film.clips.size), film.clips.firstOrNull()?.let { storage.clipFile(film, it) }) { open = film.id }
+        // The ways to begin one, always by the thumb
+        val scheme = MaterialTheme.colorScheme
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StartTile(Icons.Rounded.AutoStories, R.string.films_start_story, R.string.films_start_story_hint, scheme.primaryContainer, scheme.onPrimaryContainer, Modifier.weight(1f)) {
+                    AdventureMaker.show("")
+                    StoryMaker.add()
+                    navigate(MainRoute.Story)
+                }
+                StartTile(Icons.Rounded.ViewCarousel, R.string.nav_storyboard, R.string.films_start_board_hint, scheme.secondaryContainer, scheme.onSecondaryContainer, Modifier.weight(1f)) { navigate(MainRoute.Storyboard) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StartTile(Icons.Rounded.Explore, R.string.films_start_adventure, R.string.films_start_adventure_hint, scheme.tertiaryContainer, scheme.onTertiaryContainer, Modifier.weight(1f)) {
+                    StoryDoor.adventure = true
+                    navigate(MainRoute.Story)
+                }
+                StartTile(Icons.Rounded.Bedtime, R.string.night_title, R.string.films_start_night_hint, scheme.surfaceContainerHighest, scheme.onSurface, Modifier.weight(1f)) { tonight = true }
+            }
         }
     }
 
@@ -222,11 +220,13 @@ fun FilmsScreen() {
 
 /** A way to begin a film, and what comes of it. */
 @Composable
-private fun StartTile(icon: ImageVector, title: Int, about: Int, color: Color, ink: Color, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = color, contentColor = ink, modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.height(128.dp).padding(14.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp))
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+private fun StartTile(icon: ImageVector, title: Int, about: Int, color: Color, ink: Color, modifier: Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = color, contentColor = ink, modifier = modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.heightIn(min = 92.dp).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             Text(stringResource(about), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }

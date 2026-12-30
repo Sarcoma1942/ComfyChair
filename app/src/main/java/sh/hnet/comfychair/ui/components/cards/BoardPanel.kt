@@ -1,5 +1,11 @@
 package sh.hnet.comfychair.ui.components.cards
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import sh.hnet.comfychair.ui.components.StackButton
@@ -465,9 +471,16 @@ private fun Helper(icon: ImageVector, label: Int, modifier: Modifier, enabled: B
         modifier = modifier.height(42.dp)
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
+        FitText(stringResource(label), MaterialTheme.typography.labelLarge, LocalContentColor.current, Modifier.padding(start = 6.dp))
     }
 }
+
+/** On one line, a little smaller where the phone's letters are large and it wouldn't fit. */
+@Composable
+private fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) = BasicText(
+    text, modifier, style = style.copy(color = color), maxLines = 1,
+    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+)
 
 /** One row of the board: its name, and its cards or what to put there. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -497,7 +510,7 @@ private fun BoardRow(
             .fillMaxWidth()
             .clip(shape)
             .background(if (lit) look.tone else MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(if (selected) 1.dp else 0.dp, if (selected) look.color else Color.Transparent, shape)
+            .border(if (selected) 1.dp else 0.dp, if (selected) look.onPage() else Color.Transparent, shape)
             .clickable(onClick = onSelect)
             .heightIn(min = 42.dp)
             .padding(horizontal = 4.dp, vertical = 2.dp)
@@ -507,7 +520,7 @@ private fun BoardRow(
             modifier = Modifier.width(56.dp).clip(RoundedCornerShape(8.dp)).background(look.tone).padding(vertical = 1.dp)
         ) {
             Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(18.dp))
-            Text(stringResource(look.label), style = MaterialTheme.typography.labelSmall, color = look.ink, maxLines = 1)
+            FitText(stringResource(look.label), MaterialTheme.typography.labelSmall, look.ink)
         }
         if (cards.isEmpty()) {
             Text(
@@ -613,7 +626,7 @@ fun TrayTabs(tab: CardRow, onChange: (CardRow) -> Unit) {
                     .selectable(selected, role = Role.Tab) { onChange(look.row) }
                     .padding(vertical = 4.dp)
             ) {
-                Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(20.dp))
+                Icon(look.icon, contentDescription = null, tint = if (selected) look.color else look.onPage(), modifier = Modifier.size(20.dp))
                 Text(
                     name,
                     style = MaterialTheme.typography.labelMedium,
@@ -694,7 +707,18 @@ private fun TrayRow(tab: CardRow, cards: List<Card>, height: Dp, onAll: () -> Un
         if (!first && made.size == 1) scroll.animateScrollToItem(made[0])
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(height)) {
-        if (cards.size > MANY) Tool(Icons.Rounded.Search, R.string.tray_all, onClick = onAll)
+        if (cards.size > MANY) {
+            if (height >= 56.dp) Tool(Icons.Rounded.Search, R.string.tray_all, onClick = onAll)
+            // Two rows leave no room for the words under it
+            else Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onAll).padding(start = 6.dp, end = 10.dp)
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.tray_all), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                Text(stringResource(R.string.gallery_filter_all), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         LazyRow(
             state = scroll,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

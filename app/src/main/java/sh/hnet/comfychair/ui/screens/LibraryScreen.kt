@@ -1,5 +1,7 @@
 package sh.hnet.comfychair.ui.screens
 
+import androidx.compose.ui.text.style.TextAlign
+import sh.hnet.comfychair.ui.components.cards.onPage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,7 +86,7 @@ fun LibraryScreen() {
         PhotoButtons()
         RowLook.entries.forEach { look ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(22.dp))
+                Icon(look.icon, contentDescription = null, tint = look.onPage(), modifier = Modifier.size(22.dp))
                 Text(
                     stringResource(shelfLabel(look.row)),
                     style = MaterialTheme.typography.titleMedium,
@@ -115,7 +117,7 @@ fun LibraryScreen() {
                         modifier = Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable { personOpen = listOf(null) }.padding(4.dp)
                     ) {
                         Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(32.dp)) }
-                        Text(stringResource(R.string.people_new), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.people_new), style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -126,7 +128,7 @@ fun LibraryScreen() {
             }
             OwnLook.of(look.row)?.let { own ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Icon(own.icon, contentDescription = null, tint = own.color, modifier = Modifier.size(22.dp))
+                    Icon(own.icon, contentDescription = null, tint = own.onPage(), modifier = Modifier.size(22.dp))
                     Text(stringResource(own.shelf), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
                     TextButton(onClick = { editing = newCard(own) to true }) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
