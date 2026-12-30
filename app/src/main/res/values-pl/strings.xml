@@ -2464,4 +2464,8 @@
     <string name="lora_used">%1$s jest na tablicy z siłą %2$s</string>
     <string name="lora_whole_film">Pozostałe sceny miały te same LoRA co ta. Zmienić je też?</string>
     <string name="lora_library_hint">Dotknij Pokaż wszystkie, by pisać notatki do swoich LoRA. Te z notatkami pojawią się tutaj.</string>
+    <string name="wall_send">Twórz obrazy z tego</string>
+    <string name="wall_new">Zacznij nową ścianę</string>
+    <string name="wall_use">Wpisz ten prompt z powrotem w pole</string>
+    <string name="prompt_negative_line">Negatywny: %1$s</string>
 </resources>

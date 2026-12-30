@@ -2342,4 +2342,8 @@
     <string name="lora_used">%1$s liegt mit %2$s auf deinem Brett</string>
     <string name="lora_whole_film">Deine anderen Szenen hatten dieselben LoRAs wie diese. Auch ändern?</string>
     <string name="lora_library_hint">Tipp auf Alle zeigen, um Notizen zu deinen LoRAs zu schreiben. Die mit Notizen erscheinen hier.</string>
+    <string name="wall_send">Bilder davon machen</string>
+    <string name="wall_new">Neue Wand anfangen</string>
+    <string name="wall_use">Diesen Prompt wieder ins Feld schreiben</string>
+    <string name="prompt_negative_line">Negativ: %1$s</string>
 </resources>
