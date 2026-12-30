@@ -87,7 +87,9 @@ object ModBackup {
         Narrator.PREFS, LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections",
         SillyTavern.PREFS,
         // How long clips take, to say how long a film still will
-        FilmClock.PREFS
+        FilmClock.PREFS,
+        // The words LoRAs listen for, and what they're made for
+        LoraDetails.PREFS
     )
 
     /**

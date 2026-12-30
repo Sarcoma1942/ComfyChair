@@ -93,6 +93,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.Preview
 import sh.hnet.comfychair.model.PreviewSet
 import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
@@ -160,10 +161,11 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         ready = create.references.isNotEmpty() ||
             if (create.boardMode) create.createBoard.cards.isNotEmpty() || create.createBoard.own?.on == true else create.positivePrompt.isNotBlank(),
         onDismiss = { starting = false },
-        onMake = {
+        comparing = create.boardMode,
+        onMake = { tried ->
             starting = false
             Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
-            viewModel.makePreviews(null) {}
+            viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without)), tried.isNotEmpty()) {}
         },
         cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else "",
         onCards = {

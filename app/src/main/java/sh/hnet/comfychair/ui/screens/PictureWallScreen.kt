@@ -79,6 +79,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import sh.hnet.comfychair.ui.components.cards.LoraButton
+import sh.hnet.comfychair.model.Loras
+import sh.hnet.comfychair.model.LoraFor
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.cache.GalleryThumbnails
 import sh.hnet.comfychair.cache.MediaCache
@@ -193,6 +196,10 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
                     RecipeChips(state, viewModel, WorkflowIcons.default, singleWorkflowGroup(state.availableWorkflows, viewModel::onWorkflowChange))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                         Button(onClick = ::start, enabled = viewModel.hasValidConfiguration(), modifier = Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.wall_make)) }
+                        if (state.capabilities.hasLora) LoraButton(
+                            state.loraChain, Loras.guess(state.selectedWorkflow + " " + state.selectedCheckpoint + " " + state.selectedUnet).takeIf { it != LoraFor.UNCLEAR } ?: LoraFor.PICTURES,
+                            Modifier.weight(1f).height(52.dp), viewModel::onLorasChange
+                        )
                         FilledTonalButton(onClick = { options = true }, contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(52.dp)) {
                             Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(20.dp))
                             Text(stringResource(R.string.label_options), modifier = Modifier.padding(start = 6.dp))

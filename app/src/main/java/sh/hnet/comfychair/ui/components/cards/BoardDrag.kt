@@ -24,18 +24,20 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import sh.hnet.comfychair.model.Card
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.viewmodel.ReferenceItem
 
-/** Something held: a card, a picture, clip or sound added beside them, or a picture for the library's photo buttons. */
+/** Something held: a card, a LoRA, a picture, clip or sound added beside them, or a picture for the library's photo buttons. */
 class Held(
     val card: Card? = null,
     val reference: ReferenceItem? = null,
     /** Already added, so it can be thrown away */
     val added: Boolean = false,
     /** The file name of a picture beside the photo buttons */
-    val picture: String? = null
+    val picture: String? = null,
+    val lora: LoraSelection? = null
 ) {
-    val id: String get() = card?.id ?: reference?.id ?: picture.orEmpty()
+    val id: String get() = card?.id ?: reference?.id ?: lora?.let { "lora/" + it.name } ?: picture.orEmpty()
 }
 
 /** What's being dragged on a board, where it is, and what it's over. All places are in window coordinates. */
@@ -66,8 +68,9 @@ class BoardDrag {
         position = to
         val item = held ?: return
         overTrash = item.added && trash.contains(to)
-        overBoard = !overTrash && (item.card != null || item.picture != null) && board.contains(to)
-        over = if (!overBoard) null else cards.entries.firstOrNull { it.key != item.id && it.value.contains(to) }?.key
+        overBoard = !overTrash && (item.card != null || item.picture != null || item.lora != null) && board.contains(to)
+        // A LoRA is for all of it, wherever it's dropped
+        over = if (!overBoard || item.lora != null) null else cards.entries.firstOrNull { it.key != item.id && it.value.contains(to) }?.key
     }
 
     fun clear() {

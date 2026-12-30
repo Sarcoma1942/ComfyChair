@@ -322,9 +322,9 @@ fun ReferenceToVideoScreen(
                                         }
                                     }
                                 },
-                                onPreview = if (still) null else { mixes ->
+                                onPreview = if (still) null else { mixes, compared ->
                                     Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
-                                    referenceToVideoViewModel.makePreviews(mixes) { if (isScreenVisible) navigate(MainRoute.Previews) }
+                                    referenceToVideoViewModel.makePreviews(mixes, compared) { if (isScreenVisible) navigate(MainRoute.Previews) }
                                 },
                                 onShowPreviews = { navigate(MainRoute.Previews) }
                             )
