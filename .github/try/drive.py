@@ -134,7 +134,7 @@ def upto(t, n, secs=60):
     print('ONLY', count(t), 'OF', t, words()); raise KeyError(t)
 
 def look(name, t=1.2): time.sleep(t); shot(name); print(name, words())
-def flick(up=True): sh('input swipe 540 1500 540 700 300' if up else 'input swipe 540 700 540 1500 300'); time.sleep(1)
+def flick(up=True): sh('input swipe 540 1200 540 420 300' if up else 'input swipe 540 420 540 1200 300'); time.sleep(1)
 
 import collections
 def server(tag): return [l.strip() for l in open('/tmp/server.log') if l.startswith(tag)]
