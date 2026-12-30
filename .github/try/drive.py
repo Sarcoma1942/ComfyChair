@@ -362,7 +362,7 @@ def wallidea():
     press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl(); look('wall', 1)
     w = words(); fits('Write it for SDXL' in w, w)
     if 'Clear' in w: press('Clear'); time.sleep(.5)
-    press('Describe*'); time.sleep(1.5); typed(ROUGH); look('editor', 1); fits(has('9 words'), words())
+    press('Describe what you want*'); time.sleep(1.5); typed(ROUGH); look('editor', 1); fits(has('9 words'), words())
     [back() for _ in range(3) if 'Previews' not in words()]; look('wall-typed', 1); w = words(); fits('9 words' in w, w)
 def writes():
     press('Write it for SDXL'); time.sleep(1.5); look('writing', 0); fits('Writing your prompt…' in words(), words()); written(1); look('written', 1); w = words()
@@ -386,9 +386,18 @@ def again_(): sh(f'am force-stop {PKG}'); start(); press('Previews', last=True);
 def away():
     n = len(asked()); press('Write it again'); time.sleep(2); press('Gallery', last=True); time.sleep(14); press('Previews', last=True); time.sleep(3); look('came-in-meanwhile', 1); fits(len(asked()) == n + 1 and 'Write it again' in words(), words())
 def cfgone():
-    press([x for x in words() if x.startswith('CFG') or 'CFG' in x][0]); time.sleep(1.5); look('cfg', 1); print(words())
+    press('Test', last=True); press('Pictures'); time.sleep(1); press('New test', last=True); time.sleep(2); sdxl(); fits(not has('At CFG 1'), 'NOT YET'); press([x for x in words() if x.startswith('Options ·')][0]); time.sleep(2); look('cfg-options', 1)
+    for _ in range(4):
+        b = [b for s, b in nodes() if s in ('4.0', '4')]
+        if b: break
+        flick()
+    print(b, words()); press(b[-1]); time.sleep(1); sh('input keyevent KEYCODE_MOVE_END; input keyevent 67 67 67 67 67; input text 1.0'); time.sleep(1); look('cfg-typed', 1)
+    for _ in range(4):
+        if 'Always on' in words(): break
+        back()
+    look('cfg-one', 1); fits(has('At CFG 1 the negative prompt does nothing'), words())
 def longone():
-    press('Clear'); time.sleep(.5); press('Describe*'); time.sleep(1.5); [typed('red blue ' * 7) for _ in range(5)]; time.sleep(8); look('long-editor', 1); fits(has('a bit long for SDXL'), words()); [typed('red blue ' * 5) for _ in range(4)]; time.sleep(6); look('too-long-editor', 1); fits(has('too long for SDXL'), words()); [back() for _ in range(3) if 'Previews' not in words()]; look('too-long-wall', 1)
+    press('Clear'); time.sleep(.5); press('Describe what you want*'); time.sleep(1.5); [typed('red blue ' * 7) for _ in range(5)]; time.sleep(8); look('long-editor', 1); fits(has('a bit long for SDXL'), words()); [typed('red blue ' * 5) for _ in range(4)]; time.sleep(6); look('too-long-editor', 1); fits(has('too long for SDXL'), words()); [back() for _ in range(3) if 'Previews' not in words()]; look('too-long-wall', 1)
 # --- b: clips
 def nocards():
     press('Previews', last=True); press('Clips', last=True) if 'Clips' in words() else None; time.sleep(1); press('Make some previews'); look('sheet-cards', 2); w = words(); fits('My cards' in w and 'An idea' in w and 'Put cards on Create first' in w, w)
@@ -403,7 +412,7 @@ def withanna():
     press('Create', last=True); press('Anna', last=True); time.sleep(1); press('Previews', last=True); time.sleep(1); press('New', last=True); look('sheet-anna', 2); w = words(); fits(has('With Anna from Create') and has('The people on Create have changed'), w)
     b = [b for s, b in nodes() if re.match(r'Make \d+ tiny', s)]; print('BUTTON', b, 'STALE')
     n = len(asked()); press('Write it again'); written(n + 1); look('anna-written', 1); q = asked()[-1]; print(q[:2500]); fits('WHO IS IN IT' in q and 'a woman opens her umbrella' in q and '"Anna"' in q, 'ASKED WITH HER'); w = words(); fits(has('People: <Subject 1> is') and not has('have changed'), w)
-    n = len(clips()); press([w for w in words() if re.match(r'Make \d+ tiny', w)][0]); time.sleep(12); c = clips()[n:]; print(json.dumps(c[-1])[:3000]); fits('<Picture 1>' in str(c[-1]) and 'umbrella' in str(c[-1]), 'HER PICTURE'); fits(server('UPLOAD'), 'UPLOADED'); time.sleep(8); look('anna-previews', 1)
+    n = len(clips()); press([w for w in words() if re.match(r'Make \d+ tiny', w)][0]); time.sleep(12); c = clips()[n:]; print(json.dumps(c[-1])[:3000]); fits('<Picture 1>' in str(c[-1]) and 'umbrella' in str(c[-1]), 'HER PICTURE'); print(server('PICTURES')[-3:]); fits(len(json.loads(server('PICTURES')[-1][9:])) == 1, 'LOADED'); time.sleep(8); look('anna-previews', 1)
 def rough():
     press('New', last=True); time.sleep(2); press('Back to my words'); time.sleep(1); look('rough', 1); n = len(clips()); m = len(server('ASKED')); press([w for w in words() if re.match(r'Make \d+ tiny', w)][0]); time.sleep(35); print(server('ASKED')[m:][:1]); c = clips()[n:]; print(json.dumps(c[-1:])[:3000]); fits(len(server('ASKED')) > m and c, 'WRITTEN BY ITSELF'); look('rough-previews', 1)
 def without():
@@ -418,7 +427,7 @@ def keptidea(): sh(f'am force-stop {PKG}'); start(); press('Previews', last=True
 def h3bad(): open('/tmp/badidea', 'w').write(''); press('New', last=True); time.sleep(2); n = len(asked()); press('Write it again'); written(n + 1); look('h3-refused', 1); fits("The details couldn't be written" in words() and has('People: <Subject 1>'), words()); back()
 # --- c: looks
 def fill():
-    press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl(); 'Clear' in words() and press('Clear'); press('Describe*'); time.sleep(1.5); typed(ROUGH); [back() for _ in range(3) if 'Previews' not in words()]; press('Write it for SDXL'); written(1); look('wall-ready', 1)
+    press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl(); 'Clear' in words() and press('Clear'); press('Describe what you want*'); time.sleep(1.5); typed(ROUGH); [back() for _ in range(3) if 'Previews' not in words()]; press('Write it for SDXL'); written(1); look('wall-ready', 1)
     press('Create', last=True); press('Anna', last=True); press('Previews', last=True); press('Clips', last=True); time.sleep(1); press('Make some previews'); time.sleep(2); press('An idea'); time.sleep(.5); field('What happens in the clip?'); typed('she opens her umbrella'); hidekeys(); press('Write it for MiniMax H3'); written(2); look('sheet-ready', 1); back()
 def tour(name, previews='Previews', make='Make some previews', pics='Pictures', clip='Clips', test='Test', new='New test'):
     press(previews, last=True); time.sleep(1); press(make); look(name + '-clip-sheet', 2); back(); press(pics, last=True); look(name + '-wall', 2); press(test, last=True); press(pics, last=True); time.sleep(1); press(new, last=True); look(name + '-picture-test', 2.5); back(); press(clip, last=True); time.sleep(1); press(new, last=True); look(name + '-clip-test', 2.5); back(); press(previews, last=True); press(clip, last=True)

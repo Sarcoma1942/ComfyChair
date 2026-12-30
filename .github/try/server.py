@@ -199,6 +199,7 @@ async def prompt(r):
     [print('SAMPLER', json.dumps(d['inputs']), flush=True) for d in g.values() if d['class_type'] == 'KSampler']
     print('TEXTS', json.dumps([d['inputs'].get('text') for d in g.values() if d['class_type'].startswith('CLIPTextEncode')]), flush=True)
     await say('status', status=dict(exec_info=dict(queue_remaining=len(pending))))
+    print('PICTURES', json.dumps([d['inputs'].get('image') for d in g.values() if d['class_type'] == 'LoadImage']), flush=True)
     print('JOB', json.dumps([v for d in g.values() for v in d['inputs'].values() if isinstance(v, str) and 'subject_definitions' in v]), flush=True)
     sv = [d['inputs'].get('filename_prefix') for d in g.values() if d['class_type'].startswith('Save')]
     seeds = [d['inputs'].get('noise_seed', d['inputs'].get('seed')) for d in g.values() if d['class_type'] in ('RandomNoise', 'KSampler')]
