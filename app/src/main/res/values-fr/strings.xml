@@ -2402,7 +2402,36 @@
     <string name="test_loras">Plusieurs LoRA</string>
     <string name="test_strengths">Un, par force</string>
     <string name="test_none">Voyez ce que fait vraiment un LoRA. Vous obtenez de tout petits clips de vos cartes dans Créer côte à côte, tous avec la même graine : ce qui change vient du LoRA. Essayez-en plusieurs, ou un seul à plusieurs forces.</string>
-    <string name="lora_none_h3">Aucun de vos LoRA ne semble fait pour H3. Dans la Bibliothèque, sous LoRA, vous pouvez dire à quoi sert chacun.</string>
+    <string name="test_none_pictures">Voyez ce que fait vraiment un LoRA. Vous obtenez la même image côte à côte, avec un LoRA et avec un autre, ou avec un seul à plusieurs forces. La graine est la même : ce qui change vient du LoRA.</string>
+    <string name="test_loras_pictures">Cochez ceux à essayer. Vous obtenez une image sans eux et une avec chacun, toutes avec la même graine : ce qui change vient du LoRA.</string>
+    <string name="test_strengths_pictures">Choisissez-en un. Vous obtenez une image sans lui et une à chaque force, toutes avec la même graine.</string>
+    <string name="test_no_loras">Ce workflow n\'accepte pas les LoRA. Choisissez-en un autre.</string>
+    <string name="test_always">Actifs dans chaque image : %1$s</string>
+    <string name="test_use_at">L\'utiliser à %1$s pour mes images</string>
+    <string name="test_used">%1$s est actif à %2$s pour vos images</string>
+    <string name="test_hint">Touchez pour ouvrir et balayez pour passer de l\'une à l\'autre. Appui long pour plus.</string>
+    <string name="test_not_sent">Celle-ci n\'est pas arrivée à votre PC.</string>
+    <string name="test_remove">Supprimer ce test</string>
+    <string name="test_remove_text">Le test est supprimé de l\'appli. Les images gardées restent dans la Galerie et les fichiers restent sur votre PC.</string>
+    <string name="lora_files">Choisir des LoRA</string>
+    <string name="lora_files_one">Choisir un LoRA</string>
+    <string name="lora_files_all">Tout sélectionner</string>
+    <string name="lora_files_no_more">Ne rien sélectionner</string>
+    <string name="lora_files_whole">Tout dans %1$s</string>
+    <string name="lora_files_up">Dossier parent</string>
+    <string name="lora_files_picked">%1$d choisis</string>
+    <string name="lora_files_none">Rien ici à ce nom</string>
+    <string name="lora_files_ok">OK</string>
+    <string name="lora_files_ok_count">OK (%1$d)</string>
+    <string name="lora_files_rest">et %1$d de plus</string>
+    <plurals name="lora_files_in">
+        <item quantity="one">%1$d LoRA</item>
+        <item quantity="other">%1$d LoRA</item>
+    </plurals>
+    <plurals name="test_make_pictures">
+        <item quantity="one">Créer %1$d image</item>
+        <item quantity="other">Créer %1$d images</item>
+    </plurals>
     <string name="lora_strengths">À quelles forces</string>
     <string name="lora_strengths_about">Choisissez-en un. Vous obtenez un aperçu sans lui et un à chaque force, tous avec la même graine.</string>
     <string name="lora_use_at">L\'utiliser à %1$s dans Créer</string>

@@ -108,6 +108,7 @@ import sh.hnet.comfychair.ui.components.shared.CircleArrowButton
 import sh.hnet.comfychair.ui.components.viewerSwipeToDismiss
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.MediaExport
+import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.WallMaker
 import sh.hnet.comfychair.viewmodel.MediaViewerEvent
 import sh.hnet.comfychair.viewmodel.MediaViewerViewModel
@@ -561,6 +562,8 @@ fun MediaViewerScreen(
         LaunchedEffect(viewModel) {
             WallMaker.replaced.collect { (job, full) -> viewModel.replace(job, MediaViewerItem(full.promptId.orEmpty(), full.file.orEmpty(), full.folder, full.type, isVideo = false)) }
         }
+        val ofTest = uiState.currentItem?.promptId?.let(PictureTester::ofJob)
+        val keep = ofWall?.promptId?.let { job -> { WallMaker.keep(job) } } ?: ofTest?.promptId?.let { job -> { PictureTester.keep(job) } }
         if (videoActions) MediaActionsSheet(
             mediaActionGroups(
                 isVideo = currentIsVideo,
@@ -569,10 +572,8 @@ fun MediaViewerScreen(
                 onSave = { viewModel.saveCurrentItem() },
                 onSaveFrame = if (currentIsVideo) saveFrame else null,
                 onShare = { viewModel.shareCurrentItem() },
-                onKeep = ofWall?.promptId?.let { job ->
-                    { AppErrors.notify(context, if (WallMaker.keep(job)) R.string.wall_kept else R.string.wall_unkept) }
-                },
-                kept = ofWall?.kept == true,
+                onKeep = keep?.let { { AppErrors.notify(context, if (it()) R.string.wall_kept else R.string.wall_unkept) } },
+                kept = ofWall?.kept == true || ofTest?.kept == true,
                 onInfo = { showMetadataSheet = true },
                 onFileStats = { showFileStats = true },
                 onDelete = delete
@@ -591,6 +592,15 @@ fun MediaViewerScreen(
                 .padding(bottom = toolbarBottomPadding)
                 .onSizeChanged { bottomControlsHeight = it.height }
         ) {
+            // Which of a test this is, as one swipes from one to the next
+            uiState.currentItem?.promptId?.let(PictureTester::nameOf)?.let { name ->
+                Text(
+                    name, style = MaterialTheme.typography.labelLarge, color = Color.White,
+                    modifier = Modifier
+                        .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
             if (ofWall?.growing == true) Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                     CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)

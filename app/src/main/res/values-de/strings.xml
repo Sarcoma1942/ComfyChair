@@ -2348,7 +2348,36 @@
     <string name="test_loras">Mehrere LoRAs</string>
     <string name="test_strengths">Eins, nach Stärke</string>
     <string name="test_none">Sieh dir an, was ein LoRA wirklich bewirkt. Du bekommst winzige Clips deiner Karten unter Erstellen nebeneinander, alle mit demselben Seed. Der Unterschied kommt also vom LoRA. Teste ein paar gegeneinander oder eins mit mehreren Stärken.</string>
-    <string name="lora_none_h3">Keins deiner LoRAs sieht nach H3 aus. In der Bibliothek kannst du unter LoRAs angeben, wofür jedes ist.</string>
+    <string name="test_none_pictures">Sieh dir an, was ein LoRA wirklich bewirkt. Du bekommst dasselbe Bild nebeneinander, mit dem einen LoRA und mit dem anderen, oder mit einem in mehreren Stärken. Der Seed ist derselbe, der Unterschied kommt also vom LoRA.</string>
+    <string name="test_loras_pictures">Wähl die aus, die du testen willst. Du bekommst ein Bild ohne sie und eins mit jedem, alle mit demselben Seed. Der Unterschied kommt also vom LoRA.</string>
+    <string name="test_strengths_pictures">Wähl eins aus. Du bekommst ein Bild ohne es und eins mit jeder Stärke, alle mit demselben Seed.</string>
+    <string name="test_no_loras">Dieser Workflow kann keine LoRAs verwenden. Wähl einen anderen.</string>
+    <string name="test_always">In jedem Bild an: %1$s</string>
+    <string name="test_use_at">Mit %1$s für meine Bilder verwenden</string>
+    <string name="test_used">%1$s ist mit %2$s für deine Bilder an</string>
+    <string name="test_hint">Tippen öffnet, wischen blättert durch. Halten zeigt mehr.</string>
+    <string name="test_not_sent">Das hier kam nicht bei deinem PC an.</string>
+    <string name="test_remove">Diesen Test löschen</string>
+    <string name="test_remove_text">Der Test wird aus der App gelöscht. Behaltene Bilder bleiben in der Galerie, und die Dateien bleiben auf deinem PC.</string>
+    <string name="lora_files">LoRAs auswählen</string>
+    <string name="lora_files_one">Ein LoRA auswählen</string>
+    <string name="lora_files_all">Alle auswählen</string>
+    <string name="lora_files_no_more">Keins auswählen</string>
+    <string name="lora_files_whole">Alles in %1$s</string>
+    <string name="lora_files_up">Einen Ordner nach oben</string>
+    <string name="lora_files_picked">%1$d ausgewählt</string>
+    <string name="lora_files_none">Hier heißt nichts so</string>
+    <string name="lora_files_ok">OK</string>
+    <string name="lora_files_ok_count">OK (%1$d)</string>
+    <string name="lora_files_rest">und %1$d weitere</string>
+    <plurals name="lora_files_in">
+        <item quantity="one">%1$d LoRA</item>
+        <item quantity="other">%1$d LoRAs</item>
+    </plurals>
+    <plurals name="test_make_pictures">
+        <item quantity="one">%1$d Bild machen</item>
+        <item quantity="other">%1$d Bilder machen</item>
+    </plurals>
     <string name="lora_strengths">Mit welchen Stärken</string>
     <string name="lora_strengths_about">Wähl eins aus. Du bekommst eine Vorschau ohne es und eine mit jeder Stärke, alle mit demselben Seed.</string>
     <string name="lora_use_at">Mit %1$s unter Erstellen verwenden</string>

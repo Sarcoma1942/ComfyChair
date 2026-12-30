@@ -16,6 +16,9 @@ import sh.hnet.comfychair.WorkflowType
 import sh.hnet.comfychair.cache.MediaStateHolder
 import sh.hnet.comfychair.connection.ConnectionFailure
 import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.LoraSelection
+import sh.hnet.comfychair.model.Loras
+import sh.hnet.comfychair.storage.LoraDetails
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.GenerationOutput
@@ -312,13 +315,32 @@ class TextToImageViewModel : BaseGenerationViewModel<TextToImageUiState>() {
      */
     fun prepareWorkflowJson(): String? {
         val p = _uiState.value.params
-        return WorkflowManager.prepareWorkflow(p.selectedWorkflowId, withSubmittedSeed(p))
+        return WorkflowManager.prepareWorkflow(p.selectedWorkflowId, withWords(withSubmittedSeed(p)))
     }
 
-    /** The workflow for a wall of pictures: one picture a job, whose seed is drawn when it's sent (WallGraph). */
-    fun prepareWall(): String? {
+    /** The words that the LoRAs in use listen for go into the prompt with them. */
+    private fun withWords(p: GenerationParams): GenerationParams {
+        applicationContext?.let { LoraDetails.ensureLoaded(it) } ?: return p
+        return p.copy(positivePrompt = Loras.withWords(p.positivePrompt, p.loraChain.map { LoraDetails.of(it.name).words }))
+    }
+
+    /**
+     * The workflow for a wall of pictures: one picture a job, whose seed is drawn when it's sent (WallGraph).
+     *
+     * @param loras In place of those in use, for a test of some
+     */
+    fun prepareWall(loras: List<LoraSelection> = _uiState.value.params.loraChain): String? {
         val p = _uiState.value.params
-        return WorkflowManager.prepareWorkflow(p.selectedWorkflowId, p.copy(randomSeed = false, seed = "0", batchSize = "1"))
+        return WorkflowManager.prepareWorkflow(p.selectedWorkflowId, withWords(p.copy(randomSeed = false, seed = "0", batchSize = "1", loraChain = loras)))
+    }
+
+    /** Puts [lora] with those in use, at its strength; false when there's no room for it. */
+    fun useLora(lora: LoraSelection): Boolean {
+        val chain = Loras.put(_uiState.value.params.loraChain, lora)
+        if (!Loras.has(chain, lora.name)) return false
+        LoraDetails.change(lora.name) { it.copy(strength = lora.strength) }
+        onLorasChange(chain)
+        return true
     }
 
     /**

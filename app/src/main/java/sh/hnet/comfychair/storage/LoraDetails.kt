@@ -70,6 +70,11 @@ object LoraDetails {
         _all.update { it + (key to new) }
     }
 
+    /** Where LoRAs for [wanted] were last picked from. No LoRA has a name like the one this is kept by. */
+    fun folder(wanted: LoraFor): String = prefs().getString("folder/${wanted.name}", null).orEmpty()
+
+    fun setFolder(wanted: LoraFor, path: String) = prefs().edit().putString("folder/${wanted.name}", path).apply()
+
     /** What [name] is made for: as the user says, else by its name, else by what its file says. */
     fun madeFor(name: String, all: Map<String, LoraDetail> = _all.value): LoraFor {
         val detail = all[Loras.key(name)]

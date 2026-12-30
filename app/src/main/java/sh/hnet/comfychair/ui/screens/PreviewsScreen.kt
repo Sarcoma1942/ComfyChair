@@ -104,11 +104,12 @@ import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.ui.components.cards.LoopingClip
 import sh.hnet.comfychair.ui.components.cards.PreviewOptions
 import sh.hnet.comfychair.ui.components.cards.PreviewStartSheet
-import sh.hnet.comfychair.ui.components.cards.TestStartSheet
+import sh.hnet.comfychair.ui.components.cards.ClipTestSheet
 import sh.hnet.comfychair.ui.components.cards.WritingFirst
 import sh.hnet.comfychair.ui.components.cards.strengthText
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
+import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.PreviewMaker
 import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.VideoFrames
@@ -138,6 +139,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
     val create by viewModel.uiState.collectAsState()
     val writing = SceneWriter.works.collectAsState().value[viewModel.writesFor]
     var starting by remember { mutableStateOf(false) }
+    val kinds: (Boolean) -> Unit = if (testing) PictureTester::showPictures else WallMaker::showPictures
     val asked by PreviewMaker.testAsked.collectAsState()
     LaunchedEffect(asked) {
         if (testing && asked) {
@@ -185,7 +187,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
         viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty()) {}
     }
     // LoRAs are put on the cards, so a test needs those
-    if (starting && testing) TestStartSheet(ready && create.boardMode, cards, onDismiss = { starting = false }, onCards = ::toCards, onMake = ::make)
+    if (starting && testing) ClipTestSheet(ready && create.boardMode, cards, onDismiss = { starting = false }, onCards = ::toCards, onMake = ::make)
     else if (starting) PreviewStartSheet(ready, onDismiss = { starting = false }, onMake = { make(emptyList()) }, cards = cards, onCards = ::toCards)
     if (set == null) {
         Column(
@@ -198,7 +200,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
             Text(stringResource(if (testing) R.string.test_none else R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (writing != null) WritingFirst(viewModel.writesFor, writing)
             else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(if (testing) R.string.test_new else R.string.preview_begin)) }
-            if (!testing) PreviewKinds(pictures = false)
+            PreviewKinds(pictures = false, onChange = kinds)
         }
         return
     }
@@ -266,7 +268,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                if (!testing) PreviewKinds(pictures = false)
+                PreviewKinds(pictures = false, onChange = kinds)
                 if (writing != null) WritingFirst(viewModel.writesFor, writing)
                 else Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -332,11 +334,11 @@ internal fun Modifier.noteSwipes(swiped: BooleanArray): Modifier = pointerInput(
     }
 }
 
-/** Turns the Previews tab from tiny clips to walls of pictures and back. */
+/** Turns the Previews tab from tiny clips to walls of pictures and back; or another page, by [onChange]. */
 @Composable
-internal fun PreviewKinds(pictures: Boolean, modifier: Modifier = Modifier) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+internal fun PreviewKinds(pictures: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit = WallMaker::showPictures) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
     listOf(false to R.string.wall_clips, true to R.string.wall_pictures).forEachIndexed { i, (which, label) ->
-        SegmentedButton(selected = pictures == which, onClick = { WallMaker.showPictures(which) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
+        SegmentedButton(selected = pictures == which, onClick = { onChange(which) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
     }
 }
 

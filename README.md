@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 342:** **Test LoRAs on pictures too, and pick them from your own folders.** The Test tab has **Clips | Pictures**. Pictures makes the same picture side by side with different LoRAs, or with one at several strengths, always with one without, all with the same seed.
+  - The LoRAs already on for your pictures, such as one that makes SDXL quick, stay on in every picture of the test, and it says so. Prompt, workflow and size are those of the picture screens, and the prompt can be changed right there.
+  - Tap a picture and swipe through them, with the LoRA and its strength written underneath. Hold one to use that LoRA at that strength for your pictures, or to keep the picture in the Gallery. The others stay out of it.
+  - **Choose LoRAs** opens like a file picker, for clips and pictures: go through the folders on your PC, tick some, a whole folder or **Select all**, then OK or Cancel. It opens where you last picked from.
+  - The words a LoRA listens for now go into the prompt of pictures too, on the wall and in Create, not only of clips.
 - **Build 340:** **Adventures: read and change a page before it's filmed.** Every page now stops once it's written, so you can read it and change whatever you like. Nothing is filmed until you tap **Film this page**. If you'd rather have pages filmed straight away, switch off **Let me read every page before it's filmed** in the adventure's menu.
   - **Have a part rewritten:** tap one or more sentences, say what should change, like "make this more scary", and only those are written again. **Undo** brings the old words back.
   - What you type under **Something else…** is shown above the page it led to, and **Change my idea** has the page written from another one.
