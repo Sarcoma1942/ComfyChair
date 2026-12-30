@@ -1728,7 +1728,6 @@
     <string name="watch_add">Añadir vídeos</string>
     <string name="watch_start_all">Iniciar todos</string>
     <string name="watch_adding">Añadiendo…</string>
-    <string name="watch_added">Añadido a la pestaña Ver</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">Los ve tu PC, así que puedes cerrar la app. El PC debe seguir encendido.</string>
     <string name="watch_status_waiting">Sin iniciar</string>

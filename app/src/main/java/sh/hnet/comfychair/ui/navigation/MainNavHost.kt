@@ -249,7 +249,7 @@ fun MainNavHost(
                 val video = media as? SourceMedia.Video ?: return@launch
                 sh.hnet.comfychair.util.VideoWatcher.ensureLoaded(context)
                 sh.hnet.comfychair.util.VideoWatcher.addClip(context.getString(R.string.watch_clip_name), video.bytes)
-                AppErrors.notify(context, R.string.watch_added)
+                navController.navigateToScreen(MainRoute.Watch)
                 return@launch
             }
             if (target == SourceTarget.PROCESS) {

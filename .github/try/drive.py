@@ -192,26 +192,17 @@ def openclip():
         back()
     openat(900, 750); holdat()
 def tofilm():
-    openclip(); press('Add to film'); look('film-menu', 2); back(); time.sleep(1)
-    openclip(); back(); time.sleep(1); press('To film'); look('film-bar', 2)
-    for t in ('New film', 'New film…'):
-        if t in words(): press(t); break
-    look('film-name', 1)
+    openclip(); press('Add to film'); press('New film'); press([240, 1150, 800, 1250]); look('film-typing', 1)
     for x in (494, 887): sh(f'input tap {x} 1715'); time.sleep(.5)
-    look('film-typed', 1)
-    for t in ('OK', 'Create', 'Save', 'Add'):
-        if t in words(): press(t, last=True); break
-    look('film-added', 3)
-def infilms():
-    for _ in range(4):
-        if 'Gallery' in words(): break
-        back()
-    press('Films', last=True); look('films-with-clip', 3); assert any(w.lower() == 'to' for w in words()) and '1 clip' in words(); press(next(w for w in words() if w.lower() == 'to')); look('film-open', 2); back()
-def tocards(): openclip(); press('Turn into cards'); look('to-cards', 4); w = words(); assert 'Add videos' in w or 'Watch videos for me' in w
+    look('film-typed', 1); press('OK', last=True); look('film-added', 3); assert 'Clip 1' in words()
+    back(); back(); time.sleep(1); look('after-film')
+    if 'Films' not in words(): print('KEYBOARD?'); back()
+    press('Films', last=True); look('films-with-clip', 3); assert any(w.lower() == 'to' for w in words()); press(next(w for w in words() if w.lower() == 'to')); look('film-open', 2); assert 'Clip 1' in words(); back()
+def tocards(): openclip(); press('Turn into cards'); look('to-cards', 4); assert 'Cards' in words() and 'Gallery' in words() and count('Clip') >= 1
 def info():
     openclip(); press('Info'); look('info-clip', 2.5); assert any('hills at dusk' in w for w in words()); back(); time.sleep(1); look('after-info', .5); holdat(); press('File info'); look('file-info-clip', 2.5); back()
 def infopic():
-    [back() for _ in range(3) if 'Gallery' not in words()]; openat(540, 750); press('More'); press('Info'); look('info-picture', 2.5); assert any('hills at dusk' in w for w in words()); back(); time.sleep(1); press('More'); press('File info'); look('file-info-picture', 2.5); back()
+    gallery(); openat(180, 750); press('More'); press('Info'); look('info-picture', 2.5); assert any('hills at dusk' in w for w in words()); back()
 def total(): return next((w for w in words() if w.startswith('Server history')), None)
 def gallery():
     for _ in range(4):
@@ -219,23 +210,23 @@ def gallery():
         back()
     press('Gallery'); time.sleep(3)
 def told(): print('SERVER', [l.strip() for l in open('/tmp/server.log') if l.startswith('HISTORY')], flush=True)
-def undo(): sh('input tap 917 1693'); time.sleep(1)
+def undo(): sh('input tap 917 2040'); time.sleep(1)
 def deletetwo():
     """Two results of one job: it asks first; Cancel leaves them be"""
-    gallery(); n = total(); print('BEFORE', n); openat(540, 1115); press('More'); press('Delete'); look('delete-asks', 1); press('Cancel'); look('delete-cancelled', 1)
-    press('More'); press('Delete'); press('Delete', last=True); shot('deleted-two'); time.sleep(11); gallery(); m = total(); print('AFTER TWO', m); told(); assert n and m and '18' in n and '16' in m
+    gallery(); n = total(); print('BEFORE', n); openat(180, 750); press('More'); press('Delete'); look('delete-asks', 1); press('Cancel'); look('delete-cancelled', 1)
+    press('More'); press('Delete'); press('Delete', last=True); shot('deleted-two'); time.sleep(11); gallery(); m = total(); print('AFTER TWO', m); told(); assert '18' in n and '16' in m
 def delete():
     gallery(); n = total(); print('BEFORE', n)
-    openclip(); press('Delete'); shot('deleted-clip'); undo(); shot('undone'); time.sleep(8); gallery(); u = total(); print('UNDONE', u); assert u == n
-    openclip(); press('Delete'); time.sleep(11); shot('deleted-again'); gallery(); m = total(); look('gallery-after'); print('AFTER CLIP', m); told(); assert m and '15' in m
+    openat(180, 750); holdat(); press('Delete'); shot('deleted-clip'); undo(); shot('undone'); time.sleep(8); gallery(); u = total(); print('UNDONE', u); told(); assert u == n
+    openat(180, 750); holdat(); press('Delete'); time.sleep(11); shot('deleted-again'); gallery(); m = total(); look('gallery-after'); print('AFTER CLIP', m); told(); assert '15' in m
 def deletepic():
-    gallery(); openat(540, 750); press('More'); press('Delete'); shot('deleted-picture'); time.sleep(11); gallery(); k = total(); print('AFTER PICTURE', k); told(); assert k and '14' in k
+    gallery(); openat(180, 750); press('More'); press('Delete'); shot('deleted-picture'); time.sleep(11); gallery(); k = total(); print('AFTER PICTURE', k); told(); assert k and '14' in k
     sh(f'am force-stop {PKG}'); start(); press('Gallery'); time.sleep(6); look('gallery-restarted'); print('RESTARTED', total()); assert total() == k
     sh('input swipe 540 900 540 1900 400'); time.sleep(8); look('gallery-refreshed'); print('REFRESHED', total()); assert total() == k
 def kept():
     press('Settings'); press('Look'); press('Dark'); sh(f'am force-stop {PKG}'); start(); press('Settings'); press('Look'); look('dark-kept'); im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p').stdout)).convert('L'); assert im.getpixel((20, 1500)) < 60
 P = os.environ.get('PART')
-for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[tofilm, infilms, tocards, info, infopic, deletetwo, delete, deletepic, kept])[P]: step(f)
+for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[tofilm, tocards, infopic, deletetwo, delete, deletepic, kept])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()

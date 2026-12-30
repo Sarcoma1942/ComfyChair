@@ -1728,7 +1728,6 @@
     <string name="watch_add">Add videos</string>
     <string name="watch_start_all">Start them all</string>
     <string name="watch_adding">Adding…</string>
-    <string name="watch_added">Added to the Watch tab</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">Your PC does the watching, so you can close the app. The PC needs to stay awake.</string>
     <string name="watch_status_waiting">Not started</string>
