@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Badge
@@ -46,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +63,7 @@ import sh.hnet.comfychair.R
 enum class MainTab(@param:StringRes val label: Int, val icon: ImageVector) {
     CREATE(R.string.h3_create, Icons.Rounded.AutoAwesome),
     PREVIEWS(R.string.tab_previews, Icons.Rounded.GridView),
+    TEST(R.string.tab_test, Icons.Rounded.Science),
     FILMS(R.string.films_title, Icons.Rounded.Movie),
     GALLERY(R.string.nav_gallery, Icons.Rounded.PhotoLibrary),
     LIBRARY(R.string.tab_library, Icons.Rounded.Style)
@@ -149,15 +154,28 @@ fun MainDock(
                 }
             }
             if (!onTop) upper()
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).selectableGroup()) {
-                MainTab.entries.forEach { tab ->
-                    TabItem(tab, tab == current, jobs[tab] ?: 0, tab in unseen, Modifier.weight(1f)) { onSelect(tab) }
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                val tabs = MainTab.entries
+                val density = LocalDensity.current
+                // All beside each other while their names fit; else a row to push along, where half a tab at its end says there's more
+                val least = NARROWEST_TAB * density.fontScale.coerceIn(1f, 1.3f)
+                val width = if (maxWidth / tabs.size >= least) maxWidth / tabs.size else maxWidth / ((maxWidth / least - 0.5f).toInt().coerceAtLeast(1) + 0.5f)
+                val scroll = rememberScrollState()
+                LaunchedEffect(current, width, maxWidth) {
+                    val at = tabs.indexOf(current)
+                    if (at >= 0) scroll.animateScrollTo(with(density) { (width * at - (maxWidth - width) / 2).roundToPx() }.coerceAtLeast(0))
+                }
+                Row(Modifier.horizontalScroll(scroll).selectableGroup()) {
+                    tabs.forEach { tab -> TabItem(tab, tab == current, jobs[tab] ?: 0, tab in unseen, Modifier.width(width)) { onSelect(tab) } }
                 }
             }
             if (onTop) upper()
         }
     }
 }
+
+/** A tab narrower than this has no room for its name */
+private val NARROWEST_TAB = 62.dp
 
 @Composable
 private fun Section(section: DockSection) {
@@ -206,7 +224,7 @@ private fun TabItem(tab: MainTab, selected: Boolean, count: Int, dot: Boolean, m
                 Modifier
                     .clip(CircleShape)
                     .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                    .padding(horizontal = 18.dp, vertical = 3.dp)
+                    .padding(horizontal = 16.dp, vertical = 3.dp)
             ) { Icon(tab.icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp)) }
         }
         Text(

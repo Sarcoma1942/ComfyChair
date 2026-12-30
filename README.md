@@ -18,6 +18,13 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 326:** **A Test tab.** See side by side what a LoRA does, in tiny clips of your cards on Create, all with the same seed. Tap **New test** and pick one of two:
+  - **Different LoRAs:** one clip without any and one with each you tick. This was under Previews before; the comparisons you made there have moved here.
+  - **One, by strength:** one clip without it and one at each strength, 0.40 to 1.20 to start with, so you can spot the best one.
+  - Hold a clip and tap **Use it at 0.60 on Create** (or whichever it is) to put that LoRA on your board at that strength. Tap a clip to have it made in full.
+  - Your tests stay there, each by the name of its LoRA. They're in the backup.
+  - The main tabs can be pushed along when they don't all fit, at the bottom or along the top.
+  - The button that starts previews stays in sight, however long the page over it is.
 - **Build 317:** **LoRAs on the board.** Create has a new **LoRA** row, and a **LoRA** tab beside the others under it. Drag a LoRA up, or tap it, and what you make next has it. Tap it on the board to change its strength. Drag it to the bin, or tap its ×, to take it off. Up to five at a time.
   - **Notes on every LoRA.** Hold one in the tray, or tap it on the board, and write down what it really does. The note shows on the LoRA itself, and you can search by it. (Notes were there since build 57, but only deep in Options. The ones you wrote are still there.)
   - **Words it listens for.** If a LoRA needs a trigger word, type it once and it goes into the prompt by itself whenever that LoRA is used.

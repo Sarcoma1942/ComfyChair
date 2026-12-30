@@ -104,7 +104,7 @@ fun rememberLoras(wanted: LoraFor): LoraShelf {
 /** [name] as it's put on a board: at the strength it was last used. */
 fun loraToUse(name: String): LoraSelection = LoraSelection(name, LoraDetails.of(name).strength)
 
-private fun strengthText(strength: Float): String = LoraStrengthMath.format(strength.toDouble())
+internal fun strengthText(strength: Float): String = LoraStrengthMath.format(strength.toDouble())
 
 /**
  * A LoRA as a chip: its name, with its [strength] where it's in use, else the start of its [note].

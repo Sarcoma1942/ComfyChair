@@ -36,12 +36,17 @@ data class Preview(
 data class PreviewSet(
     val id: String, val title: String, val names: List<String>, val previews: List<Preview> = emptyList(),
     /** They're the same but for one thing, so each round of them has one seed */
-    val compared: Boolean = false
+    val compared: Boolean = false,
+    /** The LoRA each of its workflows is there to try; null for the one without */
+    val loras: List<LoraSelection?> = emptyList()
 ) {
     val busy: Boolean get() = previews.any { it.making }
 
     /** What the next [count] previews are of: the workflows in turn. */
     fun next(count: Int): List<Int> = List(count) { (previews.size + it) % names.size.coerceAtLeast(1) }
+
+    /** How many come next when [count] at a time are wanted. */
+    fun round(count: Int): Int = if (compared) names.size else count
 
     /** What the next previews are of, with their seeds: a whole round of those compared, else [count] with seeds of their own. */
     fun nextSeeded(count: Int, seed: () -> Long): List<Pair<Int, Long>> =
@@ -50,15 +55,18 @@ data class PreviewSet(
     fun with(id: String, change: (Preview) -> Preview) = copy(previews = previews.map { if (it.id == id) change(it) else it })
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("names", JSONArray(names)).put("compared", compared)
+        .put("loras", JSONArray().apply { loras.forEach { put(JSONObject().apply { it?.let { put("name", it.name).put("strength", it.strength.toDouble()) } }) } })
         .put("previews", JSONArray().apply { previews.forEach { put(it.toJson()) } })
 
     companion object {
         fun fromJson(o: JSONObject): PreviewSet {
             val names = o.getJSONArray("names")
             val previews = o.getJSONArray("previews")
+            val loras = o.optJSONArray("loras") ?: JSONArray()
             return PreviewSet(
                 o.getString("id"), o.optString("title"), (0 until names.length()).map(names::getString),
-                (0 until previews.length()).map { Preview.fromJson(previews.getJSONObject(it)) }, o.optBoolean("compared")
+                (0 until previews.length()).map { Preview.fromJson(previews.getJSONObject(it)) }, o.optBoolean("compared"),
+                (0 until loras.length()).map(loras::getJSONObject).map { l -> l.optString("name").ifEmpty { null }?.let { LoraSelection(it, l.optDouble("strength", 1.0).toFloat()) } }
             )
         }
     }
