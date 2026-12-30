@@ -412,6 +412,7 @@ fun MainNavHost(
     remember { FilmMaker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.ClipChecker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.PreviewMaker.ensureLoaded(context) }
+    remember { sh.hnet.comfychair.util.WallMaker.ensureLoaded(context) }
     val previewSets by sh.hnet.comfychair.util.PreviewMaker.sets.collectAsState()
     // So do the answers about a story
     remember { sh.hnet.comfychair.util.SceneWriter.ensureLoaded(context) }
@@ -427,6 +428,7 @@ fun MainNavHost(
             while (true) {
                 if (FilmMaker.hasJobs()) FilmMaker.refresh()
                 if (sh.hnet.comfychair.util.PreviewMaker.hasJobs()) sh.hnet.comfychair.util.PreviewMaker.refresh()
+                if (sh.hnet.comfychair.util.WallMaker.hasJobs()) sh.hnet.comfychair.util.WallMaker.refresh()
                 FilmMaker.watchUnseen()
                 sh.hnet.comfychair.util.Tonight.nudge()
                 if (sh.hnet.comfychair.util.ClipChecker.hasJobs()) sh.hnet.comfychair.util.ClipChecker.refresh()
@@ -667,10 +669,14 @@ fun MainNavHost(
                                         navController.navigateToScreen(MainRoute.ReferenceToVideo)
                                     })
                                 }
-                                composable(MainRoute.Previews.route) { sh.hnet.comfychair.ui.screens.PreviewsScreen(referenceToVideoViewModel, onCards = {
-                                    setEditing(false)
-                                    navController.navigateToScreen(MainRoute.ReferenceToVideo)
-                                }) }
+                                composable(MainRoute.Previews.route) {
+                                    val pictures by sh.hnet.comfychair.util.WallMaker.pictures.collectAsState()
+                                    if (pictures) sh.hnet.comfychair.ui.screens.PictureWallScreen(generationViewModel, textToImageViewModel)
+                                    else sh.hnet.comfychair.ui.screens.PreviewsScreen(referenceToVideoViewModel, onCards = {
+                                        setEditing(false)
+                                        navController.navigateToScreen(MainRoute.ReferenceToVideo)
+                                    })
+                                }
                                 composable(MainRoute.Library.route) { LibraryScreen() }
 
                                 // Server history; the same GenerationViewModel as the generation screens

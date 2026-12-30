@@ -2400,4 +2400,26 @@
     <string name="look_wallpaper_about">Zamiast własnych kolorów aplikacji</string>
     <string name="look_tabs_top">Karty na górze</string>
     <string name="look_tabs_top_about">W przeciwnym razie są na dole, przy kciuku</string>
+    <string name="queue_wall">Obrazy: %1$s</string>
+    <string name="wall_clips">Klipy</string>
+    <string name="wall_pictures">Obrazy</string>
+    <string name="wall_title">Ściana obrazów</string>
+    <string name="wall_intro">Opisz obraz, a strona wypełni się jego wersjami, każda od razu w pełnym rozmiarze i z twoim modelem. Przewijaj dalej, a powstaną kolejne.</string>
+    <string name="wall_make">Wypełnij ścianę</string>
+    <string name="wall_hint">Dotknij, aby otworzyć. Przytrzymaj, aby zachować w Galerii.</string>
+    <string name="wall_pause">Wstrzymaj</string>
+    <string name="wall_go_on">Dalej</string>
+    <string name="wall_across">%1$d obok siebie</string>
+    <string name="wall_keep">Zachowaj w Galerii</string>
+    <string name="wall_unkeep">Usuń z Galerii</string>
+    <string name="wall_kept">Jest teraz w Galerii</string>
+    <string name="wall_unkept">Usunięto z Galerii</string>
+    <string name="wall_remove">Usuń tę ścianę</string>
+    <string name="wall_remove_text">Ściana zostanie usunięta z aplikacji. Zachowane obrazy zostaną w Galerii, a pliki na komputerze.</string>
+    <string name="wall_error">Komputer zakończył pracę bez obrazu.</string>
+    <string name="wall_no_seed">Ten workflow nie ma ziarna, więc wszystkie obrazy byłyby takie same. Wybierz inny.</string>
+    <string name="wall_coming">Obraz w drodze</string>
+    <string name="wall_lost">Nie udało się pobrać obrazu, dotknij, aby ponowić</string>
+    <string name="wall_one">Obraz</string>
+    <string name="wall_one_kept">Obraz, w Galerii</string>
 </resources>

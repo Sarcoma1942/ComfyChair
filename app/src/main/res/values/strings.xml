@@ -2314,4 +2314,26 @@
     <string name="look_wallpaper_about">Instead of the app’s own amber and ink</string>
     <string name="look_tabs_top">Tabs along the top</string>
     <string name="look_tabs_top_about">They’re at the bottom otherwise, by your thumb</string>
+    <string name="queue_wall">Pictures: %1$s</string>
+    <string name="wall_clips">Clips</string>
+    <string name="wall_pictures">Pictures</string>
+    <string name="wall_title">A wall of pictures</string>
+    <string name="wall_intro">Describe a picture and the page fills with takes on it, each made in full with your own model and size. Keep scrolling and more are made.</string>
+    <string name="wall_make">Fill the wall</string>
+    <string name="wall_hint">Tap to open. Hold to keep in the Gallery.</string>
+    <string name="wall_pause">Pause</string>
+    <string name="wall_go_on">Go on</string>
+    <string name="wall_across">%1$d across</string>
+    <string name="wall_keep">Keep in Gallery</string>
+    <string name="wall_unkeep">Take out of Gallery</string>
+    <string name="wall_kept">In your Gallery now</string>
+    <string name="wall_unkept">Taken out of the Gallery</string>
+    <string name="wall_remove">Delete this wall</string>
+    <string name="wall_remove_text">The wall is deleted from the app. Pictures you kept stay in the Gallery, and the files stay on your PC.</string>
+    <string name="wall_error">Your PC finished without making a picture.</string>
+    <string name="wall_no_seed">This workflow has no seed, so every picture would be the same. Choose another one.</string>
+    <string name="wall_coming">Picture on its way</string>
+    <string name="wall_lost">Picture couldn\'t be fetched, tap to try again</string>
+    <string name="wall_one">Picture</string>
+    <string name="wall_one_kept">Picture, in your Gallery</string>
 </resources>

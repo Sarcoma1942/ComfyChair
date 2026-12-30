@@ -2223,4 +2223,26 @@
     <string name="look_wallpaper_about">代替应用自己的配色</string>
     <string name="look_tabs_top">标签放在顶部</string>
     <string name="look_tabs_top_about">否则在底部，拇指更容易够到</string>
+    <string name="queue_wall">图片：%1$s</string>
+    <string name="wall_clips">视频</string>
+    <string name="wall_pictures">图片</string>
+    <string name="wall_title">图片墙</string>
+    <string name="wall_intro">描述一张图片，页面就会填满它的各种版本，每张都用你自己的模型和尺寸完整生成。继续往下滑，就会生成更多。</string>
+    <string name="wall_make">填满图片墙</string>
+    <string name="wall_hint">点一下打开，长按保留到图库。</string>
+    <string name="wall_pause">暂停</string>
+    <string name="wall_go_on">继续</string>
+    <string name="wall_across">每行 %1$d 张</string>
+    <string name="wall_keep">保留到图库</string>
+    <string name="wall_unkeep">从图库移除</string>
+    <string name="wall_kept">已放入图库</string>
+    <string name="wall_unkept">已从图库移除</string>
+    <string name="wall_remove">删除这面墙</string>
+    <string name="wall_remove_text">这面墙会从应用中删除。保留的图片仍在图库中，文件仍在电脑上。</string>
+    <string name="wall_error">电脑已完成，但没有生成图片。</string>
+    <string name="wall_no_seed">这个工作流没有种子，每张图片都会一样。请换一个。</string>
+    <string name="wall_coming">图片生成中</string>
+    <string name="wall_lost">无法获取图片，点一下重试</string>
+    <string name="wall_one">图片</string>
+    <string name="wall_one_kept">图片，已在图库中</string>
 </resources>

@@ -2278,4 +2278,26 @@
     <string name="look_wallpaper_about">Statt der eigenen Farben der App</string>
     <string name="look_tabs_top">Tabs oben</string>
     <string name="look_tabs_top_about">Sonst sind sie unten, beim Daumen</string>
+    <string name="queue_wall">Bilder: %1$s</string>
+    <string name="wall_clips">Clips</string>
+    <string name="wall_pictures">Bilder</string>
+    <string name="wall_title">Eine Wand voller Bilder</string>
+    <string name="wall_intro">Beschreib ein Bild, und die Seite füllt sich mit Varianten davon, jede gleich in voller Größe mit deinem eigenen Modell. Scroll weiter, und es kommen mehr.</string>
+    <string name="wall_make">Wand füllen</string>
+    <string name="wall_hint">Tippen öffnet. Halten behält es in der Galerie.</string>
+    <string name="wall_pause">Pause</string>
+    <string name="wall_go_on">Weiter</string>
+    <string name="wall_across">%1$d breit</string>
+    <string name="wall_keep">In der Galerie behalten</string>
+    <string name="wall_unkeep">Aus der Galerie nehmen</string>
+    <string name="wall_kept">Jetzt in deiner Galerie</string>
+    <string name="wall_unkept">Aus der Galerie genommen</string>
+    <string name="wall_remove">Diese Wand löschen</string>
+    <string name="wall_remove_text">Die Wand wird aus der App gelöscht. Behaltene Bilder bleiben in der Galerie, und die Dateien bleiben auf deinem PC.</string>
+    <string name="wall_error">Dein PC ist fertig geworden, ohne ein Bild zu machen.</string>
+    <string name="wall_no_seed">Dieser Workflow hat keinen Seed, also wären alle Bilder gleich. Wähl einen anderen.</string>
+    <string name="wall_coming">Bild kommt gleich</string>
+    <string name="wall_lost">Bild konnte nicht geladen werden, tippen für neuen Versuch</string>
+    <string name="wall_one">Bild</string>
+    <string name="wall_one_kept">Bild, in deiner Galerie</string>
 </resources>
