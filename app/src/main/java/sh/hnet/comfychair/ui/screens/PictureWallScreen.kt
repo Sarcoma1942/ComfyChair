@@ -227,14 +227,13 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
         }
     }
 
-    DockToolsOf {
-        if (wall != null) {
-            DockTool(Icons.Rounded.AutoAwesome, stringResource(R.string.preview_new), active = writing) { writing = !writing }
-            DockTool(Icons.Rounded.GridView, stringResource(R.string.wall_across, across)) {
-                WallMaker.setAcross(WallMaker.ACROSS[(WallMaker.ACROSS.indexOf(across) + 1) % WallMaker.ACROSS.size])
-            }
-            DockTool(Icons.Rounded.Delete, stringResource(R.string.media_viewer_delete)) { removing = true }
+    // Only once there's a wall: buttons put there empty wouldn't fill up later
+    if (wall != null) DockToolsOf {
+        DockTool(Icons.Rounded.AutoAwesome, stringResource(R.string.preview_new), active = writing) { writing = !writing }
+        DockTool(Icons.Rounded.GridView, stringResource(R.string.wall_across, across)) {
+            WallMaker.setAcross(WallMaker.ACROSS[(WallMaker.ACROSS.indexOf(across) + 1) % WallMaker.ACROSS.size])
         }
+        DockTool(Icons.Rounded.Delete, stringResource(R.string.media_viewer_delete)) { removing = true }
     }
     GenerationOptionsSheet(visible = options, onDismiss = { options = false }, viewModel = viewModel, state = state) { callbacks -> state.toBottomSheetConfig(callbacks) }
     PromptPresetDialogs(presetViewModel, presets, state.positivePrompt)
