@@ -1692,7 +1692,6 @@
     <string name="watch_add">Videos hinzufügen</string>
     <string name="watch_start_all">Alle starten</string>
     <string name="watch_adding">Wird hinzugefügt…</string>
-    <string name="watch_added">Zum Tab Ansehen hinzugefügt</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">Dein PC sieht sie an, du kannst die App also schließen. Der PC muss wach bleiben.</string>
     <string name="watch_status_waiting">Nicht gestartet</string>

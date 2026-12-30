@@ -1728,7 +1728,6 @@
     <string name="watch_add">Ajouter</string>
     <string name="watch_start_all">Tout lancer</string>
     <string name="watch_adding">Ajout…</string>
-    <string name="watch_added">Ajouté à l\'onglet Regarder</string>
     <string name="watch_clip_name">Clip</string>
     <string name="watch_leave">C\'est ton PC qui regarde, tu peux donc fermer l\'appli. Le PC doit rester allumé.</string>
     <string name="watch_status_waiting">Pas lancé</string>

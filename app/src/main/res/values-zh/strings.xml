@@ -1656,7 +1656,6 @@
     <string name="watch_add">添加视频</string>
     <string name="watch_start_all">全部开始</string>
     <string name="watch_adding">正在添加…</string>
-    <string name="watch_added">已添加到“观看”标签</string>
     <string name="watch_clip_name">片段</string>
     <string name="watch_leave">由电脑观看，可以关闭应用。电脑需保持唤醒。</string>
     <string name="watch_status_waiting">未开始</string>

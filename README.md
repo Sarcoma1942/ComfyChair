@@ -18,6 +18,8 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 311:** **What you delete from the Gallery stays deleted.** A picture or clip the app had made could turn up again after the next refresh, because its file is still in your PC's output folder. As before, deleting only takes it out of the app: the file itself stays on the PC.
+  - **Turn into cards** now takes you straight to the clip in **Library > Watch a video**, ready to be watched and turned into cards.
 - **Build 306:** **The whole app has been laid out again**, with a new look. Everything it could do is still there, and the buttons now say what they do.
   - **The tabs are at the bottom, by your thumb:** Create, Previews, Films, Gallery and Library. The row above them has the parts of the tab you're in, or the page's own buttons, with the queue and the settings always at its end. If you'd rather have them at the top, there's a switch in **Settings > Look**.
   - **Create** has Video, Picture, Edit and Others. Others is where the older image and video screens are. **Fill it in**, **Surprise me** and **Previews** are always in the same place under the board, and Undo, Clear, Saved and Options have their names on them.

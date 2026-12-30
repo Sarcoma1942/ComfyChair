@@ -71,6 +71,10 @@ object KeptGallery {
     private fun hiddenFile(context: Context, serverId: String) =
         File(File(context.filesDir, DIR).apply { mkdirs() }, "${serverId.replace(Regex("[^A-Za-z0-9_-]"), "_")}.hidden.json")
 
+    /** The files of [items] that the output folder's listing (its top level) shows by themselves. */
+    fun listedFiles(items: List<GalleryItem>): List<String> =
+        items.filter { it.type == "output" && it.subfolder.isEmpty() }.map { it.filename }
+
     /** Output-folder files deleted from the gallery: the file stays on the server, so it is hidden from then on. */
     @Synchronized
     fun hidden(context: Context, serverId: String): Set<String> = try {

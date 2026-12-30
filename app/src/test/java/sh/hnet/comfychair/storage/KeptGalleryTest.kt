@@ -40,4 +40,13 @@ class KeptGalleryTest {
         assertEquals(listOf("a.mp4", "b.mp4", "between.png", "fresh.png", "old-job.png", "Oldest.png"), names(GallerySort.NAME.of(all)))
         assertEquals(all, GallerySort.NEWEST.of(all))
     }
+
+    @Test
+    fun aDeletedJobsFilesDontComeBackFromTheFolder() {
+        val deleted = job("a.mp4", 100)
+        val listing = listOf("b.mp4", "a.mp4")
+        val hidden = KeptGallery.listedFiles(listOf(deleted, deleted.copy(filename = "p.png", type = "temp"), deleted.copy(filename = "s.png", subfolder = "x")))
+        assertEquals(listOf("a.mp4"), hidden)
+        assertEquals(listOf("b.mp4"), names(KeptGallery.withOutputFolder(listOf(job("b.mp4", 200)), listing, hidden.toSet(), ServerInputs::isVideoName)))
+    }
 }
