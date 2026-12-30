@@ -17,12 +17,6 @@ for f in glob.glob('app/src/main/res/raw/*.json'):
 info = {c: dict(input=dict(required={k: [sorted(v), {}] for k, v in i.items()}, optional={}), output=[], output_name=[], name=c, display_name=c, category='') for c, i in NODES.items()}
 for c, k in (('CLIPLoader', 'clip_name'), ('VAELoader', 'vae_name'), ('UNETLoader', 'unet_name'), ('CheckpointLoaderSimple', 'ckpt_name'), ('LoraLoaderModelOnly', 'lora_name')):
     info.setdefault(c, dict(input=dict(required={}, optional={}), output=[], name=c))['input']['required'].setdefault(k, [['model.safetensors'], {}])
-LORAS = ['h3/film_grain.safetensors', 'h3/slow_walk.safetensors', 'h3/neon_night.safetensors', 'MiniMax_H3_zoom.safetensors', 'mystery.safetensors', 'myface.safetensors', 'SDXL/ink_lines.safetensors', 'pony/soft_light.safetensors', 'wan2.2_fast.safetensors']
-info['LoraLoaderModelOnly']['input']['required']['lora_name'] = [LORAS, {}]
-META = {'myface.safetensors': dict(ss_base_model_version='sdxl_base_v1-0')}
-async def meta(r):
-    f = r.query['filename']; print('META', f, flush=True)
-    return web.json_response(META[f]) if f in META else web.Response(status=404)
 info['CLIPLoader']['input']['required']['clip_name'][0].append('qwen3.5_9b_w4a8_gptq.safetensors')
 info['LoadVideo'] = dict(input=dict(required=dict(file=[['one.mp4', 'two.mp4', 'three.mp4'], {}]), optional={}), output=['VIDEO'], name='LoadVideo')
 info['TextGenerateV2'] = dict(input=dict(required=dict(clip=['CLIP'], prompt=['STRING', {}]), optional={"videos": ['COMFY_AUTOGROW_V3', {}]}), output=['STRING'], name='TextGenerateV2')
@@ -181,14 +175,6 @@ async def prompt(r):
         if 'comfychair_stories/' in p: ANSWERS[p.split('/')[1]] = answer(next(x['inputs']['prompt'] for x in g.values() if x['class_type'] == 'TextGenerateV2'))
     await say('status', status=dict(exec_info=dict(queue_remaining=len(pending))))
     print('JOB', json.dumps([v for d in g.values() for v in d['inputs'].values() if isinstance(v, str) and 'subject_definitions' in v]), flush=True)
-    sv = [d['inputs'].get('filename_prefix') for d in g.values() if d['class_type'].startswith('Save')]
-    seeds = [d['inputs'].get('noise_seed', d['inputs'].get('seed')) for d in g.values() if d['class_type'] in ('RandomNoise', 'KSampler')]
-    def chain(n):
-        out = []; m = g[n]['inputs'].get('model')
-        while isinstance(m, list) and g[m[0]]['class_type'] == 'LoraLoaderModelOnly': out.insert(0, [g[m[0]]['inputs']['lora_name'], round(g[m[0]]['inputs']['strength_model'], 2)]); m = g[m[0]]['inputs']['model']
-        return out
-    bad = [d['inputs']['lora_name'] for d in g.values() if d['class_type'] == 'LoraLoaderModelOnly' and d['inputs']['lora_name'] not in LORAS]
-    print('LORAS', json.dumps(dict(saves=sv[:2], seeds=seeds, chains=[chain(n) for n, d in sorted(g.items()) if d['class_type'] in ('BasicGuider', 'KSampler')], bad=bad, words=sum('8mm grainfilm' in str(v) for d in g.values() for v in d['inputs'].values()))), flush=True)
     asyncio.create_task(finish(pid, g))
     return web.json_response(dict(prompt_id=pid, number=1, node_errors={}))
 async def ws(r):
@@ -223,7 +209,7 @@ async def stop(r): print('INTERRUPT', await r.text(), flush=True); pending[:1] =
 app = web.Application(client_max_size=10**9)
 async def one(r): c = r.match_info['c']; return J({c: info[c]} if c in info else {})
 app.add_routes([web.get('/ws', ws), web.get('/internal/files/output', lambda r: _j([f + ' [output]' for f in sorted((f for f in os.listdir('/tmp/out') if os.path.isfile('/tmp/out/' + f)), key=lambda f: -os.path.getmtime('/tmp/out/' + f))])), web.post('/prompt', prompt), web.post('/upload/image', upload), web.get('/view', view), web.head('/view', view) if False else web.get('/view2', view),
-    web.get('/view_metadata/loras', meta), web.get('/object_info', lambda r: _j(info)), web.get('/object_info/{c}', one), web.get('/history', lambda r: _j(history)),
+    web.get('/object_info', lambda r: _j(info)), web.get('/object_info/{c}', one), web.get('/history', lambda r: _j(history)),
     web.get('/history/{p}', lambda r: _j({k: v for k, v in history.items() if k == r.match_info['p']})),
     web.get('/queue', lambda r: _j(dict(queue_running=[[1, p, graphs[p], {}, []] for p in pending[:1]], queue_pending=[[1, p, graphs[p], {}, []] for p in pending[1:]]))), web.post('/queue', drop), web.post('/interrupt', stop), web.post('/history', forget), web.post('/free', lambda r: _j({})),
     web.get('/prompt', lambda r: _j(dict(exec_info=dict(queue_remaining=len(pending))))),

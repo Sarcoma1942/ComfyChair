@@ -263,7 +263,7 @@ fun DockQueue() {
         isConnecting -> QueueChipState.Connecting
         else -> QueueChipState.Counts(own = queueState.ownActiveJobCount + helpers, others = queueState.otherJobCount - helpers)
     }
-    QueueChip(queueChipState, onClick = if (isOfflineMode) null else ({ QueueSheetController.visible = true }))
+    QueueButton(queueChipState, onClick = if (isOfflineMode) null else ({ QueueSheetController.visible = true }))
 }
 
 /** The queue, while it's open. Not in the dock, which makes way while something is typed. */
