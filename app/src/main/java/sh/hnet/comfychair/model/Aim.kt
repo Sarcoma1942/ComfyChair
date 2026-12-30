@@ -13,6 +13,33 @@ internal object Aim {
     private val at = Regex("^(?:wav|smil|laugh|nod|point|look|wink|bow|glanc|star|shout|yell|frown|grin|clap|gestur|blow)", RegexOption.IGNORE_CASE)
     private val to = Regex("^(?:walk|run|go|com|turn|whisper|talk|speak|sing|step|kneel|listen)", RegexOption.IGNORE_CASE)
 
+    private val eachOther = Regex("\\b(?:each other|one another)\\b", RegexOption.IGNORE_CASE)
+    /** What takes two: whoever is told to do it alone gets somebody made up to do it with */
+    private val withAnother = Regex(
+        "\\b(?:(?:hugs?|hugging|embrac(?:es?|ing)|cuddl(?:es?|ing)|kiss(?:es|ing)?)\\b(?! (?:an? |the (?!other\\b)|\\{his\\} |(?:him|her|them)sel(?:f|ves)\\b|(?:his|her|their) (?:own|knees?|legs?|arms?|pillow|blanket|teddy|dog|cat)\\b))" +
+            "|snuggl(?:es?|ing) up\\b(?! (?:in|under) )|high[- ]fiv(?:es?|ing)\\b|(?:shak(?:es?|ing)|hold(?:s|ing)?) hands\\b|slow[- ]danc(?:es?|ing)\\b|waltz(?:es|ing)?\\b|tangos?\\b" +
+            "|(?:arm[- ])?wrestl(?:es?|ing)\\b|(?:play[- ])?fight(?:s|ing)?\\b(?! (?:back|off|through|an? |the |\\{his\\} ))|argu(?:es?|ing)\\b)",
+        RegexOption.IGNORE_CASE
+    )
+    private val blown = Regex("\\bbl(?:ows?|owing|ew) (?:\\w+ ){0,3}kiss(?:es)?\\b", RegexOption.IGNORE_CASE)
+    /** The other one goes right after these */
+    private val takesOne = Regex("\\b(?:hugs|embraces|kisses|high-fives)\\b(?! with\\b)|^(?:hug|embrace|kiss|high-five)\\b(?! with\\b)", RegexOption.IGNORE_CASE)
+    private val gives = Regex("^(gives?) (?=an? )", RegexOption.IGNORE_CASE)
+
+    /** Something people do with each other, as a hug, rather than each for themselves. */
+    fun mutual(card: Card): Boolean = card.section == "Actions" && card.hasDoers &&
+        (card.pair || eachOther.containsMatchIn(card.text) || withAnother.containsMatchIn(blown.replace(card.text, "")))
+
+    /** Something that can't be done without somebody else there. */
+    fun needsAnother(card: Card): Boolean = mutual(card) || card.section == "Actions" && card.hasDoers && (card.aimed || someone.containsMatchIn(card.text))
+
+    /** Words for one person, said of the several [tags] who do them with each other; null when each can do it alone. */
+    fun together(card: Card, tags: List<String>, others: String, otherSex: Sex, doerSex: Sex): String? = when {
+        !needsAnother(card) -> null
+        eachOther.containsMatchIn(card.text) -> card.text.replace(Card.SUBJECT, tags.dropLast(1).joinToString(", ") + " and " + tags.last()).replace(Card.HIS, "their")
+        else -> put(card.text, others, otherSex, doerSex).replace(Card.SUBJECT, tags[0]).replace(Card.HIS, doerSex.his)
+    }
+
     /** [text] of a card with [other] as whoever it's done to, put where somebody is spoken of, or else added to it. */
     fun put(text: String, other: String, otherSex: Sex, doerSex: Sex): String {
         if (other in text) return text
@@ -29,7 +56,12 @@ internal object Aim {
         // What's said first is what's done; the rest goes on about it
         val end = Regex("[.!?](?=\\s|$)").find(words)?.range?.first ?: words.length
         val deed = words.substring(0, end).trimEnd()
+        // What two do with each other names the other one where it's done
+        val two = withAnother.containsMatchIn(blown.replace(deed, ""))
         val added = when {
+            two && gives.containsMatchIn(deed) -> gives.replaceFirst(deed, "$1 " + Regex.escapeReplacement(other) + " ")
+            two && takesOne.containsMatchIn(deed) -> takesOne.find(deed)!!.let { deed.replaceRange(it.range, "${it.value} $other") }
+            two -> "$deed with $other"
             ' ' in deed -> "$deed, directed at $other"
             at.containsMatchIn(deed) -> "$deed at $other"
             to.containsMatchIn(deed) -> "$deed to $other"

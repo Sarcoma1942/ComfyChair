@@ -1667,6 +1667,7 @@
     <string name="surprise_list">Dotknij jednej, aby położyć ją na swoich kartach.</string>
     <string name="surprise_again">Wymieszaj ponownie</string>
     <string name="surprise_nothing">Zaznacz coś powyżej, aby zobaczyć mieszanki.</string>
+    <string name="surprise_takes_two">Do tego potrzeba dwóch osób: %1$s. Zaznacz jeszcze kogoś w „Kto”, a trafi to do mieszanek.</string>
     <string name="surprise_failed">Nie udało się dodać: %1$d.</string>
     <plurals name="surprise_only">
         <item quantity="one">Jest tylko %1$d taka mieszanka.</item>

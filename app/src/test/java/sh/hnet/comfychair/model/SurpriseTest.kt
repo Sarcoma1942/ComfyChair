@@ -40,7 +40,7 @@ class SurpriseTest {
         val dance = library.first { it.name == "Dances" }.copy(id = "d", by = listOf("a"))
         val beach = library.first { it.name == "Beach at sunset" }.copy(id = "b")
         val board = Board(listOf(anna, dance, beach), own = OwnPrompt("Mine", on = true))
-        val mixes = Surprise(people = setOf("Tom", "Mia"), cards = ids("Scene", 1).toSet(), count = 5).mixes(board, everyone, library, Random(3), newId = newId)
+        val mixes = Surprise(people = setOf("Tom", "Mia"), cards = ids("Scene", 1).toSet(), together = 1, count = 5).mixes(board, everyone, library, Random(3), newId = newId)
         assertEquals(2, mixes.size)
         mixes.forEach { mix ->
             assertEquals(listOf("Cosy kitchen"), mix.board.cards.filter { it.section == "Scene" }.map { it.name })
@@ -63,10 +63,51 @@ class SurpriseTest {
         }
     }
 
+    private fun does(name: String, words: String, aimed: Boolean = false) = Card(name, "Actions", name, "{S} $words", aimed = aimed)
+    private fun told(mix: Surprise.Mix) = mix.board.cards.filter { it.section == "Actions" }.joinToString(" ") { BoardPrompt.words(it, mix.board) }
+    private fun mix(card: Card, who: Set<String> = setOf("Anna", "Tom"), together: Int = Surprise.TOGETHER, board: Board = Board(), more: List<Card> = emptyList()) =
+        Surprise(who, setOf(card.id) + more.map { it.id }, together, 6).mixes(board, everyone, library + card + more, Random(5), newId = newId)
+
+    @Test
+    fun aHugIsOneHug() {
+        val both = Regex("<Subject 1>.*<Subject 2>")
+        val hug = library.first { it.name == "Big hug" }
+        listOf(hug, library.first { it.name == "Pat on the back" }, does("a", "hugs tightly"), does("b", "hugs someone"), does("c", "hug each other"), does("d", "shares a long kiss", true)).forEach { card ->
+            // Whatever is chosen, it isn't done alone
+            (mix(card) + mix(card, together = 1)).also { assertTrue(it.isNotEmpty()) }.forEach {
+                assertEquals(card.name, 2, it.board.people.size)
+                assertTrue(told(it), both.containsMatchIn(told(it)))
+                assertTrue(told(it), "same" !in told(it) && "someone" !in told(it))
+            }
+        }
+        // All three of them, as far as it goes
+        assertEquals("<Subject 1>, <Subject 2> and <Subject 3> step towards each other and share a long, warm hug.", told(mix(hug, setOf("Anna", "Tom", "Mia")).first()))
+        assertEquals("<Subject 1> pats <Subject 2> on the back.", told(mix(does("e", "pats someone on the back", true), setOf("Anna", "Tom", "Mia")).first()))
+        // Either may be the one who does it
+        assertEquals(2, mix(does("e", "pats someone on the back", true)).size)
+    }
+
+    @Test
+    fun nobodyHugsAlone() {
+        val hug = library.first { it.name == "Big hug" }
+        val laugh = library.first { it.name == "Laughs" }
+        val alone = mix(hug, setOf("Anna"), more = listOf(laugh))
+        assertEquals(listOf(listOf("Anna", "Laughs")), alone.map { it.names })
+        assertEquals(listOf(hug), Surprise(setOf("Anna"), setOf(hug.id, laugh.id)).leftOut(Board(), everyone, library))
+        assertTrue(Surprise(setOf("Anna", "Tom"), setOf(hug.id)).leftOut(Board(), everyone, library).isEmpty())
+        // One of two on the cards already is joined by the other
+        val anna = everyone[0].copy(id = "a")
+        val board = Board(listOf(anna, hug.copy(id = "h", by = listOf("a"))))
+        Surprise(setOf("Tom", "Mia"), together = 1, count = 2).mixes(board, everyone, library, Random(6), newId = newId).also { assertTrue(it.isNotEmpty()) }
+            .forEach { assertEquals("<Subject 1> and <Subject 2> step towards each other and share a long, warm hug.", told(it)) }
+    }
+
     @Test
     fun choicesAreKept() {
         val pick = Surprise(setOf("Anna"), setOf("x", "y"), 2, 12)
         assertEquals(pick, Surprise.fromJson(pick.toJson().toString()))
         assertEquals(Surprise(), Surprise.fromJson("no"))
+        // One each was only how it came
+        assertEquals(listOf(3, 2, 1), listOf("{\"together\":1}", "{\"together\":2}", "{\"cast\":1}").map { Surprise.fromJson(it).together })
     }
 }

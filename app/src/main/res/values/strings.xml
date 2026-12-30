@@ -1628,6 +1628,7 @@
     <string name="surprise_list">Tap one to put it on your cards instead.</string>
     <string name="surprise_again">Mix again</string>
     <string name="surprise_nothing">Tick something above to see the mixes.</string>
+    <string name="surprise_takes_two">These take two people: %1$s. Tick someone else under Who and they\'ll be in the mixes.</string>
     <string name="surprise_failed">%1$d couldn\'t be added.</string>
     <plurals name="surprise_only">
         <item quantity="one">There is only %1$d different mix of these.</item>

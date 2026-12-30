@@ -18,6 +18,11 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 295:** **Surprise me: the people you tick do things together.** Tick two or three people and they're all in each mix, sharing the action, instead of taking turns alone. A hug is one hug between them, so H3 has no reason to make up somebody to be hugged.
+  - It works for your own cards too: hugs, kisses, slow dances, holding hands and anything done to "someone" name both people, on Create as well.
+  - **How many of them in each** still lets you choose fewer. A hug always gets two, even when you choose one.
+  - With only one person ticked, actions that take two are left out, and the sheet tells you which.
+  - When one does something to the other, such as a pat on the back, you get a mix each way round.
 - **Build 289:** **Smooth every new clip.** One switch, and every video is made with twice the frames, so you needn't do it by hand afterwards. It's in **Settings > Generation**, and under **Upscale / smooth** on any video. It's off until you turn it on.
   - It counts for single clips and for those in films, stories and adventures, and for the whole clip you get from a tiny preview. Scenes still carry on from the clip as H3 made it.
   - It doubles the frame rate the clip would have had: 24 becomes 48, and 48 becomes 96. If that's more than you need, set **Frame rate** to 24 in H3's options.

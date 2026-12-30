@@ -543,9 +543,11 @@ object BoardPrompt {
                 val several = card.plural.isNotEmpty()
                 if (several && card.pair) fill(card.plural, list(doers.map(::name)), "their")
                 else if (several) "At the same moment, " + fill(card.plural, list(doers.map(::name)), "their")
+                // A hug is one hug, not one each with somebody made up
+                else Aim.together(card, doers.map(::name), list(doers.drop(1).map(::name)), doers.drop(1).singleOrNull()?.sex ?: Sex.UNSET, doers[0].sex)?.takeIf { targets.isEmpty() }?.let(::sentence)
                 // Words for one person can't be said of several, so the others join in
-                else clause(fill(card.text, name(doers[0]), doers[0].sex.his)) + ", while at the same moment " +
-                    list(doers.drop(1).map(::name)) + (if (doers.size > 2) " do" else " does") + " exactly the same."
+                ?: clause(fill(card.text, name(doers[0]), doers[0].sex.his)).let { it + ", while at the same moment " +
+                    list(doers.drop(1).map(::name)) + (if (doers.size > 2) " do" else " does") + " exactly the same." }
             }
             card.plural.isNotEmpty() && !card.inTurn -> fill(card.plural, list(doers.map(::name)), "their")
             else -> doers.joinToString(" ") { fill(card.text, name(it), it.sex.his) }
