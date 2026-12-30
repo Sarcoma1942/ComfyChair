@@ -200,6 +200,7 @@ async def view(r):
     f = '/tmp/out/' + (q.get('subfolder', '') + '/' if q.get('subfolder') else '') + q['filename']
     if os.path.isfile(f): return web.FileResponse(f)
     if 'comfychair_previews' in f or 'ComfyChair_video_' in f or 'scene' in f: return web.FileResponse(f) if os.path.exists(f) else web.Response(status=404)
+    if 'comfychair_wall' in f: return web.Response(status=404)
     return web.FileResponse('/tmp/clip.mp4')
 J = web.json_response
 async def drop(r):

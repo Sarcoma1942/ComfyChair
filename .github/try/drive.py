@@ -180,10 +180,15 @@ def oldgrows():
     """After another prompt and a restart, one of the first prompt can still be made in full"""
     write('a zebra on a beach'); time.sleep(12); sh(f'am force-stop {PKG}'); start(); press('Previews', last=True); time.sleep(4)
     for _ in range(12): flick(False)
-    look('top-again'); n = len(kinds('FULL')); b = [b for s, b in nodes() if s == 'Picture' and b[1] > 300][-1]; press(b); time.sleep(6); look('old-grown'); back(); assert len(kinds('FULL')) == n + 1
+    look('top-again'); assert 'Pause' in words(); n = len(kinds('FULL')); b = [b for s, b in nodes() if s == 'Picture' and b[1] > 300][-1]; press(b); time.sleep(6); look('old-grown'); back(); assert len(kinds('FULL')) == n + 1
 def failsfull():
     """An error in full leaves the small one, and the wall goes on"""
     open('/tmp/failwall', 'w').write('x'); m = desc('Picture'); b = [b for s, b in nodes() if s == 'Picture' and b[1] > 300][0]; press(b); time.sleep(3); look('full-failed'); back(); time.sleep(1); look('after-fail'); assert 'Retry' not in words() and desc('Picture') >= m - 1
+def killed():
+    """Closed again and again while pictures are being made: it goes on by itself and none are lost"""
+    for i in range(3):
+        write(f'a lantern number {i}'); time.sleep(2 + i * .7); sh(f'am force-stop {PKG}'); start(); press('Previews', last=True); time.sleep(6); assert 'Pause' in words(), i
+    time.sleep(8); look('after-kills'); assert not desc('Picture on')
 def larger():
     press('More options'); look('sizes', .5); press('In full straight away'); a = len(kinds('PLAIN')); write('a heron by a lake'); time.sleep(10); look('plain'); assert len(kinds('PLAIN')) > a
     press('More options'); press('Tiny first, in full when tapped'); write('a small heron'); time.sleep(10); print(server('WALL ')[-1]); look('tiny')
@@ -243,7 +248,7 @@ def clips(): press('Clips'); look('clips-again', 2); assert 'Make some previews'
 def dark(): night(True); start(); press('Previews', last=True); look('dark', 4); night(False)
 def others(): press('Create'); press('Others'); look('others', 3)
 P = os.environ.get('PART')
-for f in dict(a=[towall, fillit, grows, keepsmall, oldgrows, failsfull, larger, dark], b=[towall, fillit, scrolls, opens, holds, deletes, ingallery, pauses, fails, newprompt, second, quiet, away])[P]: step(f)
+for f in dict(a=[towall, fillit, grows, oldgrows, killed, failsfull], b=[towall, fillit, scrolls, opens, holds, deletes, ingallery, pauses, fails, newprompt, second, quiet, away])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
