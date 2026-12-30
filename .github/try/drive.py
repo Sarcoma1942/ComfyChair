@@ -120,8 +120,8 @@ def quiet():
     while time.time() < end and count('Preview on its way'): time.sleep(1)
 def pullup(): sh('input swipe 540 1700 540 700 ' + ('300' if os.environ.get('PART') == 'a' else '900'))
 def many():
-    for k in range(5):
-        pullup(); time.sleep(1.5); n = count('Preview on its way'); print('PULL', k, n, count('Making full clip'), count('Preview'), flush=True); k == 1 and shot('pull'); quiet()
+    for k in range(9):
+        before = count('Preview'); pullup(); pullup(); time.sleep(1.5); full = count('Making full clip'); print('PULL', k, before, count('Preview on its way'), full, flush=True); assert not full; k in (1, 8) and shot('pull'); quiet()
 def onward():
     find('Tap one to make*')
     for name in ('short', 'fuller', 'long'):
@@ -160,7 +160,7 @@ def sizes():
     tap('Make 6 more') if 'Make 6 more' in words() else tap('Make 4 more'); time.sleep(1); quiet(); time.sleep(2); shot('four-more')
     press('Preview'); time.sleep(4); shot('four-full'); wait('Full clip', 150); time.sleep(1); shot('four-full-ready')
     tap('Preview settings'); time.sleep(2); tap('2'); back(); time.sleep(3); shot('two-across')
-for f in [board, sheet, page, many, onward]: step(f)
+for f in [board, sheet, page, many, whole] if os.environ.get('PART') == 'a' else [board, sheet, page, many]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(sh(f'ls -la /data/data/{PKG}/files/previews'))
 print(open('/tmp/server.log').read()[-30000:])
