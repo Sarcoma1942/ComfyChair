@@ -2408,4 +2408,26 @@
     <string name="wall_large">Gleich in voller Größe</string>
     <string name="wall_growing">Wird in voller Größe gemacht…</string>
     <string name="wall_intro_small">Beschreib ein Bild, und die Seite füllt sich mit kleinen, schnellen Varianten davon. Tipp eine an, die dir gefällt, und dein PC macht sie in voller Größe. Scroll weiter, und es kommen mehr.</string>
+
+    <!-- Prompt helper and word count -->
+    <string name="help_sentences">Flux, Qwen und andere</string>
+    <string name="help_pony">Pony (Tags)</string>
+    <string name="help_illustrious">Illustrious (Tags)</string>
+    <string name="help_write_for">Für %1$s schreiben</string>
+    <string name="help_writing">Dein Prompt wird geschrieben…</string>
+    <string name="help_kind">Wofür er geschrieben wird</string>
+    <string name="help_cfg">Bei CFG 1 bewirkt der negative Prompt nichts. Stelle CFG etwas höher, etwa auf 1,5, um ihn zu nutzen.</string>
+    <string name="help_cards">Meine Karten</string>
+    <string name="help_idea">Eine Idee</string>
+    <string name="help_idea_hint">Was passiert im Clip?</string>
+    <string name="help_people">Mit %1$s aus Erstellen</string>
+    <string name="help_old">Die Personen in Erstellen haben sich geändert, seit das geschrieben wurde. Tippe auf Noch einmal schreiben.</string>
+    <string name="words_good">gute Länge für %1$s</string>
+    <string name="words_long">etwas lang für %1$s, am besten bis %2$d</string>
+    <string name="words_too_long">zu lang für %1$s, das Ende wird kaum gelesen. Am besten bis %2$d</string>
+    <string name="words_h3">MiniMax H3 mag 350 bis 500</string>
+    <plurals name="words">
+        <item quantity="one">%d Wort</item>
+        <item quantity="other">%d Wörter</item>
+    </plurals>
 </resources>

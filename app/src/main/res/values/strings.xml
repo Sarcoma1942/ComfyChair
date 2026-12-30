@@ -2444,4 +2444,28 @@
     <string name="wall_large">In full straight away</string>
     <string name="wall_growing">Making it in full…</string>
     <string name="wall_intro_small">Describe a picture and the page fills with small, quick takes on it. Tap one you like and your PC makes it in full. Keep scrolling and more are made.</string>
+
+    <!-- Prompt helper and word count -->
+    <string name="help_sentences">Flux, Qwen and others</string>
+    <string name="help_sdxl" translatable="false">SDXL</string>
+    <string name="help_pony">Pony (tags)</string>
+    <string name="help_illustrious">Illustrious (tags)</string>
+    <string name="help_h3" translatable="false">MiniMax H3</string>
+    <string name="help_write_for">Write it for %1$s</string>
+    <string name="help_writing">Writing your prompt…</string>
+    <string name="help_kind">What it\'s written for</string>
+    <string name="help_cfg">At CFG 1 the negative prompt does nothing. Set CFG a little higher, such as 1.5, to use it.</string>
+    <string name="help_cards">My cards</string>
+    <string name="help_idea">An idea</string>
+    <string name="help_idea_hint">What happens in the clip?</string>
+    <string name="help_people">With %1$s from Create</string>
+    <string name="help_old">The people on Create have changed since this was written. Tap Write it again.</string>
+    <string name="words_good">good length for %1$s</string>
+    <string name="words_long">a bit long for %1$s, best up to %2$d</string>
+    <string name="words_too_long">too long for %1$s, the end is hardly read. Best up to %2$d</string>
+    <string name="words_h3">MiniMax H3 likes 350 to 500</string>
+    <plurals name="words">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
 </resources>

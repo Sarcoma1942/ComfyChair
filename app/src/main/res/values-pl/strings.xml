@@ -2534,4 +2534,28 @@
     <string name="wall_large">Od razu w pełnym rozmiarze</string>
     <string name="wall_growing">Powstaje w pełnym rozmiarze…</string>
     <string name="wall_intro_small">Opisz obraz, a strona wypełni się jego małymi, szybkimi wersjami. Dotknij tej, która ci się podoba, a komputer zrobi ją w pełnym rozmiarze. Przewijaj dalej, a powstaną kolejne.</string>
+
+    <!-- Prompt helper and word count -->
+    <string name="help_sentences">Flux, Qwen i inne</string>
+    <string name="help_pony">Pony (tagi)</string>
+    <string name="help_illustrious">Illustrious (tagi)</string>
+    <string name="help_write_for">Napisz to dla %1$s</string>
+    <string name="help_writing">Pisanie twojego promptu…</string>
+    <string name="help_kind">Dla czego jest pisany</string>
+    <string name="help_cfg">Przy CFG 1 negatywny prompt nic nie robi. Ustaw CFG trochę wyżej, np. 1,5, aby go użyć.</string>
+    <string name="help_cards">Moje karty</string>
+    <string name="help_idea">Pomysł</string>
+    <string name="help_idea_hint">Co dzieje się w klipie?</string>
+    <string name="help_people">Z kart w Utwórz: %1$s</string>
+    <string name="help_old">Osoby w Utwórz zmieniły się od czasu napisania tego. Stuknij Napisz jeszcze raz.</string>
+    <string name="words_good">dobra długość dla %1$s</string>
+    <string name="words_long">trochę długi dla %1$s, najlepiej do %2$d</string>
+    <string name="words_too_long">za długi dla %1$s, koniec prawie nie jest czytany. Najlepiej do %2$d</string>
+    <string name="words_h3">MiniMax H3 lubi od 350 do 500</string>
+    <plurals name="words">
+        <item quantity="one">%d słowo</item>
+        <item quantity="few">%d słowa</item>
+        <item quantity="many">%d słów</item>
+        <item quantity="other">%d słowa</item>
+    </plurals>
 </resources>

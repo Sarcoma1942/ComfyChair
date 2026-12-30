@@ -11,6 +11,7 @@ import sh.hnet.comfychair.util.PhotoReader
 import sh.hnet.comfychair.util.PreviewMaker
 import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.WallMaker
+import sh.hnet.comfychair.util.PromptHelper
 import sh.hnet.comfychair.util.SceneWriter
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
@@ -92,7 +93,9 @@ object ModBackup {
         // How long clips take, to say how long a film still will
         FilmClock.PREFS,
         // The words LoRAs listen for, and what they're made for
-        LoraDetails.PREFS
+        LoraDetails.PREFS,
+        // The idea for clips, and what each model is said to be
+        PromptHelper.PREFS
     )
 
     /**

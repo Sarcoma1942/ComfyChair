@@ -96,7 +96,10 @@ import sh.hnet.comfychair.ui.components.cards.LoraChip
 import sh.hnet.comfychair.ui.components.cards.LoraFiles
 import sh.hnet.comfychair.ui.components.cards.LoraSheet
 import sh.hnet.comfychair.ui.components.cards.LoraShelf
+import sh.hnet.comfychair.ui.components.cards.PictureHelp
 import sh.hnet.comfychair.ui.components.cards.TestStartSheet
+import sh.hnet.comfychair.ui.components.cards.WordCount
+import sh.hnet.comfychair.ui.components.cards.promptKindOf
 import sh.hnet.comfychair.ui.components.cards.loraToUse
 import sh.hnet.comfychair.ui.components.cards.rememberLoras
 import sh.hnet.comfychair.ui.components.cards.strengthText
@@ -262,8 +265,15 @@ private fun PictureTestSheet(viewModel: TextToImageViewModel, onDismiss: () -> U
             Text(stringResource(R.string.test_always_tested, both.joinToString(", ") { Loras.label(it.name) }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
     }) {
+        val kind = promptKindOf(state)
         if (state.capabilities.hasPositivePrompt) OutlinedTextField(
-            state.positivePrompt, viewModel::onPositivePromptChange, label = { Text(stringResource(R.string.hint_prompt)) }, minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth()
+            state.positivePrompt, viewModel::onPositivePromptChange, label = { Text(stringResource(R.string.hint_prompt)) }, supportingText = { WordCount(state.positivePrompt, kind) },
+            minLines = 2, maxLines = 5, modifier = Modifier.fillMaxWidth()
+        )
+        PictureHelp(state, viewModel)
+        if (state.capabilities.hasNegativePrompt) OutlinedTextField(
+            state.negativePrompt, viewModel::onNegativePromptChange, label = { Text(stringResource(R.string.hint_negative_prompt)) }, supportingText = { WordCount(state.negativePrompt, null) },
+            maxLines = 3, modifier = Modifier.fillMaxWidth()
         )
         if (takes && state.capabilities.hasPositivePrompt) LoraHints(state.positivePrompt, state.loraChain, wanted) { viewModel.onLorasChange(Loras.put(state.loraChain, it)) }
         RecipeChips(state, viewModel, WorkflowIcons.default, singleWorkflowGroup(state.availableWorkflows, viewModel::onWorkflowChange))
