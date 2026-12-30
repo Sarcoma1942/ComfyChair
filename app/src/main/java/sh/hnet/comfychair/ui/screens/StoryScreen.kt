@@ -110,6 +110,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.ui.components.cards.LoraButton
+import sh.hnet.comfychair.model.LoraFor
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Adventure
 import sh.hnet.comfychair.model.Card
@@ -675,6 +677,8 @@ private fun PeopleStep(story: Story, people: List<PeopleStorage.Person>, onScene
                         if (story.period != null) {
                             Text(stringResource(R.string.period_clothes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        Text(stringResource(R.string.lora_title), style = MaterialTheme.typography.titleSmall)
+                        LoraButton(story.loras, LoraFor.H3) { StoryMaker.setLoras(story.id, it) }
                     }
                 }
             }

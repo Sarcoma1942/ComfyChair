@@ -18,8 +18,8 @@ data class Surprise(
     val count: Int = 6,
     val dress: Boolean = false
 ) {
-    /** One mix: what goes on the board, and the names of what was picked for it. */
-    data class Mix(val board: Board, val names: List<String>)
+    /** One mix: what goes on the board, and the names of what was picked for it; [lora] is the one it's there to try. */
+    data class Mix(val board: Board, val names: List<String>, val lora: LoraSelection? = null)
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("people", JSONArray(people.toList()))

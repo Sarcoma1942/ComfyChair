@@ -18,6 +18,23 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 317:** **LoRAs on the board.** Create has a new **LoRA** row, and a **LoRA** tab beside the others under it. Drag a LoRA up, or tap it, and what you make next has it. Tap it on the board to change its strength. Drag it to the bin, or tap its ×, to take it off. Up to five at a time.
+  - **Notes on every LoRA.** Hold one in the tray, or tap it on the board, and write down what it really does. The note shows on the LoRA itself, and you can search by it. (Notes were there since build 57, but only deep in Options. The ones you wrote are still there.)
+  - **Words it listens for.** If a LoRA needs a trigger word, type it once and it goes into the prompt by itself whenever that LoRA is used.
+  - **Compare LoRAs with Tiny previews.** In **Previews**, tick the ones you want to try. You get one tiny clip without them and one with each, all with the same seed and with their names on, so what differs is the LoRA.
+  - **Films, stories and adventures too.** Each scene can have its own. Change a scene's LoRAs and the app asks if you want them in the whole film. A story has them beside its time and place, and an adventure when you begin one.
+  - **The picture wall** has a LoRA button next to **Fill the wall**.
+  - **Only those that fit are offered.** H3 LoRAs do nothing for SDXL and the other way round, so the app goes by the file's name and what's written in the file. Where it can't tell, the LoRA is shown everywhere until you say what it's for. **All** always shows every one.
+  - A LoRA your PC no longer has is crossed out and left out, instead of the whole clip failing. LoRAs set in H3's Options still count, and are shown on the board.
+  - **Library** has a LoRA shelf at the end, for reading and writing notes. It's all in the backup.
+- **Build 314:** **Walls of pictures.** The **Previews** tab now has **Clips** and **Pictures**. Under Pictures, describe something, choose your image workflow (SDXL, say) and tap **Fill the wall**. The page fills with takes on it, each made in full at your own size, and more are made as you scroll.
+  - Tap a picture to see it large, and swipe to the next. Everything you can do with a picture is there too: upscale, edit, animate and the rest.
+  - **Hold a picture to keep it in the Gallery.** The others stay on the wall only, so the Gallery doesn't fill up with them. Their files are in `comfychair_wall` in your PC's output folder, and the app never deletes those.
+  - It uses the same prompt, workflow, size and LoRAs as **Create > Others**. **New** begins another wall and keeps the old one.
+  - Only four pictures are queued at a time, and none while you're not looking at the wall. **Pause** stops it.
+  - The walls are in the backup.
+- **Build 311:** **What you delete from the Gallery stays deleted.** A picture or clip the app had made could turn up again after the next refresh, because its file is still in your PC's output folder. As before, deleting only takes it out of the app: the file itself stays on the PC.
+  - **Turn into cards** now takes you straight to the clip in **Library > Watch a video**, ready to be watched and turned into cards.
 - **Build 306:** **The whole app has been laid out again**, with a new look. Everything it could do is still there, and the buttons now say what they do.
   - **The tabs are at the bottom, by your thumb:** Create, Previews, Films, Gallery and Library. The row above them has the parts of the tab you're in, or the page's own buttons, with the queue and the settings always at its end. If you'd rather have them at the top, there's a switch in **Settings > Look**.
   - **Create** has Video, Picture, Edit and Others. Others is where the older image and video screens are. **Fill it in**, **Surprise me** and **Previews** are always in the same place under the board, and Undo, Clear, Saved and Options have their names on them.

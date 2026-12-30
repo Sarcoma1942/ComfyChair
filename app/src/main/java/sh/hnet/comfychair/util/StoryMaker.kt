@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Chapter
@@ -268,7 +269,7 @@ object StoryMaker {
         if (!chapter.begun || chapter.parts.any { it.answer == null }) return
         val people = people().associateBy { it.personId }
         val plan = StoryPlan.readScenes(story, chapter.parts.mapNotNull { it.answer }, chapter.parts.map { it.text }, { people[it] }, FilmMaker::newId)
-        val boardId = FilmMaker.add(name(story, chapter), plan.scenes.ifEmpty { return }, show = false)
+        val boardId = FilmMaker.add(name(story, chapter), plan.scenes.ifEmpty { return }.map { it.copy(board = it.board.copy(loras = story.loras)) }, show = false)
         FinishStorage(app).copy(finishKey(story, chapter), boardId)
         // Only what was found besides is taken over: somebody may have been given a part meanwhile
         change(id) { now ->
@@ -366,6 +367,13 @@ object StoryMaker {
 
     /** The time the story [id] is set in, and with it the scenes laid out already. */
     fun setPeriod(id: String, period: Card?) = cast(id) { it.copy(period = period) }
+
+    /** The LoRAs the story [id] is made with, and with it the scenes laid out already; not those given their own. */
+    fun setLoras(id: String, loras: List<LoraSelection>) {
+        val before = story(id)?.loras ?: return
+        change(id) { it.copy(loras = loras) }
+        story(id)?.let(::boards)?.forEach { board -> FilmMaker.changeBoard(board.id) { it.withLoras(it.sameLoras("", before), loras) } }
+    }
 
     private fun card(character: Character, people: Map<String?, Card>): Card = character.card(character.personId?.let(people::get))
 

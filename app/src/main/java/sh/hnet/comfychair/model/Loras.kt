@@ -1,0 +1,124 @@
+package sh.hnet.comfychair.model
+
+/** What a LoRA was made for: it does nothing, or harm, on any other model. */
+enum class LoraFor {
+    /** MiniMax H3, which makes the clips */
+    H3,
+    /** SDXL and its kin, which make the pictures */
+    PICTURES,
+    /** Some other model */
+    OTHER,
+    /** Nothing says so */
+    UNCLEAR;
+
+    companion object {
+        fun of(name: String?): LoraFor? = entries.firstOrNull { it.name == name }
+    }
+}
+
+/** What there is to know about LoRAs, by their names as the server lists them ("folder/file.safetensors"). */
+object Loras {
+    private val H3 = Regex("(?:^|[^a-z0-9])h3(?:[^a-z0-9]|$)|mini-?_? ?max|hailuo")
+    private val OTHER = Regex(
+        "(?:^|[^a-z])(?:wan|flux|ltx|ltxv|ltx2|qwen|hunyuan|hyvideo|zimage|chroma|sd3|sd35|krea|mochi|hidream|kontext|anima|sd15|lightx2v)(?:[^a-z]|$)|" +
+            "z-image|z_image|(?:^|[^0-9a-z])(?:sd|sd_?v?)?1[._]5(?:[^0-9]|$)|stable-diffusion-(?:v1|3)|sd_v[12]"
+    )
+    private val PICTURES = Regex("sd_?-?xl|stable-diffusion-xl|(?:^|[^a-z])(?:xl|pony|pdxl|ponyxl|illustrious|ilxl|illu|noob|noobai|noobxl|il)(?:[^a-z]|$)|[a-z]xl(?:[^a-z]|$)")
+
+    /** The file's name alone: what a LoRA is known by, whichever folder or server it's in. */
+    fun key(name: String): String = name.replace('\\', '/').substringAfterLast('/')
+
+    /** [name] as it's shown. */
+    fun label(name: String): String = key(name).removeSuffix(".safetensors").replace('_', ' ').trim().ifEmpty { name }
+
+    /** What [text], a file's name or what it says about itself, says it's made for. */
+    fun guess(text: String): LoraFor {
+        val words = text.lowercase()
+        return when {
+            H3.containsMatchIn(words) -> LoraFor.H3
+            // Before the pictures: "wan_xl" is a Wan one
+            OTHER.containsMatchIn(words) -> LoraFor.OTHER
+            PICTURES.containsMatchIn(words) -> LoraFor.PICTURES
+            else -> LoraFor.UNCLEAR
+        }
+    }
+
+    /** What a file says it's made for, by what's written at its start. */
+    fun guess(metadata: Map<String, String>): LoraFor {
+        for (field in listOf("modelspec.architecture", "ss_base_model_version", "base_model", "ss_sd_model_name", "ss_network_module")) {
+            metadata[field]?.let(::guess)?.takeIf { it != LoraFor.UNCLEAR }?.let { return it }
+        }
+        return LoraFor.UNCLEAR
+    }
+
+    /** [chain], what's set for everything in Options, with the board's [own]: the board has the last word on one that's in both. */
+    fun merge(chain: List<LoraSelection>, own: List<LoraSelection>): List<LoraSelection> {
+        val mine = own.map { key(it.name) }.toSet()
+        return chain.filterNot { key(it.name) in mine } + own
+    }
+
+    /** [lora] by the name [available], the server's LoRAs, have for it, also from another folder; null when it isn't there. */
+    fun find(lora: LoraSelection, available: List<String>): LoraSelection? = when {
+        // The server hasn't said what it has
+        available.isEmpty() || lora.name in available -> lora
+        else -> available.firstOrNull { key(it).equals(key(lora.name), ignoreCase = true) }?.let { lora.copy(name = it) }
+    }
+
+    /** [list] with [lora], in the place of the same one if it's there; as it was when there's no room for more. */
+    fun put(list: List<LoraSelection>, lora: LoraSelection): List<LoraSelection> {
+        val at = list.indexOfFirst { key(it.name) == key(lora.name) }
+        return when {
+            at >= 0 -> list.toMutableList().also { it[at] = lora }
+            list.size >= LoraSelection.MAX_CHAIN_LENGTH -> list
+            else -> list + lora
+        }
+    }
+
+    fun remove(list: List<LoraSelection>, name: String): List<LoraSelection> = list.filterNot { key(it.name) == key(name) }
+
+    fun has(list: List<LoraSelection>, name: String): Boolean = list.any { key(it.name) == key(name) }
+
+    /** The LoRAs [names] in the order of their names, those made for [wanted] first; the ones for other models last. */
+    fun sorted(names: List<String>, wanted: LoraFor, madeFor: (String) -> LoraFor): List<String> =
+        names.sortedWith(compareBy<String> { name ->
+            when (madeFor(name)) {
+                wanted -> 0
+                LoraFor.UNCLEAR -> 1
+                else -> 2
+            }
+        }.thenBy(String.CASE_INSENSITIVE_ORDER) { label(it) })
+
+    /** Whether a LoRA made for [made] may be of use where [wanted] is. */
+    fun suits(made: LoraFor, wanted: LoraFor): Boolean = made == wanted || made == LoraFor.UNCLEAR
+
+    /**
+     * [prompt] with the words [wake] that LoRAs listen for, where the look of the whole is said; those it has already
+     * aren't said twice.
+     */
+    fun withWords(prompt: String, wake: List<String>): String {
+        if (prompt.isBlank()) return prompt
+        return wake.map { it.trim().trimEnd('.', ',') }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.fold(prompt) { said, words ->
+            if (said.contains(words, ignoreCase = true)) said
+            else if (H3Layout.isLaidOut(said)) H3Layout.withStyle(said, "$words.")
+            else PromptSections.add(said, "$words.", "Style".takeIf { PromptSections.isSectioned(said) })
+        }
+    }
+
+    /** How strong one LoRA may be tried beside itself, and how strong it is at first: with one without it, two rows of three. */
+    val STRENGTHS = listOf(0.2f, 0.4f, 0.6f, 0.8f, 1f, 1.2f, 1.4f, 1.6f)
+    val FIRST_STRENGTHS = listOf(0.4f, 0.6f, 0.8f, 1f, 1.2f)
+
+    /** The one LoRA all of [tried] are, at different strengths; null when they're different ones. */
+    fun single(tried: List<LoraSelection>): String? = tried.map { it.name }.distinctBy(::key).singleOrNull()
+
+    /**
+     * Boards to compare LoRAs by: [board] as it is, and with each of [tried] besides; [plain] names the first. One LoRA
+     * at several strengths goes by those, as [strength] writes them.
+     */
+    fun compare(board: Board, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Surprise.Mix> {
+        val byStrength = tried.size > 1 && single(tried) != null
+        val rest = tried.fold(board.loras) { all, lora -> remove(all, lora.name) }
+        return listOf(Surprise.Mix(board.copy(loras = rest), listOf(plain))) +
+            tried.map { Surprise.Mix(board.copy(loras = rest + it), listOf(if (byStrength) strength(it.strength) else label(it.name)), it) }
+    }
+}

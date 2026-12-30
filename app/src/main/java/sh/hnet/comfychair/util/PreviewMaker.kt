@@ -22,6 +22,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.FullClip
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.model.Preview
 import sh.hnet.comfychair.model.PreviewChoice
 import sh.hnet.comfychair.model.PreviewGraph
@@ -46,6 +47,12 @@ object PreviewMaker {
     private val _openId = MutableStateFlow<String?>(null)
     /** The set that's shown */
     val openId: StateFlow<String?> = _openId.asStateFlow()
+    private val _openTest = MutableStateFlow<String?>(null)
+    /** The one that's shown of those that compare, which have a tab of their own */
+    val openTest: StateFlow<String?> = _openTest.asStateFlow()
+    private val _testAsked = MutableStateFlow(false)
+    /** A new test was asked for elsewhere: its tab opens with that */
+    val testAsked: StateFlow<Boolean> = _testAsked.asStateFlow()
     private val _progress = MutableStateFlow<Pair<String, Float>?>(null)
     /** The job that's being made, and how much of its steps is done */
     val progress: StateFlow<Pair<String, Float>?> = _progress.asStateFlow()
@@ -72,7 +79,8 @@ object PreviewMaker {
                     if (p.making && p.promptId == null) p.copy(error = lost, full = full) else p.copy(full = full)
                 })
             }
-            _openId.value = _sets.value.firstOrNull()?.id
+            _openId.value = _sets.value.firstOrNull { !it.compared }?.id
+            _openTest.value = _sets.value.firstOrNull { it.compared }?.id
         } catch (e: Exception) {
             DebugLogger.w(TAG, "Not read: ${e.javaClass.simpleName}")
         }
@@ -109,28 +117,33 @@ object PreviewMaker {
     }
 
     fun show(id: String) {
-        _openId.value = id
+        if (_sets.value.any { it.id == id && it.compared }) _openTest.value = id else _openId.value = id
+    }
+
+    fun askTest(asked: Boolean) {
+        _testAsked.value = asked
     }
 
     private fun find(id: String): Pair<PreviewSet, Preview>? = _sets.value.firstNotNullOfOrNull { set -> set.previews.firstOrNull { it.id == id }?.let { set to it } }
 
     // Making
 
-    /** A new set of previews of [workflows], each with what it is; as many of them as chosen, or one of each. */
-    suspend fun start(title: String, workflows: List<Pair<String, String>>) = withContext(Dispatchers.IO) {
-        val set = PreviewSet(FilmMaker.newId(), title, workflows.map { it.first })
+    /** A new set of previews of [workflows], each with what it is; as many of them as chosen, or one of each. Those [compared] have the same seed, and are there to try [loras]. */
+    suspend fun start(title: String, workflows: List<Pair<String, String>>, compared: Boolean = false, loras: List<LoraSelection?> = emptyList()) = withContext(Dispatchers.IO) {
+        val set = PreviewSet(FilmMaker.newId(), title, workflows.map { it.first }, compared = compared, loras = loras)
         workflows.forEachIndexed { i, (_, workflow) -> workflow(set.id, i).writeText(workflow) }
         change { listOf(set) + it }
         show(set.id)
         val count = if (workflows.size > 1) workflows.size else _choice.value.count
         // The first of each has the seed it was given
-        add(set.id, set.next(count).mapIndexed { i, source -> source to PreviewGraph.seedOf(workflows[source].second).takeIf { i < workflows.size } })
+        if (compared) add(set.id, set.nextSeeded(count) { Random.nextLong(0, MAX_SEED) })
+        else add(set.id, set.next(count).mapIndexed { i, source -> source to PreviewGraph.seedOf(workflows[source].second).takeIf { i < workflows.size } })
     }
 
     /** More of the set [id]: the same with other seeds. */
     fun more(id: String) {
         val set = _sets.value.firstOrNull { it.id == id } ?: return
-        add(id, set.next(_choice.value.count).map { it to null })
+        add(id, set.nextSeeded(_choice.value.count) { Random.nextLong(0, MAX_SEED) })
     }
 
     /** More of the cards the preview [id] was made of. */
@@ -227,7 +240,8 @@ object PreviewMaker {
     fun removeSet(id: String) {
         val set = _sets.value.firstOrNull { it.id == id } ?: return
         change { all -> all.filter { it.id != id } }
-        if (_openId.value == id) _openId.value = _sets.value.firstOrNull()?.id
+        if (_openId.value == id) _openId.value = _sets.value.firstOrNull { !it.compared }?.id
+        if (_openTest.value == id) _openTest.value = _sets.value.firstOrNull { it.compared }?.id
         forget(set.previews)
         set.names.indices.forEach { workflow(id, it).delete() }
     }

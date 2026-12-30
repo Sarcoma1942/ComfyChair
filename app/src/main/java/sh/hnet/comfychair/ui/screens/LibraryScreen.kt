@@ -1,6 +1,12 @@
 package sh.hnet.comfychair.ui.screens
 
 import androidx.compose.ui.text.style.TextAlign
+import sh.hnet.comfychair.ui.components.cards.rememberLoras
+import sh.hnet.comfychair.ui.components.cards.LoraSheet
+import sh.hnet.comfychair.ui.components.cards.LoraPicker
+import sh.hnet.comfychair.ui.components.cards.LoraLook
+import sh.hnet.comfychair.ui.components.cards.LoraChip
+import sh.hnet.comfychair.model.LoraFor
 import sh.hnet.comfychair.ui.components.cards.onPage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -142,6 +148,7 @@ fun LibraryScreen() {
                 }
             }
         }
+        LoraShelfPart()
         Spacer(Modifier.size(24.dp))
     }
 
@@ -160,6 +167,27 @@ fun LibraryScreen() {
         )
     }
     if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
+}
+
+/** The LoRAs with a note or words of their own, and the way to all of them. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LoraShelfPart() {
+    val shelf = rememberLoras(LoraFor.H3)
+    var all by remember { mutableStateOf(false) }
+    var opened by remember { mutableStateOf<String?>(null) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Icon(LoraLook.icon, contentDescription = null, tint = LoraLook.onPage(), modifier = Modifier.size(22.dp))
+        Text(stringResource(R.string.lora_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        TextButton(onClick = { all = true }) { Text(stringResource(R.string.tray_all)) }
+    }
+    val noted = shelf.names.filter { shelf.note(it).isNotBlank() }
+    if (noted.isEmpty()) Text(stringResource(R.string.lora_library_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        noted.forEach { name -> LoraChip(name, Modifier.clip(RoundedCornerShape(12.dp)).clickable { opened = name }, note = shelf.note(name)) }
+    }
+    if (all) LoraPicker(null, LoraFor.H3, onDismiss = { all = false })
+    opened?.let { LoraSheet(it, onDismiss = { opened = null }) }
 }
 
 private fun shelfLabel(row: CardRow): Int = when (row) {

@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.storage.LoraDetails
+import sh.hnet.comfychair.model.Loras
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.WorkflowManager
 import sh.hnet.comfychair.WorkflowManager.ReferenceKind
@@ -443,6 +446,20 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         showBoard(state.editMode, new)
     }
 
+    /** Puts [lora] on Create's cards, whatever is shown, at its strength; false when there's no room for it. */
+    fun useLora(lora: LoraSelection): Boolean {
+        val old = _uiState.value.createBoard
+        val new = old.copy(loras = Loras.put(old.loras, lora))
+        if (!Loras.has(new.loras, lora.name)) return false
+        LoraDetails.change(lora.name) { it.copy(strength = lora.strength) }
+        if (new != old) {
+            createUndo.addLast(old)
+            if (createUndo.size > MAX_UNDO) createUndo.removeFirst()
+            showBoard(false, new)
+        }
+        return true
+    }
+
     /** The user's own version of the prompt, as it stands in [text]. */
     fun writeOwn(text: String) {
         val state = _uiState.value
@@ -480,6 +497,31 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /** The prompt of [job] as it was written out in full, if it was. */
     protected fun fullPrompt(state: ReferenceToVideoUiState, job: BoardJob): String = toWrite(state, job)?.let(SceneWriter::textOf) ?: job.prompt
+
+    /** The LoRAs [state] is made with: those set in Options, and the cards' own. */
+    private fun lorasOf(state: ReferenceToVideoUiState): List<LoraSelection> =
+        if (state.boardMode) Loras.merge(state.params.loraChain, state.board.loras) else state.params.loraChain
+
+    /** [prompt] with the words the LoRAs of [state] listen for. */
+    fun withLoraWords(state: ReferenceToVideoUiState, prompt: String): String {
+        LoraDetails.ensureLoaded(savedContext ?: return prompt)
+        return Loras.withWords(prompt, lorasOf(state).map { LoraDetails.of(it.name).words })
+    }
+
+    /** Those said not to be on the server already */
+    private val saidMissing = mutableSetOf<String>()
+
+    /** [params] with the LoRAs of [state]. Those the server doesn't have are left out, as it would refuse the job. */
+    protected suspend fun withLoras(params: GenerationParams, state: ReferenceToVideoUiState): GenerationParams {
+        val available = ConnectionManager.modelCache.value.loras
+        val (there, missing) = lorasOf(state).map { it to Loras.find(it, available) }.partition { it.second != null }
+        val new = missing.map { Loras.label(it.first.name) }.filter { saidMissing.add(it) }
+        val context = applicationContext
+        if (new.isNotEmpty() && context != null) withContext(Dispatchers.Main) {
+            android.widget.Toast.makeText(context, context.getString(R.string.lora_left_out, new.joinToString(", ")), android.widget.Toast.LENGTH_LONG).show()
+        }
+        return params.copy(loraChain = there.mapNotNull { it.second })
+    }
 
     /**
      * Has the scenes of [states] written out in full where that's still to be done, and then does [make], whichever
@@ -1454,7 +1496,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
         val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
         // Cards: the prompt they come to, with the photos of the people on them
-        val cards = if (state.boardMode) boardJob(state).let { BoardJob(fullPrompt(state, it), it.references, it.tags) } else null
+        val cards = if (state.boardMode) boardJob(state).let { BoardJob(withLoraWords(state, fullPrompt(state, it)), it.references, it.tags) } else null
         val stillParams = if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written
         // Edit: the one image or video, named in the prompt so the model works from it
         // Anything not in H3's reference layout yet is put in it (Edit's tag among the subjects)
@@ -1491,7 +1533,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         return try {
             val uploaded = uploadReferences(client, context, references) ?: return null
             WorkflowManager.prepareWorkflow(
-                p.selectedWorkflowId, withSubmittedSeed(p), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
+                p.selectedWorkflowId, withLoras(withSubmittedSeed(p), state), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
             )?.let { json -> if (state.stillMode) stillWorkflow(json) else if (state.editMode) json else heldStart(client, json, p.positivePrompt) }
                 ?.let { json -> if (cards != null) Tagged.attach(json, Tagged(madeWith(state))) else json }
         } finally {
@@ -1565,9 +1607,10 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
     /**
      * Tiny previews of the cards as they are now, or of each of [mixes], for the page they're picked on.
      *
+     * @param compared The mixes are LoRAs to compare, so they have the same seed
      * @param onReady They're on their way
      */
-    fun makePreviews(mixes: List<Surprise.Mix>?, onReady: () -> Unit) {
+    fun makePreviews(mixes: List<Surprise.Mix>?, compared: Boolean = false, onReady: () -> Unit) {
         val context = applicationContext ?: return
         // Of what's on Create, wherever this is asked from
         val state = _uiState.value.copy(editMode = false)
@@ -1586,8 +1629,13 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             // What went wrong has been said already
             if (workflows.size == states.size) {
                 sh.hnet.comfychair.util.PreviewMaker.ensureLoaded(context)
-                val title = if (mixes == null) names.first() else context.getString(R.string.surprise_title)
-                sh.hnet.comfychair.util.PreviewMaker.start(title.ifBlank { context.getString(R.string.preview_title) }, workflows)
+                val loras = if (compared) mixes.orEmpty().map { it.lora } else emptyList()
+                val title = when {
+                    mixes == null -> names.first()
+                    compared -> loras.filterNotNull().map { Loras.label(it.name) }.distinct().joinToString(", ")
+                    else -> context.getString(R.string.surprise_title)
+                }
+                sh.hnet.comfychair.util.PreviewMaker.start(title.ifBlank { context.getString(R.string.preview_title) }, workflows, compared, loras)
                 withContext(Dispatchers.Main) { onReady() }
             }
         }

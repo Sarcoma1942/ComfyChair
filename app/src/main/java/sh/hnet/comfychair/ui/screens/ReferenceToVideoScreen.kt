@@ -326,7 +326,11 @@ fun ReferenceToVideoScreen(
                                     Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
                                     referenceToVideoViewModel.makePreviews(mixes) { if (isScreenVisible) navigate(MainRoute.Previews) }
                                 },
-                                onShowPreviews = { navigate(MainRoute.Previews) }
+                                onShowPreviews = { navigate(MainRoute.Previews) },
+                                onTest = {
+                                    sh.hnet.comfychair.util.PreviewMaker.askTest(true)
+                                    navigate(MainRoute.Test)
+                                }
                             )
                         } else Column(Modifier.fillMaxSize()) {
                             // Back to the cards

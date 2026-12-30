@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
+import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.WorkflowManager
@@ -117,11 +118,35 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     private val _timeChange = MutableStateFlow<TimeChange?>(null)
     val timeChange: StateFlow<TimeChange?> = _timeChange
 
+    /** LoRAs the scene shown was just given, that the scenes [others] may be made with too. */
+    class LoraChange(val storyboardId: String, val others: List<String>, val loras: List<LoraSelection>)
+
+    private val _loraChange = MutableStateFlow<LoraChange?>(null)
+    val loraChange: StateFlow<LoraChange?> = _loraChange
+
+    /** The answer to [loraChange]: whether it's for the whole film. */
+    fun changeLoras(all: Boolean) {
+        val change = _loraChange.value ?: return
+        _loraChange.value = null
+        if (all) FilmMaker.changeBoard(change.storyboardId) { it.withLoras(change.others, change.loras) }
+    }
+
+    /** Asks whether the LoRAs [now] are for the scenes that had the same as this one did [before], too. */
+    private fun offerLoras(before: List<LoraSelection>, now: List<LoraSelection>) {
+        val id = _uiState.value.sceneId ?: return
+        val board = FilmMaker.boards.value.firstOrNull { b -> b.scenes.any { it.id == id } } ?: return
+        // Changed again before that was answered: it's still about the same scenes
+        val others = _loraChange.value?.takeIf { it.storyboardId == board.id }?.others ?: board.sameLoras(id, before)
+        if (others.isNotEmpty()) _loraChange.value = LoraChange(board.id, others, now)
+    }
+
     /** The time of a film is that of all its scenes; only once it has one is it asked whether another is for all of them. */
     override fun changeBoard(undoable: Boolean, change: (Board) -> Board) {
         val before = Periods.of(_uiState.value.createBoard)
+        val loras = _uiState.value.createBoard.loras
         super.changeBoard(undoable, change)
         val state = _uiState.value
+        if (state.createBoard.loras != loras) offerLoras(loras, state.createBoard.loras)
         val now = Periods.of(state.createBoard)
         val id = state.sceneId ?: return
         if (now?.text == before?.text && now?.name == before?.name) return
@@ -135,6 +160,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
     override fun clearAll() {
         super.clearAll()
         _timeChange.value = null
+        _loraChange.value = null
     }
 
     /** The answer to [timeChange]: whether it's for the whole film. */
@@ -441,7 +467,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
             val images = cards.references.count { it.kind == ReferenceKind.IMAGE }
             // The picture it starts from, where H3 can see it, if a place is left
             val showStart = carriesOn && images < MAX_IMAGES
-            val prompt = PromptSections.forModel(fullPrompt(state, cards))
+            val prompt = PromptSections.forModel(withLoraWords(state, fullPrompt(state, cards)))
             val frames = FilmGraph.frames(scene.seconds, carriesOn)
             val (width, height) = shape?.let { (w, h) -> shaped(state.params, w, h) } ?: (state.params.width to state.params.height)
             val params = state.params.copy(
@@ -451,7 +477,7 @@ class StoryboardViewModel : ReferenceToVideoViewModel() {
                 randomSeed = anySeed || state.params.randomSeed
             )
             val workflow = WorkflowManager.prepareWorkflow(
-                params.selectedWorkflowId, withSubmittedSeed(params), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
+                params.selectedWorkflowId, withLoras(withSubmittedSeed(params), state), WorkflowManager.WorkflowImages(mediaReferences = uploaded)
             ) ?: return null
             val check = if (watcher == null) null else {
                 val points = ClipChecker.points(scene.board)

@@ -9,6 +9,7 @@ import sh.hnet.comfychair.util.Narrator
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.PhotoReader
 import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.WallMaker
 import sh.hnet.comfychair.util.SceneWriter
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
@@ -72,6 +73,8 @@ object ModBackup {
         ClipChecker.DIR,
         // The tiny previews, and the clips made from them
         PreviewMaker.DIR,
+        // The walls of pictures
+        WallMaker.DIR,
         // The films' titles, credits and music
         FinishStorage.DIR
     )
@@ -84,7 +87,9 @@ object ModBackup {
         Narrator.PREFS, LoraNotes.PREFS, "PromptHistoryPrefs", "PromptCompositionPrefs", "AppSettings", "OptionsSheetSections",
         SillyTavern.PREFS,
         // How long clips take, to say how long a film still will
-        FilmClock.PREFS
+        FilmClock.PREFS,
+        // The words LoRAs listen for, and what they're made for
+        LoraDetails.PREFS
     )
 
     /**

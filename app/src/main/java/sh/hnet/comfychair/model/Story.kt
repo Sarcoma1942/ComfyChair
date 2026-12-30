@@ -95,6 +95,7 @@ data class Chapter(val id: String, val title: String, val text: String, val part
  * @param places Where it plays, as cards every scene there shares
  * @param style The look of the whole film
  * @param period The time it's set in; null for no time in particular
+ * @param loras The LoRAs all of its scenes are made with
  * @param idea The idea it was written from here
  * @param before What it was before it was written or changed from here
  * @param periodRead What the model said that is, when it read the story
@@ -114,7 +115,8 @@ data class Story(
     val period: Card? = null,
     val periodRead: String = "",
     val idea: String = "",
-    val before: String = ""
+    val before: String = "",
+    val loras: List<LoraSelection> = emptyList()
 ) {
     /** The user chose the time themselves, or that there's none */
     private val ownPeriod: Boolean get() = period?.text.orEmpty() != periodRead
@@ -170,6 +172,7 @@ data class Story(
         .apply {
             style?.let { put("style", it.toJson()) }
             period?.let { put("period", it.toJson()) }
+            if (loras.isNotEmpty()) put("loras", LoraSelection.toJsonString(loras))
         }
 
     companion object {
@@ -187,6 +190,7 @@ data class Story(
             periodRead = o.optString("periodRead"),
             idea = o.optString("idea"),
             before = o.optString("before"),
+            loras = LoraSelection.fromJsonString(o.optString("loras")),
             chapters = o.objects("chapters").mapNotNull(Chapter::fromJson)
         )
     }
