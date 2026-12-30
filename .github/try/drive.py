@@ -435,7 +435,7 @@ def leave(t='Previews'):
 def wallon(): press('Previews', last=True); press('Pictures', last=True); time.sleep(2); sdxl()
 def fresh(text):
     if 'Clear' in words(): press('Clear'); time.sleep(.5)
-    press('Describe*'); time.sleep(1.5); typed(text)
+    press('Describe what you want*'); time.sleep(1.5); typed(text)
 def tagit():
     wallon(); press('LoRA', last=True); time.sleep(1.5); b = [x for x in words() if x.lower().startswith('note') and 'ink lines' in x]; print(b, words()); press(b[0]); time.sleep(1.5); look('sheet', 1); fits('Tags' in words(), words()); press('Tags'); time.sleep(.7); typed('sketch, ink drawing'); hidekeys(); look('sheet-tagged', 1); back(); time.sleep(1.2)
     press('Find by name*'); time.sleep(.5); typed('sketch'); look('found-by-tag', 1); fits('ink lines' in words() and 'soft light' not in words(), words()); leave()
