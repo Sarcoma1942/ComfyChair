@@ -307,6 +307,13 @@ private fun buildMetadataItems(metadata: GenerationMetadata, context: Context): 
             value = "${metadata.width} x ${metadata.height}",
             shown = "${metadata.width}×${metadata.height}$fileSize"
         ))
+    } else if (metadata.fileWidth != null && metadata.fileHeight != null) {
+        // Only the server knew the size it generated at (from a picture or clip): the file's own
+        items.add(MetadataItem(
+            context.getString(R.string.metadata_size),
+            value = "${metadata.fileWidth} x ${metadata.fileHeight}",
+            shown = "${metadata.fileWidth}×${metadata.fileHeight}"
+        ))
     }
 
     metadata.vaes.forEach { vae ->

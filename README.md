@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 285:** **Info lists the steps, scheduler and size for H3 clips too.** With the size the clip was made at, you also see the file's own size when it was upscaled.
 - **Build 278:** **Clothing has its own tab and colour.** Clothes and hair are no longer mixed in with the people under Who. They have a magenta **Clothing** tab, and a row of their own on the board, so you can see at a glance who's there and what they have on. Drop clothes on a face as before, and the card shows who's wearing them. It's the same in the Library, Watch, Surprise me and the Gallery's **Find by cards**. Your cards are all still there; they've just moved.
 - **Build 275:** **Choose your own adventure films.** On the Story tab, tap **Choose your own adventure**, or **New adventure** in the menu with your stories. Say what it's about in a line, tap your hero and anyone else from your library, and pick how long it should be. The first page is written and filmed, stops where something has to be decided, and shows two or three choices over its last picture. The next page is made from what you pick.
   - Not every choice is a good one. Some cost you, and one can end the story badly. You can always go back and choose again, and pages you've already seen play at once.
