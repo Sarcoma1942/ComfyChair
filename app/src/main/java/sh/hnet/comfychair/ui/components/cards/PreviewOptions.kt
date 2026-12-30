@@ -103,20 +103,20 @@ private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>
 /**
  * Before previews are made of the cards.
  *
- * @param cards What's on Create now, where that isn't in sight
+ * @param source What they're made of, where there's a choice
  * @param onShow To the previews there are; null on their own page
  * @param onTest To where LoRAs are tested; null where that's not a step away
  * @param onCards To Create, in place of making any while there's nothing on it
  */
 @Composable
-fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, onTest: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
+fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, onTest: (() -> Unit)? = null, onCards: (() -> Unit)? = null, source: @Composable ColumnScope.() -> Unit = {}) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
     CardSheetFrame(stringResource(R.string.preview_title), onDismiss, footer = { StartButton(ready, choice.count, onCards, onMake) }) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
+        source()
         PreviewOptions()
         if (onTest != null) OutlinedButton(onClick = onTest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.test_title)) }
         if (onShow != null && sets.any { !it.compared }) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
@@ -135,15 +135,15 @@ private fun StartButton(ready: Boolean, count: Int, onCards: (() -> Unit)?, onMa
 /**
  * What's to be tested on the cards.
  *
- * @param cards What's on Create now
+ * @param source What it's tested on
  * @param onMake Tests these
  */
 @Composable
-fun ClipTestSheet(ready: Boolean, cards: String, onDismiss: () -> Unit, onCards: () -> Unit, onMake: (List<LoraSelection>) -> Unit) = TestStartSheet(
+fun ClipTestSheet(ready: Boolean, source: @Composable ColumnScope.() -> Unit, onDismiss: () -> Unit, onCards: (() -> Unit)?, onMake: (List<LoraSelection>) -> Unit) = TestStartSheet(
     LoraFor.H3, pictures = false, onDismiss, footer = { loras -> StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) } },
     // The rest is under the page's Options
     below = { PreviewSizes() }
-) { if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall) }
+) { source() }
 
 /**
  * LoRAs for [wanted] to be tested beside each other, or one of them at several strengths; always with one clip or

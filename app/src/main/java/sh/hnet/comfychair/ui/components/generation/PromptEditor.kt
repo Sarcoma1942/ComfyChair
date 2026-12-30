@@ -80,6 +80,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.AnnotatedString
@@ -96,8 +97,12 @@ import kotlinx.coroutines.launch
 import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.PromptBrick
 import sh.hnet.comfychair.model.PromptComposition
+import sh.hnet.comfychair.model.PromptHelp
 import sh.hnet.comfychair.model.PromptPreset
 import sh.hnet.comfychair.model.PromptTemplates
+import sh.hnet.comfychair.model.PromptKind
+import sh.hnet.comfychair.ui.components.cards.WordCount
+import sh.hnet.comfychair.ui.components.cards.promptKindOf
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 import sh.hnet.comfychair.ui.components.dialogs.FullScreenDialogBars
 import sh.hnet.comfychair.ui.components.shared.PromptPresetDropdown
@@ -137,6 +142,7 @@ fun PromptDock(
     val hasNegative = state.capabilities.hasNegativePrompt
     if (!hasPositive && !hasNegative) return
     var editorTab by rememberSaveable { mutableStateOf<PromptTab?>(null) }
+    val kind = promptKindOf(state)
     val positiveChange: (String) -> Unit = {
         onPositiveChange(it)
         presetViewModel.clearActivePreset()
@@ -148,22 +154,25 @@ fun PromptDock(
             placeholderRes = R.string.hint_describe_generation,
             onOpen = { editorTab = PromptTab.POSITIVE },
             onClear = { positiveChange("") },
+            kind = kind,
             composition = presetUiState.compositionOf(state.positivePrompt),
             leading = { PromptLibraryButton(state.positivePrompt, presetViewModel, presetUiState) }
         )
-        if (hasNegative) NegativeLine(state.negativePrompt) { editorTab = PromptTab.NEGATIVE }
+        if (hasNegative) NegativeLine(state.negativePrompt, kind) { editorTab = PromptTab.NEGATIVE }
     } else {
         PromptComposer(
             text = state.negativePrompt,
             placeholderRes = R.string.hint_negative_prompt,
             onOpen = { editorTab = PromptTab.NEGATIVE },
-            onClear = { onNegativeChange("") }
+            onClear = { onNegativeChange("") },
+            kind = kind
         )
     }
 
     editorTab?.let { tab ->
         PromptEditor(
             initialTab = tab,
+            kind = kind,
             hasPositive = hasPositive,
             hasNegative = hasNegative,
             positive = state.positivePrompt,
@@ -194,6 +203,7 @@ private fun PromptComposer(
     placeholderRes: Int,
     onOpen: () -> Unit,
     onClear: () -> Unit,
+    kind: PromptKind?,
     composition: PromptComposition? = null,
     leading: (@Composable () -> Unit)? = null
 ) {
@@ -215,16 +225,20 @@ private fun PromptComposer(
             verticalAlignment = Alignment.CenterVertically
         ) {
             leading?.invoke()
-            Text(
-                text = if (text.isEmpty()) AnnotatedString(placeholder) else shown,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
+            Column(
+                Modifier
                     .weight(1f)
-                    .padding(vertical = 12.dp)
-            )
+                    .padding(top = 12.dp, bottom = if (text.isBlank()) 12.dp else 8.dp)
+            ) {
+                Text(
+                    text = if (text.isEmpty()) AnnotatedString(placeholder) else shown,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (text.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                WordCount(text, kind, Modifier.padding(top = 2.dp))
+            }
             if (text.isNotEmpty()) {
                 IconButton(onClick = onClear) {
                     Icon(ImageVector.vectorResource(R.drawable.ic_close), contentDescription = stringResource(R.string.content_description_clear))
@@ -238,7 +252,7 @@ private fun PromptComposer(
 
 /** The negative prompt under the positive one, in a single line: behind the editor's tabs alone it wasn't found. */
 @Composable
-private fun NegativeLine(text: String, onOpen: () -> Unit) {
+private fun NegativeLine(text: String, kind: PromptKind?, onOpen: () -> Unit) {
     Surface(
         onClick = onOpen,
         shape = ComposerShape,
@@ -253,7 +267,14 @@ private fun NegativeLine(text: String, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            // It's read 75 at a time like the prompt, but there's no length it should have
+            val words = remember(text) { PromptHelp.count(text) }
+            if (words > 0) Text(
+                pluralStringResource(R.plurals.words, words, words), style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(start = 8.dp),
+                color = if (kind != null && kind.isSdxl && words > kind.best.last) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -283,6 +304,8 @@ private fun PromptLibraryButton(prompt: String, presetViewModel: PromptPresetVie
 @Composable
 private fun PromptEditor(
     initialTab: PromptTab,
+    /** How its model wants to be told, for the word count */
+    kind: PromptKind?,
     hasPositive: Boolean,
     hasNegative: Boolean,
     positive: String,
@@ -553,6 +576,8 @@ private fun PromptEditor(
                             }
                         }
                     }
+
+                    WordCount(text, if (tab == PromptTab.POSITIVE) kind else kind?.takeIf { it.isSdxl && PromptHelp.count(text) > it.best.last }, Modifier.padding(horizontal = 28.dp, vertical = 4.dp))
 
                     // Above the keyboard
                     Row(

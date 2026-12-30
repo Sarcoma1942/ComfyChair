@@ -39,13 +39,22 @@ object Details {
     private val shot = Regex("^\\[Shot \\d+\\] (?:At [^,:]{1,20}[,:] )?")
 
     /** Clothes coming off or going on, which H3 makes slide away by themselves unless it's told how */
-    private val changing = Regex("\\b(?:undress|unbutton|unzip|unlac|button(?:s|ing) up|zip(?:s|ping) up|get(?:s|ting)? (?:un)?dressed|strip|(?:tak(?:e|es|ing)|pull(?:s|ing)?|slip(?:s|ping)?|kick(?:s|ing)?|put(?:s|ting)?) (?:[^.]{0,40} )?(?:off|on)\\b|remov(?:e|es|ing))", RegexOption.IGNORE_CASE)
+    internal val changing = Regex("\\b(?:undress|unbutton|unzip|unlac|button(?:s|ing) up|zip(?:s|ping) up|get(?:s|ting)? (?:un)?dressed|strip|(?:tak(?:e|es|ing)|pull(?:s|ing)?|slip(?:s|ping)?|kick(?:s|ing)?|put(?:s|ting)?) (?:[^.]{0,40} )?(?:off|on)\\b|remov(?:e|es|ing))", RegexOption.IGNORE_CASE)
 
     /** Fights and horror, which a careful language model may water down */
-    private val violent = Regex("\\b(?:blood|bleed|gor[ey]|wound|zombie|monster|vampire|werewol|horror|terrif|scream|fight|fought|punch|stab|slash|shoot|shot\\b(?! \\d)|kill|murder|corpse|dead\\b|attack|bit(?:e|es|ing)\\b|knife|sword|axe\\b|gun)", RegexOption.IGNORE_CASE)
+    internal val violent = Regex("\\b(?:blood|bleed|gor[ey]|wound|zombie|monster|vampire|werewol|horror|terrif|scream|fight|fought|punch|stab|slash|shoot|shot\\b(?! \\d)|kill|murder|corpse|dead\\b|attack|bit(?:e|es|ing)\\b|knife|sword|axe\\b|gun)", RegexOption.IGNORE_CASE)
 
-    private const val TEA = "Plan: \"<Subject 1> pours a cup of tea.\" Written out: \"<Subject 1> curls the right hand around the handle of the white teapot and lifts it, the left fingertips resting on its lid. The wrist tips slowly forward and a thin amber stream runs into the cup, steam curling up past the knuckles. The eyes follow the rising tea, the lips pressed lightly together. The wrist turns back, a last drop falls from the spout, and the pot is set down beside the cup.\""
-    private const val SHIRT = "Plan: \"<Subject 1> takes off the green shirt.\" Written out: \"<Subject 1> looks down, pinches the top button of the green shirt between right thumb and forefinger and pushes it through its hole, the left hand holding the edge taut. The fingers move down button by button and the shirt falls open over a plain white T-shirt. The left shoulder rolls back and the sleeve slides down the arm, the right hand tugging the cuff over the wrist. The right arm slips out behind the back, and the shirt is dropped over a chair.\""
+    internal const val TEA = "Plan: \"<Subject 1> pours a cup of tea.\" Written out: \"<Subject 1> curls the right hand around the handle of the white teapot and lifts it, the left fingertips resting on its lid. The wrist tips slowly forward and a thin amber stream runs into the cup, steam curling up past the knuckles. The eyes follow the rising tea, the lips pressed lightly together. The wrist turns back, a last drop falls from the spout, and the pot is set down beside the cup.\""
+    internal const val SHIRT = "Plan: \"<Subject 1> takes off the green shirt.\" Written out: \"<Subject 1> looks down, pinches the top button of the green shirt between right thumb and forefinger and pushes it through its hole, the left hand holding the edge taut. The fingers move down button by button and the shirt falls open over a plain white T-shirt. The left shoulder rolls back and the sleeve slides down the arm, the right hand tugging the cuff over the wrist. The right arm slips out behind the back, and the shirt is dropped over a chair.\""
+
+    /** How clothes come off, where the plan has them do so */
+    internal const val CLOTHES_RULE =
+        "- Clothes come off or go on the way they really do. What has buttons or a zip is opened first, button by button, and slides off the shoulders and out of one sleeve after the other; it is never pulled over the head. Say where it ends up. " +
+        "Where the plan doesn't say what comes off, it's the outer layer, such as a shirt worn over a T-shirt. Whatever it says, write only of the outer layer coming off: trousers or skirt and the top beneath stay on and in place, so everyone is still covered, and say what they are.\n"
+
+    /** For fights and horror */
+    internal const val TONE_RULE =
+        "- Keep the tone of the plan. Its fights, frights, blood and wounds are meant: show them as plainly and as strongly as it does, don't soften or leave out any of it, and add none that it doesn't have. Don't dwell on torn bodies.\n"
 
     private fun speaks(text: String) = "<d>" in text
 
@@ -180,13 +189,8 @@ object Details {
         )
         if (ahead) append("- People wear all of what the plan says they wear, in every line, until it says otherwise.\n")
         if (goesOn) append("- The shot carries straight on from the last moment of the one before it, in the same place: go right into the first movement, and don't say how anyone sat, stood or lay before.\n")
-        if (ahead && steps.any(changing::containsMatchIn)) append(
-            "- Clothes come off or go on the way they really do. What has buttons or a zip is opened first, button by button, and slides off the shoulders and out of one sleeve after the other; it is never pulled over the head. Say where it ends up. " +
-                "Where the plan doesn't say what comes off, it's the outer layer, such as a shirt worn over a T-shirt. Whatever it says, write only of the outer layer coming off: trousers or skirt and the top beneath stay on and in place, so everyone is still covered, and say what they are.\n"
-        )
-        if (ahead && violent.containsMatchIn(prompt)) append(
-            "- Keep the tone of the plan. Its fights, frights, blood and wounds are meant: show them as plainly and as strongly as it does, don't soften or leave out any of it, and add none that it doesn't have. Don't dwell on torn bodies.\n"
-        )
+        if (ahead && steps.any(changing::containsMatchIn)) append(CLOTHES_RULE)
+        if (ahead && violent.containsMatchIn(prompt)) append(TONE_RULE)
         val each = when (steps.size) {
             0, 1 -> "six to eight sentences"
             2, 3 -> "three or four sentences"
