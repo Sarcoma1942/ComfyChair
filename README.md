@@ -19,6 +19,7 @@ From build 37 every release has all three. Each install updates itself from its 
 
 ### Sarcoma1942 builds (Releases: build-N)
 - **Build NNN:** **Tiny previews have their own tab.** **Previews** is at the top, right beside Create. All your previews are there, and **New** makes more from the cards you have on Create, so you no longer have to look for the button there (it's still there too). The number on the tab counts the previews and full clips on their way.
+  - **They're smaller too.** Your PC now makes them at half the size it did, and there's an even smaller **Smallest** in the settings, a quarter of what it was. That's quicker, but faces far away get rougher. If a full clip comes out soft, choose **More detail** or a larger size. Previews are shown three across instead of two, and you can choose two, three or four.
 - **Build 289:** **Smooth every new clip.** One switch, and every video is made with twice the frames, so you needn't do it by hand afterwards. It's in **Settings > Generation**, and under **Upscale / smooth** on any video. It's off until you turn it on.
   - It counts for single clips and for those in films, stories and adventures, and for the whole clip you get from a tiny preview. Scenes still carry on from the clip as H3 made it.
   - It doubles the frame rate the clip would have had: 24 becomes 48, and 48 becomes 96. If that's more than you need, set **Frame rate** to 24 in H3's options.

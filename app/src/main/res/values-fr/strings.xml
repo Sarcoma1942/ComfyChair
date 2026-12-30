@@ -1950,7 +1950,9 @@
     <string name="preview_more_like">D\'autres comme celui-ci</string>
     <string name="preview_options">Réglages des aperçus</string>
     <string name="preview_size">Taille</string>
-    <string name="preview_size_about">Plus petit, c\'est plus rapide, mais les petits visages en souffrent. Minuscule convient aux gros plans, Plus grand aux plans larges.</string>
+    <string name="preview_size_about">Plus petit, c\'est plus rapide, mais les petits visages en souffrent. Le plus petit sert à choisir le mouvement et le cadrage, Plus grand convient aux plans larges.</string>
+    <string name="preview_size_smallest">Le plus petit</string>
+    <string name="preview_across">Combien par ligne</string>
     <string name="preview_size_tiny">Minuscule</string>
     <string name="preview_size_small">Petit</string>
     <string name="preview_size_larger">Plus grand</string>

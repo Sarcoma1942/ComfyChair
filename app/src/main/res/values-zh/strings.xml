@@ -1875,7 +1875,9 @@
     <string name="preview_more_like">更多类似的</string>
     <string name="preview_options">预览设置</string>
     <string name="preview_size">大小</string>
-    <string name="preview_size_about">越小越快，但小的人脸会变差。“极小”适合特写，“较大”适合远景。</string>
+    <string name="preview_size_about">越小越快，但小的人脸会变差。“最小”适合挑选动作和构图，“较大”适合远景。</string>
+    <string name="preview_size_smallest">最小</string>
+    <string name="preview_across">每行几个</string>
     <string name="preview_size_tiny">极小</string>
     <string name="preview_size_small">小</string>
     <string name="preview_size_larger">较大</string>
