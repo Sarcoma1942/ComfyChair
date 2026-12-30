@@ -2468,4 +2468,9 @@
     <string name="wall_new">Zacznij nową ścianę</string>
     <string name="wall_use">Wpisz ten prompt z powrotem w pole</string>
     <string name="prompt_negative_line">Negatywny: %1$s</string>
+    <string name="wall_small">Najpierw małe, w pełni po dotknięciu</string>
+    <string name="wall_tiny">Najpierw maleńkie, w pełni po dotknięciu</string>
+    <string name="wall_large">Od razu w pełnym rozmiarze</string>
+    <string name="wall_growing">Powstaje w pełnym rozmiarze…</string>
+    <string name="wall_intro_small">Opisz obraz, a strona wypełni się jego małymi, szybkimi wersjami. Dotknij tej, która ci się podoba, a komputer zrobi ją w pełnym rozmiarze. Przewijaj dalej, a powstaną kolejne.</string>
 </resources>

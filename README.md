@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 337:** **Small pictures first on the wall, made in full when you tap one.** As with the tiny clips, the wall now fills with small, quick pictures. Tap one and it opens straight away, and your PC makes it in full while you look at it.
+  - The full one is made from the small one: enlarged, then partly redrawn at your own size. So it stays close to what you tapped, with the detail drawn anew.
+  - Swiping to another in the viewer and staying on it makes that one in full too. Holding one on the wall makes it in full and keeps it in the Gallery.
+  - Under the three dots: **Small first**, **Tiny first** (quicker still, but faces and bodies go wrong more often) or **In full straight away**, as before.
+  - A workflow this can't be done with has its pictures made in full, as before.
+  - Fixed: pictures that were being made as the app closed could go missing from the wall, and leave it paused.
 - **Build 331:** **The prompt stays under the wall of pictures.** Change it a little or completely, tap the arrow, and the wall goes on with the new one. Each prompt is written out between two lines above its own pictures, so you can see where one ends and the next begins.
   - What was still waiting for the old prompt is dropped, so the new one starts straight away.
   - Going back to an earlier prompt: the pen beside it on the wall puts it in the bar again. A tap on a long prompt shows all of it.

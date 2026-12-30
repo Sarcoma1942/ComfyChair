@@ -11,7 +11,7 @@ class PictureWallTest {
 
     @Test
     fun aWallIsKeptAsItIs() {
-        val wall = PictureWall("w", listOf(WallPart("p", "a fox", "blurry")), listOf(WallPicture("a", "p", "job", "a_00001_.png", "comfychair_wall", kept = true, time = 5), WallPicture("b", "p")))
+        val wall = PictureWall("w", listOf(WallPart("p", "a fox", "blurry")), listOf(WallPicture("a", "p", "job", "a_00001_.png", "comfychair_wall", kept = true, time = 5), WallPicture("b", "p"), WallPicture("c", "p", "j", "c.png", small = true, seed = 9, fullJob = "k")))
         assertEquals(wall, PictureWall.fromJson(JSONObject(wall.toJson().toString())))
         assertEquals(1, wall.making)
     }
@@ -50,6 +50,39 @@ class PictureWallTest {
             "1": {"class_type": "RandomNoise", "inputs": {"noise_seed": 1}}, "2": {"class_type": "PreviewImage", "inputs": {"images": ["1", 0]}}}}""", "x", 2))
         assertEquals("SaveImage", job.getJSONObject("2").getString("class_type"))
         assertEquals("comfychair_wall/x", job.input("2", "filename_prefix"))
+    }
+
+    private val sdxl = """{"nodes": {
+        "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "a"}},
+        "2": {"class_type": "EmptyLatentImage", "inputs": {"width": "1024", "height": 1280, "batch_size": 1}},
+        "3": {"class_type": "KSampler", "inputs": {"seed": 0, "steps": STEPS, "denoise": 1, "model": ["1", 0], "latent_image": ["2", 0]}},
+        "4": {"class_type": "LatentUpscaleBy", "inputs": {"samples": ["3", 0], "scale_by": 1.5}},
+        "5": {"class_type": "KSampler", "inputs": {"seed": 0, "steps": 5, "denoise": 0.5, "model": ["1", 0], "latent_image": ["4", 0]}},
+        "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
+        "7": {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": "ComfyChair"}}}}"""
+
+    @Test
+    fun aSmallPictureComesStraightFromTheFirstSampler() {
+        val job = nodes(WallGraph.small(sdxl.replace("STEPS", "25"), "x", 5, 0.4))
+        assertEquals(setOf("1", "2", "3", "wall_picture", "wall_save"), job.keys().asSequence().toSet())
+        val (width, height) = listOf("width", "height").map { (job.input("2", it) as Number).toInt() }
+        assertEquals(576 to 720, width to height)
+        assertEquals("comfychair_wall/x", job.input("wall_save", "filename_prefix"))
+    }
+
+    @Test
+    fun aSmallWorkflowIsLeftAsItIs() = assertNull(WallGraph.small(sdxl.replace("1024", "640").replace("1280", "640").replace("STEPS", "4"), "x", 5, 0.4))
+
+    @Test
+    fun inFullItGoesOnFromTheSmallOne() {
+        val job = nodes(WallGraph.full(sdxl.replace("STEPS", "25"), "x_00001_.png", "x_full", 5))
+        assertEquals("comfychair_wall/x_00001_.png [output]", job.input("wall_small", "image"))
+        assertEquals("wall_start", job.getJSONObject("3").getJSONObject("inputs").getJSONArray("latent_image").getString(0))
+        assertEquals(1280, (job.input("wall_large", "height") as Number).toInt())
+        assertEquals(11, (job.input("3", "steps") as Number).toInt())
+        assertEquals("comfychair_wall/x_full", job.input("7", "filename_prefix"))
+        // A turbo workflow has too few steps to take a part of
+        assertEquals(4, (nodes(WallGraph.full(sdxl.replace("STEPS", "4"), "a.png", "y", 5)).input("3", "steps") as Number).toInt())
     }
 
     @Test

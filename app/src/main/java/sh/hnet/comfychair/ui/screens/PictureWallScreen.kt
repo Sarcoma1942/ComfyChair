@@ -52,6 +52,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,7 +88,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
@@ -127,6 +130,9 @@ import sh.hnet.comfychair.viewmodel.MediaViewerItem
 import sh.hnet.comfychair.viewmodel.PromptPresetViewModel
 import sh.hnet.comfychair.viewmodel.TextToImageViewModel
 
+/** How long a picture is looked at in the viewer before it's made in full */
+private const val REST_MS = 600L
+
 /** The wall is to be scrolled to the pictures of [part], just asked for; [fresh] when its prompt has only begun. */
 private class Jump(val part: String, val fresh: Boolean)
 
@@ -151,6 +157,7 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
     var removing by remember { mutableStateOf(false) }
     var options by remember { mutableStateOf(false) }
     var jump by remember { mutableStateOf<Jump?>(null) }
+    val size by WallMaker.size.collectAsState()
     val rows = remember(open) { open?.rows().orEmpty() }
     // Opens where the last prompt begins, and stays where it was left
     val grid = rememberSaveable(open?.id, saver = LazyStaggeredGridState.Saver) { LazyStaggeredGridState(rows.indexOfLast { it is WallRow.Head }.coerceAtLeast(0)) }
@@ -201,7 +208,7 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
         ) {
             Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
             Text(stringResource(R.string.wall_title), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.wall_intro), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (size > 0) R.string.wall_intro_small else R.string.wall_intro), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.wall_hint), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -230,8 +237,8 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
                             Icon(Icons.Rounded.GridView, contentDescription = stringResource(R.string.wall_across, across))
                         }
                     }
-                    if (open != null) WallMenu(
-                        walls, wall?.id,
+                    WallMenu(
+                        walls, wall?.id, size,
                         onNew = { writing = true },
                         onOpen = {
                             writing = false
@@ -291,9 +298,9 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
     )
 }
 
-/** Another wall: a new one, or one of those there are ([openId] is the one on screen). */
+/** How large the pictures are at first ([size]), and another wall: a new one, or one of those there are ([openId] is on screen). */
 @Composable
-private fun WallMenu(walls: List<PictureWall>, openId: String?, onNew: () -> Unit, onOpen: (String) -> Unit, onRemove: () -> Unit) {
+private fun WallMenu(walls: List<PictureWall>, openId: String?, size: Double, onNew: () -> Unit, onOpen: (String) -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     fun close(then: () -> Unit) {
         open = false
@@ -302,7 +309,16 @@ private fun WallMenu(walls: List<PictureWall>, openId: String?, onNew: () -> Uni
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.button_more_options)) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(max = 300.dp)) {
-            if (openId == null || walls.size > 1) {
+            WallMaker.SIZES.zip(listOf(R.string.wall_small, R.string.wall_tiny, R.string.wall_large)).forEach { (one, label) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { RadioButton(selected = one == size, onClick = null) },
+                    onClick = { close { WallMaker.setSize(one) } }
+                )
+            }
+            if (openId != null || walls.isNotEmpty()) HorizontalDivider()
+            // Alone and on screen, it needn't be chosen
+            if (walls.any { it.id != openId }) {
                 walls.forEach { wall ->
                     DropdownMenuItem(
                         text = { Text(wall.prompt, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -310,7 +326,7 @@ private fun WallMenu(walls: List<PictureWall>, openId: String?, onNew: () -> Uni
                         onClick = { close { onOpen(wall.id) } }
                     )
                 }
-                HorizontalDivider()
+                if (openId != null) HorizontalDivider()
             }
             if (openId != null) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.wall_new)) }, leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) }, onClick = { close(onNew) })
@@ -341,15 +357,28 @@ private fun Wall(
     var shape by remember(grid) { mutableFloatStateOf(1f) }
     val gap = if (across > 2) 4.dp else 6.dp
 
+    // Looked at in the viewer: made in full, if it isn't
+    var resting by remember { mutableStateOf<Job?>(null) }
     fun open(picture: WallPicture) {
+        WallMaker.grow(picture.id)
         val ready = latest.mapNotNull { (it as? WallRow.One)?.picture }.filter { !it.making }
         viewer.openGallery(
             ready.map { MediaViewerItem(it.promptId.orEmpty(), it.file.orEmpty(), it.folder, it.type, isVideo = false) },
             ready.indexOfFirst { it.id == picture.id }.coerceAtLeast(0),
             // The Undo of the last deletion would be offered in the Gallery, which isn't what's under the viewer
-            onClosed = { GalleryRepository.getInstance().commitPendingDeletion() },
+            onClosed = {
+                resting?.cancel()
+                GalleryRepository.getInstance().commitPendingDeletion()
+            },
             onPage = { item ->
-                val at = latest.indexOfFirst { it is WallRow.One && it.picture.promptId == item.promptId }
+                val now = WallMaker.ofJob(item.promptId)?.id
+                resting?.cancel()
+                // Not each one that's swiped past
+                resting = scope.launch {
+                    delay(REST_MS)
+                    now?.let(WallMaker::grow)
+                }
+                val at = latest.indexOfFirst { it is WallRow.One && it.picture.id == now }
                 if (at >= 0 && grid.layoutInfo.visibleItemsInfo.none { it.index == at }) scope.launch { grid.scrollToItem(at) }
             }
         )
@@ -452,7 +481,7 @@ private fun WallTile(picture: WallPicture, px: Int, shape: Float, onShape: (Floa
     val own = bitmap?.let { it.width.toFloat() / it.height }
     LaunchedEffect(own) { own?.let(onShape) }
     val lost = !picture.making && thumb != null && bitmap == null
-    val says = stringResource(if (picture.making) R.string.wall_coming else if (lost) R.string.wall_lost else if (picture.kept) R.string.wall_one_kept else R.string.wall_one)
+    val says = stringResource(if (picture.making) R.string.wall_coming else if (lost) R.string.wall_lost else if (picture.growing) R.string.wall_growing else if (picture.kept) R.string.wall_one_kept else R.string.wall_one)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -471,6 +500,10 @@ private fun WallTile(picture: WallPicture, px: Int, shape: Float, onShape: (Floa
         if (bitmap != null) Image(remember(bitmap) { bitmap.asImageBitmap() }, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else if (lost) Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         else CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        if (picture.growing) CircularProgressIndicator(
+            color = Color.White, strokeWidth = 2.dp,
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).padding(5.dp).size(16.dp)
+        )
         if (picture.kept) Icon(
             Icons.Rounded.Favorite, contentDescription = null, tint = Color.White,
             modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).padding(5.dp).size(16.dp)

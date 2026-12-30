@@ -46,6 +46,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import sh.hnet.comfychair.viewmodel.MediaViewerItem
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -552,7 +556,11 @@ fun MediaViewerScreen(
                 }
             }
         }
-        val ofWall = uiState.currentItem?.promptId?.let(WallMaker::ofJob)
+        val walls by WallMaker.walls.collectAsState()
+        val ofWall = remember(walls, uiState.currentItem) { uiState.currentItem?.promptId?.let(WallMaker::ofJob) }
+        LaunchedEffect(viewModel) {
+            WallMaker.replaced.collect { (job, full) -> viewModel.replace(job, MediaViewerItem(full.promptId.orEmpty(), full.file.orEmpty(), full.folder, full.type, isVideo = false)) }
+        }
         if (videoActions) MediaActionsSheet(
             mediaActionGroups(
                 isVideo = currentIsVideo,
@@ -583,6 +591,12 @@ fun MediaViewerScreen(
                 .padding(bottom = toolbarBottomPadding)
                 .onSizeChanged { bottomControlsHeight = it.height }
         ) {
+            if (ofWall?.growing == true) Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.6f), contentColor = Color.White) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                    Text(stringResource(R.string.wall_growing), style = MaterialTheme.typography.labelLarge)
+                }
+            }
             AnimatedVisibility(
                 visible = overlaysShown && currentIsVideo,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
