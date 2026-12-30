@@ -1448,6 +1448,9 @@
     <string name="process_upscale_smooth">放大 2 倍并补帧</string>
     <string name="process_to_film">完成后添加到影片</string>
     <string name="process_hint">在服务器上运行（4x-UltraSharp、RIFE）。结果会出现在图库中。</string>
+    <string name="label_smooth_every_clip">为每个新片段补帧</string>
+    <string name="desc_smooth_every_clip">生成每个视频时将帧数翻倍，影片、故事和冒险中的片段也一样。每个片段会多花一点时间。</string>
+    <string name="msg_smooth_missing">未补帧：服务器上没有补帧模型</string>
     <string name="process_start">开始</string>
     <string name="msg_process_queued">已排队：结果将出现在图库中</string>
     <string name="error_process_failed">无法排队</string>

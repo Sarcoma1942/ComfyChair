@@ -1514,6 +1514,9 @@
     <string name="process_upscale_smooth">Escalar 2× y suavizar</string>
     <string name="process_to_film">Añadir a una película al terminar</string>
     <string name="process_hint">Se ejecuta en el servidor (4x-UltraSharp, RIFE). El resultado aparece en la Galería.</string>
+    <string name="label_smooth_every_clip">Suavizar cada clip nuevo</string>
+    <string name="desc_smooth_every_clip">Duplica los fotogramas de cada vídeo al crearlo, también en películas, historias y aventuras. Cada uno tarda un poco más.</string>
+    <string name="msg_smooth_missing">Sin suavizar: tu servidor no tiene un modelo de interpolación de fotogramas</string>
     <string name="process_start">Empezar</string>
     <string name="msg_process_queued">En cola: el resultado estará en la Galería</string>
     <string name="error_process_failed">No se pudo poner en cola</string>

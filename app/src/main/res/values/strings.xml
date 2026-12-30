@@ -1514,6 +1514,9 @@
     <string name="process_upscale_smooth">Upscale 2× and smooth</string>
     <string name="process_to_film">Add to a film when it\'s done</string>
     <string name="process_hint">Runs on the server (4x-UltraSharp, RIFE). The result appears in the Gallery.</string>
+    <string name="label_smooth_every_clip">Smooth every new clip</string>
+    <string name="desc_smooth_every_clip">Doubles the frames of every video as it’s made, in films, stories and adventures too. Each one takes a little longer.</string>
+    <string name="msg_smooth_missing">Not smoothed: your server has no frame interpolation model</string>
     <string name="process_start">Start</string>
     <string name="msg_process_queued">Queued: the result will be in the Gallery</string>
     <string name="error_process_failed">Couldn\'t queue it</string>

@@ -23,6 +23,7 @@ object AppSettings {
     private const val KEY_VIEWER_CLEAN_UP = "viewer_clean_up"
     private const val KEY_VIEWER_COLOUR = "viewer_colour"
     private const val KEY_VIEWER_GRAIN = "viewer_grain"
+    private const val KEY_SMOOTH_EVERY_CLIP = "smooth_every_clip"
     private const val KEY_DEBUG_LOGGING_ENABLED = "debug_logging_enabled"
     private const val KEY_AUTO_CONNECT = "autoConnect"
     private const val KEY_DISABLED_WORKFLOWS = "disabled_workflows"
@@ -58,6 +59,14 @@ object AppSettings {
 
     fun setViewerLoop(context: Context, loop: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_VIEWER_LOOP, loop).apply()
+    }
+
+    /** Whether every new clip gets twice the frames as it's made; off by default. */
+    fun isSmoothEveryClip(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SMOOTH_EVERY_CLIP, false)
+
+    fun setSmoothEveryClip(context: Context, smooth: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_SMOOTH_EVERY_CLIP, smooth).apply()
     }
 
     /** Whether the media viewer sharpens videos while they play; on by default. */

@@ -77,9 +77,23 @@ fun GenerationSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> U
     val context = LocalContext.current
     val livePreview by viewModel.isLivePreviewEnabled.collectAsState()
     val spellCheck by viewModel.isPromptSpellCheckEnabled.collectAsState()
+    // The same switch as in Upscale / smooth
+    var smooth by remember { mutableStateOf(AppSettings.isSmoothEveryClip(context)) }
 
     SettingsPage(stringResource(R.string.title_settings_generation), onNavigateBack) {
         SettingsGroup {
+            row { shapes ->
+                SettingsSwitchRow(
+                    shapes = shapes,
+                    title = stringResource(R.string.label_smooth_every_clip),
+                    supporting = stringResource(R.string.desc_smooth_every_clip),
+                    checked = smooth,
+                    onCheckedChange = {
+                        AppSettings.setSmoothEveryClip(context, it)
+                        smooth = it
+                    }
+                )
+            }
             row { shapes ->
                 SettingsSwitchRow(
                     shapes = shapes,

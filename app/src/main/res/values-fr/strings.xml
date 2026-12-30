@@ -1514,6 +1514,9 @@
     <string name="process_upscale_smooth">Agrandir 2× et lisser</string>
     <string name="process_to_film">Ajouter à un film une fois terminé</string>
     <string name="process_hint">S\'exécute sur le serveur (4x-UltraSharp, RIFE). Le résultat apparaît dans la Galerie.</string>
+    <string name="label_smooth_every_clip">Lisser chaque nouveau clip</string>
+    <string name="desc_smooth_every_clip">Double les images de chaque vidéo dès sa création, y compris dans les films, histoires et aventures. Chacune prend un peu plus de temps.</string>
+    <string name="msg_smooth_missing">Non lissé : votre serveur n’a pas de modèle d’interpolation d’images</string>
     <string name="process_start">Démarrer</string>
     <string name="msg_process_queued">En file : le résultat sera dans la Galerie</string>
     <string name="error_process_failed">Impossible de le mettre en file</string>

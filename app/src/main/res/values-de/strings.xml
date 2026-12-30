@@ -1479,6 +1479,9 @@
     <string name="process_upscale_smooth">2× hochskalieren und glätten</string>
     <string name="process_to_film">Wenn fertig, zu einem Film hinzufügen</string>
     <string name="process_hint">Läuft auf dem Server (4x-UltraSharp, RIFE). Das Ergebnis erscheint in der Galerie.</string>
+    <string name="label_smooth_every_clip">Jeden neuen Clip glätten</string>
+    <string name="desc_smooth_every_clip">Verdoppelt die Bilder jedes Videos gleich beim Erstellen, auch in Filmen, Geschichten und Abenteuern. Jedes dauert etwas länger.</string>
+    <string name="msg_smooth_missing">Nicht geglättet: Dein Server hat kein Modell für Zwischenbilder</string>
     <string name="process_start">Starten</string>
     <string name="msg_process_queued">Eingereiht: das Ergebnis erscheint in der Galerie</string>
     <string name="error_process_failed">Konnte nicht eingereiht werden</string>

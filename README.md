@@ -18,6 +18,10 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 289:** **Smooth every new clip.** One switch, and every video is made with twice the frames, so you needn't do it by hand afterwards. It's in **Settings > Generation**, and under **Upscale / smooth** on any video. It's off until you turn it on.
+  - It counts for single clips and for those in films, stories and adventures, and for the whole clip you get from a tiny preview. Scenes still carry on from the clip as H3 made it.
+  - It doubles the frame rate the clip would have had: 24 becomes 48, and 48 becomes 96. If that's more than you need, set **Frame rate** to 24 in H3's options.
+  - It's done by your PC as part of making the clip, with the same model as **Smooth motion**. The backup has it too.
 - **Build 288:** **Tiny previews: pick a clip before your PC makes it in full.** With your cards on Create, tap **Tiny previews** and your PC makes several small, quick takes of them. They play in a page you scroll through, and more are made when you reach the end. Tap one you like and only that one is made in full, at your own size and frame rate, with the upscaling you've set. It goes to the front of the queue; the ring shows how far it is, and another tap plays it.
   - The full clip is made out of the preview itself, not from its seed: the same seed at another size gives another clip. People, movement, camera and timing should stay as they were and the sound is the same, while small details are drawn anew. **Preview settings** has how close it stays, how small previews are and how many come at a time.
   - Hold a preview to hear it, make more like it, stop its full clip or delete it. **Surprise me** can make tiny previews of its mixes too; once there are cards on the board, its button is just the dice.
@@ -253,6 +257,7 @@ A new **Refs** option on the Video tab, beside Text, Image and Video.
 ### Upscale and frame interpolation
 These are settings in the bundled Reference to Video workflow and in the included Image to Video workflow.
 - **Frame rate:** MiniMax H3 renders at 24 fps. Setting 48 doubles it with frame interpolation, 72 triples it, and 24 turns interpolation off. Other values snap to a multiple of 24, so the sound stays in sync.
+- **Smooth every new clip** (Settings > Generation): twice the frames for every video of every workflow, on top of the frame rate that is set.
 - **Interpolation model:** a dropdown listing the files in `models/frame_interpolation` (RIFE or FILM). It uses ComfyUI core's `FrameInterpolate` node, not the RIFE VFI custom node.
 - **Upscale:** an on/off toggle plus an **Upscale model** dropdown listing `models/upscale_models` (e.g. 4x-UltraSharp). It's followed by **Scale after upscale** (0.5 after a 4x model = 2x overall).
 
