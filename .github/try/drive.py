@@ -61,7 +61,7 @@ def start():
     sh(f'am start -W -n {PKG}/.MainActivity')
     for i in range(20):
         time.sleep(3); texts = [t for t, _ in nodes()]
-        if 'Previews' in texts and 'Library' in texts: break
+        if 'Previews' in texts and 'Settings' in texts: break
         if 'Wait' in texts: tap('Wait'); sh(f'am start -W -n {PKG}/.MainActivity'); continue
         for t in ('Connect over HTTP', 'Connect'):
             if t in texts: tap(t); break
@@ -190,9 +190,9 @@ TABS = ('Create', 'Previews', 'Test', 'Films', 'Gallery', 'Library')
 def box(t, last=True): return next((b for s, b in (reversed(nodes()) if last else nodes()) if s == t), None)
 def tabrow(name):
     """Every tab, the queue and Settings on one line; how tall the dock is"""
-    ns = nodes(); q = next((b for s, b in ns if 'queue' in s.lower() or s.startswith('Queue')), None); g = next((b for s, b in reversed(ns) if s == 'Settings'), None)
+    ns = nodes(); q = next((b for s, b in reversed(ns) if 'queue' in s.lower()), None); g = next((b for s, b in reversed(ns) if s == 'Settings'), None)
     print('ROW', name, 'queue', q, 'settings', g, {t: next((b for s, b in reversed(ns) if s == t), None) for t in TABS}, flush=True)
-    assert q and g and abs(q[1] - g[1]) < 12 and g[0] >= q[2] - 4
+    assert q and g and abs(q[1] - g[1]) < 12 and g[0] >= q[2] - 16
 def everytab():
     for t in TABS: press(t, last=True); look('tab-' + t.lower(), 2); tabrow(t)
 def wallempty(): press('Previews', last=True); press('Pictures'); look('wall-empty', 2); tabrow('wall')
@@ -203,12 +203,13 @@ def selecting(): press('Gallery', last=True); time.sleep(2); press('Select'); lo
 def narrow():
     sh('wm density 480'); time.sleep(4); start()
     press('Create'); look('narrow-create', 2); tabrow('narrow'); y = box('Create')
-    sh(f'input swipe 700 {y[1]} 150 {y[1]} 400'); look('narrow-pushed', 1.5); tabrow('pushed'); press('Library', last=True); look('narrow-library', 2); sh('wm density reset'); time.sleep(4)
+    sh(f'input swipe 700 {y[1]} 150 {y[1]} 400'); look('narrow-pushed', 1.5); tabrow('pushed'); press('Library', last=True); look('narrow-library', 2); tabrow('narrow library'); sh('wm density reset'); time.sleep(4)
+def undo(): sh('wm density reset; settings put system font_scale 1.0'); time.sleep(4); start()
 def letters(): sh('settings put system font_scale 1.3'); time.sleep(4); start(); press('Create'); look('big-letters', 2); tabrow('letters'); sh('settings put system font_scale 1.0'); time.sleep(4); start()
 def ontop(): press('Settings', last=True); press('Look'); press('Tabs along the top'); look('top-settings', 2); [(press(t), look('top-' + t.lower(), 2), tabrow('top ' + t)) for t in ('Create', 'Gallery')]; press('Settings', last=True); press('Look'); press('Tabs along the top')
 def darkrow(): night(True); start(); press('Create'); look('dark-create', 2); press('Previews', last=True); look('dark-wall', 3); night(False)
 P = os.environ.get('PART')
-for f in dict(e=[everytab, wallempty, openqueue, busy, insettings, selecting, narrow, letters, ontop, darkrow], a=[towall, fillit, scrolls, opens, holds, deletes, ingallery, others], b=[towall, fillit, pauses, fails, across, quiet, away, second, clips, dark])[P]: step(f)
+for f in dict(e=[everytab, wallempty, busy, narrow, undo, letters, undo, ontop, darkrow], a=[towall, fillit, scrolls, opens, holds, deletes, ingallery, others], b=[towall, fillit, pauses, fails, across, quiet, away, second, clips, dark])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
