@@ -288,7 +288,7 @@ def different():
     texts = [l for l in open('/tmp/server.log') if l.startswith('TEXTS ')]; print(texts[-3:]); fits(['inkwords' in t for t in texts[-3:]] == [False, True, False], 'WORDS')
 def strength():
     n = len(shots()); press('New test'); time.sleep(2); press('One, by strength'); pick('SDXL/ink lines', one=True); look('sheet-strengths', 1.5); fits('Make 6 pictures' in words(), words()); press('Make 6 pictures'); j = posted(n + 6)[n:]
-    fits(chains(j) == [[['speed_4step', .8]]] + [[['speed_4step', .8], ['ink_lines', s]] for s in (.4, .6, .8, 1, 1.2)] and len({str(x['seeds']) for x in j}) == 1, chains(j)); arrived(6); look('six', 2)
+    fits(chains(j) == [[['speed_4step', .8]]] + [[['speed_4step', .8], ['ink_lines', s]] for s in (.4, .6, .8, 1, 1.2)] and len({str(x['seeds']) for x in j}) == 1, chains(j)); arrived(6); look('six', 2); w = [x for x in words() if re.fullmatch(r'Without|\d\.\d\d', x)]; fits(w[:6] == ['Without', '0.40', '0.60', '0.80', '1.00', '1.20'], 'IN ORDER', w)
 def again():
     n = len(shots()); press('Make 6 more'); j = posted(n + 6); fits(j[-1]['seeds'] != j[n - 1]['seeds'] and len({str(x['seeds']) for x in j[n:]}) == 1, 'NEW SEED'); time.sleep(9); look('two-rounds', 1); press('3 across'); look('four-across', 1.5); press('4 across'); look('two-across', 1.5); press('2 across')
 def viewer():

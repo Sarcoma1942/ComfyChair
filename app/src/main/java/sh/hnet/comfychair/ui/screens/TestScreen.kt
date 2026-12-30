@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -255,7 +255,7 @@ private fun TestPicture.source() = GalleryThumbnails.Source(MediaCacheKey(prompt
 private fun TestPictures(test: PictureTest, across: Int, onHold: (String) -> Unit, modifier: Modifier) {
     val viewer = LocalMediaViewer.current
     val scope = rememberCoroutineScope()
-    val grid = remember(test.id) { LazyStaggeredGridState() }
+    val grid = remember(test.id) { LazyGridState() }
     val swiped = remember { booleanArrayOf(false) }
     // All of a test have the same shape: those to come take that of the last one seen
     var shape by remember(test.id) { mutableFloatStateOf(1f) }
@@ -280,12 +280,13 @@ private fun TestPictures(test: PictureTest, across: Int, onHold: (String) -> Uni
     // The first few are at the bottom, by the thumb
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         val px = with(LocalDensity.current) { (maxWidth / across).roundToPx() }
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(across),
+        // In rows, so that the strengths stay in their order
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(across),
             state = grid,
             contentPadding = PaddingValues(gap),
             horizontalArrangement = Arrangement.spacedBy(gap),
-            verticalItemSpacing = gap,
+            verticalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.fillMaxWidth().noteSwipes(swiped)
         ) {
             items(test.pictures, key = { it.id }) { picture ->
