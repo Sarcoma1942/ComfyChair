@@ -66,6 +66,35 @@ class AdventureTest {
     }
 
     @Test
+    fun aPageOfTheReadersOwnIdeaIsReadFirst() {
+        val on = begun.told("1").choose("1", "Eat the lamp", "2")
+        assertTrue(on.holds(on.open!!))
+        assertFalse(begun.told("1").choose("1", "Run", "2").let { it.holds(it.open!!) })
+        assertTrue(begun.copy(readFirst = true).holds(begun.open!!))
+        assertEquals("Eat the shoe", on.rethink("2", "Eat the shoe").let { it.chosen(it.open!!) }!!.text)
+        assertEquals(begun, begun.rethink("1", "x"))
+    }
+
+    @Test
+    fun changedWordsNeedNewChoices() {
+        val on = begun.told("1").choose("1", "Eat the lamp", "2").told("2").with("2") { it.copy(held = true, draft = "x") }
+        val same = on.approve("2", on.open!!.text + "\n").open!!
+        assertTrue(same.choices.size == 3 && !same.held && same.draft == null)
+        val changed = on.approve("2", "She chokes.")
+        assertTrue(changed.open!!.undecided)
+        val question = AdventureWriter.question(changed, changed.open!!)
+        assertTrue("WRITTEN ALREADY\nShe chokes." in question && "CHOICE | ENDS" in question && "WHAT THIS PAGE TELLS" !in question)
+        // Whatever else is said, the page stays as it was written
+        val read = read(changed, "Something else.\nCHOICE | WORKS | Cough\nCHOICE | ENDS | Swallow")!!
+        assertEquals("She chokes.", read.text)
+        assertEquals(listOf("Cough", "Swallow"), read.choices.map { it.text })
+        assertEquals(Ending.BAD, read(changed, "ENDING | BAD")!!.ending)
+        // The last page ends it anyhow
+        val last = on.copy(length = 2).with("2") { it.copy(choices = emptyList(), ending = Ending.GOOD) }.approve("2", "She wins.").open!!
+        assertTrue(last.ending == Ending.GOOD && last.text == "She wins.")
+    }
+
+    @Test
     fun aWayTakenBeforeIsTakenAgain() {
         val there = begun.told("1").choose("1", "Run", "2").told("2").copy(openId = "1")
         assertEquals("2", there.choose("1", "Run", "new").openId)
@@ -87,7 +116,7 @@ class AdventureTest {
 
     @Test
     fun itIsKept() {
-        val on = begun.told("1").choose("1", "Run", "2").with("2") { it.copy(text = words, ending = Ending.BAD, boardId = "b", seen = true) }
+        val on = begun.told("1").choose("1", "Run", "2").with("2") { it.copy(text = words, ending = Ending.BAD, boardId = "b", seen = true, held = true, draft = "She") }.copy(readFirst = true)
         assertEquals(on, Adventure.fromJson(JSONObject(on.toJson().toString())))
     }
 

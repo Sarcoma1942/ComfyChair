@@ -2242,6 +2242,13 @@
     <string name="quest_restart">Revenir à la première page</string>
     <string name="quest_tried">Vous êtes déjà passé par là</string>
     <string name="quest_film">En faire un seul film</string>
+    <string name="quest_check">Rien n\'est encore filmé. Change d\'abord ce que tu veux.</string>
+    <string name="quest_happens">Ce qui se passe</string>
+    <string name="quest_rethink">Changer mon idée</string>
+    <string name="quest_choices">Recherche de nouveaux choix…</string>
+    <string name="quest_else_then">Tu peux lire la page et la modifier avant qu\'elle soit filmée.</string>
+    <string name="quest_read_first">Me laisser lire chaque page avant de la filmer</string>
+    <string name="quest_on">Activé</string>
     <string name="quest_film_page">Filmer cette page</string>
     <string name="quest_film_again">Filmer cette page à nouveau</string>
     <string name="quest_write_again">Réécrire cette page</string>

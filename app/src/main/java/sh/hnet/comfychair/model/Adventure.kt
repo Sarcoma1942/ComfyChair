@@ -47,18 +47,24 @@ data class Choice(val text: String, val fate: Fate? = null, val secret: String =
  * @param text The story; empty until it's written
  * @param ending How the story ended here; null when it goes on
  * @param boardId Its storyboard, once laid out
+ * @param held It waits to be read, and changed where that's wanted, before it's filmed
+ * @param draft What has been made of its text while it waits; null when nothing was changed
  * @param seen Its film has been watched to the end, or its words read: the choices are shown
  */
 data class Page(
     val id: String, val parent: String? = null, val text: String = "", val choices: List<Choice> = emptyList(),
-    val ending: Ending? = null, val boardId: String? = null, val seen: Boolean = false
+    val ending: Ending? = null, val boardId: String? = null, val seen: Boolean = false,
+    val held: Boolean = false, val draft: String? = null
 ) {
     val written: Boolean get() = text.isNotEmpty()
+    /** Its text is there, but not how it goes on from it */
+    val undecided: Boolean get() = written && choices.isEmpty() && ending == null
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("text", text).put("seen", seen).put("choices", JSONArray().apply { choices.forEach { put(it.toJson()) } }).apply {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("text", text).put("seen", seen).put("held", held).put("choices", JSONArray().apply { choices.forEach { put(it.toJson()) } }).apply {
         parent?.let { put("parent", it) }
         ending?.let { put("ending", it.name) }
         boardId?.let { put("boardId", it) }
+        draft?.let { put("draft", it) }
     }
 
     companion object {
@@ -69,7 +75,7 @@ data class Page(
             choices = o.optJSONArray("choices")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let(Choice::fromJson) } }.orEmpty(),
             ending = Ending.entries.firstOrNull { it.name == o.optString("ending") },
             boardId = o.optString("boardId").ifEmpty { null },
-            seen = o.optBoolean("seen")
+            seen = o.optBoolean("seen"), held = o.optBoolean("held"), draft = if (o.has("draft")) o.optString("draft") else null
         )
     }
 }
@@ -85,10 +91,12 @@ data class Page(
  * @param story Who and what is in it as it's filmed: the cast, the places, the look and the time
  * @param isCast It's been found out who's in it
  * @param openId The page that's shown
+ * @param readFirst Every page waits to be read before it's filmed, and not only those that come of the reader's own ideas
  */
 data class Adventure(
     val id: String, val idea: String = "", val players: List<Pair<String, Sex>> = emptyList(), val length: Int = LENGTHS[1], val clips: Int = 2,
-    val story: Story = Story(id), val isCast: Boolean = false, val pages: List<Page> = emptyList(), val openId: String = ""
+    val story: Story = Story(id), val isCast: Boolean = false, val pages: List<Page> = emptyList(), val openId: String = "",
+    val readFirst: Boolean = false
 ) {
     val title: String get() = story.title
 
@@ -117,6 +125,24 @@ data class Adventure(
         return with(pageId) { it.copy(choices = choices, seen = true) }.let { it.copy(pages = it.pages + Page(newId, pageId), openId = newId) }
     }
 
+    /** The reader's own choice that led to the page [id], in other words. */
+    fun rethink(id: String, text: String): Adventure = page(id)?.parent?.let { parent ->
+        with(parent) { before -> before.copy(choices = before.choices.map { if (it.pageId == id && it.own) it.copy(text = text) else it }) }
+    } ?: this
+
+    /** Whether [page], just written, waits to be read. */
+    fun holds(page: Page): Boolean = readFirst || chosen(page)?.own == true
+
+    /**
+     * The page [id] to be filmed with the words [text]. Where they aren't those that were written, how it goes on
+     * is to be thought of anew, except where the story ends whatever happens.
+     */
+    fun approve(id: String, text: String): Adventure = with(id) { page ->
+        val told = text.trim().ifEmpty { page.text }
+        val same = told == page.text || AdventureWriter.ending(this, page) != null
+        page.copy(text = told, held = false, draft = null, choices = if (same) page.choices else emptyList(), ending = if (same) page.ending else null)
+    }
+
     /** All the pages that come after the page [id], whichever way. */
     fun after(id: String): List<Page> = pages.filter { it.parent == id }.flatMap { listOf(it) + after(it.id) }
 
@@ -126,7 +152,7 @@ data class Adventure(
         return copy(pages = pages.filter { it.id !in gone }.map { if (it.id == id) Page(it.id, it.parent) else it }, openId = if (openId in gone) id else openId)
     }
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("idea", idea).put("length", length).put("clips", clips).put("story", story.toJson()).put("isCast", isCast).put("openId", openId)
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("idea", idea).put("length", length).put("clips", clips).put("story", story.toJson()).put("isCast", isCast).put("openId", openId).put("readFirst", readFirst)
         .put("players", JSONArray().apply { players.forEach { (name, sex) -> put(JSONObject().put("name", name).put("sex", sex.name)) } })
         .put("pages", JSONArray().apply { pages.forEach { put(it.toJson()) } })
 
@@ -142,7 +168,8 @@ data class Adventure(
             return Adventure(
                 id = id, idea = o.optString("idea"), players = list("players").map { it.optString("name") to Sex.of(it.optString("sex")) },
                 length = o.optInt("length", LENGTHS[1]), clips = o.optInt("clips", 2), story = o.optJSONObject("story")?.let(Story::fromJson) ?: Story(id),
-                isCast = o.optBoolean("isCast"), pages = list("pages").mapNotNull(Page::fromJson), openId = o.optString("openId")
+                isCast = o.optBoolean("isCast"), pages = list("pages").mapNotNull(Page::fromJson), openId = o.optString("openId"),
+                readFirst = o.optBoolean("readFirst")
             )
         }
     }
@@ -175,7 +202,7 @@ object AdventureWriter {
         }
     }
 
-    /** Asks for [page] of [adventure], whose pages before it are written. */
+    /** Asks for [page] of [adventure], whose pages before it are written; only for its choices when its text is there. */
     fun question(adventure: Adventure, page: Page): String = buildString {
         val path = adventure.path(page.id)
         val before = path.dropLast(1)
@@ -183,6 +210,7 @@ object AdventureWriter {
         val first = before.isEmpty()
         val chosen = adventure.chosen(page)
         val ending = ending(adventure, page)
+        val told = page.text.takeIf { page.written }
         val people = adventure.players
         val hero = people.firstOrNull()?.first
         val who = hero ?: "the hero"
@@ -201,6 +229,15 @@ object AdventureWriter {
                 path.getOrNull(i + 1)?.let(adventure::chosen)?.takeIf { i < before.lastIndex }?.let { append("The reader chose: ${it.text}\n") }
             }
             append("\nNOW THE READER CHOSE: ${chosen?.text.orEmpty()}\n\n")
+        }
+        if (told != null) {
+            append("THIS PAGE, WHICH IS WRITTEN ALREADY\n${told.replace(Regex("\\s*\\n\\s*"), " ")}\n\n")
+            append("RULES\n- The page stays as it is. Think only of what $who could do next, right where it stops.")
+            append(choiceRules(who, number))
+            append("- If $who is dead at the end of the page, or the story is clearly over, write only the line ENDING | BAD.\n")
+            append("\nWrite the choices in the language that the page is written in. Answer only in this form, nothing else:\n")
+            append(choiceForm(number))
+            return@buildString
         }
         append("WHAT THIS PAGE TELLS\n")
         val secret = chosen?.secret?.trim()?.trimEnd('.')?.takeIf { it.isNotEmpty() }?.let { " This is what comes of it: $it." }.orEmpty()
@@ -228,15 +265,20 @@ object AdventureWriter {
             """.trimMargin()
         )
         if (ending == null) append(
-            "\n- Stop at the most exciting moment, when it isn't known yet how it turns out and $who has to do something now.\n" +
-                "- Then three CHOICE lines: three quite different things $who could do at that moment, each beginning with a verb, at most 10 words. All of them sound like good ideas. None gives away how it turns out.\n" +
-                if (number < SAFE_PAGES) "- One of them WORKS, two of them COST something but the story goes on.\n"
-                else "- One of them WORKS, one COSTS something but the story goes on, and one ENDS the story: a trap that a careful reader could have seen coming from what was told.\n"
+            "\n- Stop at the most exciting moment, when it isn't known yet how it turns out and $who has to do something now." + choiceRules(who, number)
         ) else append("\n- The story is over after this page. Write no choices.\n")
         append("\nWrite the page and the choices in the language that WHAT IT'S ABOUT is written in. Answer only in this form, nothing else:\n")
         if (first) append("TITLE | a title of at most five words\n")
         append("then the page in plain paragraphs, without headings or stars\n")
-        if (ending == null) append(
+        if (ending == null) append(choiceForm(number))
+    }
+
+    private fun choiceRules(who: String, number: Int): String =
+        "\n- Then three CHOICE lines: three quite different things $who could do at that moment, each beginning with a verb, at most 10 words. All of them sound like good ideas. None gives away how it turns out.\n" +
+            if (number < SAFE_PAGES) "- One of them WORKS, two of them COST something but the story goes on.\n"
+            else "- One of them WORKS, one COSTS something but the story goes on, and one ENDS the story: a trap that a careful reader could have seen coming from what was told.\n"
+
+    private fun choiceForm(number: Int): String =
             "CHOICE | WORKS | what the reader can choose | what will come of it, which the reader isn't told\n" +
                 "CHOICE | COSTS | what the reader can choose | what will come of it\n" +
                 "CHOICE | ${if (number < SAFE_PAGES) "COSTS" else "ENDS"} | what the reader can choose | what will come of it\n\n" +
@@ -244,8 +286,6 @@ object AdventureWriter {
                 "CHOICE | WORKS | Crawl into the air duct | it leads out behind the guards, but her lamp falls and wakes the dog\n" +
                 "CHOICE | COSTS | Bluff the guard with the stolen badge | he lets her through but keeps her bag, with the map in it\n" +
                 if (number < SAFE_PAGES) "CHOICE | COSTS | Climb down the wet drainpipe | it breaks and she sprains her ankle" else "CHOICE | ENDS | Hide in the cold store | the door locks behind her and nobody hears her knocking"
-        )
-    }
 
     private val label = Regex("^(TITLE|PAGE(?:\\s*\\d+)?|TEXT|STORY|CHOICE(?:\\s*\\d+)?|OPTION(?:\\s*\\d+)?|ENDING)\\s*[|:]\\s*(.*)$", RegexOption.IGNORE_CASE)
 
@@ -256,7 +296,7 @@ object AdventureWriter {
         else -> null
     }
 
-    /** The page in the [answer] about [page] of [adventure]; null when there isn't one that can be used. [order] mixes the choices. */
+    /** The page in the [answer] about [page] of [adventure], with the text it has already if it has; null when there isn't one that can be used. [order] mixes the choices. */
     fun read(adventure: Adventure, page: Page, answer: String, order: (List<Choice>) -> List<Choice> = { it.shuffled() }): Written? {
         var title = ""
         var saidEnd = false
@@ -288,11 +328,11 @@ object AdventureWriter {
                 else -> if (rest.isNotEmpty()) text += rest
             }
         }
-        val told = StoryText.clean(text.joinToString("\n"))
-        if (StoryText.words(told) < LEAST) return null
-        // Only what the reader thought of may end the story by surprise
+        val told = if (page.written) page.text else StoryText.clean(text.joinToString("\n"))
+        if (!page.written && StoryText.words(told) < LEAST) return null
+        // Only what the reader thought of or wrote may end the story by surprise
         val own = adventure.chosen(page)?.let { it.fate == null } == true
-        val ending = ending(adventure, page) ?: if (own && saidEnd) Ending.BAD else null
+        val ending = ending(adventure, page) ?: if ((own || page.written) && saidEnd) Ending.BAD else null
         if (ending != null) return Written(title, told, emptyList(), ending)
         return if (choices.size < 2) null else Written(title, told, order(fair(choices.take(3), adventure.path(page.id).size)), null)
     }

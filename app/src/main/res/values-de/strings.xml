@@ -2189,6 +2189,13 @@
     <string name="quest_restart">Zurück zur ersten Seite</string>
     <string name="quest_tried">Diesen Weg kennst du schon</string>
     <string name="quest_film">Einen Film daraus machen</string>
+    <string name="quest_check">Noch wird nichts gefilmt. Ändere vorher, was du willst.</string>
+    <string name="quest_happens">Was passiert</string>
+    <string name="quest_rethink">Meine Idee ändern</string>
+    <string name="quest_choices">Neue Möglichkeiten ausdenken…</string>
+    <string name="quest_else_then">Du kannst die Seite lesen und ändern, bevor sie gefilmt wird.</string>
+    <string name="quest_read_first">Mich jede Seite lesen lassen, bevor sie gefilmt wird</string>
+    <string name="quest_on">An</string>
     <string name="quest_film_page">Diese Seite filmen</string>
     <string name="quest_film_again">Diese Seite neu filmen</string>
     <string name="quest_write_again">Diese Seite neu schreiben</string>

@@ -44,7 +44,7 @@ object AdventureMaker {
     private const val PATIENCE_MS = 3 * 60_000L
 
     /** What's being done for a page before it's filmed. */
-    enum class Step { WRITING, CASTING, SCENES }
+    enum class Step { WRITING, CHOICES, CASTING, SCENES }
 
     private val _adventures = MutableStateFlow<List<Adventure>>(emptyList())
     val adventures: StateFlow<List<Adventure>> = _adventures.asStateFlow()
@@ -93,11 +93,11 @@ object AdventureMaker {
     }
 
     /** Begins an adventure about [idea] with [players] in it, the hero first; [film] makes the clips of a storyboard. */
-    fun begin(idea: String, players: List<Pair<String, Sex>>, length: Int, clips: Int, loras: List<LoraSelection> = emptyList(), film: (String) -> Unit) {
+    fun begin(idea: String, players: List<Pair<String, Sex>>, length: Int, clips: Int, loras: List<LoraSelection> = emptyList(), readFirst: Boolean = false, film: (String) -> Unit) {
         val id = FilmMaker.newId()
         val period = StoryWriter.time(idea)?.let { (name, words) -> Card(FilmMaker.newId(), Periods.SECTION, name, words) }
         val first = Page(FilmMaker.newId())
-        save { it + Adventure(id, idea.trim(), players, length, clips, Story(id, period = period, loras = loras), pages = listOf(first), openId = first.id) }
+        save { it + Adventure(id, idea.trim(), players, length, clips, Story(id, period = period, loras = loras), pages = listOf(first), openId = first.id, readFirst = readFirst) }
         show(id)
         goOn(id, first.id, film)
     }
@@ -131,6 +131,28 @@ object AdventureMaker {
         change(id) { it.choose(pageId, text.trim(), FilmMaker.newId()) }
         val page = adventure(id)?.open ?: return
         if (page.boardId == null) goOn(id, page.id, film)
+    }
+
+    /** Whether every page of the adventure [id] waits to be read before it's filmed. */
+    fun readFirst(id: String, on: Boolean) = change(id) { it.copy(readFirst = on) }
+
+    /** Keeps what has been made of the page [pageId] while it waits. */
+    fun draft(id: String, pageId: String, text: String) {
+        val page = adventure(id)?.page(pageId)?.takeIf { it.held } ?: return
+        val draft = text.takeIf { it != page.text }
+        if (draft != page.draft) change(id) { a -> a.with(pageId) { it.copy(draft = draft) } }
+    }
+
+    /** The page [pageId] has been read: it's filmed with the words [text]. */
+    fun approve(id: String, pageId: String, text: String, film: (String) -> Unit) {
+        change(id) { it.approve(pageId, text) }
+        goOn(id, pageId, film)
+    }
+
+    /** Has the page [pageId] written anew from the reader's own idea, now [text]. */
+    fun rethink(id: String, pageId: String, text: String, film: (String) -> Unit) {
+        change(id) { it.rethink(pageId, text.trim()) }
+        writeAgain(id, pageId, film)
     }
 
     /** Has the page [pageId] written anew; what came after it goes. */
@@ -187,13 +209,16 @@ object AdventureMaker {
         fun now(): Pair<Adventure, Page>? = adventure(id)?.let { a -> a.page(pageId)?.let { a to it } }
 
         val (adventure, page) = now() ?: return null
-        if (!page.written) {
-            val written = ask(pageId, Step.WRITING, AdventureWriter.question(adventure, page), AdventureWriter.LENGTH) { AdventureWriter.read(adventure, page, it) } ?: return null
+        // Not before it has been read
+        if (page.held) return null
+        if (!page.written || page.undecided) {
+            val written = ask(pageId, if (page.written) Step.CHOICES else Step.WRITING, AdventureWriter.question(adventure, page), AdventureWriter.LENGTH) { AdventureWriter.read(adventure, page, it) } ?: return null
             change(id) { a ->
-                a.with(pageId) { it.copy(text = written.text, choices = written.choices, ending = written.ending) }
-                    .let { if (it.title.isBlank()) it.copy(story = it.story.copy(title = written.title)) else it }
+                a.with(pageId) { it.copy(text = written.text, choices = written.choices, ending = written.ending, held = !page.written && a.holds(page)) }
+                    .let { if (it.title.isBlank() && written.title.isNotEmpty()) it.copy(story = it.story.copy(title = written.title)) else it }
             }
         }
+        if (now()?.second?.held != false) return null
         val people = withContext(Dispatchers.IO) { PeopleStorage(app).people() }.filter { it.name.isNotBlank() }.map { it.card(it.id) }
         val first = now() ?: return null
         if (!first.first.isCast) {

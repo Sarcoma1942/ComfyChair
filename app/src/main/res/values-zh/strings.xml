@@ -2135,6 +2135,13 @@
     <string name="quest_restart">回到第一页</string>
     <string name="quest_tried">这条路你走过了</string>
     <string name="quest_film">合成一部影片</string>
+    <string name="quest_check">还没有开始拍摄。先随意修改吧。</string>
+    <string name="quest_happens">发生了什么</string>
+    <string name="quest_rethink">修改我的想法</string>
+    <string name="quest_choices">正在构思新的选择…</string>
+    <string name="quest_else_then">拍摄前你可以阅读并修改这一页。</string>
+    <string name="quest_read_first">每一页拍摄前先让我读一遍</string>
+    <string name="quest_on">已开启</string>
     <string name="quest_film_page">拍摄这一页</string>
     <string name="quest_film_again">重新拍摄这一页</string>
     <string name="quest_write_again">重写这一页</string>
