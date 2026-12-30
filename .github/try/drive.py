@@ -384,7 +384,7 @@ def away():
 def cfgone():
     press([x for x in words() if x.startswith('CFG') or 'CFG' in x][0]); time.sleep(1.5); look('cfg', 1); print(words())
 def longone():
-    press('Clear'); time.sleep(.5); press('Describe*'); time.sleep(1.5); typed('red blue ' * 35); look('long-editor', 1); fits(has('a bit long for SDXL'), words()); typed('red blue ' * 20); time.sleep(1); look('too-long-editor', 1); fits(has('too long for SDXL'), words()); [back() for _ in range(3) if 'Previews' not in words()]; look('too-long-wall', 1)
+    press('Clear'); time.sleep(.5); press('Describe*'); time.sleep(1.5); [typed('red blue ' * 7) for _ in range(5)]; time.sleep(8); look('long-editor', 1); fits(has('a bit long for SDXL'), words()); [typed('red blue ' * 5) for _ in range(4)]; time.sleep(6); look('too-long-editor', 1); fits(has('too long for SDXL'), words()); [back() for _ in range(3) if 'Previews' not in words()]; look('too-long-wall', 1)
 # --- b: clips
 def nocards():
     press('Previews', last=True); press('Clips', last=True) if 'Clips' in words() else None; time.sleep(1); press('Make some previews'); look('sheet-cards', 2); w = words(); fits('My cards' in w and 'An idea' in w and 'Put cards on Create first' in w, w)
