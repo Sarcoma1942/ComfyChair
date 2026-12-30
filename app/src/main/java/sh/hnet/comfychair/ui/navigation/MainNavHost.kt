@@ -414,6 +414,8 @@ fun MainNavHost(
     remember { sh.hnet.comfychair.util.ClipChecker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.PreviewMaker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.WallMaker.ensureLoaded(context) }
+    remember { sh.hnet.comfychair.util.PictureTester.ensureLoaded(context) }
+    val pictureTests by sh.hnet.comfychair.util.PictureTester.tests.collectAsState()
     val previewSets by sh.hnet.comfychair.util.PreviewMaker.sets.collectAsState()
     // So do the answers about a story
     remember { sh.hnet.comfychair.util.SceneWriter.ensureLoaded(context) }
@@ -430,6 +432,7 @@ fun MainNavHost(
                 if (FilmMaker.hasJobs()) FilmMaker.refresh()
                 if (sh.hnet.comfychair.util.PreviewMaker.hasJobs()) sh.hnet.comfychair.util.PreviewMaker.refresh()
                 if (sh.hnet.comfychair.util.WallMaker.hasJobs()) sh.hnet.comfychair.util.WallMaker.refresh()
+                if (sh.hnet.comfychair.util.PictureTester.hasJobs()) sh.hnet.comfychair.util.PictureTester.refresh()
                 FilmMaker.watchUnseen()
                 sh.hnet.comfychair.util.Tonight.nudge()
                 if (sh.hnet.comfychair.util.ClipChecker.hasJobs()) sh.hnet.comfychair.util.ClipChecker.refresh()
@@ -538,7 +541,7 @@ fun MainNavHost(
             jobs = mapOf(
                 MainTab.CREATE to ownJobsPerTab.filterKeys { it != OutputTab.STORY }.values.sum(),
                 MainTab.PREVIEWS to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets.filterNot { it.compared }).size,
-                MainTab.TEST to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets.filter { it.compared }).size,
+                MainTab.TEST to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets.filter { it.compared }).size + sh.hnet.comfychair.util.PictureTester.jobs(pictureTests).size,
                 MainTab.FILMS to (ownJobsPerTab[OutputTab.STORY] ?: 0) + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
                 MainTab.LIBRARY to watched.count { it.promptId != null }
             ),
@@ -681,7 +684,7 @@ fun MainNavHost(
                                     })
                                 }
                                 composable(MainRoute.Test.route) {
-                                    sh.hnet.comfychair.ui.screens.PreviewsScreen(referenceToVideoViewModel, testing = true, onCards = {
+                                    sh.hnet.comfychair.ui.screens.TestScreen(generationViewModel, referenceToVideoViewModel, textToImageViewModel, onCards = {
                                         setEditing(false)
                                         navController.navigateToScreen(MainRoute.ReferenceToVideo)
                                     })

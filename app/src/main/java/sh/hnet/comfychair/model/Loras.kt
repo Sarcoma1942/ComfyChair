@@ -111,14 +111,23 @@ object Loras {
     /** The one LoRA all of [tried] are, at different strengths; null when they're different ones. */
     fun single(tried: List<LoraSelection>): String? = tried.map { it.name }.distinctBy(::key).singleOrNull()
 
+    /** One way to make the same thing: with the LoRAs [chain], of which [lora] is the one that's tested. */
+    class Try(val name: String, val chain: List<LoraSelection>, val lora: LoraSelection? = null)
+
+    /** What stays on while [tried] are compared: those of [chain] that aren't among them. */
+    fun always(chain: List<LoraSelection>, tried: List<LoraSelection>): List<LoraSelection> = tried.fold(chain) { all, lora -> remove(all, lora.name) }
+
     /**
-     * Boards to compare LoRAs by: [board] as it is, and with each of [tried] besides; [plain] names the first. One LoRA
-     * at several strengths goes by those, as [strength] writes them.
+     * [chain] without any of [tried], which goes by [plain], and with each of them besides. One LoRA at several strengths
+     * goes by those, as [strength] writes them.
      */
-    fun compare(board: Board, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Surprise.Mix> {
+    fun tries(chain: List<LoraSelection>, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Try> {
         val byStrength = tried.size > 1 && single(tried) != null
-        val rest = tried.fold(board.loras) { all, lora -> remove(all, lora.name) }
-        return listOf(Surprise.Mix(board.copy(loras = rest), listOf(plain))) +
-            tried.map { Surprise.Mix(board.copy(loras = rest + it), listOf(if (byStrength) strength(it.strength) else label(it.name)), it) }
+        val rest = always(chain, tried)
+        return listOf(Try(plain, rest)) + tried.map { Try(if (byStrength) strength(it.strength) else label(it.name), rest + it, it) }
     }
+
+    /** Boards to compare LoRAs by: [board] with each of the [tries]. */
+    fun compare(board: Board, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Surprise.Mix> =
+        tries(board.loras, tried, plain, strength).map { Surprise.Mix(board.copy(loras = it.chain), listOf(it.name), it.lora) }
 }

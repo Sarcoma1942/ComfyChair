@@ -2371,6 +2371,22 @@
     <string name="test_loras">Different LoRAs</string>
     <string name="test_strengths">One, by strength</string>
     <string name="test_none">See what a LoRA really does. You get tiny clips of your cards on Create side by side, all with the same seed, so what differs is the LoRA. Try a few against each other, or one at several strengths.</string>
+    <string name="test_none_pictures">See what a LoRA really does. You get the same picture side by side, with one LoRA and with another, or with one at several strengths. The seed is the same, so what differs is the LoRA.</string>
+    <string name="test_loras_pictures">Tick the ones to try. You get one picture without them and one with each, all with the same seed, so what differs is the LoRA.</string>
+    <string name="test_strengths_pictures">Pick one. You get one picture without it and one at each strength, all with the same seed.</string>
+    <string name="test_none_fit">None of your LoRAs look made for this model. In Library, under LoRAs, you can say what each is for.</string>
+    <string name="test_no_loras">This workflow can\'t take LoRAs. Choose another one.</string>
+    <string name="test_always">On in every picture: %1$s</string>
+    <string name="test_use_at">Use it at %1$s for my pictures</string>
+    <string name="test_used">%1$s is on at %2$s for your pictures</string>
+    <string name="test_hint">Tap to open and swipe through them. Hold for more.</string>
+    <string name="test_not_sent">This one didn\'t get to your PC.</string>
+    <string name="test_remove">Delete this test</string>
+    <string name="test_remove_text">The test is deleted from the app. Pictures you kept stay in the Gallery, and the files stay on your PC.</string>
+    <plurals name="test_make_pictures">
+        <item quantity="one">Make %1$d picture</item>
+        <item quantity="other">Make %1$d pictures</item>
+    </plurals>
     <string name="lora_none_h3">None of your LoRAs look made for H3. In Library, under LoRAs, you can say what each is for.</string>
     <string name="lora_strengths">At which strengths</string>
     <string name="lora_strengths_about">Pick one. You get one preview without it and one at each strength, all with the same seed.</string>

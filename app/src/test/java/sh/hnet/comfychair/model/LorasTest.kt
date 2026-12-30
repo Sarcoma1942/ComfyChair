@@ -118,6 +118,23 @@ class LorasTest {
     }
 
     @Test
+    fun `pictures compared with what's always on`() {
+        val chain = listOf(lora("fast.safetensors", 0.8f), lora("ink.safetensors", 0.5f))
+        val tried = listOf(lora("SDXL/ink.safetensors", 0.4f), lora("SDXL/ink.safetensors", 1f))
+        val tries = Loras.tries(chain, tried, "Without") { "$it" }
+        assertEquals(listOf(listOf("fast" to 0.8f), listOf("fast" to 0.8f, "ink" to 0.4f), listOf("fast" to 0.8f, "ink" to 1f)), tries.map { t -> t.chain.map { Loras.label(it.name) to it.strength } })
+        val test = PictureTest("t", "ink", "A cat", tries.map { it.name }, tries.map { it.lora }, Loras.always(chain, tried))
+        assertEquals(chain.take(1), test.always)
+        var id = 0
+        val round = test.round(7) { "${++id}" }
+        assertEquals(listOf(0, 1, 2), round.map { it.source })
+        assertEquals(setOf(7L), round.map { it.seed }.toSet())
+        assertEquals("0.4", test.nameOf(round[1]))
+        val whole = test.copy(pictures = round + round[0].copy(id = "x", promptId = "j", file = "a.png", folder = "f", kept = true, time = 5) + round[1].copy(id = "y", error = "Oh"))
+        assertEquals(whole, PictureTest.fromJson(whole.toJson()))
+    }
+
+    @Test
     fun `those compared have one seed a round`() {
         var seed = 0L
         val set = PreviewSet("1", "t", listOf("a", "b", "c"), compared = true)

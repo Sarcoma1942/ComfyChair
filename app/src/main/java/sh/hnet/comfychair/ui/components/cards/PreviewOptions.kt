@@ -125,35 +125,52 @@ private fun StartButton(ready: Boolean, count: Int, onCards: (() -> Unit)?, onMa
 }
 
 /**
- * What's to be tested on the cards: LoRAs beside each other, or one of them at several strengths; always with one
- * preview that has none of them.
+ * What's to be tested on the cards.
  *
  * @param cards What's on Create now
  * @param onMake Tests these
  */
 @Composable
-fun TestStartSheet(ready: Boolean, cards: String, onDismiss: () -> Unit, onCards: () -> Unit, onMake: (List<LoraSelection>) -> Unit) {
-    val shelf = rememberLoras(LoraFor.H3)
+fun ClipTestSheet(ready: Boolean, cards: String, onDismiss: () -> Unit, onCards: () -> Unit, onMake: (List<LoraSelection>) -> Unit) = TestStartSheet(
+    LoraFor.H3, pictures = false, onDismiss, footer = { loras -> StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) } },
+    // The rest is under the page's Options
+    below = { PreviewSizes() }
+) { if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall) }
+
+/**
+ * LoRAs for [wanted] to be tested beside each other, or one of them at several strengths; always with one clip or
+ * picture that has none of them.
+ *
+ * @param pictures It's pictures that are made, not clips
+ * @param footer Starts it, given what's chosen
+ * @param above What they're tested on
+ */
+@Composable
+fun TestStartSheet(
+    wanted: LoraFor, pictures: Boolean, onDismiss: () -> Unit, footer: @Composable (List<LoraSelection>) -> Unit,
+    below: @Composable ColumnScope.(List<LoraSelection>) -> Unit = {}, above: @Composable ColumnScope.() -> Unit
+) {
+    val shelf = rememberLoras(wanted)
     var strong by remember { mutableStateOf(false) }
     var tried by remember { mutableStateOf(emptyList<String>()) }
     var one by remember { mutableStateOf<String?>(null) }
     var strengths by remember { mutableStateOf(Loras.FIRST_STRENGTHS) }
     val loras = if (strong) one?.let { name -> strengths.map { LoraSelection(name, it) } }.orEmpty() else tried.map(::loraToUse)
-    CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) } }) {
-        if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
+    CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { footer(loras) }) {
+        above()
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf(false to R.string.test_loras, true to R.string.test_strengths).forEachIndexed { i, (which, label) ->
                 SegmentedButton(selected = strong == which, onClick = { strong = which }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label), maxLines = 1) }
             }
         }
-        Text(stringResource(if (strong) R.string.lora_strengths_about else R.string.lora_compare_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (shelf.suiting.isEmpty() && !shelf.loading) Text(stringResource(if (shelf.names.isEmpty()) R.string.lora_none else R.string.lora_none_h3))
+        val about = if (pictures) { if (strong) R.string.test_strengths_pictures else R.string.test_loras_pictures } else if (strong) R.string.lora_strengths_about else R.string.lora_compare_about
+        Text(stringResource(about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (shelf.suiting.isEmpty() && !shelf.loading) Text(stringResource(if (shelf.names.isEmpty()) R.string.lora_none else if (pictures) R.string.test_none_fit else R.string.lora_none_h3))
         if (strong) {
             PickLoras(shelf, listOfNotNull(one)) { name -> one = name.takeIf { it != one } }
             if (one != null) PickStrengths(strengths) { strengths = it }
         } else PickLoras(shelf, tried) { name -> tried = if (name in tried) tried - name else tried + name }
-        // The rest is under the page's Options
-        PreviewSizes()
+        below(loras)
     }
 }
 
