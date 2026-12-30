@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -103,6 +104,7 @@ import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.ui.components.cards.LoopingClip
 import sh.hnet.comfychair.ui.components.cards.PreviewOptions
 import sh.hnet.comfychair.ui.components.cards.PreviewStartSheet
+import sh.hnet.comfychair.ui.components.cards.TestStartSheet
 import sh.hnet.comfychair.ui.components.cards.WritingFirst
 import sh.hnet.comfychair.ui.components.cards.strengthText
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
@@ -117,11 +119,14 @@ import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
  * The tiny previews, playing without sound in a page to scroll through; more are made at its end. A tap has the whole
  * clip made of one, and plays that once it's there. What's used often is at the bottom, within the thumb's reach.
  *
+ * The tests have a page like it: previews that differ in one thing, a LoRA or its strength.
+ *
  * @param viewModel Has the cards on Create, for new ones
+ * @param testing The tests are shown, not the others
  * @param onCards To those cards
  */
 @Composable
-fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
+fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = false, onCards: () -> Unit) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
     // Its messages, and its cards should the app have come back right here
@@ -133,8 +138,16 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     val create by viewModel.uiState.collectAsState()
     val writing = SceneWriter.works.collectAsState().value[viewModel.writesFor]
     var starting by remember { mutableStateOf(false) }
-    val sets by PreviewMaker.sets.collectAsState()
-    val openId by PreviewMaker.openId.collectAsState()
+    val asked by PreviewMaker.testAsked.collectAsState()
+    LaunchedEffect(asked) {
+        if (testing && asked) {
+            starting = true
+            PreviewMaker.askTest(false)
+        }
+    }
+    val every by PreviewMaker.sets.collectAsState()
+    val sets = remember(every, testing) { every.filter { it.compared == testing } }
+    val openId by (if (testing) PreviewMaker.openTest else PreviewMaker.openId).collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
     val progress by PreviewMaker.progress.collectAsState()
     val viewer = LocalMediaViewer.current
@@ -159,34 +172,33 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         }
     }
 
-    if (starting) PreviewStartSheet(
-        ready = create.references.isNotEmpty() ||
-            if (create.boardMode) create.createBoard.cards.isNotEmpty() || create.createBoard.own?.on == true else create.positivePrompt.isNotBlank(),
-        onDismiss = { starting = false },
-        comparing = create.boardMode,
-        onMake = { tried ->
-            starting = false
-            Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
-            viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty()) {}
-        },
-        cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else "",
-        onCards = {
-            starting = false
-            onCards()
-        }
-    )
+    val written = if (create.boardMode) create.createBoard.cards.isNotEmpty() || create.createBoard.own?.on == true else create.positivePrompt.isNotBlank()
+    val ready = create.references.isNotEmpty() || written
+    val cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else ""
+    fun toCards() {
+        starting = false
+        onCards()
+    }
+    fun make(tried: List<LoraSelection>) {
+        starting = false
+        Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
+        viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty()) {}
+    }
+    // LoRAs are put on the cards, so a test needs those
+    if (starting && testing) TestStartSheet(ready && create.boardMode, cards, onDismiss = { starting = false }, onCards = ::toCards, onMake = ::make)
+    else if (starting) PreviewStartSheet(ready, onDismiss = { starting = false }, onMake = { make(emptyList()) }, cards = cards, onCards = ::toCards)
     if (set == null) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().padding(24.dp)
         ) {
-            Icon(Icons.Rounded.GridView, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
-            Text(stringResource(R.string.preview_title), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(if (testing) Icons.Rounded.Science else Icons.Rounded.GridView, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
+            Text(stringResource(if (testing) R.string.test_title else R.string.preview_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(if (testing) R.string.test_none else R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (writing != null) WritingFirst(viewModel.writesFor, writing)
-            else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.preview_begin)) }
-            PreviewKinds(pictures = false)
+            else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(if (testing) R.string.test_new else R.string.preview_begin)) }
+            if (!testing) PreviewKinds(pictures = false)
         }
         return
     }
@@ -254,7 +266,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                PreviewKinds(pictures = false)
+                if (!testing) PreviewKinds(pictures = false)
                 if (writing != null) WritingFirst(viewModel.writesFor, writing)
                 else Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -274,7 +286,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
 
     // Its own buttons, in the dock
     DockToolsOf {
-        DockTool(Icons.Rounded.AutoAwesome, stringResource(R.string.preview_new)) { if (writing == null) starting = true }
+        DockTool(Icons.Rounded.AutoAwesome, stringResource(if (testing) R.string.test_new else R.string.preview_new)) { if (writing == null) starting = true }
         DockTool(Icons.Rounded.Tune, stringResource(R.string.label_options)) { options = true }
         DockTool(Icons.Rounded.Delete, stringResource(R.string.media_viewer_delete)) { removing = true }
     }
@@ -294,7 +306,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
             else Toast.makeText(context, context.getString(R.string.lora_full, LoraSelection.MAX_CHAIN_LENGTH), Toast.LENGTH_LONG).show()
         }.takeIf { create.boardMode })
     }
-    if (options) CardSheetFrame(stringResource(R.string.preview_options), onDismiss = { options = false }) { PreviewOptions(page = true) }
+    if (options) CardSheetFrame(stringResource(R.string.preview_options), onDismiss = { options = false }) { PreviewOptions(page = true, testing = testing) }
     if (removing) ConfirmDialog(
         title = stringResource(R.string.preview_remove_all),
         text = stringResource(R.string.preview_remove_text),

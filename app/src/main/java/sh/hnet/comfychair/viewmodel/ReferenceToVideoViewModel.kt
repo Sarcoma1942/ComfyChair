@@ -1632,7 +1632,7 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
                 val loras = if (compared) mixes.orEmpty().map { it.lora } else emptyList()
                 val title = when {
                     mixes == null -> names.first()
-                    compared -> Loras.single(loras.filterNotNull())?.let(Loras::label) ?: context.getString(R.string.lora_compare)
+                    compared -> loras.filterNotNull().map { Loras.label(it.name) }.distinct().joinToString(", ")
                     else -> context.getString(R.string.surprise_title)
                 }
                 sh.hnet.comfychair.util.PreviewMaker.start(title.ifBlank { context.getString(R.string.preview_title) }, workflows, compared, loras)

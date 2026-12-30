@@ -69,6 +69,7 @@ fun mainRouteOf(route: String?): MainRoute? = when (route) {
     MainRoute.Story.route -> MainRoute.Story
     MainRoute.Films.route -> MainRoute.Films
     MainRoute.Previews.route -> MainRoute.Previews
+    MainRoute.Test.route -> MainRoute.Test
     MainRoute.Watch.route -> MainRoute.Watch
     MainRoute.Library.route -> MainRoute.Library
     MainRoute.Gallery.route -> MainRoute.Gallery

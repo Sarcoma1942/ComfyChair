@@ -47,6 +47,12 @@ object PreviewMaker {
     private val _openId = MutableStateFlow<String?>(null)
     /** The set that's shown */
     val openId: StateFlow<String?> = _openId.asStateFlow()
+    private val _openTest = MutableStateFlow<String?>(null)
+    /** The one that's shown of those that compare, which have a tab of their own */
+    val openTest: StateFlow<String?> = _openTest.asStateFlow()
+    private val _testAsked = MutableStateFlow(false)
+    /** A new test was asked for elsewhere: its tab opens with that */
+    val testAsked: StateFlow<Boolean> = _testAsked.asStateFlow()
     private val _progress = MutableStateFlow<Pair<String, Float>?>(null)
     /** The job that's being made, and how much of its steps is done */
     val progress: StateFlow<Pair<String, Float>?> = _progress.asStateFlow()
@@ -73,7 +79,8 @@ object PreviewMaker {
                     if (p.making && p.promptId == null) p.copy(error = lost, full = full) else p.copy(full = full)
                 })
             }
-            _openId.value = _sets.value.firstOrNull()?.id
+            _openId.value = _sets.value.firstOrNull { !it.compared }?.id
+            _openTest.value = _sets.value.firstOrNull { it.compared }?.id
         } catch (e: Exception) {
             DebugLogger.w(TAG, "Not read: ${e.javaClass.simpleName}")
         }
@@ -110,7 +117,11 @@ object PreviewMaker {
     }
 
     fun show(id: String) {
-        _openId.value = id
+        if (_sets.value.any { it.id == id && it.compared }) _openTest.value = id else _openId.value = id
+    }
+
+    fun askTest(asked: Boolean) {
+        _testAsked.value = asked
     }
 
     private fun find(id: String): Pair<PreviewSet, Preview>? = _sets.value.firstNotNullOfOrNull { set -> set.previews.firstOrNull { it.id == id }?.let { set to it } }
@@ -229,7 +240,8 @@ object PreviewMaker {
     fun removeSet(id: String) {
         val set = _sets.value.firstOrNull { it.id == id } ?: return
         change { all -> all.filter { it.id != id } }
-        if (_openId.value == id) _openId.value = _sets.value.firstOrNull()?.id
+        if (_openId.value == id) _openId.value = _sets.value.firstOrNull { !it.compared }?.id
+        if (_openTest.value == id) _openTest.value = _sets.value.firstOrNull { it.compared }?.id
         forget(set.previews)
         set.names.indices.forEach { workflow(id, it).delete() }
     }
