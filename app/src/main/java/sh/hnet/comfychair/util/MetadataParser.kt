@@ -207,6 +207,20 @@ object MetadataParser {
                 ?.let { nodeInputs[it.key]?.opt("noise_seed") }
                 ?.let { (it as? Number)?.toLong() }
         }
+        // H3's steps are on their own scheduler node, its size on its own node or worked out by the nodes before it
+        if (h3Node != null) {
+            nodeTypes.entries.firstOrNull { it.value == "BasicScheduler" }?.let { nodeInputs[it.key] }?.let { inputs ->
+                if (steps == null) steps = number(inputs.opt("steps"), nodeTypes, nodeInputs)?.toInt()?.takeIf { it > 0 }
+                if (scheduler == null) scheduler = (inputs.opt("scheduler") as? String)?.takeIf { it.isNotEmpty() }
+            }
+            val inputs = nodeInputs[h3Node.key]
+            val w = number(inputs?.opt("width"), nodeTypes, nodeInputs)?.toInt()
+            val h = number(inputs?.opt("height"), nodeTypes, nodeInputs)?.toInt()
+            if (width == null && height == null && w != null && h != null && w > 0 && h > 0) {
+                width = w
+                height = h
+            }
+        }
         val references = nodeTypes.entries
             .sortedBy { it.key }
             .mapNotNull { (id, type) ->
@@ -236,6 +250,29 @@ object MetadataParser {
             vaes = vaes,
             unets = unets
         )
+    }
+
+    /** The size from an aspect ratio and megapixels, as the Reference to Video workflow has ComfyUI work it out */
+    private val SIZE_EXPRESSION = Regex("""max\(32, round\(sqrt\(c \* 1048576 \* ([ab]) / ([ab])\) / 32\) \* 32\)""")
+
+    /** An input's number: typed in, or from the number or size node it's linked to; null when only the server knows it. */
+    private fun number(input: Any?, nodeTypes: Map<String, String>, nodeInputs: Map<String, JSONObject>): Double? {
+        if (input is Number) return input.toDouble()
+        val source = (input as? org.json.JSONArray)?.optString(0) ?: return null
+        val inputs = nodeInputs[source] ?: return null
+        return when (nodeTypes[source]) {
+            "PrimitiveInt", "PrimitiveFloat" -> (inputs.opt("value") as? Number)?.toDouble()
+            "ComfyMathExpression" -> {
+                val (over, under) = SIZE_EXPRESSION.matchEntire(inputs.optString("expression"))?.destructured ?: return null
+                fun value(name: String) = (inputs.opt("values.$name") as? org.json.JSONArray)?.optString(0)
+                    ?.let { nodeInputs[it]?.opt("value") as? Number }?.toDouble()?.takeIf { it > 0 }
+                val a = value(over) ?: return null
+                val b = value(under) ?: return null
+                val c = value("c") ?: return null
+                maxOf(32.0, Math.rint(Math.sqrt(c * 1048576 * a / b) / 32) * 32)
+            }
+            else -> null
+        }
     }
 
     /**
