@@ -216,9 +216,15 @@ fun ColumnScope.ClipSource(state: ReferenceToVideoUiState, viewModel: ReferenceT
         return
     }
     val people = state.createBoard.people
+    // Straight from the store it'd be a moment late, and quick typing loses letters
+    var text by remember { mutableStateOf(idea.text) }
+    LaunchedEffect(Unit) { PromptHelper.idea.collect { text = it.text } }
     OutlinedTextField(
-        idea.text, { typed -> PromptHelper.changeIdea { it.copy(text = typed) } },
-        label = { Text(stringResource(R.string.help_idea_hint)) }, supportingText = { WordCount(idea.text, PromptKind.H3) },
+        text, { typed ->
+            text = typed
+            PromptHelper.changeIdea { it.copy(text = typed) }
+        },
+        label = { Text(stringResource(R.string.help_idea_hint)) }, supportingText = { WordCount(text, PromptKind.H3) },
         minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth()
     )
     Helper(

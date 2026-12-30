@@ -338,7 +338,11 @@ def folders():
     press('Find by name or note'); sh('input text ink'); time.sleep(1.5); look('found', 1); w = words(); fits('ink wash' in w and 'ink lines' in w and 'oil paint' not in w, w); back(); time.sleep(.6); press('Clear search'); press('OK (3)'); look('picked-three', 1.5); w = words(); fits('Make 4 pictures' in w and 'oil paint' in w, w)
     press('Choose LoRAs'); time.sleep(1.5); fits('OK (3)' in words() and 'ink lines' in words(), 'SAME FOLDER', words()); press('Select all'); press('Cancel'); time.sleep(1); fits('Make 4 pictures' in words(), 'CANCELLED', words()); press('Remove oil paint'); fits('Make 3 pictures' in words(), words()); back()
 
-def typed(text): sh('input text "' + text.replace(' ', '%s') + '"'); time.sleep(1)
+def typed(text):
+    """A few words at a time: the pretend phone drops letters of a long line"""
+    w = text.split(' ')
+    for i in range(0, len(w), 3): sh('input text "' + '%s'.join(w[i:i + 3]) + ('%s' if i + 3 < len(w) else '') + '"'); time.sleep(.4)
+    time.sleep(1.5)
 def hidekeys():
     if 'mInputShown=true' in sh('dumpsys input_method | grep mInputShown'): back()
 def has(t): return any(t in w for w in words())
