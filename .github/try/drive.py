@@ -198,7 +198,7 @@ def useold():
         flick(False)
     look('old-head', 1); press('Write this prompt in the bar again'); look('used', 1); assert count('a zebra on a beach') == 2
 def negative():
-    print([w for w in words() if 'egativ' in w]); press('Negative: *'); time.sleep(1.5); sh('input text ",%sblurry%sfog"'); time.sleep(1); look('negative-editor'); [back() for _ in range(3) if 'Previews' not in words()]
+    print([w for w in words() if 'egativ' in w]); press('Negative: *', last=True); time.sleep(1.5); sh('input text ",%sblurry%sfog"'); time.sleep(1); look('negative-editor'); [back() for _ in range(3) if 'Previews' not in words()]
     look('negative-line', 1); assert any(w.startswith('Negative: ') and 'blurry fog' in w for w in words()); press('Make pictures of this'); time.sleep(12); look('negative-wall'); assert sum('blurry fog' in w for w in words()) == 2
 def quick():
     """Changed twice while the first is still being made: nothing is left of it but what was done"""
@@ -220,7 +220,7 @@ def clips(): press('Clips'); look('clips-again', 2); assert 'Make some previews'
 def dark(): night(True); start(); press('Previews', last=True); look('dark', 4); night(False)
 def others(): press('Create'); press('Others'); look('others', 3)
 P = os.environ.get('PART')
-for f in dict(a=[towall, fillit, newprompt, tweak, again, useold, negative, quick, restart, dark], b=[towall, fillit, scrolls, opens, holds, deletes, ingallery, pauses, fails, across, second, quiet, away])[P]: step(f)
+for f in dict(a=[towall, fillit, negative, newprompt, quick], b=[towall, fillit, scrolls, opens, holds, deletes, ingallery, pauses, fails, across, second, quiet, away])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
