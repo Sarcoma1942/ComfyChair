@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 314:** **Walls of pictures.** The **Previews** tab now has **Clips** and **Pictures**. Under Pictures, describe something, choose your image workflow (SDXL, say) and tap **Fill the wall**. The page fills with takes on it, each made in full at your own size, and more are made as you scroll.
+  - Tap a picture to see it large, and swipe to the next. Everything you can do with a picture is there too: upscale, edit, animate and the rest.
+  - **Hold a picture to keep it in the Gallery.** The others stay on the wall only, so the Gallery doesn't fill up with them. Their files are in `comfychair_wall` in your PC's output folder, and the app never deletes those.
+  - It uses the same prompt, workflow, size and LoRAs as **Create > Others**. **New** begins another wall and keeps the old one.
+  - Only four pictures are queued at a time, and none while you're not looking at the wall. **Pause** stops it.
+  - The walls are in the backup.
 - **Build 311:** **What you delete from the Gallery stays deleted.** A picture or clip the app had made could turn up again after the next refresh, because its file is still in your PC's output folder. As before, deleting only takes it out of the app: the file itself stays on the PC.
   - **Turn into cards** now takes you straight to the clip in **Library > Watch a video**, ready to be watched and turned into cards.
 - **Build 306:** **The whole app has been laid out again**, with a new look. Everything it could do is still there, and the buttons now say what they do.

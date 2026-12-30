@@ -48,6 +48,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,6 +107,7 @@ import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.util.PreviewMaker
 import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.VideoFrames
+import sh.hnet.comfychair.util.WallMaker
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
 
 /**
@@ -178,6 +182,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
             Text(stringResource(R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (writing != null) WritingFirst(viewModel.writesFor, writing)
             else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.preview_begin)) }
+            PreviewKinds(pictures = false)
         }
         return
     }
@@ -227,16 +232,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         // The first few are at the bottom, by the thumb; pulling in the room above them counts too
         Box(
-            Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
-                awaitEachGesture {
-                    val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
-                    swiped[0] = false
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.changes.any { (it.position - start).getDistance() > viewConfiguration.touchSlop * 2 }) swiped[0] = true
-                    } while (event.changes.any { it.pressed })
-                }
-            }.nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical),
+            Modifier.weight(1f).fillMaxWidth().noteSwipes(swiped).nestedScroll(pull).scrollable(rememberScrollableState { 0f }, Orientation.Vertical),
             contentAlignment = Alignment.BottomCenter
         ) {
             LazyVerticalStaggeredGrid(
@@ -254,6 +250,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                PreviewKinds(pictures = false)
                 if (writing != null) WritingFirst(viewModel.writesFor, writing)
                 else Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -301,6 +298,26 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         onDismiss = { removing = false },
         destructive = true
     )
+}
+
+/** Notes in [swiped] whether the last touch moved: a quick swipe can reach a busy phone as a tap. */
+internal fun Modifier.noteSwipes(swiped: BooleanArray): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position
+        swiped[0] = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.any { (it.position - start).getDistance() > viewConfiguration.touchSlop * 2 }) swiped[0] = true
+        } while (event.changes.any { it.pressed })
+    }
+}
+
+/** Turns the Previews tab from tiny clips to walls of pictures and back. */
+@Composable
+internal fun PreviewKinds(pictures: Boolean, modifier: Modifier = Modifier) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+    listOf(false to R.string.wall_clips, true to R.string.wall_pictures).forEachIndexed { i, (which, label) ->
+        SegmentedButton(selected = pictures == which, onClick = { WallMaker.showPictures(which) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

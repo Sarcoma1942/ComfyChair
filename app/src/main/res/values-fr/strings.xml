@@ -2332,4 +2332,26 @@
     <string name="look_wallpaper_about">Au lieu de celles de l’application</string>
     <string name="look_tabs_top">Onglets en haut</string>
     <string name="look_tabs_top_about">Sinon ils sont en bas, près du pouce</string>
+    <string name="queue_wall">Images : %1$s</string>
+    <string name="wall_clips">Clips</string>
+    <string name="wall_pictures">Images</string>
+    <string name="wall_title">Un mur d\'images</string>
+    <string name="wall_intro">Décris une image et la page se remplit de variantes, chacune créée en entier avec ton modèle et ta taille. Continue à défiler et il en vient d\'autres.</string>
+    <string name="wall_make">Remplir le mur</string>
+    <string name="wall_hint">Touche pour ouvrir. Appuie longtemps pour garder dans la Galerie.</string>
+    <string name="wall_pause">Pause</string>
+    <string name="wall_go_on">Continuer</string>
+    <string name="wall_across">%1$d par ligne</string>
+    <string name="wall_keep">Garder dans la Galerie</string>
+    <string name="wall_unkeep">Retirer de la Galerie</string>
+    <string name="wall_kept">Dans ta Galerie maintenant</string>
+    <string name="wall_unkept">Retirée de la Galerie</string>
+    <string name="wall_remove">Supprimer ce mur</string>
+    <string name="wall_remove_text">Le mur est supprimé de l\'appli. Les images gardées restent dans la Galerie et les fichiers restent sur ton PC.</string>
+    <string name="wall_error">Ton PC a terminé sans créer d\'image.</string>
+    <string name="wall_no_seed">Ce workflow n\'a pas de graine, toutes les images seraient donc identiques. Choisis-en un autre.</string>
+    <string name="wall_coming">Image en route</string>
+    <string name="wall_lost">Image impossible à charger, touche pour réessayer</string>
+    <string name="wall_one">Image</string>
+    <string name="wall_one_kept">Image, dans ta Galerie</string>
 </resources>

@@ -104,6 +104,7 @@ import sh.hnet.comfychair.ui.components.shared.CircleArrowButton
 import sh.hnet.comfychair.ui.components.viewerSwipeToDismiss
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.MediaExport
+import sh.hnet.comfychair.util.WallMaker
 import sh.hnet.comfychair.viewmodel.MediaViewerEvent
 import sh.hnet.comfychair.viewmodel.MediaViewerViewModel
 import sh.hnet.comfychair.viewmodel.ViewerMode
@@ -551,6 +552,7 @@ fun MediaViewerScreen(
                 }
             }
         }
+        val ofWall = uiState.currentItem?.promptId?.let(WallMaker::ofJob)
         if (videoActions) MediaActionsSheet(
             mediaActionGroups(
                 isVideo = currentIsVideo,
@@ -559,6 +561,10 @@ fun MediaViewerScreen(
                 onSave = { viewModel.saveCurrentItem() },
                 onSaveFrame = if (currentIsVideo) saveFrame else null,
                 onShare = { viewModel.shareCurrentItem() },
+                onKeep = ofWall?.promptId?.let { job ->
+                    { AppErrors.notify(context, if (WallMaker.keep(job)) R.string.wall_kept else R.string.wall_unkept) }
+                },
+                kept = ofWall?.kept == true,
                 onInfo = { showMetadataSheet = true },
                 onFileStats = { showFileStats = true },
                 onDelete = delete

@@ -247,7 +247,7 @@ class GalleryRepository private constructor() {
                 filesLeaving = pendingDeletions.values.flatten()
             }
 
-            var items = parseHistoryToGalleryItems(historyJson)
+            var items = parseHistoryToGalleryItems(historyJson) + serverId?.let(sh.hnet.comfychair.util.WallMaker::kept).orEmpty()
 
             // Each job's prompt, for the Gallery's search (the server forgets its history on a restart)
             if (context != null && serverId != null) {
@@ -423,6 +423,7 @@ class GalleryRepository private constructor() {
      * server: the user is told and the gallery is refreshed, so they come back.
      */
     private fun deleteOnServer(promptIds: Set<String>, items: List<GalleryItem>) {
+        sh.hnet.comfychair.util.WallMaker.forget(promptIds)
         scope.launch {
             val client = comfyUIClient
             var failed = 0
@@ -537,6 +538,8 @@ class GalleryRepository private constructor() {
                 if (output.subfolder == sh.hnet.comfychair.model.FilmGraph.TAIL_FOLDER) continue
                 // Tiny previews have a page of their own
                 if (output.subfolder == sh.hnet.comfychair.model.PreviewGraph.FOLDER) continue
+                // So do the walls of pictures; those kept come from there
+                if (output.subfolder == sh.hnet.comfychair.model.WallGraph.FOLDER) continue
                 items.add(GalleryItem(
                     promptId = promptId,
                     filename = output.filename,

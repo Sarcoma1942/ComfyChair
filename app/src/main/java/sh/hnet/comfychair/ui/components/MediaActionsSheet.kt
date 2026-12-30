@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +48,7 @@ class MediaActionGroup(@param:StringRes val title: Int, val actions: List<MediaA
  *
  * @param use Sends it on; with true, a clip's frame on screen rather than the whole of it
  * @param frames A clip is stopped on a frame that can be used
+ * @param onKeep Puts a picture of a wall in the Gallery, or takes it out when it's [kept]
  * @param onReference Adds a picture to those being edited together, where there's room
  */
 @Composable
@@ -54,6 +57,8 @@ fun mediaActionGroups(
     use: (target: SourceTarget, currentFrame: Boolean) -> Unit,
     onSave: () -> Unit,
     onShare: () -> Unit,
+    onKeep: (() -> Unit)? = null,
+    kept: Boolean = false,
     frames: Boolean = false,
     onSaveFrame: (() -> Unit)? = null,
     onReference: (() -> Unit)? = null,
@@ -90,6 +95,7 @@ fun mediaActionGroups(
         MediaActionGroup(
             R.string.actions_keep,
             listOfNotNull(
+                onKeep?.let { MediaAction(if (kept) R.string.wall_unkeep else R.string.wall_keep, if (kept) Icons.Rounded.HeartBroken else Icons.Rounded.Favorite, onClick = it) },
                 MediaAction(R.string.media_viewer_save, ImageVector.vectorResource(R.drawable.ic_download), onClick = onSave),
                 onSaveFrame?.let { MediaAction(R.string.media_viewer_save_frame, ImageVector.vectorResource(R.drawable.ic_photo_camera), onClick = it) },
                 MediaAction(R.string.media_viewer_share, ImageVector.vectorResource(R.drawable.ic_share), onClick = onShare)

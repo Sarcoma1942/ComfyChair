@@ -2332,4 +2332,26 @@
     <string name="look_wallpaper_about">En lugar de los propios de la app</string>
     <string name="look_tabs_top">Pestañas arriba</string>
     <string name="look_tabs_top_about">Si no, están abajo, junto al pulgar</string>
+    <string name="queue_wall">Imágenes: %1$s</string>
+    <string name="wall_clips">Clips</string>
+    <string name="wall_pictures">Imágenes</string>
+    <string name="wall_title">Un muro de imágenes</string>
+    <string name="wall_intro">Describe una imagen y la página se llena de versiones, cada una hecha entera con tu propio modelo y tamaño. Sigue bajando y se harán más.</string>
+    <string name="wall_make">Llenar el muro</string>
+    <string name="wall_hint">Toca para abrir. Mantén pulsada para guardarla en la Galería.</string>
+    <string name="wall_pause">Pausar</string>
+    <string name="wall_go_on">Seguir</string>
+    <string name="wall_across">%1$d por fila</string>
+    <string name="wall_keep">Guardar en la Galería</string>
+    <string name="wall_unkeep">Quitar de la Galería</string>
+    <string name="wall_kept">Ya está en tu Galería</string>
+    <string name="wall_unkept">Quitada de la Galería</string>
+    <string name="wall_remove">Eliminar este muro</string>
+    <string name="wall_remove_text">El muro se elimina de la app. Las imágenes guardadas siguen en la Galería y los archivos siguen en tu PC.</string>
+    <string name="wall_error">Tu PC terminó sin hacer ninguna imagen.</string>
+    <string name="wall_no_seed">Este flujo no tiene semilla, así que todas las imágenes serían iguales. Elige otro.</string>
+    <string name="wall_coming">Imagen en camino</string>
+    <string name="wall_lost">No se pudo cargar la imagen, toca para reintentar</string>
+    <string name="wall_one">Imagen</string>
+    <string name="wall_one_kept">Imagen, en tu Galería</string>
 </resources>

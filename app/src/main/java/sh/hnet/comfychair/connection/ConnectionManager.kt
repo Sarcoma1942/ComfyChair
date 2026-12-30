@@ -793,6 +793,7 @@ object ConnectionManager {
             val messageType = message.optString("type")
             FilmClock.heard(messageType, message.optJSONObject("data"))
             sh.hnet.comfychair.util.PreviewMaker.heard(messageType, message.optJSONObject("data"))
+            sh.hnet.comfychair.util.WallMaker.heard(messageType, message.optJSONObject("data"))
 
             val wsMessage: WebSocketMessage? = when (messageType) {
                 "executing" -> {

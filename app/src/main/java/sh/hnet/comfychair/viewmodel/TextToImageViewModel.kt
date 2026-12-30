@@ -315,6 +315,12 @@ class TextToImageViewModel : BaseGenerationViewModel<TextToImageUiState>() {
         return WorkflowManager.prepareWorkflow(p.selectedWorkflowId, withSubmittedSeed(p))
     }
 
+    /** The workflow for a wall of pictures: one picture a job, whose seed is drawn when it's sent (WallGraph). */
+    fun prepareWall(): String? {
+        val p = _uiState.value.params
+        return WorkflowManager.prepareWorkflow(p.selectedWorkflowId, p.copy(randomSeed = false, seed = "0", batchSize = "1"))
+    }
+
     /**
      * Fetch the generated image after completion
      * @param promptId The prompt ID to fetch
