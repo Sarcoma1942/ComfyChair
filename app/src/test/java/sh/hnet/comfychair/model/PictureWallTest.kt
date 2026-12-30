@@ -11,9 +11,26 @@ class PictureWallTest {
 
     @Test
     fun aWallIsKeptAsItIs() {
-        val wall = PictureWall("w", "a fox", listOf(WallPicture("a", "job", "a_00001_.png", "comfychair_wall", kept = true, time = 5), WallPicture("b")))
+        val wall = PictureWall("w", listOf(WallPart("p", "a fox")), listOf(WallPicture("a", "p", "job", "a_00001_.png", "comfychair_wall", kept = true, time = 5), WallPicture("b", "p")))
         assertEquals(wall, PictureWall.fromJson(JSONObject(wall.toJson().toString())))
         assertEquals(1, wall.making)
+    }
+
+    @Test
+    fun aWallOfOnePromptIsStillRead() {
+        val wall = PictureWall.fromJson(JSONObject("""{"id": "w", "prompt": "a fox", "pictures": [{"id": "a", "job": "j", "file": "a.png", "type": "output"}]}"""))
+        assertEquals(listOf(WallPart("w", "a fox")), wall.parts)
+        assertEquals("w", wall.pictures.single().part)
+    }
+
+    @Test
+    fun aNewPromptGoesOnUnderTheOld() {
+        val fox = PictureWall("w", listOf(WallPart("p", "a fox")), listOf(WallPicture("a", "p", "j", "a.png"), WallPicture("b", "p", "k")))
+        val both = fox.with(WallPart("q", "an owl")).let { it.copy(pictures = it.pictures + WallPicture("c", "q")) }
+        assertEquals(listOf("part-p", "a", "part-q", "c"), both.rows().map { it.id })
+        assertEquals("an owl", both.prompt)
+        // A prompt nothing was made of leaves no line behind
+        assertEquals(listOf("part-p", "a", "part-r"), fox.with(WallPart("q", "an owl")).with(WallPart("r", "a hare")).rows().map { it.id })
     }
 
     @Test

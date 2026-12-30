@@ -2368,4 +2368,7 @@
     <string name="lora_without">Without</string>
     <string name="lora_whole_film">Your other scenes had the same LoRAs as this one. Change them too?</string>
     <string name="lora_library_hint">Tap Show them all to write notes on your LoRAs. Those with notes turn up here.</string>
+    <string name="wall_send">Make pictures of this</string>
+    <string name="wall_new">Start a new wall</string>
+    <string name="wall_use">Write this prompt in the bar again</string>
 </resources>

@@ -24,6 +24,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.PictureWall
 import sh.hnet.comfychair.model.WallGraph
+import sh.hnet.comfychair.model.WallPart
 import sh.hnet.comfychair.model.WallPicture
 import sh.hnet.comfychair.repository.GalleryRepository
 import sh.hnet.comfychair.storage.KeptGallery
@@ -42,6 +43,8 @@ object WallMaker {
     /** Enough for the server never to wait for the phone */
     private const val AT_ONCE = 4
     private const val SAVE_MS = 1500L
+    /** How many pictures are made ahead of the last one in sight, so scrolling on finds them there */
+    const val AHEAD = 12
     val ACROSS = listOf(2, 3, 4)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -104,7 +107,8 @@ object WallMaker {
 
     private fun folder() = File(app.filesDir, DIR).apply { mkdirs() }
     private fun file(server: String) = File(folder(), "${server.replace(Regex("[^A-Za-z0-9_-]"), "_")}.json")
-    private fun workflow(wall: String) = File(folder(), "$wall.job.json")
+    /** What the part [part] is made with; only there while it's the last of its wall */
+    private fun workflow(part: String) = File(folder(), "$part.job.json")
 
     @Synchronized
     private fun change(edit: (List<PictureWall>) -> List<PictureWall>) {
@@ -151,15 +155,41 @@ object WallMaker {
 
     // Making
 
-    /** A new wall of [prompt], made with [workflow]. False when that would only make one and the same picture. */
-    fun start(prompt: String, workflow: String): Boolean {
-        val id = FilmMaker.newId()
-        if (runCatching { WallGraph.job(workflow, id, 0) }.getOrNull() == null) return false
-        workflow(id).writeText(workflow)
-        change { listOf(PictureWall(id, prompt)) + it }
-        show(id)
+    /**
+     * Pictures of [prompt], made with [workflow]: the open wall goes on with them, or a [fresh] one begins. The part
+     * they're in, which is the one that was being made if nothing has changed; null when the workflow would only make
+     * one and the same picture.
+     */
+    fun make(prompt: String, workflow: String, fresh: Boolean): WallPart? {
+        fun plain(job: String) = runCatching { WallGraph.job(job, "", 0) }.getOrNull()
+        val made = plain(workflow) ?: return null
+        val wall = _walls.value.firstOrNull { it.id == _openId.value }.takeIf { !fresh }
+        val last = wall?.parts?.last()
+        if (last != null && last.prompt == prompt && runCatching { plain(workflow(last.id).readText()) }.getOrNull() == made) {
+            wanted = maxOf(wanted, wall.pictures.size + AHEAD)
+            setGoing(true)
+            return last
+        }
+        val part = WallPart(FilmMaker.newId(), prompt)
+        workflow(part.id).writeText(workflow)
+        if (wall == null || last == null) {
+            change { listOf(PictureWall(part.id, listOf(part))) + it }
+            show(part.id)
+        } else {
+            var dropped = emptyList<String>()
+            change { all ->
+                all.map { one ->
+                    if (one.id != wall.id) return@map one
+                    dropped = one.pictures.filter { it.making }.mapNotNull { it.promptId }
+                    one.with(part).also { wanted = it.pictures.size + AHEAD }
+                }
+            }
+            workflow(last.id).delete()
+            // The new prompt needn't wait for them
+            if (dropped.isNotEmpty()) scope.launch { VideoWatcher.cancelOnServer(dropped) }
+        }
         setGoing(true)
-        return true
+        return part
     }
 
     fun show(id: String) {
@@ -200,16 +230,17 @@ object WallMaker {
     }
 
     private suspend fun send(wall: PictureWall) {
-        val picture = WallPicture(FilmMaker.newId())
-        change { all -> all.map { if (it.id == wall.id) it.copy(pictures = it.pictures + picture) else it } }
+        val part = wall.parts.last().id
+        val picture = WallPicture(FilmMaker.newId(), part)
+        change { all -> all.map { if (it.id == wall.id && it.parts.last().id == part) it.copy(pictures = it.pictures + picture) else it } }
         val client = ConnectionManager.clientOrNull
-        val job = runCatching { WallGraph.job(workflow(wall.id).readText(), picture.id, Random.nextLong(0, MAX_SEED)) }.getOrNull()
+        val job = runCatching { WallGraph.job(workflow(part).readText(), picture.id, Random.nextLong(0, MAX_SEED)) }.getOrNull()
         val (sent, error) = if (client == null || job == null) null to null else suspendCancellableCoroutine<Pair<String?, String?>> { c ->
             client.submitPrompt(job, false) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok && !it.isNullOrEmpty() } to message) }
         }
+        // Its wall was deleted or went on with another prompt meanwhile
+        if (find { it.id == picture.id } == null) return sent?.let { VideoWatcher.cancelOnServer(it) } ?: Unit
         if (sent == null) return fail(picture.id, error)
-        // Its wall was deleted meanwhile
-        if (find { it.id == picture.id } == null) return VideoWatcher.cancelOnServer(sent)
         changePicture(picture.id) { it.copy(promptId = sent) }
         if (synchronized(outputs) { early.remove(sent) }) finished(sent)
     }
@@ -221,7 +252,7 @@ object WallMaker {
 
     // Following
 
-    /** The jobs on the server, each with its wall's prompt. */
+    /** The jobs on the server, each with its prompt. */
     fun jobs(walls: List<PictureWall>): Map<String, String> =
         walls.flatMap { wall -> wall.pictures.filter { it.making }.mapNotNull { it.promptId }.map { it to wall.prompt } }.toMap()
 
@@ -319,7 +350,7 @@ object WallMaker {
     /** The jobs [jobs] were deleted, here or in the Gallery. */
     fun forget(jobs: Set<String>) {
         if (_walls.value.none { wall -> wall.pictures.any { it.promptId in jobs } }) return
-        change { all -> all.map { wall -> wall.copy(pictures = wall.pictures.filter { it.making || it.promptId !in jobs }) } }
+        change { all -> all.map { wall -> wall.copy(pictures = wall.pictures.filter { it.making || it.promptId !in jobs }).tidy() } }
     }
 
     /** Takes the wall [id] away, here; its files stay on the server, and those kept in the Gallery. */
@@ -330,7 +361,7 @@ object WallMaker {
             wanted = 0
             _openId.value = _walls.value.firstOrNull()?.id
         }
-        workflow(id).delete()
-        scope.launch { wall.pictures.filter { it.making }.mapNotNull { it.promptId }.forEach { VideoWatcher.cancelOnServer(it) } }
+        workflow(wall.parts.last().id).delete()
+        scope.launch { wall.pictures.filter { it.making }.mapNotNull { it.promptId }.ifEmpty { null }?.let { VideoWatcher.cancelOnServer(it) } }
     }
 }

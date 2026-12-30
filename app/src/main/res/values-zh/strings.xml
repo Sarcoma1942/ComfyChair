@@ -2277,4 +2277,7 @@
     <string name="lora_without">不使用</string>
     <string name="lora_whole_film">其他场景之前与此场景使用相同的 LoRA。也一起更改吗？</string>
     <string name="lora_library_hint">点按“全部显示”为你的 LoRA 写笔记。有笔记的会显示在这里。</string>
+    <string name="wall_send">生成这个提示词的图片</string>
+    <string name="wall_new">新建一面图片墙</string>
+    <string name="wall_use">把这个提示词放回输入框</string>
 </resources>

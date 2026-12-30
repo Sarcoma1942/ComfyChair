@@ -2454,4 +2454,7 @@
     <string name="lora_without">Bez</string>
     <string name="lora_whole_film">Pozostałe sceny miały te same LoRA co ta. Zmienić je też?</string>
     <string name="lora_library_hint">Dotknij Pokaż wszystkie, by pisać notatki do swoich LoRA. Te z notatkami pojawią się tutaj.</string>
+    <string name="wall_send">Twórz obrazy z tego</string>
+    <string name="wall_new">Zacznij nową ścianę</string>
+    <string name="wall_use">Wpisz ten prompt z powrotem w pole</string>
 </resources>
