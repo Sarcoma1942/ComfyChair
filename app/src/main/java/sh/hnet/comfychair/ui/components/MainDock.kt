@@ -4,6 +4,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.widthIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -53,10 +54,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import sh.hnet.comfychair.R
 
 /** The app's main tabs. */
@@ -76,7 +79,7 @@ class DockSection(@param:StringRes val label: Int, val selected: Boolean, val bu
 class DockTools {
     var content by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
 
-    /** The tools need the whole row, e.g. while things are being picked: the queue and the settings make way */
+    /** Spread over the whole row, e.g. while things are being picked */
     var alone by mutableStateOf(false)
 }
 
@@ -106,8 +109,8 @@ fun DockTool(icon: ImageVector, label: String, active: Boolean = false, enabled:
 )
 
 /**
- * Finding one's way around the app, at the bottom by the thumb: the tabs, and over them the parts of the tab shown (or
- * the screen's own buttons), the queue and the settings. Along the top instead for those who set it so. A tab's badge
+ * Finding one's way around the app, at the bottom by the thumb: the tabs with the queue and the settings at their end,
+ * and over them the parts of the tab shown or the screen's own buttons, where there are any. Along the top instead for those who set it so. A tab's badge
  * counts your jobs there, or shows a dot while a result finished elsewhere waits to be seen.
  *
  * @param current The tab shown; null in Settings
@@ -129,44 +132,54 @@ fun MainDock(
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(if (onTop) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding()) {
+            val own = tools.content.takeIf { sections.isEmpty() }
+            val filled = sections.isNotEmpty() || own != null
+            // Gone when a screen has nothing for it. A moment later, as the next screen may be about to fill it
+            var open by remember { mutableStateOf(filled) }
+            LaunchedEffect(filled) {
+                if (!filled) delay(200)
+                open = filled
+            }
             val upper: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(48.dp).padding(start = 8.dp)) {
-                    val own = tools.content
-                    val alone = sections.isEmpty() && own != null && tools.alone
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = if (alone) Arrangement.SpaceBetween else Arrangement.spacedBy(2.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .then(if (alone) Modifier.padding(end = 8.dp) else Modifier.horizontalScroll(rememberScrollState()))
-                            .selectableGroup()
-                    ) {
-                        if (sections.isEmpty() && own != null) own() else sections.forEach { Section(it) }
-                    }
-                    if (!alone) queue()
-                    if (!alone) IconButton(onClick = onSettings) {
-                        Icon(
-                            Icons.Rounded.Settings,
-                            contentDescription = stringResource(R.string.action_settings),
-                            tint = if (inSettings) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                if (open || filled) Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (own != null && tools.alone) Arrangement.SpaceBetween else Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .then(if (own != null && tools.alone) Modifier else Modifier.horizontalScroll(rememberScrollState()))
+                        .padding(horizontal = 8.dp)
+                        .selectableGroup()
+                ) {
+                    if (own != null) own() else sections.forEach { Section(it) }
                 }
             }
             if (!onTop) upper()
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                val tabs = MainTab.entries
-                val density = LocalDensity.current
-                // All beside each other while their names fit; else a row to push along, where half a tab at its end says there's more
-                val least = NARROWEST_TAB * density.fontScale.coerceIn(1f, 1.3f)
-                val width = if (maxWidth / tabs.size >= least) maxWidth / tabs.size else maxWidth / ((maxWidth / least - 0.5f).toInt().coerceAtLeast(1) + 0.5f)
-                val scroll = rememberScrollState()
-                LaunchedEffect(current, width, maxWidth) {
-                    val at = tabs.indexOf(current)
-                    if (at >= 0) scroll.animateScrollTo(with(density) { (width * at - (maxWidth - width) / 2).roundToPx() }.coerceAtLeast(0))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                BoxWithConstraints(Modifier.weight(1f)) {
+                    val tabs = MainTab.entries
+                    val density = LocalDensity.current
+                    // All beside each other while their names fit; else a row to push along, where half a tab at its end says there's more
+                    val least = NARROWEST_TAB * density.fontScale.coerceIn(1f, 1.3f)
+                    val width = if (maxWidth / tabs.size >= least) maxWidth / tabs.size else maxWidth / ((maxWidth / least - 0.5f).toInt().coerceAtLeast(1) + 0.5f)
+                    val scroll = rememberScrollState()
+                    LaunchedEffect(current, width, maxWidth) {
+                        val at = tabs.indexOf(current)
+                        if (at >= 0) scroll.animateScrollTo(with(density) { (width * at - (maxWidth - width) / 2).roundToPx() }.coerceAtLeast(0))
+                    }
+                    Row(Modifier.horizontalScroll(scroll).selectableGroup()) {
+                        tabs.forEach { tab -> TabItem(tab, tab == current, jobs[tab] ?: 0, tab in unseen, Modifier.width(width)) { onSelect(tab) } }
+                    }
                 }
-                Row(Modifier.horizontalScroll(scroll).selectableGroup()) {
-                    tabs.forEach { tab -> TabItem(tab, tab == current, jobs[tab] ?: 0, tab in unseen, Modifier.width(width)) { onSelect(tab) } }
+                // These two stay put while the tabs are pushed along
+                queue()
+                DockButton(stringResource(R.string.action_settings), onSettings) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = null,
+                        tint = if (inSettings) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
             if (onTop) upper()
@@ -175,7 +188,18 @@ fun MainDock(
 }
 
 /** A tab narrower than this has no room for its name */
-private val NARROWEST_TAB = 62.dp
+private val NARROWEST_TAB = 52.dp
+
+/** A button at the end of the tabs, narrower than an [androidx.compose.material3.IconButton] so that the tabs fit beside it. */
+@Composable
+fun DockButton(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(
+    contentAlignment = Alignment.Center,
+    modifier = modifier
+        .size(width = 40.dp, height = 48.dp)
+        .clip(CircleShape)
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        .semantics { contentDescription = label }
+) { content() }
 
 @Composable
 private fun Section(section: DockSection) {
@@ -224,7 +248,7 @@ private fun TabItem(tab: MainTab, selected: Boolean, count: Int, dot: Boolean, m
                 Modifier
                     .clip(CircleShape)
                     .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                    .padding(horizontal = 16.dp, vertical = 3.dp)
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
             ) { Icon(tab.icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp)) }
         }
         Text(

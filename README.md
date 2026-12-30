@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 329:** **No more empty line above the tabs.** The queue and the settings are now at the end of the tabs, and stay put when you push the tabs along. The row above the tabs is only there when a page has buttons of its own for it, such as New, Across and Delete on a wall of pictures, so the page gets that room the rest of the time. The queue's button shows how many jobs are waiting or running.
 - **Build 326:** **A Test tab.** See side by side what a LoRA does, in tiny clips of your cards on Create, all with the same seed. Tap **New test** and pick one of two:
   - **Different LoRAs:** one clip without any and one with each you tick. This was under Previews before; the comparisons you made there have moved here.
   - **One, by strength:** one clip without it and one at each strength, 0.40 to 1.20 to start with, so you can spot the best one.

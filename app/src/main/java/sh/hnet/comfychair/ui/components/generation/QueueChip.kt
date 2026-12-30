@@ -1,24 +1,14 @@
 package sh.hnet.comfychair.ui.components.generation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -26,15 +16,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.ui.components.DockButton
 
-private val ChipHeight = 36.dp
-
-/** What the queue chip shows. */
+/** What the queue's button shows. */
 sealed interface QueueChipState {
     data object Offline : QueueChipState
     data object Connecting : QueueChipState
@@ -43,70 +31,31 @@ sealed interface QueueChipState {
 }
 
 /**
- * Queue status at the top end of a generation screen: an icon when the queue is empty, otherwise a dot, the count of
- * your jobs and the count of other clients' jobs (a group is hidden at 0). Offline and connecting replace the counts.
- * Visual height 36 dp, touch target 48 dp.
+ * The queue at the end of the dock's tabs: an icon, with how many jobs are waiting or running once there are any (in a
+ * quieter colour when they're all other clients'). Offline and connecting have icons of their own.
  *
  * @param onClick Opens the queue; null while there is nothing to open
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun QueueChip(state: QueueChipState, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val description = queueDescription(state)
-    val openLabel = stringResource(R.string.content_description_open_queue)
-    val content: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier
-                .height(ChipHeight)
-                .widthIn(min = ChipHeight)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
-        ) {
-            when (state) {
-                QueueChipState.Offline -> {
-                    Icon(ImageVector.vectorResource(R.drawable.ic_cloud_off), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.label_offline), style = MaterialTheme.typography.labelLarge)
+fun QueueButton(state: QueueChipState, onClick: (() -> Unit)? = null) {
+    DockButton(queueDescription(state), onClick, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        val ink = MaterialTheme.colorScheme.onSurfaceVariant
+        when (state) {
+            QueueChipState.Offline -> Icon(ImageVector.vectorResource(R.drawable.ic_cloud_off), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+            QueueChipState.Connecting -> LoadingIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            is QueueChipState.Counts -> BadgedBox(
+                badge = {
+                    val count = state.own + state.others
+                    val mine = state.own > 0
+                    if (count > 0) Badge(
+                        containerColor = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+                    ) { Text(if (count > 99) "99+" else count.toString(), modifier = Modifier.clearAndSetSemantics { }) }
                 }
-                QueueChipState.Connecting -> {
-                    LoadingIndicator(color = LocalContentColor.current, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.button_connecting), style = MaterialTheme.typography.labelLarge)
-                }
-                is QueueChipState.Counts -> if (state.own == 0 && state.others == 0) {
-                    Icon(ImageVector.vectorResource(R.drawable.ic_queue), contentDescription = null, modifier = Modifier.size(20.dp))
-                } else {
-                    // Something is queued or running
-                    Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-                    if (state.own > 0) CountGroup(ImageVector.vectorResource(R.drawable.ic_person), state.own)
-                    if (state.others > 0) CountGroup(ImageVector.vectorResource(R.drawable.ic_group), state.others)
-                }
-            }
+            ) { Icon(ImageVector.vectorResource(R.drawable.ic_queue), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp)) }
         }
     }
-    val chipModifier = modifier
-        .minimumInteractiveComponentSize()
-        .clearAndSetSemantics {
-            contentDescription = description
-            liveRegion = LiveRegionMode.Polite
-            // Cleared semantics drop the click too, so it's set again here
-            if (onClick != null) onClick(label = openLabel) { onClick(); true }
-        }
-    val color = MaterialTheme.colorScheme.secondaryContainer
-    val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-    if (onClick != null) {
-        Surface(onClick = onClick, shape = CircleShape, color = color, contentColor = contentColor, modifier = chipModifier) { content() }
-    } else {
-        Surface(shape = CircleShape, color = color, contentColor = contentColor, modifier = chipModifier) { content() }
-    }
-}
-
-@Composable
-private fun CountGroup(icon: ImageVector, count: Int) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-    Text(
-        text = count.toString(),
-        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
-    )
 }
 
 @Composable
