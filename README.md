@@ -18,7 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
-- **Build NNN:** **The whole app has been laid out again**, with a new look. Everything it could do is still there, and the buttons now say what they do.
+- **Build 305:** **The whole app has been laid out again**, with a new look. Everything it could do is still there, and the buttons now say what they do.
   - **The tabs are at the bottom, by your thumb:** Create, Previews, Films, Gallery and Library. The row above them has the parts of the tab you're in, or the page's own buttons, with the queue and the settings always at its end. If you'd rather have them at the top, there's a switch in **Settings > Look**.
   - **Create** has Video, Picture, Edit and Others. Others is where the older image and video screens are. **Fill it in**, **Surprise me** and **Previews** are always in the same place under the board, and Undo, Clear, Saved and Options have their names on them.
   - **Films is a page of its own.** Begin a story, a storyboard, an adventure or tonight's films from there, carry on with a story, and watch the films you've made. Story and Storyboard are next to it. It was behind a button in the Gallery.
