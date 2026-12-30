@@ -137,9 +137,9 @@ def queue(): press('No jobs in the queue'); look('queue', 2); back()
 def previews():
     press('Previews', last=True); look('previews-empty', 2); press('Make some previews') ; look('previews-sheet', 2); press('Make * tiny' if False else next(w for w in words() if re.match(r'Make \d+ tiny', w))); wait('Tap one', 30); look('previews-making', 2); time.sleep(20); look('previews')
 def dragging():
-    press('Create'); x, y = mid(find('Clara', last=True)); holding('Clara', to=(300, 500), last=True, name='dragging'); look('dropped'); holding('Clara', name='held-on-board') if count('Clara') else None; look('after-hold'); back() if 'Create' not in words() else None
-def darka(): night(True); start(); press('Create'); look('dark-create'); press('Previews', last=True); look('dark-previews', 3); night(False); start()
-def small(): sh('wm size 1080x1920'); time.sleep(3); press('Create'); look('short-phone', 2); sh('wm size reset; settings put system font_scale 1.3'); time.sleep(4); look('big-letters', 2); sh('settings put system font_scale 1.0'); time.sleep(3)
+    press('Create'); press('Cards') if count('Cards') else None; press('Who', last=True); find('Clara'); holding('Clara', to=(300, 500), last=True, name='dragging'); look('dropped'); holding('Clara', name='held-on-board') if count('Clara') else None; look('after-hold'); back() if 'Create' not in words() else None
+def darka(): night(True); start(); press('Create'); press('Cards') if count('Cards') else None; look('dark-create'); press('Previews', last=True); look('dark-previews', 3); night(False); start()
+def small(): sh('wm size 1080x1920'); time.sleep(3); press('Create'); press('Cards') if count('Cards') else None; look('short-phone', 2); sh('wm size reset; settings put system font_scale 1.3'); time.sleep(4); look('big-letters', 2); sh('settings put system font_scale 1.0'); time.sleep(3)
 # --- b: Gallery, viewer, Library, Settings
 def gallery(): press('Gallery'); look('gallery', 6); flick(); look('gallery-scrolled'); flick(False)
 def finding(): press('Find by cards'); look('find', 2); back()
@@ -163,7 +163,7 @@ def scenes(): press('Choose how long*'); look('length', 1.5); press('Lay out the
 def film(): press('Make the film*'); look('filming', 6); press('All films'); look('films-going', 2); press('Story'); wait('Watch the film', 200); look('filmed'); press('All films'); look('films', 3)
 def darkc(): night(True); start(); press('Films', last=True); look('dark-films', 2); press('Story'); look('dark-story', 2); night(False)
 P = os.environ.get('PART')
-for f in dict(a=[create, cards, surprise, options, saved, generate, others, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc])[P]: step(f)
+for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
