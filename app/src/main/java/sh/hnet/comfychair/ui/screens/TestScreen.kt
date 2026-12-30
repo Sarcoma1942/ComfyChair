@@ -293,7 +293,7 @@ private fun PictureTestSheet(viewModel: TextToImageViewModel, onDismiss: () -> U
 
 /** What the options are set to, of those that are easily looked for. */
 private fun settings(state: TextToImageUiState): List<String> = listOfNotNull(
-    state.sampler.takeIf { state.capabilities.hasSampler }, state.scheduler.takeIf { state.capabilities.hasScheduler }, "CFG ${state.cfg}".takeIf { state.capabilities.hasCfg }
+    state.sampler.takeIf { state.capabilities.hasSamplerName }, state.scheduler.takeIf { state.capabilities.hasScheduler }, "CFG ${state.cfg}".takeIf { state.capabilities.hasCfg }
 ).filter { it.isNotBlank() }
 
 /** The LoRAs every picture of the test has, to add to them, change how strong they are or take them off. */
