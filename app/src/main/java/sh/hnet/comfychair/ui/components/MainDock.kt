@@ -158,7 +158,8 @@ fun MainDock(
                 val tabs = MainTab.entries
                 val density = LocalDensity.current
                 // All beside each other while their names fit; else a row to push along, where half a tab at its end says there's more
-                val width = (maxWidth / tabs.size).takeIf { it >= NARROWEST_TAB * density.fontScale.coerceIn(1f, 1.3f) } ?: (maxWidth / (tabs.size - 0.5f)).coerceAtLeast(NARROWEST_TAB * density.fontScale.coerceIn(1f, 1.3f))
+                val least = NARROWEST_TAB * density.fontScale.coerceIn(1f, 1.3f)
+                val width = if (maxWidth / tabs.size >= least) maxWidth / tabs.size else maxWidth / ((maxWidth / least - 0.5f).toInt().coerceAtLeast(1) + 0.5f)
                 val scroll = rememberScrollState()
                 LaunchedEffect(current, width, maxWidth) {
                     val at = tabs.indexOf(current)

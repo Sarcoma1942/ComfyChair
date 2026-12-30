@@ -44,9 +44,7 @@ import sh.hnet.comfychair.util.PreviewMaker
 @Composable
 fun ColumnScope.PreviewOptions(page: Boolean = false, testing: Boolean = false) {
     val choice by PreviewMaker.choice.collectAsState()
-    Pick(R.string.preview_size, R.string.preview_size_about, PreviewChoice.SIZES, listOf(R.string.preview_size_smallest, R.string.preview_size_tiny, R.string.preview_size_small, R.string.preview_size_larger), choice.megapixels) {
-        PreviewMaker.choose(choice.copy(megapixels = it))
-    }
+    PreviewSizes()
     Pick(R.string.preview_close, R.string.preview_close_about, PreviewChoice.REDRAWS, listOf(R.string.preview_close_most, R.string.preview_close_middle, R.string.preview_close_detail), choice.redraw) {
         PreviewMaker.choose(choice.copy(redraw = it))
     }
@@ -76,6 +74,15 @@ fun ColumnScope.PreviewOptions(page: Boolean = false, testing: Boolean = false) 
     }
 }
 
+/** How small the previews are. */
+@Composable
+private fun PreviewSizes() {
+    val choice by PreviewMaker.choice.collectAsState()
+    Pick(R.string.preview_size, R.string.preview_size_about, PreviewChoice.SIZES, listOf(R.string.preview_size_smallest, R.string.preview_size_tiny, R.string.preview_size_small, R.string.preview_size_larger), choice.megapixels) {
+        PreviewMaker.choose(choice.copy(megapixels = it))
+    }
+}
+
 @Composable
 private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>, chosen: Double, onPick: (Double) -> Unit) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
@@ -99,20 +106,22 @@ fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit,
     remember { PreviewMaker.ensureLoaded(context) }
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
-    CardSheetFrame(stringResource(R.string.preview_title), onDismiss) {
+    CardSheetFrame(stringResource(R.string.preview_title), onDismiss, footer = { StartButton(ready, choice.count, onCards, onMake) }) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
         PreviewOptions()
         if (onTest != null) OutlinedButton(onClick = onTest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.test_title)) }
         if (onShow != null && sets.any { !it.compared }) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
-        StartButton(ready, choice.count, onCards, onMake)
     }
 }
 
 @Composable
 private fun StartButton(ready: Boolean, count: Int, onCards: (() -> Unit)?, onMake: () -> Unit) {
     if (!ready && onCards != null) Button(onClick = onCards, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_cards_first)) }
-    else Button(onClick = onMake, enabled = ready && count > 0, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, count, count)) }
+    else Button(onClick = onMake, enabled = ready && count > 0, modifier = Modifier.fillMaxWidth()) {
+        // Nothing is picked for the test yet
+        Text(if (count == 0) stringResource(R.string.test_title) else pluralStringResource(R.plurals.preview_make, count, count))
+    }
 }
 
 /**
@@ -130,7 +139,7 @@ fun TestStartSheet(ready: Boolean, cards: String, onDismiss: () -> Unit, onCards
     var one by remember { mutableStateOf<String?>(null) }
     var strengths by remember { mutableStateOf(Loras.FIRST_STRENGTHS) }
     val loras = if (strong) one?.let { name -> strengths.map { LoraSelection(name, it) } }.orEmpty() else tried.map(::loraToUse)
-    CardSheetFrame(stringResource(R.string.test_title), onDismiss) {
+    CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) } }) {
         if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf(false to R.string.test_loras, true to R.string.test_strengths).forEachIndexed { i, (which, label) ->
@@ -143,8 +152,8 @@ fun TestStartSheet(ready: Boolean, cards: String, onDismiss: () -> Unit, onCards
             PickLoras(shelf, listOfNotNull(one)) { name -> one = name.takeIf { it != one } }
             if (one != null) PickStrengths(strengths) { strengths = it }
         } else PickLoras(shelf, tried) { name -> tried = if (name in tried) tried - name else tried + name }
-        PreviewOptions(testing = true)
-        StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) }
+        // The rest is under the page's Options
+        PreviewSizes()
     }
 }
 
