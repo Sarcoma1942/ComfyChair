@@ -2449,9 +2449,19 @@
     <string name="lora_more">I jeszcze %1$d. Wpisz część nazwy, by je znaleźć.</string>
     <string name="lora_count">LoRA: %1$d</string>
     <string name="lora_left_out">Pominięto, bo komputer jej nie ma: %1$s</string>
-    <string name="lora_compare">Porównaj LoRA</string>
     <string name="lora_compare_about">Zaznacz te do wypróbowania. Dostaniesz jeden podgląd bez nich i po jednym z każdą, wszystkie z tym samym ziarnem, więc różnicę robi LoRA.</string>
     <string name="lora_without">Bez</string>
+    <string name="tab_test">Testy</string>
+    <string name="test_title">Testuj LoRA</string>
+    <string name="test_new">Nowy test</string>
+    <string name="test_loras">Różne LoRA</string>
+    <string name="test_strengths">Jedna, wg siły</string>
+    <string name="test_none">Zobacz, co naprawdę robi LoRA. Dostaniesz obok siebie maleńkie klipy z twoich kart w Twórz, wszystkie z tym samym ziarnem, więc różnicę robi LoRA. Porównaj kilka albo jedną z różną siłą.</string>
+    <string name="lora_none_h3">Żadna z twoich LoRA nie wygląda na zrobioną dla H3. W Bibliotece, pod LoRA, możesz wskazać, do czego jest każda.</string>
+    <string name="lora_strengths">Z jaką siłą</string>
+    <string name="lora_strengths_about">Wybierz jedną. Dostaniesz jeden podgląd bez niej i po jednym z każdą siłą, wszystkie z tym samym ziarnem.</string>
+    <string name="lora_use_at">Użyj z siłą %1$s w Twórz</string>
+    <string name="lora_used">%1$s jest na tablicy z siłą %2$s</string>
     <string name="lora_whole_film">Pozostałe sceny miały te same LoRA co ta. Zmienić je też?</string>
     <string name="lora_library_hint">Dotknij Pokaż wszystkie, by pisać notatki do swoich LoRA. Te z notatkami pojawią się tutaj.</string>
 </resources>

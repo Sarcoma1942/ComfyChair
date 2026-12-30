@@ -2272,9 +2272,19 @@
     <string name="lora_more">还有 %1$d 个。输入部分名称即可找到。</string>
     <string name="lora_count">%1$d 个 LoRA</string>
     <string name="lora_left_out">电脑上没有，已略过：%1$s</string>
-    <string name="lora_compare">比较 LoRA</string>
     <string name="lora_compare_about">勾选想试的。你会得到一个不使用它们的预览，以及每个各一个的预览，种子全部相同，所以差别就来自 LoRA。</string>
     <string name="lora_without">不使用</string>
+    <string name="tab_test">测试</string>
+    <string name="test_title">测试 LoRA</string>
+    <string name="test_new">新测试</string>
+    <string name="test_loras">不同 LoRA</string>
+    <string name="test_strengths">单个，按强度</string>
+    <string name="test_none">看看 LoRA 到底有什么作用。你会得到“创作”里卡片的迷你片段，并排显示，种子全部相同，所以差别就来自 LoRA。可以互相比较几个，也可以用不同强度测试一个。</string>
+    <string name="lora_none_h3">你的 LoRA 看起来都不是为 H3 制作的。可以在“素材库”的 LoRA 里注明每个的用途。</string>
+    <string name="lora_strengths">用哪些强度</string>
+    <string name="lora_strengths_about">选一个。你会得到一个不使用它的预览，以及每个强度各一个，种子全部相同。</string>
+    <string name="lora_use_at">以 %1$s 用在“创作”里</string>
+    <string name="lora_used">%1$s 已放上面板，强度 %2$s</string>
     <string name="lora_whole_film">其他场景之前与此场景使用相同的 LoRA。也一起更改吗？</string>
     <string name="lora_library_hint">点按“全部显示”为你的 LoRA 写笔记。有笔记的会显示在这里。</string>
 </resources>

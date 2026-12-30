@@ -134,8 +134,10 @@ fun BoardPanel(
     /** Makes a batch of mixes; null where Surprise me has no place */
     onSurprise: ((List<Surprise.Mix>) -> Unit)? = null,
     /** Makes tiny previews of the board, or of mixes; null where they have no place */
-    onPreview: ((mixes: List<Surprise.Mix>?, compared: Boolean) -> Unit)? = null,
-    onShowPreviews: () -> Unit = {}
+    onPreview: ((mixes: List<Surprise.Mix>?) -> Unit)? = null,
+    onShowPreviews: () -> Unit = {},
+    /** To where LoRAs are tested */
+    onTest: () -> Unit = {}
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { CardLibrary.ensureLoaded(context) }
@@ -447,7 +449,7 @@ fun BoardPanel(
             onPreview = onPreview?.let { make ->
                 { mixes ->
                     surpriseOpen = false
-                    make(mixes, false)
+                    make(mixes)
                 }
             }
         )
@@ -455,9 +457,13 @@ fun BoardPanel(
     if (previewOpen && onPreview != null) PreviewStartSheet(
         ready = board.cards.isNotEmpty() || state.references.isNotEmpty(),
         onDismiss = { previewOpen = false },
-        onMake = { tried ->
+        onMake = {
             previewOpen = false
-            onPreview(if (tried.isEmpty()) null else Loras.compare(board, tried, context.getString(R.string.lora_without)), tried.isNotEmpty())
+            onPreview(null)
+        },
+        onTest = {
+            previewOpen = false
+            onTest()
         },
         onShow = {
             previewOpen = false

@@ -446,6 +446,20 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         showBoard(state.editMode, new)
     }
 
+    /** Puts [lora] on Create's cards, whatever is shown, at its strength; false when there's no room for it. */
+    fun useLora(lora: LoraSelection): Boolean {
+        val old = _uiState.value.createBoard
+        val new = old.copy(loras = Loras.put(old.loras, lora))
+        if (!Loras.has(new.loras, lora.name)) return false
+        LoraDetails.change(lora.name) { it.copy(strength = lora.strength) }
+        if (new != old) {
+            createUndo.addLast(old)
+            if (createUndo.size > MAX_UNDO) createUndo.removeFirst()
+            showBoard(false, new)
+        }
+        return true
+    }
+
     /** The user's own version of the prompt, as it stands in [text]. */
     fun writeOwn(text: String) {
         val state = _uiState.value
@@ -1615,8 +1629,13 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             // What went wrong has been said already
             if (workflows.size == states.size) {
                 sh.hnet.comfychair.util.PreviewMaker.ensureLoaded(context)
-                val title = if (mixes == null) names.first() else context.getString(if (compared) R.string.lora_compare else R.string.surprise_title)
-                sh.hnet.comfychair.util.PreviewMaker.start(title.ifBlank { context.getString(R.string.preview_title) }, workflows, compared)
+                val loras = if (compared) mixes.orEmpty().map { it.lora } else emptyList()
+                val title = when {
+                    mixes == null -> names.first()
+                    compared -> loras.filterNotNull().map { Loras.label(it.name) }.distinct().joinToString(", ")
+                    else -> context.getString(R.string.surprise_title)
+                }
+                sh.hnet.comfychair.util.PreviewMaker.start(title.ifBlank { context.getString(R.string.preview_title) }, workflows, compared, loras)
                 withContext(Dispatchers.Main) { onReady() }
             }
         }

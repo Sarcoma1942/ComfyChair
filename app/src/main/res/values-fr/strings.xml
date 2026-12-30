@@ -2381,9 +2381,19 @@
     <string name="lora_more">Et %1$d de plus. Tapez une partie du nom pour les trouver.</string>
     <string name="lora_count">%1$d LoRA</string>
     <string name="lora_left_out">Laissé de côté, car votre PC ne l\'a pas : %1$s</string>
-    <string name="lora_compare">Comparer des LoRA</string>
     <string name="lora_compare_about">Cochez ceux à essayer. Vous obtenez un aperçu sans eux et un avec chacun, tous avec la même graine : ce qui change vient du LoRA.</string>
     <string name="lora_without">Sans</string>
+    <string name="tab_test">Tester</string>
+    <string name="test_title">Tester des LoRA</string>
+    <string name="test_new">Nouveau test</string>
+    <string name="test_loras">Plusieurs LoRA</string>
+    <string name="test_strengths">Un, par force</string>
+    <string name="test_none">Voyez ce que fait vraiment un LoRA. Vous obtenez de tout petits clips de vos cartes dans Créer côte à côte, tous avec la même graine : ce qui change vient du LoRA. Essayez-en plusieurs, ou un seul à plusieurs forces.</string>
+    <string name="lora_none_h3">Aucun de vos LoRA ne semble fait pour H3. Dans la Bibliothèque, sous LoRA, vous pouvez dire à quoi sert chacun.</string>
+    <string name="lora_strengths">À quelles forces</string>
+    <string name="lora_strengths_about">Choisissez-en un. Vous obtenez un aperçu sans lui et un à chaque force, tous avec la même graine.</string>
+    <string name="lora_use_at">L\'utiliser à %1$s dans Créer</string>
+    <string name="lora_used">%1$s est sur votre tableau à %2$s</string>
     <string name="lora_whole_film">Vos autres scènes avaient les mêmes LoRA que celle-ci. Les changer aussi ?</string>
     <string name="lora_library_hint">Touchez Tout afficher pour écrire des notes sur vos LoRA. Ceux qui en ont apparaissent ici.</string>
 </resources>

@@ -12,6 +12,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,13 +40,11 @@ import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.PreviewChoice
 import sh.hnet.comfychair.util.PreviewMaker
 
-/** How previews are made: how small, how many at a time, and how close the whole clip stays to one; with [page], how they're shown too. */
+/** How previews are made: how small, how many at a time, and how close the whole clip stays to one; with [page], how they're shown too. A test says itself how many it makes. */
 @Composable
-fun ColumnScope.PreviewOptions(page: Boolean = false) {
+fun ColumnScope.PreviewOptions(page: Boolean = false, testing: Boolean = false) {
     val choice by PreviewMaker.choice.collectAsState()
-    Pick(R.string.preview_size, R.string.preview_size_about, PreviewChoice.SIZES, listOf(R.string.preview_size_smallest, R.string.preview_size_tiny, R.string.preview_size_small, R.string.preview_size_larger), choice.megapixels) {
-        PreviewMaker.choose(choice.copy(megapixels = it))
-    }
+    PreviewSizes()
     Pick(R.string.preview_close, R.string.preview_close_about, PreviewChoice.REDRAWS, listOf(R.string.preview_close_most, R.string.preview_close_middle, R.string.preview_close_detail), choice.redraw) {
         PreviewMaker.choose(choice.copy(redraw = it))
     }
@@ -53,9 +54,11 @@ fun ColumnScope.PreviewOptions(page: Boolean = false) {
             PreviewChoice.ACROSS.forEach { n -> FilterChip(selected = choice.across == n, onClick = { PreviewMaker.choose(choice.copy(across = n)) }, label = { Text("$n") }) }
         }
     }
-    Text(stringResource(R.string.preview_count), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PreviewChoice.COUNTS.forEach { n -> FilterChip(selected = choice.count == n, onClick = { PreviewMaker.choose(choice.copy(count = n)) }, label = { Text("$n") }) }
+    if (!testing) {
+        Text(stringResource(R.string.preview_count), style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PreviewChoice.COUNTS.forEach { n -> FilterChip(selected = choice.count == n, onClick = { PreviewMaker.choose(choice.copy(count = n)) }, label = { Text("$n") }) }
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.preview_go_on), modifier = Modifier.weight(1f))
@@ -68,6 +71,15 @@ fun ColumnScope.PreviewOptions(page: Boolean = false) {
     }
     upscaler?.let {
         Text(stringResource(if (it.isEmpty()) R.string.preview_no_upscaler else R.string.preview_upscaler), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** How small the previews are. */
+@Composable
+private fun PreviewSizes() {
+    val choice by PreviewMaker.choice.collectAsState()
+    Pick(R.string.preview_size, R.string.preview_size_about, PreviewChoice.SIZES, listOf(R.string.preview_size_smallest, R.string.preview_size_tiny, R.string.preview_size_small, R.string.preview_size_larger), choice.megapixels) {
+        PreviewMaker.choose(choice.copy(megapixels = it))
     }
 }
 
@@ -84,45 +96,87 @@ private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>
  * Before previews are made of the cards.
  *
  * @param cards What's on Create now, where that isn't in sight
- * @param comparing LoRAs can be compared: what's on Create is made of cards
- * @param onMake Makes them; of LoRAs to compare one without and one with each, else as many as chosen
  * @param onShow To the previews there are; null on their own page
+ * @param onTest To where LoRAs are tested; null where that's not a step away
  * @param onCards To Create, in place of making any while there's nothing on it
  */
 @Composable
-fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: (List<LoraSelection>) -> Unit, comparing: Boolean = true, onShow: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
+fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, onTest: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
-    var tried by remember { mutableStateOf(emptyList<String>()) }
-    CardSheetFrame(stringResource(R.string.preview_title), onDismiss) {
+    CardSheetFrame(stringResource(R.string.preview_title), onDismiss, footer = { StartButton(ready, choice.count, onCards, onMake) }) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
-        if (comparing) CompareLoras(tried) { tried = it }
         PreviewOptions()
-        if (onShow != null && sets.isNotEmpty()) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
-        if (!ready && onCards != null) Button(onClick = onCards, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_cards_first)) }
-        else {
-            val count = if (tried.isEmpty()) choice.count else tried.size + 1
-            Button(onClick = { onMake(tried.map(::loraToUse)) }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(pluralStringResource(R.plurals.preview_make, count, count)) }
+        if (onTest != null) OutlinedButton(onClick = onTest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.test_title)) }
+        if (onShow != null && sets.any { !it.compared }) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
+    }
+}
+
+@Composable
+private fun StartButton(ready: Boolean, count: Int, onCards: (() -> Unit)?, onMake: () -> Unit) {
+    if (!ready && onCards != null) Button(onClick = onCards, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_cards_first)) }
+    else Button(onClick = onMake, enabled = ready && count > 0, modifier = Modifier.fillMaxWidth()) {
+        // Nothing is picked for the test yet
+        Text(if (count == 0) stringResource(R.string.test_title) else pluralStringResource(R.plurals.preview_make, count, count))
+    }
+}
+
+/**
+ * What's to be tested on the cards: LoRAs beside each other, or one of them at several strengths; always with one
+ * preview that has none of them.
+ *
+ * @param cards What's on Create now
+ * @param onMake Tests these
+ */
+@Composable
+fun TestStartSheet(ready: Boolean, cards: String, onDismiss: () -> Unit, onCards: () -> Unit, onMake: (List<LoraSelection>) -> Unit) {
+    val shelf = rememberLoras(LoraFor.H3)
+    var strong by remember { mutableStateOf(false) }
+    var tried by remember { mutableStateOf(emptyList<String>()) }
+    var one by remember { mutableStateOf<String?>(null) }
+    var strengths by remember { mutableStateOf(Loras.FIRST_STRENGTHS) }
+    val loras = if (strong) one?.let { name -> strengths.map { LoraSelection(name, it) } }.orEmpty() else tried.map(::loraToUse)
+    CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) } }) {
+        if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf(false to R.string.test_loras, true to R.string.test_strengths).forEachIndexed { i, (which, label) ->
+                SegmentedButton(selected = strong == which, onClick = { strong = which }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label), maxLines = 1) }
+            }
+        }
+        Text(stringResource(if (strong) R.string.lora_strengths_about else R.string.lora_compare_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (shelf.suiting.isEmpty() && !shelf.loading) Text(stringResource(if (shelf.names.isEmpty()) R.string.lora_none else R.string.lora_none_h3))
+        if (strong) {
+            PickLoras(shelf, listOfNotNull(one)) { name -> one = name.takeIf { it != one } }
+            if (one != null) PickStrengths(strengths) { strengths = it }
+        } else PickLoras(shelf, tried) { name -> tried = if (name in tried) tried - name else tried + name }
+        // The rest is under the page's Options
+        PreviewSizes()
+    }
+}
+
+/** The LoRAs that can be tested; those [chosen] are ticked. */
+@Composable
+private fun PickLoras(shelf: LoraShelf, chosen: List<String>, onTap: (String) -> Unit) {
+    var find by remember { mutableStateOf("") }
+    if (shelf.suiting.size > FEW) OutlinedTextField(find, { find = it }, label = { Text(stringResource(R.string.lora_find)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    val wish = find.trim()
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        items(shelf.suiting.filter { it in chosen || wish.isEmpty() || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }, key = { it }) { name ->
+            FilterChip(selected = name in chosen, onClick = { onTap(name) }, label = { Text(Loras.label(name)) })
         }
     }
 }
 
-/** The LoRAs to try out beside each other; those [tried] are ticked. */
+/** How strong a LoRA is tried; those [chosen] are ticked. */
 @Composable
-private fun CompareLoras(tried: List<String>, onChange: (List<String>) -> Unit) {
-    val shelf = rememberLoras(LoraFor.H3)
-    if (shelf.suiting.isEmpty()) return
-    var find by remember { mutableStateOf("") }
-    Text(stringResource(R.string.lora_compare), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.lora_compare_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (shelf.suiting.size > FEW) OutlinedTextField(find, { find = it }, label = { Text(stringResource(R.string.lora_find)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    val wish = find.trim()
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        items(shelf.suiting.filter { it in tried || wish.isEmpty() || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }, key = { it }) { name ->
-            FilterChip(selected = name in tried, onClick = { onChange(if (name in tried) tried - name else tried + name) }, label = { Text(Loras.label(name)) })
+private fun PickStrengths(chosen: List<Float>, onChange: (List<Float>) -> Unit) {
+    Text(stringResource(R.string.lora_strengths), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Loras.STRENGTHS.forEach { one ->
+            FilterChip(selected = one in chosen, onClick = { onChange(if (one in chosen) chosen - one else (chosen + one).sorted()) }, label = { Text(strengthText(one)) })
         }
     }
 }

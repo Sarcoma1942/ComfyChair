@@ -104,10 +104,21 @@ object Loras {
         }
     }
 
-    /** Boards to compare LoRAs by: [board] as it is, and with each of [tried] besides; [plain] names the first. */
-    fun compare(board: Board, tried: List<LoraSelection>, plain: String): List<Surprise.Mix> {
+    /** How strong one LoRA may be tried beside itself, and how strong it is at first: with one without it, two rows of three. */
+    val STRENGTHS = listOf(0.2f, 0.4f, 0.6f, 0.8f, 1f, 1.2f, 1.4f, 1.6f)
+    val FIRST_STRENGTHS = listOf(0.4f, 0.6f, 0.8f, 1f, 1.2f)
+
+    /** The one LoRA all of [tried] are, at different strengths; null when they're different ones. */
+    fun single(tried: List<LoraSelection>): String? = tried.map { it.name }.distinctBy(::key).singleOrNull()
+
+    /**
+     * Boards to compare LoRAs by: [board] as it is, and with each of [tried] besides; [plain] names the first. One LoRA
+     * at several strengths goes by those, as [strength] writes them.
+     */
+    fun compare(board: Board, tried: List<LoraSelection>, plain: String, strength: (Float) -> String): List<Surprise.Mix> {
+        val byStrength = tried.size > 1 && single(tried) != null
         val rest = tried.fold(board.loras) { all, lora -> remove(all, lora.name) }
         return listOf(Surprise.Mix(board.copy(loras = rest), listOf(plain))) +
-            tried.map { Surprise.Mix(board.copy(loras = rest + it), listOf(label(it.name))) }
+            tried.map { Surprise.Mix(board.copy(loras = rest + it), listOf(if (byStrength) strength(it.strength) else label(it.name)), it) }
     }
 }
