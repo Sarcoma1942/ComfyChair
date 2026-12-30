@@ -263,6 +263,7 @@ class BackupManager(private val context: Context) {
             put("autoConnectEnabled", prefs.getBoolean("autoConnect", true))
             put("livePreviewEnabled", prefs.getBoolean("live_preview_enabled", true))
             put("viewerLoop", prefs.getBoolean("viewer_loop", true))
+            put("smoothEveryClip", AppSettings.isSmoothEveryClip(context))
             put("viewerSharpening", AppSettings.isViewerSharpen(context))
             val look = AppSettings.getViewerLook(context)
             put("viewerSharpenAmount", look.amount)
@@ -424,6 +425,7 @@ class BackupManager(private val context: Context) {
         if (json.has("viewerLoop")) {
             editor.putBoolean("viewer_loop", json.optBoolean("viewerLoop", true))
         }
+        if (json.has("smoothEveryClip")) editor.putBoolean("smooth_every_clip", json.optBoolean("smoothEveryClip", false))
         if (json.has("viewerSharpening")) {
             editor.putBoolean("viewer_sharpening", json.optBoolean("viewerSharpening", true))
         }

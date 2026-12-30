@@ -1553,6 +1553,9 @@
     <string name="process_upscale_smooth">Powiększ 2× i wygładź</string>
     <string name="process_to_film">Dodaj do filmu po zakończeniu</string>
     <string name="process_hint">Działa na serwerze (4x-UltraSharp, RIFE). Wynik pojawi się w Galerii.</string>
+    <string name="label_smooth_every_clip">Wygładzaj każdy nowy klip</string>
+    <string name="desc_smooth_every_clip">Podwaja liczbę klatek każdego filmu już przy tworzeniu, także w filmach, historiach i przygodach. Każdy trwa trochę dłużej.</string>
+    <string name="msg_smooth_missing">Nie wygładzono: serwer nie ma modelu interpolacji klatek</string>
     <string name="process_start">Start</string>
     <string name="msg_process_queued">W kolejce: wynik pojawi się w Galerii</string>
     <string name="error_process_failed">Nie udało się dodać do kolejki</string>
