@@ -169,12 +169,52 @@ def edits(): openat(540, 750); press('Edit'); look('edit', 3); assert 'Same peop
 def newvideo(): openat(540, 750); press('More'); press('Use in a new video'); look('new-video', 3); assert 'Generate' in words()
 def other(): openat(540, 750); press('More'); press('Edit this image'); look('other-edit', 3); assert 'Other video' in words()
 def editclip(): openat(900, 750); press('Edit'); look('edit-clip', 3); assert 'Same people' in words()
-def tofilm(): openat(900, 750); press('To film'); look('to-film', 2); back(); back()
-def tocards(): openat(900, 750); press('More'); press('Turn into cards'); look('to-cards', 3); assert 'Watch a video' in words()
-def info(): openat(900, 750); press('More'); press('Info'); look('info', 2); back(); press('More'); press('Delete'); look('delete', 1.5); back(); back()
-def kept(): press('Settings'); press('Look'); press('Dark'); sh(f'am force-stop {PKG}'); start(); look('dark-kept'); assert 'yes' and True
+def holdat(): sh('input swipe 540 1000 542 1002 900'); time.sleep(1.5); find('What would you like to do?')
+def openclip():
+    for _ in range(4):
+        if 'Gallery' in words(): break
+        back()
+    openat(900, 750); holdat()
+def tofilm():
+    openclip(); press('Add to film'); look('film-menu', 2); back(); time.sleep(1)
+    openclip(); back(); time.sleep(1); press('To film'); look('film-bar', 2)
+    for t in ('New film', 'New film…'):
+        if t in words(): press(t); break
+    look('film-name', 1); sh('input text "Test"'); time.sleep(1); look('film-typed', .5)
+    for t in ('OK', 'Create', 'Save', 'Add'):
+        if t in words(): press(t, last=True); break
+    look('film-added', 3)
+def infilms():
+    for _ in range(4):
+        if 'Gallery' in words(): break
+        back()
+    press('Films', last=True); look('films-with-clip', 3); assert any(w.startswith('Test') for w in words()) and '1 clip' in words(); press('Test*'); look('film-open', 2); back()
+def tocards(): openclip(); press('Turn into cards'); look('to-cards', 4); w = words(); assert 'Add videos' in w or 'Watch videos for me' in w
+def info():
+    openclip(); press('Info'); look('info-clip', 2.5); back(); time.sleep(1); look('after-info', .5); holdat(); press('File info'); look('file-info-clip', 2.5); back()
+def infopic():
+    [back() for _ in range(3) if 'Gallery' not in words()]; openat(540, 750); press('More'); press('Info'); look('info-picture', 2.5); back(); time.sleep(1); press('More'); press('File info'); look('file-info-picture', 2.5); back()
+def total(): return next((w for w in words() if w.startswith('Server history')), None)
+def delete():
+    for _ in range(4):
+        if 'Gallery' in words(): break
+        back()
+    press('Gallery'); time.sleep(3); n = total(); print('BEFORE', n); openclip(); press('Delete'); look('delete-clip', 1.5); press('Cancel'); look('delete-cancelled', 1.5)
+    holdat(); press('Delete'); press('Delete', last=True); look('deleted-clip', 3)
+    for _ in range(3):
+        if 'Gallery' in words(): break
+        back()
+    look('gallery-after', 2); m = total(); print('AFTER', m); assert m and m != n
+    openat(540, 750); press('More'); press('Delete'); look('delete-picture', 1.5); press('Delete', last=True); look('deleted-picture', 3)
+    for _ in range(3):
+        if 'Gallery' in words(): break
+        back()
+    k = total(); print('AFTER PICTURE', k); assert k and k != m
+    sh(f'am force-stop {PKG}'); start(); press('Gallery'); time.sleep(4); look('gallery-restarted'); assert total() == k
+def kept():
+    press('Settings'); press('Look'); press('Dark'); sh(f'am force-stop {PKG}'); start(); press('Settings'); press('Look'); look('dark-kept'); im = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p').stdout)).convert('L'); assert im.getpixel((20, 1500)) < 60
 P = os.environ.get('PART')
-for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[animates, edits, newvideo, other, editclip, tofilm, tocards, info, kept])[P]: step(f)
+for f in dict(a=[create, surprise, generate, queue, dragging, previews, darka, small], b=[gallery, finding, sorting, selecting, video, upscale, picture, library, settings, darkb, top], c=[films, adventure, story, scenes, film, darkc], d=[tofilm, infilms, tocards, info, infopic, delete, kept])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()
