@@ -435,8 +435,35 @@ def big(): sh('settings put system font_scale 1.3'); time.sleep(4); tour('big');
 def dark(): night(True); tour('dark'); night(False)
 def deutsch():
     sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); w = words(); print(w); tour('de', [x for x in w if x.startswith('Vorschau')][-1], 'Neu'); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
-P = os.environ.get('PART')
-for f in dict(a=[empty, nocards, makes, opens, info, deletes, holds, keepall, watch, another, restarts, switches, queue, removes], b=[cards, anna, eight, few, failed, failedpics, away, none, backs], c=[fill, short, big, dark, deutsch])[P]: step(f)
-print(sh('logcat -d -b crash | tail -80'))
-print(open('/tmp/server.log').read()[-5000:])
-SERVER.kill()
+
+def down(t, tries=6):
+    """Scrolls the sheet until [t] is there, clear of its button"""
+    for _ in range(tries):
+        b = [b for s, b in nodes() if s == t and 300 < b[1] and b[3] < SH - 380]
+        if b: return b[-1]
+        sh(f'input swipe 540 {SH * 6 // 10} 540 {SH * 4 // 10} 400'); time.sleep(.8)
+    print('NO', t, words()); raise KeyError(t)
+SH = 2400
+def sheet(): tab(); press('Choose the angles') if 'Choose the angles' in words() else press('New', last=True); time.sleep(2)
+def cards(): press('Create', last=True); press('Anna', last=True); time.sleep(1); sheet(); look('sheet', 1); fits('15' in words() and 'Near and far' in words(), words())
+def fifteen():
+    press(down('15')); time.sleep(.7); look('fifteen', 1); fits('Make 15 angles' in words(), words()); b = down('Fisheye'); look('fifteen-low', 1); press(b); time.sleep(.6); fits('Make 15 angles' in words(), 'FULL', words()); press(down('Tilted')); time.sleep(.6); fits('Make 14 angles' in words(), words()); press(down('Fisheye')); time.sleep(.6); fits('Make 15 angles' in words(), words()); down('1 s'); look('seconds', 1); fits(has('One clip of about 15'), words())
+    press('Make 15 angles'); until(made, 30, 'JOB'); j = made()[0]; print(j['prompt'], j['length']); fits(j['length'] == 362 and '[Shot 15] At 00:14.000' in j['prompt'] and 'fisheye' in j['prompt'] and 'Dutch' not in j['prompt'], 'PROMPT'); ready(8, 110); look('fifteen-made', 1); k = picked()[-1]; print(k); fits([x[1] for x in k] == list(range(15)), k); fits(not server('LOST'), server('LOST'))
+def own():
+    n = len(made()); sheet(); press(down('4')); time.sleep(.5)
+    for a in ('Close-up', 'From the side', 'From below'): press(down(a)); time.sleep(.3)
+    for a in ('Over the shoulder', 'Drone', 'Through their eyes', 'Reflection'): press(down(a)); time.sleep(.3)
+    look('own-pick', 1); fits('Make 5 angles' in words(), words()); press(down('2 s')); press('Make 5 angles'); until(lambda: len(made()) > n, 30, 'JOB'); p = made()[n]['prompt']; print(p); fits('the same place and light.' in p and 'aerial' in p and 'over-the-shoulder' in p, 'PROMPT'); ready(5, 80); look('own-made', 1); w = words(); fits(desc('Through their eyes, ') == 1 and desc('Reflection, ') == 1, w); press(tile('Drone')); time.sleep(2); look('drone', 1); fits('Drone' in words(), words()); back()
+def kept(): sh(f'am force-stop {PKG}'); start(); sheet(); down('Reflection'); look('kept-choice', 1); fits('Make 5 angles' in words(), words()); back()
+def tour(name):
+    sheet() if name != 'de' else (press('Neu', last=True), time.sleep(2)); look(name + '-1', 1)
+    for i in (2, 3): sh(f'input swipe 540 {SH * 7 // 10} 540 {SH * 3 // 10} 500'); look(f'{name}-{i}', 1)
+    back()
+def short():
+    global SH
+    SH = 1920; sh('wm size 1080x1920'); time.sleep(4); tour('short'); sh('wm size reset'); SH = 2400; time.sleep(3)
+def big(): sh('settings put system font_scale 1.3'); time.sleep(4); tour('big'); sh('settings put system font_scale 1.0'); time.sleep(3)
+def dark(): night(True); tour('dark'); night(False)
+def deutsch(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); tour('de')
+for f in [cards, fifteen, own, kept, short, big, dark, deutsch]: step(f)
+print(sh('logcat -d -b crash | tail -80')); print(open('/tmp/server.log').read()[-3000:]); SERVER.kill()

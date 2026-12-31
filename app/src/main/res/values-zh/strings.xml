@@ -2404,6 +2404,26 @@
     <string name="angle_far">远景</string>
     <string name="angle_overhead">正上方</string>
     <string name="angle_detail">细节</string>
+    <string name="angle_half">半身</string>
+    <string name="angle_shoulder">过肩</string>
+    <string name="angle_tilt">倾斜</string>
+    <string name="angle_through">透过前景</string>
+    <string name="angle_drone">航拍</string>
+    <string name="angle_face">面部</string>
+    <string name="angle_other_side">另一侧</string>
+    <string name="angle_back_corner">斜后方</string>
+    <string name="angle_ground">贴地仰拍</string>
+    <string name="angle_hip">腰部高度</string>
+    <string name="angle_feet">脚部</string>
+    <string name="angle_eyes">主观视角</string>
+    <string name="angle_reflection">倒影</string>
+    <string name="angle_fisheye">鱼眼</string>
+    <string name="angle_long_lens">长焦</string>
+    <string name="angles_most">随意选择，一段视频最多 %1$d 个。</string>
+    <string name="angles_group_distance">远近</string>
+    <string name="angles_group_around">四周</string>
+    <string name="angles_group_height">高低</string>
+    <string name="angles_group_special">与众不同</string>
     <plurals name="angles_make">
         <item quantity="other">制作 %d 个角度</item>
     </plurals>

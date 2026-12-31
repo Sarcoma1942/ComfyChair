@@ -79,6 +79,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Angle
 import sh.hnet.comfychair.model.AngleChoice
+import sh.hnet.comfychair.model.AngleGroup
 import sh.hnet.comfychair.model.AnglePicture
 import sh.hnet.comfychair.model.AngleSet
 import sh.hnet.comfychair.model.ClipLength
@@ -111,6 +112,28 @@ internal fun angleName(angle: Angle): Int = when (angle) {
     Angle.FAR -> R.string.angle_far
     Angle.OVERHEAD -> R.string.angle_overhead
     Angle.DETAIL -> R.string.angle_detail
+    Angle.HALF -> R.string.angle_half
+    Angle.SHOULDER -> R.string.angle_shoulder
+    Angle.TILT -> R.string.angle_tilt
+    Angle.THROUGH -> R.string.angle_through
+    Angle.DRONE -> R.string.angle_drone
+    Angle.FACE -> R.string.angle_face
+    Angle.OTHER_SIDE -> R.string.angle_other_side
+    Angle.BACK_CORNER -> R.string.angle_back_corner
+    Angle.GROUND -> R.string.angle_ground
+    Angle.HIP -> R.string.angle_hip
+    Angle.FEET -> R.string.angle_feet
+    Angle.EYES -> R.string.angle_eyes
+    Angle.REFLECTION -> R.string.angle_reflection
+    Angle.FISHEYE -> R.string.angle_fisheye
+    Angle.LONG_LENS -> R.string.angle_long_lens
+}
+
+private fun groupName(group: AngleGroup): Int = when (group) {
+    AngleGroup.DISTANCE -> R.string.angles_group_distance
+    AngleGroup.AROUND -> R.string.angles_group_around
+    AngleGroup.HEIGHT -> R.string.angles_group_height
+    AngleGroup.SPECIAL -> R.string.angles_group_special
 }
 
 /**
@@ -251,12 +274,19 @@ private fun AngleSheet(viewModel: ReferenceToVideoViewModel, onDismiss: () -> Un
 private fun ColumnScope.PickAngles(choice: AngleChoice) {
     val count = choice.angles.size
     Text(stringResource(R.string.angles_count), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AngleChoice.COUNTS.forEach { n -> FilterChip(selected = count == n, onClick = { AngleMaker.choose(choice.copy(angles = Angle.entries.take(n))) }, label = { Text("$n") }) }
     }
     Text(stringResource(R.string.angles_which), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Angle.entries.forEach { angle -> FilterChip(selected = angle in choice.angles, onClick = { AngleMaker.choose(choice.toggled(angle)) }, label = { Text(stringResource(angleName(angle))) }) }
+    Text(stringResource(R.string.angles_most, AngleChoice.MOST), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    AngleGroup.entries.forEach { group ->
+        Text(stringResource(groupName(group)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Angle.entries.filter { it.group == group }.forEach { angle ->
+                val on = angle in choice.angles
+                FilterChip(selected = on, enabled = on || !choice.full, onClick = { AngleMaker.choose(choice.toggled(angle)) }, label = { Text(stringResource(angleName(angle))) })
+            }
+        }
     }
     Text(stringResource(R.string.angles_each), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.angles_each_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

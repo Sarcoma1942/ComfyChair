@@ -15,11 +15,27 @@ class AnglesTest {
     fun theClipIsOneThatH3CanMake() {
         assertEquals(226, AngleChoice().frames)
         assertEquals(124, AngleChoice(listOf(Angle.WIDE), 1.0).frames)
-        for (n in 1..10) AngleChoice(Angle.entries.take(n), 3.0).let {
+        for (n in 1..AngleChoice.MOST) AngleChoice(Angle.entries.take(n), 3.0).let {
             assertEquals(5, it.frames % 17)
             assertTrue(it.frames <= 362 && it.frames >= n * it.each * 24)
         }
-        assertEquals(1.5, AngleChoice(Angle.entries, 3.0).each, 0.0)
+        assertEquals(1.5, AngleChoice(Angle.entries.take(10), 3.0).each, 0.0)
+        assertEquals(1.0, AngleChoice(Angle.entries.take(AngleChoice.MOST), 3.0).each, 0.0)
+    }
+
+    @Test
+    fun aClipHasRoomForSoMany() {
+        val full = AngleChoice(Angle.entries.take(AngleChoice.MOST))
+        assertEquals(full, full.toggled(Angle.entries.last()))
+        assertEquals(AngleChoice.MOST - 1, full.toggled(Angle.WIDE).angles.size)
+        val all = Angle.entries.chunked(5).joinToString("\n") { AnglePrompt.write("detailed_description:\n[Shot 1] A cat.", AngleChoice(it)) }
+        assertFalse(all, all.contains("%"))
+    }
+
+    @Test
+    fun throughTheirEyesNobodyIsSeen() {
+        val told = AnglePrompt.write("detailed_description:\n[Shot 1] A cat.", AngleChoice(listOf(Angle.WIDE, Angle.EYES)))
+        assertTrue(told, told.contains("as in [Shot 1]: the same place and light."))
     }
 
     @Test

@@ -6,18 +6,41 @@ import kotlin.math.ceil
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Where the same moment is seen from; [seen] is how H3 is told, with %s for who or what it's of. */
-enum class Angle(val seen: String) {
-    WIDE("a wide shot from the front, showing %s from head to toe with the whole place around"),
-    CLOSE("a close-up from the front, the face and shoulders of %s filling the frame"),
-    SIDE("a medium shot from directly beside %s, seen in full profile"),
-    LOW("a low-angle shot from close to the ground, looking up at %s"),
-    BEHIND("a medium shot from directly behind %s, showing the back and the place ahead"),
-    HIGH("a high-angle shot from well above, looking down at %s"),
-    CORNER("a medium shot from the front corner, %s turned three-quarters to the camera"),
-    FAR("an extreme wide shot from far away, %s small in the whole place"),
-    OVERHEAD("a top-down shot from straight overhead, looking directly down on %s"),
-    DETAIL("an extreme close-up of the hands and clothes of %s, showing fine detail");
+/** What sort of angle it is, for finding one among so many. */
+enum class AngleGroup { DISTANCE, AROUND, HEIGHT, SPECIAL }
+
+/**
+ * Where the same moment is seen from; [seen] is how H3 is told, with %s for who or what it's of. The first ones are what
+ * one gets by asking for a number of angles.
+ *
+ * @param shown Whether who it's of is in the picture
+ */
+enum class Angle(val group: AngleGroup, val seen: String, val shown: Boolean = true) {
+    WIDE(AngleGroup.DISTANCE, "a wide shot from the front, showing %s from head to toe with the whole place around"),
+    CLOSE(AngleGroup.DISTANCE, "a close-up from the front, the face and shoulders of %s filling the frame"),
+    SIDE(AngleGroup.AROUND, "a medium shot from directly beside %s, seen in full profile"),
+    LOW(AngleGroup.HEIGHT, "a low-angle shot from close to the ground, looking up at %s"),
+    BEHIND(AngleGroup.AROUND, "a medium shot from directly behind %s, showing the back and the place ahead"),
+    HIGH(AngleGroup.HEIGHT, "a high-angle shot from well above, looking down at %s"),
+    CORNER(AngleGroup.AROUND, "a medium shot from the front corner, %s turned three-quarters to the camera"),
+    FAR(AngleGroup.DISTANCE, "an extreme wide shot from far away, %s small in the whole place"),
+    OVERHEAD(AngleGroup.HEIGHT, "a top-down shot from straight overhead, looking directly down on %s"),
+    DETAIL(AngleGroup.DISTANCE, "an extreme close-up of the hands and clothes of %s, showing fine detail"),
+    HALF(AngleGroup.DISTANCE, "a medium shot from the front, showing %s from the waist up"),
+    SHOULDER(AngleGroup.AROUND, "an over-the-shoulder shot from close behind %s, one shoulder large at the edge of the frame and the place ahead beyond it"),
+    TILT(AngleGroup.SPECIAL, "a Dutch angle from the front, the camera tilted to one side so that the horizon slants behind %s"),
+    THROUGH(AngleGroup.SPECIAL, "a medium shot of %s seen past something close to the camera that is part of the place, large and blurred at the edges of the frame"),
+    DRONE(AngleGroup.HEIGHT, "an aerial shot from high in the air at a slant, %s small below with the surroundings spread out"),
+    FACE(AngleGroup.DISTANCE, "an extreme close-up from the front, the eyes, nose and mouth of %s filling the whole frame"),
+    OTHER_SIDE(AngleGroup.AROUND, "a medium shot from the opposite side of %s, seen in full profile facing the other way"),
+    BACK_CORNER(AngleGroup.AROUND, "a medium shot from the back corner, %s turned three-quarters away from the camera"),
+    GROUND(AngleGroup.HEIGHT, "a worm's-eye view with the camera lying on the ground and pointing steeply up, %s towering over it"),
+    HIP(AngleGroup.HEIGHT, "a medium shot from the front with the camera at hip height, level with the ground, %s standing tall in the frame"),
+    FEET(AngleGroup.DISTANCE, "a close-up at ground level of the feet and shoes of %s and the ground around them"),
+    EYES(AngleGroup.SPECIAL, "a point-of-view shot through the eyes of %s, showing only the place ahead as it is seen from there", shown = false),
+    REFLECTION(AngleGroup.SPECIAL, "a shot of %s as a reflection in a mirror, window or water that is part of the place"),
+    FISHEYE(AngleGroup.SPECIAL, "a close shot from the front through a fisheye lens, %s large in the middle and the place curving around"),
+    LONG_LENS(AngleGroup.SPECIAL, "a telephoto shot from a long way off through a long lens, %s sharp and the place behind soft and pressed close");
 
     companion object {
         fun of(name: String): Angle? = entries.firstOrNull { it.name == name }
@@ -35,8 +58,11 @@ data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seco
         return SHORTEST + ceil((wanted - SHORTEST) / STEP.toDouble()).toInt() * STEP
     }
 
+    /** There's no room in a clip for more. */
+    val full: Boolean get() = angles.size >= MOST
+
     /** In the order they have here, whichever was chosen first. */
-    fun toggled(angle: Angle): AngleChoice = copy(angles = Angle.entries.filter { (it in angles) != (it == angle) })
+    fun toggled(angle: Angle): AngleChoice = if (full && angle !in angles) this else copy(angles = Angle.entries.filter { (it in angles) != (it == angle) })
 
     fun toJson(): JSONObject = JSONObject().put("angles", JSONArray(angles.map { it.name })).put("seconds", seconds)
 
@@ -44,7 +70,9 @@ data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seco
         private const val SHORTEST = 124
         private const val LONGEST = 362
         private const val STEP = 17
-        val COUNTS = listOf(4, 6, 8, 10)
+        /** As many as fit in the longest clip, a second each */
+        const val MOST = 15
+        val COUNTS = listOf(4, 6, 8, 10, 12, MOST)
         val SECONDS = listOf(1.0, 1.5, 2.0, 3.0)
 
         fun fits(seconds: Double, angles: Int): Boolean = seconds * angles * ClipLength.H3_FPS <= LONGEST
@@ -137,7 +165,7 @@ object AnglePrompt {
         val shots = angles.mapIndexed { i, angle ->
             val seen = angle.seen.format(whom)
             if (i == 0) "$FIRST This is $seen. $HOLD $scene".trim()
-            else "[Shot ${i + 1}] At ${time(i, choice.each)}, the shot cuts to $seen. It is the very same moment as in $FIRST: the same face, hair, clothes, pose, place and light. The camera holds a static shot, everything in sharp focus."
+            else "[Shot ${i + 1}] At ${time(i, choice.each)}, the shot cuts to $seen. It is the very same moment as in $FIRST: the same ${if (angle.shown) "face, hair, clothes, pose, place and light" else "place and light"}. The camera holds a static shot, everything in sharp focus."
         }
         val seenIn = angles.indices.joinToString(", ") { "[Shot ${it + 1}]" }
         val head = prompt.substring(0, start).removeSuffix(FIRST).replace("(appears in $FIRST)", "(appears in $seenIn)")
