@@ -389,7 +389,8 @@ def again_(): sh(f'am force-stop {PKG}'); start(); press('Previews', last=True);
 def away():
     n = len(asked()); press('Write it again'); time.sleep(2); press('Gallery', last=True); time.sleep(14); press('Previews', last=True); time.sleep(3); look('came-in-meanwhile', 1); fits(len(asked()) == n + 1 and 'Write it again' in words(), words())
 def cfgone():
-    press('Test', last=True); press('Pictures'); time.sleep(1); press('New test', last=True); time.sleep(2); sdxl(); fits(not has('At CFG 1'), 'NOT YET'); print(words()); press([x for x in words() if x.startswith('Options ·')][0]); time.sleep(2); look('cfg-options', 1)
+    sh(f'am force-stop {PKG}'); start()
+    press('Test', last=True); press('Pictures'); time.sleep(1); press('New test', last=True); time.sleep(2); sdxl(); fits(not has('At CFG 1'), 'NOT YET'); print(words()); press([x for x in words() if x.startswith('Options ·')][0]); time.sleep(2); look('cfg-options', 1); press('dpmpp_2m_sde, karras*'); time.sleep(1)
     for _ in range(4):
         b = [b for s, b in nodes() if s in ('4.0', '4')]
         if b: break
@@ -440,7 +441,7 @@ def dark(): night(True); tour('dark'); night(False)
 def deutsch():
     sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); w = words(); print(w); tour('de', [x for x in w if x.startswith('Vorschau')][-1], 'Vorschauen machen', 'Bilder', 'Clips', 'Testen', 'Neuer Test'); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
 P = os.environ.get('PART')
-for f in dict(a=[wallidea, writes, fro, filled, cfgone, sheet, ponykind, refused, stopped, again_, away, longone], b=[nocards, h3, tiny6, withanna, rough, without, testclips, keptidea, h3bad], c=[fill, short, big, dark, deutsch])[P]: step(f)
+for f in dict(a=[wallidea, writes, sheet, cfgone, fro, filled, ponykind, refused, stopped, again_, away, longone], b=[nocards, h3, tiny6, withanna, rough, without, testclips, keptidea, h3bad], c=[fill, short, big, dark, deutsch])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print('\n'.join(server('LORAS '))[-4000:]); print(open('/tmp/server.log').read()[-4000:])
 SERVER.kill()
