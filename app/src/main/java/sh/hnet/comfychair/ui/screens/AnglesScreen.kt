@@ -178,7 +178,10 @@ fun AnglesScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
                 )
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(sets, key = { it.id }) { one ->
-                        FilterChip(selected = one.id == set.id, onClick = { AngleMaker.show(one.id) }, label = { Text(one.title.take(28), maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                        // Takes of the same scene are told apart by their number, the oldest being the first
+                        val take = sets.drop(sets.indexOf(one)).count { it.title == one.title }
+                        val name = one.title.take(28) + if (take > 1) " · $take" else ""
+                        FilterChip(selected = one.id == set.id, onClick = { AngleMaker.show(one.id) }, label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -196,10 +199,12 @@ fun AnglesScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     }
 
     DockToolsOf {
+        // Looked up here: the dock doesn't draw these again for a set that was only handed in
+        val now = sets.firstOrNull { it.id == openId } ?: sets.firstOrNull()
         DockTool(Icons.Rounded.AutoAwesome, stringResource(R.string.preview_new)) { starting = true }
         DockTool(Icons.Rounded.GridView, stringResource(R.string.wall_across, across)) { AngleMaker.setAcross(WallMaker.ACROSS[(WallMaker.ACROSS.indexOf(across) + 1) % WallMaker.ACROSS.size]) }
-        DockTool(Icons.Rounded.Favorite, stringResource(R.string.angles_keep_all), enabled = set.pictures.any { it.ready && !it.kept }) {
-            AngleMaker.keepAll(set.id)
+        DockTool(Icons.Rounded.Favorite, stringResource(R.string.angles_keep_all), enabled = now?.pictures?.any { it.ready && !it.kept } == true) {
+            now?.let { AngleMaker.keepAll(it.id) }
             AppErrors.notify(context, R.string.angles_kept_all)
         }
         DockTool(Icons.Rounded.Delete, stringResource(R.string.media_viewer_delete)) { removing = true }
@@ -279,7 +284,7 @@ private fun AnglePictures(set: AngleSet, across: Int, modifier: Modifier) {
     val gap = if (across > 2) 4.dp else 6.dp
 
     fun open(picture: AnglePicture) {
-        val ready = set.pictures.filter { it.ready }
+        val ready = (AngleMaker.sets.value.firstOrNull { it.id == set.id } ?: set).pictures.filter { it.ready }
         viewer.openGallery(
             ready.map { MediaViewerItem(it.id, it.file.orEmpty(), it.folder, it.type, isVideo = false) },
             ready.indexOfFirst { it.id == picture.id }.coerceAtLeast(0),
