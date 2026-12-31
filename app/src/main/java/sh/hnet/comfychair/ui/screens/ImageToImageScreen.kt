@@ -448,7 +448,8 @@ fun ImageToImageScreen(
             presetUiState = presetUiState,
             spellCheckEnabled = promptInput.spellCheckEnabled,
             generateEnabled = imageToImageViewModel.hasValidConfiguration(),
-            onGenerate = { submitJob(false) }
+            onGenerate = { submitJob(false) },
+            onLoras = imageToImageViewModel::onLorasChange
         )
 
         RecipeChips(

@@ -259,7 +259,8 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
                             presetUiState = presets,
                             spellCheckEnabled = promptInput.spellCheckEnabled,
                             generateEnabled = viewModel.hasValidConfiguration(),
-                            onGenerate = ::make
+                            onGenerate = ::make,
+                            onLoras = viewModel::onLorasChange
                         )
                     }
                     if (wall != null) FilledIconButton(onClick = ::make, enabled = viewModel.hasValidConfiguration(), modifier = Modifier.padding(end = 12.dp).size(52.dp)) {

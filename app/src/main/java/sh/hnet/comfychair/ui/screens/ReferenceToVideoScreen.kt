@@ -462,7 +462,8 @@ fun ReferenceToVideoScreen(
             presetUiState = presetUiState,
             spellCheckEnabled = promptInput.spellCheckEnabled,
             generateEnabled = referenceToVideoViewModel.hasValidConfiguration(),
-            onGenerate = { submitJob(false) }
+            onGenerate = { submitJob(false) },
+            onLoras = referenceToVideoViewModel::onLorasChange
         )
 
         if (!typing) RecipeChips(

@@ -55,6 +55,42 @@ object Loras {
         )
     }
 
+    /**
+     * The LoRAs for one model.
+     *
+     * @param model The model's name, or that of the folder they're in when nothing else says what they're for; "" when there's none
+     */
+    data class Shelf(val made: LoraFor, val model: String, val names: List<String>)
+
+    private fun word(vararg names: String) = Regex("(?:^|[^a-z])(?:${names.joinToString("|")})(?:[^a-z]|$)")
+    private const val H3_NAME = "MiniMax H3"
+    private const val SDXL_NAME = "SDXL"
+    private val PICTURE_MODELS = listOf("Pony" to word("pony", "pdxl", "ponyxl"), "Illustrious" to word("illustrious", "ilxl", "illu", "il", "noob", "noobai", "noobxl"))
+    private val OTHER_MODELS = listOf(
+        "Wan" to word("wan", "lightx2v"), "LTX" to word("ltx", "ltxv"), "Qwen" to word("qwen"), "Krea" to word("krea"), "Flux" to word("flux", "kontext"),
+        "Hunyuan" to word("hunyuan", "hyvideo"), "Z-Image" to word("zimage", "z-image", "z_image"), "Chroma" to word("chroma"), "Mochi" to word("mochi"),
+        "HiDream" to word("hidream"), "Anima" to word("anima"), "SD 3" to Regex("sd3|stable-diffusion-3"), "SD 1.5" to Regex("sd_?v?1|(?:^|[^0-9])1[._]5(?:[^0-9]|$)|stable-diffusion-v1")
+    )
+
+    /** The model [name] is for, as far as that's known, given what it's [made] for. */
+    fun modelOf(name: String, made: LoraFor): String {
+        // Its own name says more than its folder's
+        fun among(models: List<Pair<String, Regex>>) = listOf(key(name), name).map { it.lowercase() }.firstNotNullOfOrNull { text -> models.firstOrNull { it.second.containsMatchIn(text) } }?.first
+        val folder = folderOf(name).substringBefore('/')
+        return when (made) {
+            LoraFor.H3 -> H3_NAME
+            LoraFor.PICTURES -> among(PICTURE_MODELS) ?: SDXL_NAME
+            LoraFor.OTHER -> among(OTHER_MODELS) ?: folder
+            LoraFor.UNCLEAR -> folder
+        }
+    }
+
+    /** [names], in the order they're in, by the model they're for: those the app makes things with first, then the others by name, and last those nothing is known of. */
+    fun byModel(names: List<String>, madeFor: (String) -> LoraFor): List<Shelf> =
+        names.groupBy { name -> madeFor(name).let { it to modelOf(name, it) } }.map { (key, those) -> Shelf(key.first, key.second, those) }.sortedWith(
+            compareBy<Shelf>({ it.model.isEmpty() }, { it.made }, { it.model != SDXL_NAME }).thenBy(String.CASE_INSENSITIVE_ORDER) { it.model }
+        )
+
     /** What [text], a file's name or what it says about itself, says it's made for. */
     fun guess(text: String): LoraFor {
         val words = text.lowercase()
@@ -126,6 +162,23 @@ object Loras {
             else if (H3Layout.isLaidOut(said)) H3Layout.withStyle(said, "$words.")
             else PromptSections.add(said, "$words.", "Style".takeIf { PromptSections.isSectioned(said) })
         }
+    }
+
+    /** The user's own tags for a LoRA, as they're typed: one after the other, with commas between. */
+    fun tags(text: String): List<String> = text.split(',', ';', '\n', '\uFF0C', '\u3001').map { it.trim().trimStart('#').trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+    /** All the tags in [texts], one text for each LoRA, those on most of them first. */
+    fun tagsInUse(texts: Collection<String>): List<String> =
+        texts.flatMap(::tags).groupBy { it.lowercase() }.values.sortedWith(compareBy<List<String>> { -it.size }.thenBy { it[0].lowercase() }).map { it[0] }
+
+    /**
+     * Finds [tag] in a prompt: as words of their own, whatever is between them, also when there's more than one of it.
+     * Chinese and the like have nothing between their words.
+     */
+    fun finder(tag: String): Regex {
+        val words = tag.split(' ', '-', '_').filter { it.isNotEmpty() }.ifEmpty { listOf(tag) }.joinToString("[\\s_-]+") { Regex.escape(it) }
+        val together = tag.any { it in '\u3040'..'\u9FFF' }
+        return Regex(if (together) words else "(?<![\\p{L}\\p{N}])$words(?:e?s)?(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
     }
 
     /** How strong one LoRA may be tried beside itself, and how strong it is at first: with one without it, two rows of three. */

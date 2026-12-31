@@ -18,6 +18,13 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 364:** **Tags on LoRAs, and the Library's LoRAs in colour.**
+  - **Tags:** hold or tap a LoRA and give it tags, with commas between them. When a prompt has one of those words, the app offers that LoRA just above it: **Add neon night**, "dances" is in your prompt. Tap to add it, or × to leave it out. It never adds one by itself, and only offers LoRAs made for the model you're using.
+  - It works wherever you write a prompt: the board on Create and the Storyboard, Previews, the Test tab, Picture, Edit and Others, stories and adventures. Older video workflows with separate LoRA lists for high and low noise are left out.
+  - **Library:** every LoRA is there straight away, as coloured bubbles split up by model (MiniMax H3, SDXL, Pony, Wan and so on). One in the wrong place moves when you change what it's made for.
+  - Tap a bubble there to add tags. Tags you've used on other LoRAs are listed, so you can put them on with a tap.
+  - Find a LoRA by its name, note or tag.
+  - Tags are in Backup and Restore.
 - **Build 363:** **A prompt helper and a word counter, for Test and Previews.** Type a rough idea, tap **Write it for SDXL** or **Write it for MiniMax H3**, and the Qwen on your PC writes it out the way that model likes it.
   - **Pictures** (Previews > Pictures, and a new picture test): short phrases with the important things first, and a negative prompt to go with them. It goes by the model you've chosen. The little arrow beside the button changes that to Pony, Illustrious, or Flux, Qwen and others.
   - **Clips** (Previews and Test): **New** now has **My cards | An idea**. An idea is written out as a whole scene, with what happens step by step, camera, light and sound. The people on Create can be in it. You can also skip the button: an idea you leave rough is written out by itself when the clips are made.

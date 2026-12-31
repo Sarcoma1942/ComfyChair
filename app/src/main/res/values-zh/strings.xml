@@ -2270,6 +2270,14 @@
     <string name="lora_shared_about">它是在选项中设置的，用此工作流制作的一切都会使用它。在这里改的强度只对这些卡片有效。</string>
     <string name="lora_notes">笔记</string>
     <string name="lora_notes_hint">实际效果、最佳强度、来源……</string>
+    <string name="lora_tags">标签</string>
+    <string name="lora_tags_hint">雨, 夜晚, 霓虹灯</string>
+    <string name="lora_tags_about">提示词中出现其中之一时，应用会推荐此 LoRA。请用逗号分隔。</string>
+    <string name="lora_tag_add">添加标签 %1$s</string>
+    <string name="lora_hint_add">添加 %1$s</string>
+    <string name="lora_hint_why">你的提示词里有“%1$s”</string>
+    <string name="lora_hint_on">%1$s 已启用，强度 %2$s</string>
+    <string name="lora_hint_away">暂不使用：%1$s</string>
     <string name="lora_words">触发词</string>
     <string name="lora_words_about">使用此 LoRA 时会自动加入提示词</string>
     <string name="lora_made_for">适用于</string>
@@ -2280,7 +2288,7 @@
     <string name="lora_pick_hint">点按即可使用或取消。最多同时 %1$d 个。</string>
     <string name="lora_full">已有 %1$d 个 LoRA，放不下更多了。请先移除一个。</string>
     <string name="lora_in_use">使用中</string>
-    <string name="lora_find">按名称或笔记查找</string>
+    <string name="lora_find">按名称、笔记或标签查找</string>
     <string name="lora_that_suit">适用的</string>
     <string name="lora_more">还有 %1$d 个。输入部分名称即可找到。</string>
     <string name="lora_count">%1$d 个 LoRA</string>
@@ -2334,7 +2342,7 @@
     <string name="lora_use_at">以 %1$s 用在“创作”里</string>
     <string name="lora_used">%1$s 已放上面板，强度 %2$s</string>
     <string name="lora_whole_film">其他场景之前与此场景使用相同的 LoRA。也一起更改吗？</string>
-    <string name="lora_library_hint">点按“全部显示”为你的 LoRA 写笔记。有笔记的会显示在这里。</string>
+    <string name="lora_library_hint">点按可查看笔记和标签，并指定它适用的模型。</string>
     <string name="wall_send">生成这个提示词的图片</string>
     <string name="wall_new">新建一面图片墙</string>
     <string name="wall_use">把这个提示词放回输入框</string>

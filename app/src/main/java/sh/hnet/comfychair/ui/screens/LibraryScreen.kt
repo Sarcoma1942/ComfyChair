@@ -3,7 +3,6 @@ package sh.hnet.comfychair.ui.screens
 import androidx.compose.ui.text.style.TextAlign
 import sh.hnet.comfychair.ui.components.cards.rememberLoras
 import sh.hnet.comfychair.ui.components.cards.LoraSheet
-import sh.hnet.comfychair.ui.components.cards.LoraPicker
 import sh.hnet.comfychair.ui.components.cards.LoraLook
 import sh.hnet.comfychair.ui.components.cards.LoraChip
 import sh.hnet.comfychair.model.LoraFor
@@ -64,6 +63,16 @@ import sh.hnet.comfychair.ui.components.cards.SexSymbol
 import sh.hnet.comfychair.ui.components.cards.newCard
 import sh.hnet.comfychair.ui.components.generation.PersonSheet
 import sh.hnet.comfychair.ui.navigation.LocalTabReselects
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.key
+import androidx.compose.runtime.withFrameNanos
+import sh.hnet.comfychair.model.Loras
+import sh.hnet.comfychair.storage.LoraDetails
+import sh.hnet.comfychair.ui.components.cards.LookAgain
 
 /** The library: the people and cards that are dragged into Create and Edit, set up once here. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -169,26 +178,70 @@ fun LibraryScreen() {
     if (personOpen.isNotEmpty()) PersonSheet(personOpen.first(), onDismiss = { personOpen = emptyList() })
 }
 
-/** The LoRAs with a note or words of their own, and the way to all of them. */
+/** All the server's LoRAs, by the model they're for, each model in a colour of its own. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LoraShelfPart() {
+    // There may be hundreds: they come after the page itself is there
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos {}
+        ready = true
+    }
     val shelf = rememberLoras(LoraFor.H3)
-    var all by remember { mutableStateOf(false) }
+    val details by LoraDetails.all.collectAsState()
+    var find by remember { mutableStateOf("") }
     var opened by remember { mutableStateOf<String?>(null) }
+    var whole by remember { mutableStateOf(emptySet<String>()) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Icon(LoraLook.icon, contentDescription = null, tint = LoraLook.onPage(), modifier = Modifier.size(22.dp))
         Text(stringResource(R.string.lora_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
-        TextButton(onClick = { all = true }) { Text(stringResource(R.string.tray_all)) }
     }
-    val noted = shelf.names.filter { shelf.note(it).isNotBlank() }
-    if (noted.isEmpty()) Text(stringResource(R.string.lora_library_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        noted.forEach { name -> LoraChip(name, Modifier.clip(RoundedCornerShape(12.dp)).clickable { opened = name }, note = shelf.note(name)) }
+    if (shelf.names.isEmpty()) {
+        Text(stringResource(R.string.lora_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LookAgain(shelf.loading)
+        return
     }
-    if (all) LoraPicker(null, LoraFor.H3, onDismiss = { all = false })
+    Text(stringResource(R.string.lora_library_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (!ready) return
+    if (shelf.names.size > MANY_LORAS) OutlinedTextField(
+        find, { find = it }, label = { Text(stringResource(R.string.lora_find)) }, leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        singleLine = true, modifier = Modifier.fillMaxWidth()
+    )
+    val wish = find.trim()
+    val models = remember(shelf, details, wish) {
+        val sorted = shelf.names.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, Loras::label))
+        Loras.byModel(sorted.filter { shelf.isFound(it, wish) }) { LoraDetails.madeFor(it, details) }
+    }
+    if (models.isEmpty()) Text(stringResource(R.string.lora_files_none), style = MaterialTheme.typography.bodyMedium)
+    models.forEach { one ->
+        val id = "${one.made}/${one.model}"
+        key(id) {
+            val tones = LoraLook.of(one.model)
+            val title = one.model.ifEmpty { stringResource(if (one.made == LoraFor.OTHER) R.string.lora_for_other else R.string.lora_for_unclear) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(tones.tone).border(1.dp, tones.color, CircleShape))
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text("${one.names.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val some = if (id in whole) one.names else one.names.take(FIRST_LORAS)
+                some.forEach { name ->
+                    key(name) {
+                        LoraChip(name, Modifier.clip(RoundedCornerShape(12.dp)).clickable { opened = name }, note = LoraDetails.of(name).tags.ifBlank { shelf.note(name) }, tones = tones)
+                    }
+                }
+                if (some.size < one.names.size) TextButton(onClick = { whole = whole + id }) { Text(stringResource(R.string.lora_files_rest, one.names.size - some.size)) }
+            }
+        }
+    }
     opened?.let { LoraSheet(it, onDismiss = { opened = null }) }
 }
+
+/** With more LoRAs than these one can look for them by name */
+private const val MANY_LORAS = 8
+/** So many of a model at first: more would keep the phone busy */
+private const val FIRST_LORAS = 60
 
 private fun shelfLabel(row: CardRow): Int = when (row) {
     CardRow.WHO -> R.string.shelf_people

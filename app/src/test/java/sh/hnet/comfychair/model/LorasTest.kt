@@ -149,6 +149,32 @@ class LorasTest {
     }
 
     @Test
+    fun `tags in a prompt`() {
+        assertEquals(listOf("rain", "neon lights", "\u96E8"), Loras.tags(" rain, #neon lights;; Rain\n\u96E8,"))
+        assertEquals(listOf("Rain", "cat", "dog"), Loras.tagsInUse(listOf("Rain, dog", "", "cat, rain")))
+        fun has(tag: String, prompt: String) = Loras.finder(tag).containsMatchIn(prompt)
+        assertTrue(has("rain", "Heavy Rain, at night"))
+        assertTrue(has("cat", "two cats."))
+        assertTrue(has("neon lights", "neon_lights all over"))
+        assertTrue(has("c++ (old)", "in C++ (old) style"))
+        assertTrue(has("\u96E8", "\u5927\u96E8\u4E2D"))
+        assertFalse(has("rain", "a train in the brainy trainer"))
+        assertFalse(has("cat", "a category"))
+        assertFalse(has("neon lights", "neon blue lights"))
+    }
+
+    @Test
+    fun `by the model they're for`() {
+        val names = listOf("a.safetensors", "Faces/b.safetensors", "flux\\c.safetensors", "h3/d.safetensors", "SDXL/e.safetensors", "SDXL/f_pony.safetensors", "video/wan2.2_g.safetensors", "h.safetensors")
+        val shelves = Loras.byModel(names) { if (it.startsWith("h.")) LoraFor.OTHER else Loras.guess(it) }
+        assertEquals(listOf("MiniMax H3", "SDXL", "Pony", "Flux", "Wan", "Faces", "", ""), shelves.map { it.model })
+        assertEquals(listOf(LoraFor.OTHER, LoraFor.UNCLEAR), shelves.takeLast(2).map { it.made })
+        assertEquals(names.size, shelves.sumOf { it.names.size })
+        // The user has the last word
+        assertEquals("MiniMax H3", Loras.modelOf("SDXL/e.safetensors", LoraFor.H3))
+    }
+
+    @Test
     fun `folders as they are on the PC`() {
         val names = listOf("top.safetensors", "SDXL\\styles\\ink.safetensors", "SDXL/b.safetensors", "SDXL/A.safetensors", "h3/ink.safetensors", "SDXL2/c.safetensors")
         val top = Loras.folder(names, "")

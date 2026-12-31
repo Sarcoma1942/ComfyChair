@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.LoraFor
 import sh.hnet.comfychair.model.PromptHelp
 import sh.hnet.comfychair.model.PromptKind
 import sh.hnet.comfychair.ui.components.config.CommonGenerationState
@@ -233,6 +234,7 @@ fun ColumnScope.ClipSource(state: ReferenceToVideoUiState, viewModel: ReferenceT
         onWrite = { viewModel.writeIdea(it.prompt) }, read = viewModel::readIdea,
         onVersion = { version -> PromptHelper.changeIdea { it.copy(text = version.prompt) } }
     )
+    LoraHints(idea.text, state.createBoard.loras, LoraFor.H3) { viewModel.useLora(it) }
     if (people.isNotEmpty()) Row(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(idea.people, role = Role.Switch) { on -> PromptHelper.changeIdea { it.copy(people = on) } }
