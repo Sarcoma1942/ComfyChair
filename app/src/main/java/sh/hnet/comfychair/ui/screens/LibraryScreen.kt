@@ -239,7 +239,7 @@ private fun LoraShelfPart() {
 }
 
 /** With more LoRAs than these one can look for them by name */
-private const val MANY_LORAS = 12
+private const val MANY_LORAS = 8
 /** So many of a model at first: more would keep the phone busy */
 private const val FIRST_LORAS = 60
 
