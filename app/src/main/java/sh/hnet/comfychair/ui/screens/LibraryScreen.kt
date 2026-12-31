@@ -1,6 +1,5 @@
 package sh.hnet.comfychair.ui.screens
 
-import androidx.compose.ui.text.style.TextAlign
 import sh.hnet.comfychair.ui.components.cards.rememberLoras
 import sh.hnet.comfychair.ui.components.cards.LoraSheet
 import sh.hnet.comfychair.ui.components.cards.LoraLook
@@ -25,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -107,10 +105,14 @@ fun LibraryScreen() {
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(start = 8.dp)
                 )
-                // New people have their place beside the faces
-                if (look != RowLook.WHO) TextButton(onClick = { editing = newCard(look.row) to true }) {
+                TextButton(onClick = { if (look == RowLook.WHO) personOpen = listOf(null) else editing = newCard(look.row) to true }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(if (look == RowLook.WEAR) R.string.card_new_clothes else R.string.card_new), modifier = Modifier.padding(start = 4.dp))
+                    val label = when (look) {
+                        RowLook.WHO -> R.string.people_new
+                        RowLook.WEAR -> R.string.card_new_clothes
+                        else -> R.string.card_new
+                    }
+                    Text(stringResource(label), modifier = Modifier.padding(start = 4.dp))
                 }
             }
             if (look == RowLook.WHO) {
@@ -126,13 +128,6 @@ fun LibraryScreen() {
                                 SexSymbol(person.sex, Modifier.size(16.dp))
                             }
                         }
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).clickable { personOpen = listOf(null) }.padding(4.dp)
-                    ) {
-                        Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(32.dp)) }
-                        Text(stringResource(R.string.people_new), style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

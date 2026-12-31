@@ -18,6 +18,7 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 370:** **New person** in the Library is now at the right of the People heading, like New outfit and New card on the other shelves.
 - **Build 367:** **Many angles of one scene, from a single MiniMax clip.**
   - **Previews has a third page, MiniMax, next to Pictures.** Type an idea or use your cards, choose the angles, and MiniMax films your scene as one short clip that cuts from angle to angle. As it's all one clip, the people and the place stay the same.
   - The app finds the sharpest moment of each angle and saves it as a picture in full quality. Tap one to see it big, sharpen it, edit it or animate it.
