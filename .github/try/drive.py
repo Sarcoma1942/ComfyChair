@@ -391,12 +391,14 @@ def deletes():
     press(tile('From above')); time.sleep(2); press('Delete') if 'Delete' in words() else (press('More'), time.sleep(1), press('Delete')); look('deleting', 1.2); w = words(); 'Delete' in w and press('Delete', last=True); time.sleep(2); look('deleted', 1); close(); time.sleep(1); look('five', 1); fits(desc('From above, ') == 0 and desc(', Picture') == 5, words())
 def holds(): press(tile('Wide'), ms=900); look('held', 1); fits(desc('in your Gallery') == 2, words())
 def keepall(): press('Keep all'); look('all-kept', 1.5); fits(desc('in your Gallery') == 5, words()); press('Gallery', last=True); look('gallery', 4); print(words()); press('Previews', last=True); time.sleep(1.5); fits('Watch the clip' in words(), 'SAME PAGE')
-def watch(): press('Watch the clip'); look('clip', 2); close(); time.sleep(1)
+def watch(): press('Watch the clip'); look('clip', 2); back(); time.sleep(1); fits('Loop' not in words(), 'CLOSED')
 def another():
-    n = len(made()); press('Another take'); time.sleep(4); look('take-2', 0); until(lambda: len(made()) > n, 20, 'SENT'); fits(made()[n]['seed'] != made()[0]['seed'] and made()[n]['prompt'] == made()[0]['prompt'], 'OTHER SEED')
+    n = len(made()); press('Another take'); time.sleep(4); look('take-2', 0); time.sleep(4); look('take-2-later', 0); until(lambda: len(made()) > n, 20, 'SENT'); fits(made()[n]['seed'] != made()[0]['seed'] and made()[n]['prompt'] == made()[0]['prompt'], 'OTHER SEED')
     sh('input keyevent HOME'); time.sleep(18); start(); ready(6); look('came-back', 1); print(picked()[-1])
 def restarts():
     n = len(made()); press('Another take'); until(lambda: len(made()) > n, 20, 'SENT'); sh(f'am force-stop {PKG}'); time.sleep(14); start(); tabs = words(); 'MiniMax' in tabs or press('Previews', last=True); time.sleep(1); ready(6); look('restarted', 1); fits(len(made()) == n + 2, len(made()), n)
+def switches():
+    chips = [b for s, b in nodes() if s.startswith('a woman in a red') and b[1] > 1300]; print(chips); press(chips[-1]); time.sleep(1); look('first-set', 1); fits(desc('in your Gallery') == 5, words()); press(chips[0]); time.sleep(1); fits(desc('in your Gallery') == 0, words()); press('Keep all'); time.sleep(1.5); look('kept-second', 1); fits(desc('in your Gallery') == 6, words())
 def queue():
     n = len(made()); press('Another take'); until(lambda: len(made()) > n, 20, 'SENT'); press([w for w in words() if 'ueue' in w][0]); look('queue', 2); fits(has('red coat'), words()); back(); time.sleep(1)
 def removes():
@@ -434,7 +436,7 @@ def dark(): night(True); tour('dark'); night(False)
 def deutsch():
     sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); w = words(); print(w); tour('de', [x for x in w if x.startswith('Vorschau')][-1], 'Neu'); sh('cmd locale set-app-locales ' + PKG + ' --locales en-US'); time.sleep(4)
 P = os.environ.get('PART')
-for f in dict(a=[empty, nocards, makes, opens, info, deletes, holds, keepall, watch, another, restarts, queue, removes], b=[cards, anna, eight, few, failed, failedpics, away, none, backs], c=[fill, short, big, dark, deutsch])[P]: step(f)
+for f in dict(a=[empty, nocards, makes, opens, info, deletes, holds, keepall, watch, another, restarts, switches, queue, removes], b=[cards, anna, eight, few, failed, failedpics, away, none, backs], c=[fill, short, big, dark, deutsch])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-5000:])
 SERVER.kill()

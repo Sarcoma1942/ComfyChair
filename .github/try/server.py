@@ -165,7 +165,7 @@ import numpy as np
 def views(count, w, h):
     """One scene seen from several sides: parts of a big picture, some of them the other way round"""
     big = art.scene(4, w * 3, h * 3); person = big.copy(); out = []
-    boxes = [(0, 0, 3, 3, 0), (1, .7, 1.1, 1.1, 0), (0, .5, 2, 2, 1), (.6, 1.8, 1.2, 1.2, 0), (1, 1, 2, 2, 1), (.3, 0, 1.4, 1.4, 0), (0, 1.5, 1.5, 1.5, 0), (0, 0, 2.2, 2.2, 1), (1.5, 0, 1.5, 1.5, 0), (1.3, 1.6, .8, .8, 1)]
+    boxes = [(0, 0, 3, 3, 0), (1, .7, 1.1, 1.1, 0), (0, .5, 2, 2, 1), (.6, 1.8, 1.2, 1.2, 0), (1, 1, 2, 2, 1), (.5, 1.2, 1.4, 1.4, 0), (0, 1.5, 1.5, 1.5, 0), (0, 0, 2.2, 2.2, 1), (1.5, 0, 1.5, 1.5, 0), (1.3, 1.6, .8, .8, 1)]
     for k in range(count):
         x, y, a, b, flip = boxes[k % 10]; im = big.crop((int(x * w), int(y * h), int((x + a) * w), int((y + b) * h))).resize((w + 24, h + 24))
         if k % 3 == 1: im = Image.fromarray((np.asarray(im) * np.array([1.0, .8, .65])).astype('uint8'))
@@ -290,7 +290,7 @@ async def view(r):
     if q['filename'].endswith('.txt'): return web.Response(text=NOTES)
     f = '/tmp/out/' + (q.get('subfolder', '') + '/' if q.get('subfolder') else '') + q['filename']
     if os.path.isfile(f): return web.FileResponse(f)
-    if 'comfychair_previews' in f or 'ComfyChair_video_' in f or 'scene' in f: return web.FileResponse(f) if os.path.exists(f) else web.Response(status=404)
+    if 'comfychair_angles' in f or 'comfychair_previews' in f or 'ComfyChair_video_' in f or 'scene' in f: return web.FileResponse(f) if os.path.exists(f) else web.Response(status=404)
     return web.FileResponse('/tmp/clip.mp4')
 J = web.json_response
 async def drop(r):
