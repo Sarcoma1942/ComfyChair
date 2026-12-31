@@ -2373,4 +2373,38 @@
     <plurals name="words">
         <item quantity="other">%d 个词</item>
     </plurals>
+    <string name="angles_tab">MiniMax</string>
+    <string name="angles_title">一个场景，多个角度</string>
+    <string name="angles_intro">MiniMax 会把你的场景拍成一段短视频，在不同角度之间切换，所以人物和地点保持不变。每个角度最清晰的瞬间会变成一张图片。</string>
+    <string name="angles_begin">选择角度</string>
+    <string name="angles_count">多少个角度</string>
+    <string name="angles_which">哪些角度</string>
+    <string name="angles_each">每个角度多久</string>
+    <string name="angles_each_about">时间长一些，MiniMax 切换得更干净，但制作也更久。一段视频最长 15 秒。</string>
+    <string name="angles_seconds">%1$s 秒</string>
+    <string name="angles_length">一段约 %1$d 秒的视频，尺寸与“创建”中的设置相同。</string>
+    <string name="angles_filming">正在制作视频…</string>
+    <string name="angles_looking">正在挑选每个角度最清晰的瞬间…</string>
+    <string name="angles_saving">正在以完整画质保存图片…</string>
+    <string name="angles_missing">这次 MiniMax 拍出了 %2$d 个角度中的 %1$d 个。再拍一次，或让每个角度久一点，也许能补齐。</string>
+    <string name="angles_watch">观看视频</string>
+    <string name="angles_another">再拍一次</string>
+    <string name="angles_keep_all">全部保留</string>
+    <string name="angles_kept_all">已全部放入图库</string>
+    <string name="angles_remove">删除这些角度</string>
+    <string name="angles_remove_text">图片和视频会从应用中删除。保留的图片仍在图库中，文件仍在电脑上。</string>
+    <string name="angles_unreadable">手机无法读取这段视频，请重试。</string>
+    <string name="angle_wide">全景</string>
+    <string name="angle_close">特写</string>
+    <string name="angle_side">侧面</string>
+    <string name="angle_low">仰视</string>
+    <string name="angle_behind">背面</string>
+    <string name="angle_high">俯视</string>
+    <string name="angle_corner">斜前方</string>
+    <string name="angle_far">远景</string>
+    <string name="angle_overhead">正上方</string>
+    <string name="angle_detail">细节</string>
+    <plurals name="angles_make">
+        <item quantity="other">制作 %d 个角度</item>
+    </plurals>
 </resources>

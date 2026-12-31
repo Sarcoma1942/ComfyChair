@@ -18,6 +18,14 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 367:** **Many angles of one scene, from a single MiniMax clip.**
+  - **Previews has a third page, MiniMax, next to Pictures.** Type an idea or use your cards, choose the angles, and MiniMax films your scene as one short clip that cuts from angle to angle. As it's all one clip, the people and the place stay the same.
+  - The app finds the sharpest moment of each angle and saves it as a picture in full quality. Tap one to see it big, sharpen it, edit it or animate it.
+  - Choose 4, 6, 8 or 10 angles, or pick your own: wide, close-up, from the side, from below, from behind, from above, front corner, far away, straight down and details. You also choose how long the clip stays at each.
+  - **Another take** films the same scene again with a new seed, and **Watch the clip** plays the clip itself.
+  - The pictures stay out of the Gallery until you hold one or tap **Keep all**.
+  - If MiniMax skips an angle, the app says how many it found. Longer at each angle usually helps.
+  - The sets are part of Backup & Restore.
 - **Build 364:** **Tags on LoRAs, and the Library's LoRAs in colour.**
   - **Tags:** hold or tap a LoRA and give it tags, with commas between them. When a prompt has one of those words, the app offers that LoRA just above it: **Add neon night**, "dances" is in your prompt. Tap to add it, or × to leave it out. It never adds one by itself, and only offers LoRAs made for the model you're using.
   - It works wherever you write a prompt: the board on Create and the Storyboard, Previews, the Test tab, Picture, Edit and Others, stories and adventures. Older video workflows with separate LoRA lists for high and low noise are left out.

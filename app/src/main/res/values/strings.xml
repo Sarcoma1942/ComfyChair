@@ -2469,4 +2469,39 @@
         <item quantity="one">%d word</item>
         <item quantity="other">%d words</item>
     </plurals>
+    <string name="angles_tab">MiniMax</string>
+    <string name="angles_title">One scene, many angles</string>
+    <string name="angles_intro">MiniMax films your scene as one short clip that cuts from angle to angle, so the people and the place stay the same. The sharpest moment of each angle becomes a picture.</string>
+    <string name="angles_begin">Choose the angles</string>
+    <string name="angles_count">How many angles</string>
+    <string name="angles_which">Which ones</string>
+    <string name="angles_each">How long at each</string>
+    <string name="angles_each_about">Longer gives MiniMax more time to cut cleanly, but takes longer to make. One clip can go up to 15 seconds.</string>
+    <string name="angles_seconds">%1$s s</string>
+    <string name="angles_length">One clip of about %1$d seconds, at the size set on Create.</string>
+    <string name="angles_filming">Making the clip…</string>
+    <string name="angles_looking">Picking the sharpest moment of each angle…</string>
+    <string name="angles_saving">Saving the pictures in full quality…</string>
+    <string name="angles_missing">MiniMax showed %1$d of the %2$d angles this time. Another take, or longer at each, may get the rest.</string>
+    <string name="angles_watch">Watch the clip</string>
+    <string name="angles_another">Another take</string>
+    <string name="angles_keep_all">Keep all</string>
+    <string name="angles_kept_all">All in your Gallery now</string>
+    <string name="angles_remove">Delete these angles</string>
+    <string name="angles_remove_text">The pictures and their clip are deleted from the app. Pictures you kept stay in the Gallery, and the files stay on your PC.</string>
+    <string name="angles_unreadable">Your phone couldn\'t read the clip. Try again.</string>
+    <string name="angle_wide">Wide</string>
+    <string name="angle_close">Close-up</string>
+    <string name="angle_side">From the side</string>
+    <string name="angle_low">From below</string>
+    <string name="angle_behind">From behind</string>
+    <string name="angle_high">From above</string>
+    <string name="angle_corner">Front corner</string>
+    <string name="angle_far">Far away</string>
+    <string name="angle_overhead">Straight down</string>
+    <string name="angle_detail">Details</string>
+    <plurals name="angles_make">
+        <item quantity="one">Make %d angle</item>
+        <item quantity="other">Make %d angles</item>
+    </plurals>
 </resources>

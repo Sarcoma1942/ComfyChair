@@ -142,7 +142,6 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
     val create by viewModel.uiState.collectAsState()
     val writing = SceneWriter.works.collectAsState().value[viewModel.writesFor]
     var starting by remember { mutableStateOf(false) }
-    val kinds: (Boolean) -> Unit = if (testing) PictureTester::showPictures else WallMaker::showPictures
     val asked by PreviewMaker.testAsked.collectAsState()
     LaunchedEffect(asked) {
         if (testing && asked) {
@@ -210,7 +209,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
             Text(stringResource(if (testing) R.string.test_none else R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (writing != null) WritingFirst(viewModel.writesFor, writing)
             else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(if (testing) R.string.test_new else R.string.preview_begin)) }
-            PreviewKinds(pictures = false, onChange = kinds)
+            if (testing) PreviewKinds(pictures = false, onChange = PictureTester::showPictures) else PreviewPages(WallMaker.Page.CLIPS)
         }
         return
     }
@@ -282,7 +281,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                PreviewKinds(pictures = false, onChange = kinds)
+                if (testing) PreviewKinds(pictures = false, onChange = PictureTester::showPictures) else PreviewPages(WallMaker.Page.CLIPS)
                 if (writing != null) WritingFirst(viewModel.writesFor, writing)
                 else Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -348,11 +347,23 @@ internal fun Modifier.noteSwipes(swiped: BooleanArray): Modifier = pointerInput(
     }
 }
 
-/** Turns the Previews tab from tiny clips to walls of pictures and back; or another page, by [onChange]. */
+/** Turns a page of clips into its pictures and back. */
 @Composable
-internal fun PreviewKinds(pictures: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit = WallMaker::showPictures) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+internal fun PreviewKinds(pictures: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
     listOf(false to R.string.wall_clips, true to R.string.wall_pictures).forEachIndexed { i, (which, label) ->
         SegmentedButton(selected = pictures == which, onClick = { onChange(which) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
+    }
+}
+
+/** Turns the Previews tab from tiny clips to walls of pictures, or to one scene from many angles. */
+@Composable
+internal fun PreviewPages(page: WallMaker.Page, modifier: Modifier = Modifier) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+    val pages = listOf(WallMaker.Page.CLIPS to R.string.wall_clips, WallMaker.Page.PICTURES to R.string.wall_pictures, WallMaker.Page.ANGLES to R.string.angles_tab)
+    pages.forEachIndexed { i, (which, label) ->
+        // No tick: beside the wall's buttons there's only room for the names
+        SegmentedButton(selected = page == which, onClick = { WallMaker.open(which) }, shape = SegmentedButtonDefaults.itemShape(i, pages.size), icon = {}, contentPadding = PaddingValues(horizontal = 4.dp)) {
+            Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

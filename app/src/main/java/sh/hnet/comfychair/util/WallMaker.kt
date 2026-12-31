@@ -75,9 +75,11 @@ object WallMaker {
     val replaced: SharedFlow<Pair<String, WallPicture>> = _replaced.asSharedFlow()
     /** The same, small job to full one: what's on screen may still know a picture by the first */
     private val followed = ConcurrentHashMap<String, String>()
-    private val _pictures = MutableStateFlow(false)
-    /** Whether the Previews tab was last left on the pictures */
-    val pictures: StateFlow<Boolean> = _pictures.asStateFlow()
+    /** What the Previews tab can show */
+    enum class Page { CLIPS, PICTURES, ANGLES }
+    private val _page = MutableStateFlow(Page.CLIPS)
+    /** Where the Previews tab was last left */
+    val page: StateFlow<Page> = _page.asStateFlow()
 
     private lateinit var app: Context
     private var server: String? = null
@@ -98,7 +100,8 @@ object WallMaker {
             app = context.applicationContext
             runCatching { File(folder(), CHOICE).takeIf { it.exists() }?.let { JSONObject(it.readText()) } }.getOrNull()?.let { o ->
                 _across.value = o.optInt("across", 3).coerceIn(ACROSS.first(), ACROSS.last())
-                _pictures.value = o.optBoolean("pictures")
+                // Up to build 364 there were only the first two
+                _page.value = Page.entries.firstOrNull { it.name == o.optString("page") } ?: if (o.optBoolean("pictures")) Page.PICTURES else Page.CLIPS
                 _size.value = o.optDouble("size", SIZES.first()).takeIf { it in SIZES } ?: SIZES.first()
             }
         }
@@ -158,7 +161,7 @@ object WallMaker {
     private fun waiting(job: String): WallPicture? = find { it.waitsFor == job }
 
     private fun saveChoice() {
-        runCatching { File(folder(), CHOICE).writeText(JSONObject().put("across", _across.value).put("pictures", _pictures.value).put("size", _size.value).toString()) }
+        runCatching { File(folder(), CHOICE).writeText(JSONObject().put("across", _across.value).put("page", _page.value.name).put("size", _size.value).toString()) }
     }
 
     fun setAcross(across: Int) {
@@ -172,8 +175,8 @@ object WallMaker {
         saveChoice()
     }
 
-    fun showPictures(pictures: Boolean) {
-        _pictures.value = pictures
+    fun open(page: Page) {
+        _page.value = page
         saveChoice()
     }
 

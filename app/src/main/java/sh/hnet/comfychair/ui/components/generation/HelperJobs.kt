@@ -9,6 +9,7 @@ import sh.hnet.comfychair.R
 import sh.hnet.comfychair.model.Storyboard
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.FilmMaker
+import sh.hnet.comfychair.util.AngleMaker
 import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.PreviewMaker
 import sh.hnet.comfychair.util.StoryMaker
@@ -31,16 +32,18 @@ fun rememberHelperJobs(): Map<String, String> {
     val previews by PreviewMaker.sets.collectAsState()
     val walls by WallMaker.walls.collectAsState()
     val tests by PictureTester.tests.collectAsState()
+    val angles by AngleMaker.sets.collectAsState()
     val wall = stringResource(R.string.queue_wall)
     val tiny = stringResource(R.string.queue_preview)
     val film = stringResource(R.string.queue_film)
     val writes = stringResource(R.string.queue_writing)
     val watches = stringResource(R.string.queue_watching)
-    return remember(boards, writing, watched, checks, stories, previews, walls, tests, wall, tiny, film, writes, watches) {
+    return remember(boards, writing, watched, checks, stories, previews, walls, tests, angles, wall, tiny, film, writes, watches) {
         buildMap {
             PreviewMaker.jobs(previews).forEach { (id, title) -> put(id, tiny.format(title)) }
             WallMaker.jobs(walls).forEach { (id, prompt) -> put(id, wall.format(prompt.take(60))) }
             PictureTester.jobs(tests).forEach { (id, title) -> put(id, wall.format(title)) }
+            AngleMaker.jobs(angles).forEach { (id, title) -> put(id, wall.format(title)) }
             checks.values.filter { it.busy }.forEach { check -> check.promptId?.let { put(it, watches) } }
             watched.forEach { item -> item.promptId?.let { put(it, watches) } }
             writing.filter { it.running }.forEach { job -> job.promptId?.let { put(it, writes) } }

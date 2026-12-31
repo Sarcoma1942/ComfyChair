@@ -415,6 +415,8 @@ fun MainNavHost(
     remember { sh.hnet.comfychair.util.PreviewMaker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.WallMaker.ensureLoaded(context) }
     remember { sh.hnet.comfychair.util.PictureTester.ensureLoaded(context) }
+    remember { sh.hnet.comfychair.util.AngleMaker.ensureLoaded(context) }
+    val angleSets by sh.hnet.comfychair.util.AngleMaker.sets.collectAsState()
     val pictureTests by sh.hnet.comfychair.util.PictureTester.tests.collectAsState()
     val previewSets by sh.hnet.comfychair.util.PreviewMaker.sets.collectAsState()
     // So do the answers about a story
@@ -433,6 +435,7 @@ fun MainNavHost(
                 if (sh.hnet.comfychair.util.PreviewMaker.hasJobs()) sh.hnet.comfychair.util.PreviewMaker.refresh()
                 if (sh.hnet.comfychair.util.WallMaker.hasJobs()) sh.hnet.comfychair.util.WallMaker.refresh()
                 if (sh.hnet.comfychair.util.PictureTester.hasJobs()) sh.hnet.comfychair.util.PictureTester.refresh()
+                if (sh.hnet.comfychair.util.AngleMaker.hasJobs()) sh.hnet.comfychair.util.AngleMaker.refresh()
                 FilmMaker.watchUnseen()
                 sh.hnet.comfychair.util.Tonight.nudge()
                 if (sh.hnet.comfychair.util.ClipChecker.hasJobs()) sh.hnet.comfychair.util.ClipChecker.refresh()
@@ -540,7 +543,7 @@ fun MainNavHost(
             inSettings = isSettingsRoute(currentRoute),
             jobs = mapOf(
                 MainTab.CREATE to ownJobsPerTab.filterKeys { it != OutputTab.STORY }.values.sum(),
-                MainTab.PREVIEWS to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets.filterNot { it.compared }).size,
+                MainTab.PREVIEWS to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets.filterNot { it.compared }).size + sh.hnet.comfychair.util.AngleMaker.jobs(angleSets).size,
                 MainTab.TEST to sh.hnet.comfychair.util.PreviewMaker.jobs(previewSets.filter { it.compared }).size + sh.hnet.comfychair.util.PictureTester.jobs(pictureTests).size,
                 MainTab.FILMS to (ownJobsPerTab[OutputTab.STORY] ?: 0) + storyboards.sumOf { board -> board.scenes.flatMap { scene -> scene.tries.map { it.promptId } + scene.promptId }.filterNotNull().distinct().size },
                 MainTab.LIBRARY to watched.count { it.promptId != null }
@@ -676,12 +679,16 @@ fun MainNavHost(
                                     })
                                 }
                                 composable(MainRoute.Previews.route) {
-                                    val pictures by sh.hnet.comfychair.util.WallMaker.pictures.collectAsState()
-                                    if (pictures) sh.hnet.comfychair.ui.screens.PictureWallScreen(generationViewModel, textToImageViewModel)
-                                    else sh.hnet.comfychair.ui.screens.PreviewsScreen(referenceToVideoViewModel, onCards = {
+                                    val page by sh.hnet.comfychair.util.WallMaker.page.collectAsState()
+                                    val toCards = {
                                         setEditing(false)
                                         navController.navigateToScreen(MainRoute.ReferenceToVideo)
-                                    })
+                                    }
+                                    when (page) {
+                                        sh.hnet.comfychair.util.WallMaker.Page.PICTURES -> sh.hnet.comfychair.ui.screens.PictureWallScreen(generationViewModel, textToImageViewModel)
+                                        sh.hnet.comfychair.util.WallMaker.Page.ANGLES -> sh.hnet.comfychair.ui.screens.AnglesScreen(referenceToVideoViewModel, onCards = toCards)
+                                        sh.hnet.comfychair.util.WallMaker.Page.CLIPS -> sh.hnet.comfychair.ui.screens.PreviewsScreen(referenceToVideoViewModel, onCards = toCards)
+                                    }
                                 }
                                 composable(MainRoute.Test.route) {
                                     sh.hnet.comfychair.ui.screens.TestScreen(generationViewModel, referenceToVideoViewModel, textToImageViewModel, onCards = {

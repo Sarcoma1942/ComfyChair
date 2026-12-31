@@ -108,6 +108,7 @@ import sh.hnet.comfychair.ui.components.shared.CircleArrowButton
 import sh.hnet.comfychair.ui.components.viewerSwipeToDismiss
 import sh.hnet.comfychair.util.AppErrors
 import sh.hnet.comfychair.util.MediaExport
+import sh.hnet.comfychair.util.AngleMaker
 import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.WallMaker
 import sh.hnet.comfychair.viewmodel.MediaViewerEvent
@@ -563,7 +564,8 @@ fun MediaViewerScreen(
             WallMaker.replaced.collect { (job, full) -> viewModel.replace(job, MediaViewerItem(full.promptId.orEmpty(), full.file.orEmpty(), full.folder, full.type, isVideo = false)) }
         }
         val ofTest = uiState.currentItem?.promptId?.let(PictureTester::ofJob)
-        val keep = ofWall?.promptId?.let { job -> { WallMaker.keep(job) } } ?: ofTest?.promptId?.let { job -> { PictureTester.keep(job) } }
+        val ofAngles = uiState.currentItem?.promptId?.let(AngleMaker::ofJob)
+        val keep = ofAngles?.let { one -> { AngleMaker.keep(one.id) } } ?: ofWall?.promptId?.let { job -> { WallMaker.keep(job) } } ?: ofTest?.promptId?.let { job -> { PictureTester.keep(job) } }
         if (videoActions) MediaActionsSheet(
             mediaActionGroups(
                 isVideo = currentIsVideo,
@@ -573,7 +575,7 @@ fun MediaViewerScreen(
                 onSaveFrame = if (currentIsVideo) saveFrame else null,
                 onShare = { viewModel.shareCurrentItem() },
                 onKeep = keep?.let { { AppErrors.notify(context, if (it()) R.string.wall_kept else R.string.wall_unkept) } },
-                kept = ofWall?.kept == true || ofTest?.kept == true,
+                kept = ofWall?.kept == true || ofTest?.kept == true || ofAngles?.kept == true,
                 onInfo = { showMetadataSheet = true },
                 onFileStats = { showFileStats = true },
                 onDelete = delete
@@ -592,8 +594,8 @@ fun MediaViewerScreen(
                 .padding(bottom = toolbarBottomPadding)
                 .onSizeChanged { bottomControlsHeight = it.height }
         ) {
-            // Which of a test this is, as one swipes from one to the next
-            uiState.currentItem?.promptId?.let(PictureTester::nameOf)?.let { name ->
+            // Which of a test or which angle this is, as one swipes from one to the next
+            (ofAngles?.let { stringResource(angleName(it.angle)) } ?: uiState.currentItem?.promptId?.let(PictureTester::nameOf))?.let { name ->
                 Text(
                     name, style = MaterialTheme.typography.labelLarge, color = Color.White,
                     modifier = Modifier
