@@ -173,6 +173,7 @@ def views(count, w, h):
         out.append(im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im)
     return out
 FRAMES = {}
+key_seen = []
 async def angles(pid, g, prefix):
     lost = [(n, k, v) for n, d in g.items() for k, v in d['inputs'].items() if isinstance(v, list) and len(v) == 2 and isinstance(v[1], int) and str(v[0]) not in g]
     if lost: print('LOST LINKS', lost, flush=True)
@@ -186,10 +187,17 @@ async def angles(pid, g, prefix):
         if pid not in pending: print('GONE', prefix, flush=True); return
         await say('execution_start', prompt_id=pid)
         n = next(k for k, v in g.items() if v['class_type'] == 'SamplerCustomAdvanced')
+        slow = not pics and os.path.exists('/tmp/slow')
+        if slow: os.remove('/tmp/slow')
+        if not pics:
+            load = next(k for k, v in g.items() if v['class_type'] == 'UNETLoader')
+            if key_seen: await say('execution_cached', nodes=[load], prompt_id=pid)
+            else: await say('executing', node=load, prompt_id=pid); await asyncio.sleep(6)
+            key_seen.append(key); await say('executing', node=n, prompt_id=pid)
         for i in range(1, 4 if pics else 11):
-            await asyncio.sleep(1)
+            await asyncio.sleep(2 if slow else 1)
             if pid not in pending: print('STOPPED', prefix, flush=True); return
-            if not pics: await say('progress', value=i, max=10, prompt_id=pid, node=n)
+            if not pics: await say('progress', value=i, max=60 if slow else 10, prompt_id=pid, node=n)
         flag = '/tmp/failpics' if pics else '/tmp/failclip'
         if os.path.exists(flag):
             os.remove(flag); pending.remove(pid); print('ANGLES FAILED', prefix, flush=True)
@@ -214,7 +222,7 @@ async def angles(pid, g, prefix):
                 fs.append((s, sharp, im if sharp else im.filter(ImageFilter.GaussianBlur(1.6))))
             FRAMES[key] = fs; out_f = f'/tmp/out/comfychair_angles/{key}_00001_.mp4'
             def make(): subprocess.run(f'ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r 24 -i - -pix_fmt yuv420p -c:v libx264 -preset veryfast -crf 16 {out_f}', shell=True, input=b''.join(x[2].tobytes() for x in fs))
-            await asyncio.to_thread(make); print('CUT AT', cuts, 'of', length, flush=True)
+            await say('executing', node=next(k for k, v in g.items() if v['class_type'].startswith('VAEDecode')), prompt_id=pid); await asyncio.to_thread(make); await asyncio.sleep(2); print('CUT AT', cuts, 'of', length, flush=True)
             n = next(k for k, v in g.items() if v['class_type'] == 'SaveVideo'); out = {n: dict(images=[dict(filename=key + '_00001_.mp4', subfolder='comfychair_angles', type='output')], animated=[True])}
         pending.remove(pid); history[pid] = dict(prompt=[1, pid, g, {}, []], outputs=out, status=dict(status_str='success', completed=True, messages=[]))
         await say('execution_success', prompt_id=pid); await say('status', status=dict(exec_info=dict(queue_remaining=len(pending))))

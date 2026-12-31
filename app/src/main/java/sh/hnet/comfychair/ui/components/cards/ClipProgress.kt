@@ -41,8 +41,12 @@ fun rememberFilmClock(boards: List<Storyboard>): FilmClock.Reading? {
 
 /** How long it still takes and when it's ready, in words; null while that can't be told. */
 @Composable
-fun timeLeft(reading: FilmClock.Reading?): String? {
-    val left = reading?.left ?: return null
+fun timeLeft(reading: FilmClock.Reading?): String? = timeLeft(reading?.left)
+
+/** The same for so many seconds [left]. */
+@Composable
+fun timeLeft(left: Int?): String? {
+    if (left == null) return null
     val minutes = (left + 59) / 60
     val ready = DateFormat.getTimeFormat(LocalContext.current).format(Date(System.currentTimeMillis() + left * 1000L))
     return when {

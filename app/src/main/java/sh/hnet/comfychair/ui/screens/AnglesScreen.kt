@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import java.math.BigDecimal
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.hnet.comfychair.R
@@ -89,6 +90,7 @@ import sh.hnet.comfychair.ui.components.DockToolsOf
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
 import sh.hnet.comfychair.ui.components.cards.ClipSource
+import sh.hnet.comfychair.ui.components.cards.timeLeft
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.ui.components.mediaOrigin
@@ -156,7 +158,6 @@ fun AnglesScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
     val sets by AngleMaker.sets.collectAsState()
     val openId by AngleMaker.openId.collectAsState()
     val across by AngleMaker.across.collectAsState()
-    val progress by AngleMaker.progress.collectAsState()
     val viewer = LocalMediaViewer.current
     val set = sets.firstOrNull { it.id == openId } ?: sets.firstOrNull()
     var starting by remember { mutableStateOf(false) }
@@ -192,9 +193,7 @@ fun AnglesScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
                         Text(stringResource(R.string.button_retry), modifier = Modifier.padding(start = 6.dp))
                     }
                 } else if (set.busy) {
-                    Text(stringResource(if (!set.clip) R.string.angles_filming else if (!set.looked) R.string.angles_looking else R.string.angles_saving), style = MaterialTheme.typography.bodySmall)
-                    val done = progress?.takeIf { !set.clip && it.first == set.job }?.second
-                    if (done == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth())
+                    AngleClock(set)
                 } else Text(
                     if (set.found < set.choice.angles.size) stringResource(R.string.angles_missing, set.found, set.choice.angles.size) else stringResource(R.string.wall_hint),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -243,6 +242,26 @@ fun AnglesScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
         onDismiss = { removing = false },
         destructive = true
     )
+}
+
+/** What's being done for [set], how much of it is done and how long the rest takes. */
+@Composable
+private fun AngleClock(set: AngleSet) {
+    val reading by produceState<AngleMaker.Reading?>(null, set) {
+        while (true) {
+            value = AngleMaker.read(set)
+            delay(1000)
+        }
+    }
+    val now = reading
+    if (now?.waiting == true) return Text(stringResource(R.string.clock_waiting), style = MaterialTheme.typography.bodySmall)
+    val done = now?.done ?: 0f
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(if (!set.clip) R.string.angles_filming else if (!set.looked) R.string.angles_looking else R.string.angles_saving), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.clock_percent, (done * 100).toInt()), style = MaterialTheme.typography.labelLarge)
+    }
+    LinearProgressIndicator(progress = { done }, modifier = Modifier.fillMaxWidth())
+    Text(timeLeft(now?.left) ?: stringResource(if (set.clip) R.string.clock_nearly else R.string.clock_soon), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** What's to be seen from which angles, before the clip is made. */

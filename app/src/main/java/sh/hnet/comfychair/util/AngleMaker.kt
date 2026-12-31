@@ -3,7 +3,6 @@ package sh.hnet.comfychair.util
 import android.content.Context
 import android.graphics.Bitmap
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -30,7 +29,7 @@ import sh.hnet.comfychair.model.AnglePicture
 import sh.hnet.comfychair.model.AngleSet
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.FrameLook
-import sh.hnet.comfychair.model.PreviewGraph
+import sh.hnet.comfychair.model.JobClock
 import sh.hnet.comfychair.repository.GalleryRepository
 import sh.hnet.comfychair.storage.KeptGallery
 import sh.hnet.comfychair.viewmodel.GalleryItem
@@ -43,6 +42,11 @@ import sh.hnet.comfychair.viewmodel.GalleryItem
 object AngleMaker {
     const val DIR = "angles"
     private const val CHOICE = "choice.json"
+    private const val TIMES = "times.json"
+    /** How long it takes from a clip to its pictures, for each of them */
+    private const val PICTURES = "pictures"
+    /** How much of the bar the clip has; the pictures are quick after that */
+    private const val CLIP_PART = 0.95f
     private const val TAG = "AngleMaker"
     private const val MAX_SEED = 999_999_999_999
     /** What the pictures are called in place of a job: they have one between them, and each is kept and deleted by itself */
@@ -62,16 +66,18 @@ object AngleMaker {
     val choice: StateFlow<AngleChoice> = _choice.asStateFlow()
     private val _across = MutableStateFlow(2)
     val across: StateFlow<Int> = _across.asStateFlow()
-    private val _progress = MutableStateFlow<Pair<String, Float>?>(null)
-    /** The clip's job that's being made, and how much of its steps is done */
-    val progress: StateFlow<Pair<String, Float>?> = _progress.asStateFlow()
 
     private lateinit var app: Context
     private var server: String? = null
     private val refreshing = Mutex()
     private val looking = Mutex()
-    /** The node each clip's job spends its time in */
-    private val samplers = ConcurrentHashMap<String, String>()
+    /** How far each clip's job is. All of these are only touched in a [timed] block. */
+    private val clocks = HashMap<String, JobClock>()
+    private val times = HashMap<String, Double>()
+    /** Jobs that wait for others on the server */
+    private var waiting: Set<String> = emptySet()
+    /** When the clip of each set had come, which its pictures are still made of */
+    private val clipCame = HashMap<String, Long>()
 
     @Synchronized
     fun ensureLoaded(context: Context) {
@@ -81,6 +87,7 @@ object AngleMaker {
                 _across.value = o.optInt("across", 2).coerceIn(WallMaker.ACROSS.first(), WallMaker.ACROSS.last())
                 _choice.value = AngleChoice.fromJson(o)
             }
+            runCatching { JSONObject(File(folder(), TIMES).readText()) }.getOrNull()?.let { o -> timed { o.keys().forEach { key -> o.optDouble(key).takeIf { it >= 0 }?.let { times[key] = it } } } }
         }
         val now = ConnectionManager.currentServerId
         if (now == null || now == server) return
@@ -186,11 +193,15 @@ object AngleMaker {
         }
         if (find(set.id) == null) return sent?.let { VideoWatcher.cancelOnServer(it) } ?: Unit
         if (sent == null) return fail(set.id, error ?: app.getString(R.string.test_not_sent))
-        if (!set.clip) PreviewGraph.samplerOf(job!!)?.let { samplers[sent] = it }
+        if (!set.clip) AngleGraph.sent(job!!)?.let { nodes -> timed { clocks.getOrPut(sent) { clockOf(set.id, nodes) } } }
         changeSet(set.id) { it.copy(job = sent) }
     }
 
-    private fun fail(id: String, error: String?) = changeSet(id) { it.copy(job = null, error = error?.ifBlank { null } ?: app.getString(R.string.wall_error)) }
+    private fun fail(id: String, error: String?) {
+        // How long the pictures take can't be told by one that went wrong
+        timed { clipCame.remove(id) }
+        changeSet(id) { it.copy(job = null, error = error?.ifBlank { null } ?: app.getString(R.string.wall_error)) }
+    }
 
     /** Finds the angles in the clip of the set [id], and has them saved. One clip at a time, as its frames take room. */
     private suspend fun look(id: String) = looking.withLock {
@@ -240,11 +251,44 @@ object AngleMaker {
     fun heard(type: String, data: JSONObject?) {
         val job = data?.optString("prompt_id").orEmpty().ifEmpty { return }
         when (type) {
-            "progress" -> {
-                val max = data?.optInt("max") ?: 0
-                if (max > 0 && samplers[job].let { it != null && it == data?.optString("node") }) _progress.value = job to ((data?.optInt("value") ?: 0).toFloat() / max).coerceIn(0f, 1f)
+            "executing", "progress", "execution_cached" -> timed {
+                val clock = clocks[job] ?: return@timed
+                val now = System.currentTimeMillis()
+                val node = if (data == null || data.isNull("node")) null else data.optString("node").ifEmpty { null }
+                when (type) {
+                    "executing" -> clock.at(node, now)
+                    "progress" -> clock.step(node, data?.optInt("value") ?: 0, data?.optInt("max") ?: 0, now)
+                    else -> clock.cached((data?.optJSONArray("nodes") ?: JSONArray()).let { a -> (0 until a.length()).map(a::optString) })
+                }
             }
             "execution_success", "execution_error", "execution_interrupted" -> if (_sets.value.any { it.job == job }) scope.launch { refresh() }
+        }
+    }
+
+    private inline fun <T> timed(block: () -> T): T = synchronized(clocks, block)
+
+    private fun clockOf(set: String, nodes: JSONObject) = JobClock(nodes, mapOf(set to AngleGraph.size(nodes)), times, set)
+
+    private fun saveTimes() = timed { runCatching { File(folder(), TIMES).writeText(JSONObject(times.toMap()).toString()) } }
+
+    /** The connection was away for a while. */
+    fun lost() = timed { clocks.values.forEach(JobClock::lost) }
+
+    /** How far a set is: how much of it is [done], 0 to 1, and the seconds [left]; each null when it can't be told. */
+    class Reading(val waiting: Boolean, val done: Float?, val left: Int?)
+
+    /** How far [set] is right now. */
+    fun read(set: AngleSet): Reading = timed {
+        val now = System.currentTimeMillis()
+        val clock = set.job?.let(clocks::get)
+        if (!set.clip) {
+            val after = (times[PICTURES] ?: 0.0) * set.choice.angles.size
+            Reading(set.job in waiting && clock?.heard != true, clock?.done(set.id, now)?.times(CLIP_PART), clock?.left(listOf(set.id), now)?.plus(after)?.toInt())
+        } else {
+            val all = times[PICTURES]?.times(set.choice.angles.size)
+            val gone = clipCame[set.id]?.let { (now - it) / 1000.0 }
+            if (all == null || gone == null || all <= 0) Reading(false, CLIP_PART, null)
+            else Reading(false, CLIP_PART + (0.99f - CLIP_PART) * (gone / all).coerceIn(0.0, 1.0).toFloat(), (all - gone).coerceAtLeast(1.0).toInt())
         }
     }
 
@@ -258,6 +302,16 @@ object AngleMaker {
             val busy = listOf("queue_running", "queue_pending").flatMap { key ->
                 queue.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONArray(it)?.optString(1) } }.orEmpty()
             }.toSet()
+            timed {
+                waiting = queue.optJSONArray("queue_pending")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONArray(it)?.optString(1) } }.orEmpty().toSet()
+                // From before the app was started again
+                for (key in listOf("queue_running", "queue_pending")) queue.optJSONArray(key)?.let { a ->
+                    (0 until a.length()).mapNotNull(a::optJSONArray).forEach { entry ->
+                        val set = out.firstOrNull { it.job == entry.optString(1) && !it.clip } ?: return@forEach
+                        entry.optJSONObject(2)?.let { nodes -> clocks.getOrPut(entry.optString(1)) { clockOf(set.id, nodes) } }
+                    }
+                }
+            }
             for (set in out) {
                 val job = set.job ?: continue
                 if (job in busy) continue
@@ -265,7 +319,8 @@ object AngleMaker {
                 val entry = history.optJSONObject(job)
                 val done = if (set.clip) takePictures(set, job, entry) else takeClip(client, set)
                 if (find(set.id)?.job != job) continue
-                samplers.remove(job)
+                timed { clocks.remove(job) }
+                saveTimes()
                 if (done) {
                     // The Gallery doesn't show these
                     suspendCancellableCoroutine { c -> client.deleteHistoryItem(job) { if (c.isActive) c.resume(Unit) } }
@@ -286,6 +341,7 @@ object AngleMaker {
         }?.takeIf(FilmGraph::isWhole) ?: return false
         if (find(set.id) == null) return true
         clip(set).writeBytes(bytes)
+        timed { clipCame[set.id] = System.currentTimeMillis() }
         changeSet(set.id) { it.copy(clip = true) }
         return true
     }
@@ -295,6 +351,7 @@ object AngleMaker {
         val made = GenerationOutputs.parse(entry?.optJSONObject("outputs") ?: JSONObject(), job).filter { !it.isVideo }.sortedBy { it.filename }
         if (made.size < set.pictures.size) return false
         val time = System.currentTimeMillis()
+        timed { clipCame.remove(set.id)?.let { times[PICTURES] = (time - it) / 1000.0 / set.choice.angles.size } }
         val by = set.pictures.map { it.id }.zip(made).toMap()
         changeSet(set.id) { now -> now.copy(pictures = now.pictures.map { p -> by[p.id]?.let { p.copy(file = it.filename, folder = it.subfolder, type = it.type, time = time) } ?: p }) }
         return true

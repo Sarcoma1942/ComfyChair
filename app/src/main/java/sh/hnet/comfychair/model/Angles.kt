@@ -70,9 +70,9 @@ data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seco
         private const val SHORTEST = 124
         private const val LONGEST = 362
         private const val STEP = 17
-        /** As many as fit in the longest clip, a second each */
-        const val MOST = 15
-        val COUNTS = listOf(4, 6, 8, 10, 12, MOST)
+        /** More would have to go by too quickly */
+        const val MOST = 10
+        val COUNTS = listOf(4, 6, 8, MOST)
         val SECONDS = listOf(1.0, 1.5, 2.0, 3.0)
 
         fun fits(seconds: Double, angles: Int): Boolean = seconds * angles * ClipLength.H3_FPS <= LONGEST
@@ -230,6 +230,19 @@ object AngleGraph {
         nodes.put("angle_save", node("SaveImage", JSONObject().put("images", nodes.inputs(video).getJSONArray("images")).put("filename_prefix", "${AngleGraph.FOLDER}/${set.id}_p")))
         nodes.ids().filter { it != "angle_save" && nodes.type(it).let { type -> type.startsWith("Save") || type.startsWith("Preview") } }.forEach(nodes::remove)
         root.toString()
+    }
+
+    /** The nodes of a job as the server knows them, by [job] as it's sent. */
+    fun sent(job: String): JSONObject? = runCatching { with(PreviewGraph) { JSONObject(job).nodes() } }.getOrNull()
+
+    /** How much there is to make of the clip in [nodes]: its seconds, times its megapixels where they can be told. */
+    fun size(nodes: JSONObject): Double = with(PreviewGraph) {
+        val scene = nodes.ids().firstOrNull { nodes.optJSONObject(it)?.optJSONObject("inputs")?.has("length") == true && nodes.type(it).startsWith("MiniMaxH3") }?.let { nodes.inputs(it) }
+        val seconds = (scene?.opt("length") as? Number)?.toDouble()?.div(ClipLength.H3_FPS) ?: 1.0
+        val width = (scene?.opt("width") as? Number)?.toDouble()
+        val height = (scene?.opt("height") as? Number)?.toDouble()
+        val pixels = nodes.ids().firstNotNullOfOrNull { (nodes.optJSONObject(it)?.optJSONObject("inputs")?.opt("megapixels") as? Number)?.toDouble()?.takeIf { mp -> mp > 0 } }
+        seconds * (if (width != null && height != null) width * height / 1_000_000 else pixels ?: 1.0)
     }
 
     /** Whoever took the first thing [from] gives takes [to] instead. */

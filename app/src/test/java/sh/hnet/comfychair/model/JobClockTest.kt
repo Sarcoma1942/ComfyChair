@@ -89,4 +89,32 @@ class JobClockTest {
         clock.step("zzz", 1, 2, 1041 * s)
         assertNull(JobClock(JSONObject(), seconds, times).done("a", 0))
     }
+
+    @Test
+    fun aJobOfOneClip() {
+        val job = JSONObject("""{"9": {"class_type": "UNETLoader", "inputs": {}}, "2": {"class_type": "SamplerCustomAdvanced", "inputs": {"model": ["9", 0]}},
+            "3": {"class_type": "VAEDecode", "inputs": {"samples": ["2", 0]}}, "4": {"class_type": "SaveVideo", "inputs": {"video": ["3", 0], "filename_prefix": "comfychair_angles/x"}}}""")
+        val times = HashMap<String, Double>()
+        val clock = JobClock(job, mapOf("x" to 9.0), times, "x")
+        clock.at("9", 0)
+        assertNull(clock.left(listOf("x"), 1 * s))
+        clock.at("2", 20 * s)
+        for (i in 1..10) clock.step("2", i, 10, (20 + i * 9) * s)
+        assertTrue(clock.done("x", 110 * s)!! > 0.8f)
+        clock.at("3", 110 * s)
+        clock.at("4", 119 * s)
+        clock.at(null, 120 * s)
+        assertEquals(10.0, times.getValue("SamplerCustomAdvanced@2"), 0.01)
+        assertEquals(20.0, times.getValue("UNETLoader@9"), 0.01)
+        // The next one is told from the start: loading as before, and half the clip half the time
+        val next = JobClock(job, mapOf("x" to 4.5), times, "x")
+        next.at("9", 0)
+        assertEquals(20.0 + 45 + 4.5 + 1, next.left(listOf("x"), 0)!!, 0.6)
+        // Loaded already
+        val third = JobClock(job, mapOf("x" to 9.0), times, "x")
+        third.cached(listOf("9"))
+        third.at("2", 0)
+        assertEquals(100.0, third.left(listOf("x"), 0)!!, 0.6)
+        assertEquals(0.45f, third.done("x", 45 * s)!!, 0.03f)
+    }
 }

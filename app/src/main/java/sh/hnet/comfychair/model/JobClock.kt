@@ -9,8 +9,9 @@ import org.json.JSONObject
  *
  * @param seconds How long each clip is to be, by its take: a longer one takes longer to make
  * @param times How long nodes take for each second of a clip, by [key]; kept up to date here
+ * @param single The job makes a single clip, which goes by this name; [seconds] then has how much there's to make of it
  */
-class JobClock(graph: JSONObject, private val seconds: Map<String, Int>, private val times: MutableMap<String, Double>) {
+class JobClock(graph: JSONObject, private val seconds: Map<String, Number>, private val times: MutableMap<String, Double>, private val single: String? = null) {
     private class Node(val type: String, val from: List<String>, val scene: String)
 
     private val nodes: Map<String, Node> = graph.keys().asSequence().mapNotNull { id ->
@@ -21,7 +22,7 @@ class JobClock(graph: JSONObject, private val seconds: Map<String, Int>, private
     }.toMap()
 
     /** The nodes' prefix of each take's scene, in the order they're made */
-    private val scenes: Map<String, String> = nodes.entries.filter { it.value.type == "SaveVideo" }.mapNotNull { (id, node) ->
+    private val scenes: Map<String, String> = if (single != null) mapOf(single to "") else nodes.entries.filter { it.value.type == "SaveVideo" }.mapNotNull { (id, node) ->
         graph.getJSONObject(id).optJSONObject("inputs")?.optString("filename_prefix").orEmpty().takeIf { it.startsWith(FilmGraph.CLIP_PREFIX) }?.let { it.removePrefix(FilmGraph.CLIP_PREFIX) to node.scene }
     }.sortedBy { (_, scene) -> scene.filter(Char::isDigit).toIntOrNull() ?: 0 }.toMap()
 
@@ -31,6 +32,8 @@ class JobClock(graph: JSONObject, private val seconds: Map<String, Int>, private
     val heard: Boolean get() = current != null || done.isNotEmpty()
 
     private val done = HashSet<String>()
+    /** There before the job began: no part of how far it is */
+    private val before = HashSet<String>()
     private var current: String? = null
     private var began = 0L
     /** It was seen to begin, and nothing was missed since */
@@ -43,6 +46,7 @@ class JobClock(graph: JSONObject, private val seconds: Map<String, Int>, private
     /** These are there already, from before. */
     fun cached(ids: Collection<String>) {
         done += ids.filter(nodes::containsKey)
+        if (single != null) before += ids
     }
 
     /** The server is at the node [id] now, and has just begun it if that was [seen]; null when it's through with all of them. */
@@ -93,9 +97,12 @@ class JobClock(graph: JSONObject, private val seconds: Map<String, Int>, private
         whole = false
     }
 
-    private fun length(id: String): Double = nodes.getValue(id).scene.let { scene -> scenes.entries.firstOrNull { it.value == scene }?.let { seconds[it.key] } }?.toDouble() ?: 1.0
+    private fun length(id: String): Double = if (single != null) {
+        // What's loaded and read first is the same for every clip
+        if (weight(id) >= 8) seconds[single]?.toDouble() ?: 1.0 else 1.0
+    } else nodes.getValue(id).scene.let { scene -> scenes.entries.firstOrNull { it.value == scene }?.let { seconds[it.key] } }?.toDouble() ?: 1.0
 
-    private fun key(id: String): String = nodes.getValue(id).let { it.type + if (it.scene.isEmpty()) "" else ":" + id.removePrefix(it.scene) }
+    private fun key(id: String): String = if (single != null) nodes.getValue(id).type + "@" + id else nodes.getValue(id).let { it.type + if (it.scene.isEmpty()) "" else ":" + id.removePrefix(it.scene) }
 
     /** How long a step takes at the moment, in seconds; null until two were heard of */
     private fun pace(): Double? {
@@ -150,7 +157,7 @@ class JobClock(graph: JSONObject, private val seconds: Map<String, Int>, private
     /** How much of the clip [take] is done, 0 to 1; null while nothing is known. */
     fun done(take: String, now: Long): Float? {
         if (!heard) return null
-        val ids = of(take).ifEmpty { return null }
+        val ids = of(take).filter { it !in before }.ifEmpty { return null }
         val lengths = lengths(ids, now) ?: ids.associateWith(::weight)
         val all = lengths.values.sum()
         val there = ids.sumOf { id -> if (id == current) lengths.getValue(id) * part(id, now) else if (id in done) lengths.getValue(id) else 0.0 }
@@ -164,6 +171,7 @@ class JobClock(graph: JSONObject, private val seconds: Map<String, Int>, private
     /** How many seconds it takes until the clips [wanted] of it are made and the job is over; null while that isn't known. */
     fun left(wanted: Collection<String>, now: Long): Double? {
         val clips = wanted.filter { it in scenes }.map { left(of(it), now) ?: return null }
+        if (single != null) return clips.sum()
         // The looks at the clips, after all of them
         val after = nodes.filter { it.value.scene.isEmpty() }.keys.filter { it !in done }.sumOf { id -> (times[key(id)] ?: 0.0) * if (id == current) 1 - part(id, now) else 1.0 }
         return clips.sum() + after

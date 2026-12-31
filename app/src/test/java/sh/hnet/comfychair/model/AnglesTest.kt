@@ -20,7 +20,6 @@ class AnglesTest {
             assertTrue(it.frames <= 362 && it.frames >= n * it.each * 24)
         }
         assertEquals(1.5, AngleChoice(Angle.entries.take(10), 3.0).each, 0.0)
-        assertEquals(1.0, AngleChoice(Angle.entries.take(AngleChoice.MOST), 3.0).each, 0.0)
     }
 
     @Test
