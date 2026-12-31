@@ -18,6 +18,12 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 363:** **A prompt helper and a word counter, for Test and Previews.** Type a rough idea, tap **Write it for SDXL** or **Write it for MiniMax H3**, and the Qwen on your PC writes it out the way that model likes it.
+  - **Pictures** (Previews > Pictures, and a new picture test): short phrases with the important things first, and a negative prompt to go with them. It goes by the model you've chosen. The little arrow beside the button changes that to Pony, Illustrious, or Flux, Qwen and others.
+  - **Clips** (Previews and Test): **New** now has **My cards | An idea**. An idea is written out as a whole scene, with what happens step by step, camera, light and sound. The people on Create can be in it. You can also skip the button: an idea you leave rough is written out by itself when the clips are made.
+  - **Back to my words** brings your own words back, **Write it again** has another go at them.
+  - **The word counter** is under every prompt, and says when it's a good length for the model or too long for it.
+  - The picture test has its negative prompt right there too, and it says so when CFG 1 makes that do nothing.
 - **Build 349:** **Test several LoRAs, each at several strengths.** On the Test tab, for clips and pictures, **Different LoRAs** has a new switch: **Each at several strengths**. Every LoRA you pick is made at each strength you tick, all with the same seed, with one without any for comparison.
   - It says how many that makes before you start.
   - They're shown LoRA by LoRA, with the strength on each one. The name and strength are under the picture when you open it.

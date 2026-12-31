@@ -111,6 +111,7 @@ import sh.hnet.comfychair.repository.GalleryRepository
 import sh.hnet.comfychair.storage.PromptHistoryStorage
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.LoraButton
+import sh.hnet.comfychair.ui.components.cards.PictureHelp
 import sh.hnet.comfychair.ui.components.config.singleWorkflowGroup
 import sh.hnet.comfychair.ui.components.config.toBottomSheetConfig
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
@@ -265,6 +266,7 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
                         Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.wall_send))
                     }
                 }
+                PictureHelp(state, viewModel, Modifier.padding(horizontal = 12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 8.dp)) {
                     Box(Modifier.weight(1f)) {
                         RecipeChips(state, viewModel, WorkflowIcons.default, singleWorkflowGroup(state.availableWorkflows, viewModel::onWorkflowChange))

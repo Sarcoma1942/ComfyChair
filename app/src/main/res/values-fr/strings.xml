@@ -2455,4 +2455,27 @@
     <string name="wall_large">En entier tout de suite</string>
     <string name="wall_growing">Création en entier…</string>
     <string name="wall_intro_small">Décris une image et la page se remplit de petites variantes rapides. Touche celle qui te plaît et ton PC la crée en entier. Continue à défiler et il en vient d\'autres.</string>
+
+    <!-- Prompt helper and word count -->
+    <string name="help_sentences">Flux, Qwen et autres</string>
+    <string name="help_pony">Pony (tags)</string>
+    <string name="help_illustrious">Illustrious (tags)</string>
+    <string name="help_write_for">L\'écrire pour %1$s</string>
+    <string name="help_writing">Rédaction de votre prompt…</string>
+    <string name="help_kind">Pour quoi il est écrit</string>
+    <string name="help_cfg">Avec un CFG de 1, le prompt négatif ne fait rien. Montez un peu le CFG, par exemple à 1,5, pour l\'utiliser.</string>
+    <string name="help_cards">Mes cartes</string>
+    <string name="help_idea">Une idée</string>
+    <string name="help_idea_hint">Que se passe-t-il dans le clip ?</string>
+    <string name="help_people">Avec %1$s de Créer</string>
+    <string name="help_old">Les personnes de Créer ont changé depuis la rédaction. Touchez Réécrire encore.</string>
+    <string name="words_good">bonne longueur pour %1$s</string>
+    <string name="words_long">un peu long pour %1$s, idéal jusqu\'à %2$d</string>
+    <string name="words_too_long">trop long pour %1$s, la fin est à peine lue. Idéal jusqu\'à %2$d</string>
+    <string name="words_h3">MiniMax H3 préfère 350 à 500</string>
+    <plurals name="words">
+        <item quantity="one">%d mot</item>
+        <item quantity="many">%d mots</item>
+        <item quantity="other">%d mots</item>
+    </plurals>
 </resources>

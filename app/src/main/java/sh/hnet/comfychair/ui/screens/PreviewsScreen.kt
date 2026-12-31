@@ -102,6 +102,7 @@ import sh.hnet.comfychair.ui.components.DockToolsOf
 import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
+import sh.hnet.comfychair.ui.components.cards.ClipSource
 import sh.hnet.comfychair.ui.components.cards.ClipTestSheet
 import sh.hnet.comfychair.ui.components.cards.LoopingClip
 import sh.hnet.comfychair.ui.components.cards.PreviewOptions
@@ -112,6 +113,7 @@ import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
 import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.PromptHelper
 import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.VideoFrames
 import sh.hnet.comfychair.util.WallMaker
@@ -178,6 +180,10 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
     val written = if (create.boardMode) create.createBoard.cards.isNotEmpty() || create.createBoard.own?.on == true else create.positivePrompt.isNotBlank()
     val ready = create.references.isNotEmpty() || written
     val cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else ""
+    remember { PromptHelper.ensureLoaded(context) }
+    val idea by PromptHelper.idea.collectAsState()
+    val fromIdea = idea.on
+    val able = if (fromIdea) idea.text.isNotBlank() && !remember(idea, create) { viewModel.ideaIsOld(create) } else ready
     fun toCards() {
         starting = false
         onCards()
@@ -185,11 +191,14 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
     fun make(tried: List<LoraSelection>) {
         starting = false
         Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
-        viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty()) {}
+        val board = if (fromIdea) viewModel.ideaBoard() else create.createBoard
+        viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(board, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty(), idea = fromIdea) {}
     }
     // LoRAs are put on the cards, so a test needs those
-    if (starting && testing) ClipTestSheet(ready && create.boardMode, cards, onDismiss = { starting = false }, onCards = ::toCards, onMake = ::make)
-    else if (starting) PreviewStartSheet(ready, onDismiss = { starting = false }, onMake = { make(emptyList()) }, cards = cards, onCards = ::toCards)
+    if (starting && testing) ClipTestSheet(
+        able && (fromIdea || create.boardMode), source = { ClipSource(create, viewModel, cards) }, onDismiss = { starting = false }, onCards = if (fromIdea) null else ::toCards, onMake = ::make
+    )
+    else if (starting) PreviewStartSheet(able, onDismiss = { starting = false }, onMake = { make(emptyList()) }, onCards = if (fromIdea) null else ::toCards) { ClipSource(create, viewModel, cards) }
     if (set == null) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),

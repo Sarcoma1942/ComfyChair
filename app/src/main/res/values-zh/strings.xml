@@ -2344,4 +2344,25 @@
     <string name="wall_large">直接生成完整图</string>
     <string name="wall_growing">正在生成完整图…</string>
     <string name="wall_intro_small">描述一张图片，页面就会填满又小又快的版本。点一下喜欢的，电脑就会生成完整图。继续往下滑，就会生成更多。</string>
+
+    <!-- Prompt helper and word count -->
+    <string name="help_sentences">Flux、Qwen 等</string>
+    <string name="help_pony">Pony (标签)</string>
+    <string name="help_illustrious">Illustrious (标签)</string>
+    <string name="help_write_for">为 %1$s 撰写</string>
+    <string name="help_writing">正在撰写提示词…</string>
+    <string name="help_kind">为哪个模型撰写</string>
+    <string name="help_cfg">CFG 为 1 时反向提示词不起作用。把 CFG 调高一点（例如 1.5）即可使用。</string>
+    <string name="help_cards">我的卡片</string>
+    <string name="help_idea">一个想法</string>
+    <string name="help_idea_hint">片段里发生什么？</string>
+    <string name="help_people">使用创建页中的 %1$s</string>
+    <string name="help_old">撰写之后，创建页中的人物已改变。请点按“再写一次”。</string>
+    <string name="words_good">长度适合 %1$s</string>
+    <string name="words_long">对 %1$s 略长，最好不超过 %2$d</string>
+    <string name="words_too_long">对 %1$s 太长，末尾几乎不会被读取。最好不超过 %2$d</string>
+    <string name="words_h3">MiniMax H3 适合 350 到 500</string>
+    <plurals name="words">
+        <item quantity="other">%d 个词</item>
+    </plurals>
 </resources>
