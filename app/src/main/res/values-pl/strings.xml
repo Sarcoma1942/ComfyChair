@@ -2559,4 +2559,41 @@
         <item quantity="many">%d słów</item>
         <item quantity="other">%d słowa</item>
     </plurals>
+    <string name="angles_tab">MiniMax</string>
+    <string name="angles_title">Jedna scena, wiele ujęć</string>
+    <string name="angles_intro">MiniMax filmuje twoją scenę jako jeden krótki klip, który przeskakuje z ujęcia na ujęcie, więc osoby i miejsce pozostają te same. Najostrzejszy moment każdego ujęcia staje się obrazem.</string>
+    <string name="angles_begin">Wybierz ujęcia</string>
+    <string name="angles_count">Ile ujęć</string>
+    <string name="angles_which">Które</string>
+    <string name="angles_each">Jak długo każde</string>
+    <string name="angles_each_about">Więcej czasu pomaga MiniMax czysto ciąć, ale klip robi się dłużej. Jeden klip może mieć do 15 sekund.</string>
+    <string name="angles_seconds">%1$s s</string>
+    <string name="angles_length">Jeden klip, około %1$d s, w rozmiarze ustawionym w Tworzeniu.</string>
+    <string name="angles_filming">Klip się robi…</string>
+    <string name="angles_looking">Szukam najostrzejszego momentu każdego ujęcia…</string>
+    <string name="angles_saving">Zapisuję obrazy w pełnej jakości…</string>
+    <string name="angles_missing">MiniMax pokazał tym razem %1$d z %2$d ujęć. Kolejna próba albo więcej czasu na każde może dać resztę.</string>
+    <string name="angles_watch">Obejrzyj klip</string>
+    <string name="angles_another">Kolejna próba</string>
+    <string name="angles_keep_all">Zachowaj wszystkie</string>
+    <string name="angles_kept_all">Wszystkie są już w Galerii</string>
+    <string name="angles_remove">Usuń te ujęcia</string>
+    <string name="angles_remove_text">Obrazy i ich klip zostaną usunięte z aplikacji. Zachowane obrazy zostaną w Galerii, a pliki na komputerze.</string>
+    <string name="angles_unreadable">Telefon nie mógł odczytać klipu. Spróbuj ponownie.</string>
+    <string name="angle_wide">Szerokie</string>
+    <string name="angle_close">Zbliżenie</string>
+    <string name="angle_side">Z boku</string>
+    <string name="angle_low">Z dołu</string>
+    <string name="angle_behind">Od tyłu</string>
+    <string name="angle_high">Z góry</string>
+    <string name="angle_corner">Z ukosa</string>
+    <string name="angle_far">Z daleka</string>
+    <string name="angle_overhead">Prosto z góry</string>
+    <string name="angle_detail">Szczegóły</string>
+    <plurals name="angles_make">
+        <item quantity="one">Zrób %d ujęcie</item>
+        <item quantity="few">Zrób %d ujęcia</item>
+        <item quantity="many">Zrób %d ujęć</item>
+        <item quantity="other">Zrób %d ujęcia</item>
+    </plurals>
 </resources>

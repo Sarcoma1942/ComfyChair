@@ -1535,8 +1535,11 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /**
      * Upload the references to ComfyUI and prepare the workflow with them.
+     *
+     * @param held It's for pictures of one moment: nothing is written out as a scene that goes on, and the camera has no
+     *   moves of its own
      */
-    suspend fun prepareWorkflow(state: ReferenceToVideoUiState = _uiState.value): String? {
+    suspend fun prepareWorkflow(state: ReferenceToVideoUiState = _uiState.value, held: Boolean = false): String? {
         val client = comfyUIClient ?: return null
         val context = applicationContext ?: return null
 
@@ -1552,8 +1555,9 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
         val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
         // Cards: the prompt they come to, with the photos of the people on them
-        val cards = if (state.boardMode) boardJob(state).let { BoardJob(withLoraWords(state, fullPrompt(state, it)), it.references, it.tags) } else null
-        val stillParams = if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written
+        val cards = if (state.boardMode) boardJob(state).let { BoardJob(withLoraWords(state, if (held) it.prompt else fullPrompt(state, it)), it.references, it.tags) } else null
+        val stillParams = (if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written)
+            .let { if (held) it.copy(positivePrompt = sh.hnet.comfychair.model.AnglePrompt.still(it.positivePrompt)) else it }
         // Edit: the one image or video, named in the prompt so the model works from it
         // Anything not in H3's reference layout yet is put in it (Edit's tag among the subjects)
         val p = if (stillParams.positivePrompt.isNotBlank() && !sh.hnet.comfychair.model.H3Layout.isLaidOut(stillParams.positivePrompt)) {
@@ -1697,6 +1701,21 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             }
         }
         if (!writeFirst(states, make)) viewModelScope.launch { make() }
+    }
+
+    /** One clip of the cards as they are now, or of the idea typed for it ([idea]), that goes through the angles of [choice], for pictures to be taken out of. */
+    fun makeAngles(choice: sh.hnet.comfychair.model.AngleChoice, idea: Boolean) {
+        val context = applicationContext ?: return
+        val state = if (idea) ideaState(_uiState.value).copy(createBoard = ideaBoard()) else _uiState.value.copy(editMode = false)
+        val title = if (idea) ideaTitle() else state.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.take(4).joinToString(" · ")
+        viewModelScope.launch {
+            // What went wrong has been said already
+            val json = prepareWorkflow(state, held = true) ?: return@launch
+            sh.hnet.comfychair.util.AngleMaker.ensureLoaded(context)
+            if (!sh.hnet.comfychair.util.AngleMaker.start(title.ifBlank { context.getString(R.string.angles_title) }, json, choice)) {
+                _events.emit(GenerationScreenEvent.ShowToast(R.string.preview_other_workflow))
+            }
+        }
     }
 
     /** Gets [references] into the server's input folder, by the names a workflow takes them under; null after saying why not. */

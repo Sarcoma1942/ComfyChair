@@ -120,6 +120,39 @@ object VideoFrames {
         }
     }
 
+    /**
+     * Every frame of the video at [path], in order, a few in memory at a time: each is recycled after [each] has had it
+     * with its number. False when not all of them could be read.
+     */
+    fun eachFrame(path: String, each: (Int, Bitmap) -> Unit): Boolean = try {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(path)
+            fun number(key: Int) = retriever.extractMetadata(key)?.toIntOrNull() ?: 0
+            val count = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)
+            val bytes = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH).toLong() * number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT) * 4
+            // Each time it starts over from the last whole frame, so the more at once the better
+            val atOnce = (BATCH_BYTES / bytes.coerceAtLeast(1)).toInt().coerceIn(2, 32)
+            var at = 0
+            while (at < count) {
+                val frames = retriever.getFramesAtIndex(at, minOf(atOnce, count - at))
+                if (frames.isEmpty()) break
+                frames.forEach { frame ->
+                    each(at++, frame)
+                    frame.recycle()
+                }
+            }
+            count > 0 && at >= count
+        } finally {
+            retriever.release()
+        }
+    } catch (e: Exception) {
+        DebugLogger.w(TAG, "Frames could not be read: ${e.javaClass.simpleName}")
+        false
+    }
+
+    private const val BATCH_BYTES = 96L * 1024 * 1024
+
     private fun withRetriever(block: (MediaMetadataRetriever) -> Bitmap?): Bitmap? = try {
         val retriever = MediaMetadataRetriever()
         try {

@@ -2431,4 +2431,39 @@
         <item quantity="one">%d Wort</item>
         <item quantity="other">%d Wörter</item>
     </plurals>
+    <string name="angles_tab">MiniMax</string>
+    <string name="angles_title">Eine Szene, viele Blickwinkel</string>
+    <string name="angles_intro">MiniMax filmt deine Szene als einen kurzen Clip, der von Blickwinkel zu Blickwinkel schneidet. So bleiben die Personen und der Ort gleich. Der schärfste Moment jedes Blickwinkels wird ein Bild.</string>
+    <string name="angles_begin">Blickwinkel auswählen</string>
+    <string name="angles_count">Wie viele Blickwinkel</string>
+    <string name="angles_which">Welche</string>
+    <string name="angles_each">Wie lange jeweils</string>
+    <string name="angles_each_about">Länger gibt MiniMax mehr Zeit für saubere Schnitte, dauert aber auch länger. Ein Clip kann bis zu 15 Sekunden lang sein.</string>
+    <string name="angles_seconds">%1$s s</string>
+    <string name="angles_length">Ein Clip von etwa %1$d Sekunden, in der Größe aus Erstellen.</string>
+    <string name="angles_filming">Der Clip wird gemacht…</string>
+    <string name="angles_looking">Der schärfste Moment jedes Blickwinkels wird gesucht…</string>
+    <string name="angles_saving">Die Bilder werden in voller Qualität gespeichert…</string>
+    <string name="angles_missing">MiniMax hat diesmal %1$d von %2$d Blickwinkeln gezeigt. Ein neuer Versuch oder mehr Zeit pro Blickwinkel bringt vielleicht den Rest.</string>
+    <string name="angles_watch">Clip ansehen</string>
+    <string name="angles_another">Neuer Versuch</string>
+    <string name="angles_keep_all">Alle behalten</string>
+    <string name="angles_kept_all">Alle sind jetzt in deiner Galerie</string>
+    <string name="angles_remove">Diese Blickwinkel löschen</string>
+    <string name="angles_remove_text">Die Bilder und ihr Clip werden aus der App gelöscht. Behaltene Bilder bleiben in der Galerie, und die Dateien bleiben auf deinem PC.</string>
+    <string name="angles_unreadable">Dein Handy konnte den Clip nicht lesen. Versuch es noch einmal.</string>
+    <string name="angle_wide">Totale</string>
+    <string name="angle_close">Nahaufnahme</string>
+    <string name="angle_side">Von der Seite</string>
+    <string name="angle_low">Von unten</string>
+    <string name="angle_behind">Von hinten</string>
+    <string name="angle_high">Von oben</string>
+    <string name="angle_corner">Schräg von vorn</string>
+    <string name="angle_far">Weit weg</string>
+    <string name="angle_overhead">Senkrecht von oben</string>
+    <string name="angle_detail">Details</string>
+    <plurals name="angles_make">
+        <item quantity="one">%d Blickwinkel machen</item>
+        <item quantity="other">%d Blickwinkel machen</item>
+    </plurals>
 </resources>

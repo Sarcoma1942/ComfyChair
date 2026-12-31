@@ -2486,4 +2486,40 @@
         <item quantity="many">%d palabras</item>
         <item quantity="other">%d palabras</item>
     </plurals>
+    <string name="angles_tab">MiniMax</string>
+    <string name="angles_title">Una escena, muchos ángulos</string>
+    <string name="angles_intro">MiniMax filma tu escena en un solo clip corto que corta de un ángulo a otro, así las personas y el lugar siguen siendo los mismos. El momento más nítido de cada ángulo se convierte en una imagen.</string>
+    <string name="angles_begin">Elegir los ángulos</string>
+    <string name="angles_count">Cuántos ángulos</string>
+    <string name="angles_which">Cuáles</string>
+    <string name="angles_each">Cuánto dura cada uno</string>
+    <string name="angles_each_about">Más tiempo ayuda a MiniMax a cortar bien, pero tarda más en hacerse. Un clip puede durar hasta 15 segundos.</string>
+    <string name="angles_seconds">%1$s s</string>
+    <string name="angles_length">Un clip de unos %1$d segundos, al tamaño elegido en Crear.</string>
+    <string name="angles_filming">Haciendo el clip…</string>
+    <string name="angles_looking">Buscando el momento más nítido de cada ángulo…</string>
+    <string name="angles_saving">Guardando las imágenes en plena calidad…</string>
+    <string name="angles_missing">MiniMax ha mostrado %1$d de los %2$d ángulos esta vez. Otra toma, o más tiempo en cada uno, puede conseguir el resto.</string>
+    <string name="angles_watch">Ver el clip</string>
+    <string name="angles_another">Otra toma</string>
+    <string name="angles_keep_all">Guardar todas</string>
+    <string name="angles_kept_all">Todas están ya en tu Galería</string>
+    <string name="angles_remove">Eliminar estos ángulos</string>
+    <string name="angles_remove_text">Las imágenes y su clip se eliminan de la app. Las imágenes guardadas siguen en la Galería y los archivos siguen en tu PC.</string>
+    <string name="angles_unreadable">Tu teléfono no pudo leer el clip. Inténtalo otra vez.</string>
+    <string name="angle_wide">General</string>
+    <string name="angle_close">Primer plano</string>
+    <string name="angle_side">De lado</string>
+    <string name="angle_low">Desde abajo</string>
+    <string name="angle_behind">Desde atrás</string>
+    <string name="angle_high">Desde arriba</string>
+    <string name="angle_corner">En diagonal</string>
+    <string name="angle_far">Muy lejos</string>
+    <string name="angle_overhead">En picado total</string>
+    <string name="angle_detail">Detalles</string>
+    <plurals name="angles_make">
+        <item quantity="one">Hacer %d ángulo</item>
+        <item quantity="many">Hacer %d ángulos</item>
+        <item quantity="other">Hacer %d ángulos</item>
+    </plurals>
 </resources>

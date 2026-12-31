@@ -40,7 +40,7 @@ object Periods {
     private const val PLACE = "The whole place looks as it did in %s: the walls, furniture, lamps and objects are all from then."
     private const val DRESSED = "Everyone in the shot has the clothes and hairstyle of %s."
     private const val STAYS = "The clothes, surroundings and objects of %s stay in view until the end."
-    private const val ONE_TAKE = "The camera stays with them in one continuous take."
+    internal const val ONE_TAKE = "The camera stays with them in one continuous take."
     /** As build 219 said them, for videos made with it */
     private val before = listOf(
         "All of this happens in %s, with the same clothes, surroundings and objects of that time in view until the end.", "It is one continuous take in the same place, without a cut.",

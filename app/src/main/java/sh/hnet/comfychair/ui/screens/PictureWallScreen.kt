@@ -229,7 +229,7 @@ fun PictureWallScreen(generationViewModel: GenerationViewModel, viewModel: TextT
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                    PreviewKinds(pictures = true, Modifier.weight(1f))
+                    PreviewPages(WallMaker.Page.PICTURES, Modifier.weight(1f))
                     if (wall != null) {
                         IconButton(onClick = { WallMaker.setGoing(!going) }) {
                             Icon(if (going) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = stringResource(if (going) R.string.wall_pause else R.string.wall_go_on))

@@ -9,6 +9,7 @@ import sh.hnet.comfychair.util.Narrator
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.PhotoReader
 import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.AngleMaker
 import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.WallMaker
 import sh.hnet.comfychair.util.PromptHelper
@@ -79,6 +80,8 @@ object ModBackup {
         WallMaker.DIR,
         // The LoRAs tested with pictures
         PictureTester.DIR,
+        // The clips that go from angle to angle, and which pictures came out of them
+        AngleMaker.DIR,
         // The films' titles, credits and music
         FinishStorage.DIR
     )
