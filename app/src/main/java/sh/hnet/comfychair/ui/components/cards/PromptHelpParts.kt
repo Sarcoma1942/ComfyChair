@@ -164,7 +164,8 @@ fun PictureHelp(state: TextToImageUiState, viewModel: TextToImageViewModel, modi
     val kind = known?.takeIf { it != PromptKind.H3 } ?: PromptKind.SDXL
     val negative = state.capabilities.hasNegativePrompt
     var choosing by remember { mutableStateOf(false) }
-    fun show(words: PromptHelp.Answer) {
+    // Not a function in here: Compose takes one for unchanged after another workflow is chosen, and the negative prompt was left as it was
+    val show: (PromptHelp.Answer) -> Unit = { words ->
         viewModel.onPositivePromptChange(words.prompt)
         if (negative) viewModel.onNegativePromptChange(words.negative)
     }
@@ -178,9 +179,9 @@ fun PictureHelp(state: TextToImageUiState, viewModel: TextToImageViewModel, modi
                 TextWriter.start(context, PromptHelper.PICTURE, question, emptyList(), data.toString(), PromptHelp.PICTURE_LENGTH, PromptHelp.FOLDER, front = true)
             },
             read = { answer, data ->
-                PromptHelp.readPicture(PromptKind.of(data.optString("kind")) ?: PromptKind.SDXL, answer, data.optString("idea"), data.optString("negative"))?.also(::show)
+                PromptHelp.readPicture(PromptKind.of(data.optString("kind")) ?: PromptKind.SDXL, answer, data.optString("idea"), data.optString("negative"))?.also(show)
             },
-            onVersion = ::show
+            onVersion = show
         ) {
             Box {
                 IconButton(onClick = { choosing = true }) { Icon(Icons.Rounded.ArrowDropDown, contentDescription = stringResource(R.string.help_kind)) }
