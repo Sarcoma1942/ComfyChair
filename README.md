@@ -18,6 +18,64 @@ From build 37 every release has all three. Each install updates itself from its 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 367:** **Many angles of one scene, from a single MiniMax clip.**
+  - **Previews has a third page, MiniMax, next to Pictures.** Type an idea or use your cards, choose the angles, and MiniMax films your scene as one short clip that cuts from angle to angle. As it's all one clip, the people and the place stay the same.
+  - The app finds the sharpest moment of each angle and saves it as a picture in full quality. Tap one to see it big, sharpen it, edit it or animate it.
+  - Choose 4, 6, 8 or 10 angles, or pick your own: wide, close-up, from the side, from below, from behind, from above, front corner, far away, straight down and details. You also choose how long the clip stays at each.
+  - **Another take** films the same scene again with a new seed, and **Watch the clip** plays the clip itself.
+  - The pictures stay out of the Gallery until you hold one or tap **Keep all**.
+  - If MiniMax skips an angle, the app says how many it found. Longer at each angle usually helps.
+  - The sets are part of Backup & Restore.
+- **Build 364:** **Tags on LoRAs, and the Library's LoRAs in colour.**
+  - **Tags:** hold or tap a LoRA and give it tags, with commas between them. When a prompt has one of those words, the app offers that LoRA just above it: **Add neon night**, "dances" is in your prompt. Tap to add it, or × to leave it out. It never adds one by itself, and only offers LoRAs made for the model you're using.
+  - It works wherever you write a prompt: the board on Create and the Storyboard, Previews, the Test tab, Picture, Edit and Others, stories and adventures. Older video workflows with separate LoRA lists for high and low noise are left out.
+  - **Library:** every LoRA is there straight away, as coloured bubbles split up by model (MiniMax H3, SDXL, Pony, Wan and so on). One in the wrong place moves when you change what it's made for.
+  - Tap a bubble there to add tags. Tags you've used on other LoRAs are listed, so you can put them on with a tap.
+  - Find a LoRA by its name, note or tag.
+  - Tags are in Backup and Restore.
+- **Build 363:** **A prompt helper and a word counter, for Test and Previews.** Type a rough idea, tap **Write it for SDXL** or **Write it for MiniMax H3**, and the Qwen on your PC writes it out the way that model likes it.
+  - **Pictures** (Previews > Pictures, and a new picture test): short phrases with the important things first, and a negative prompt to go with them. It goes by the model you've chosen. The little arrow beside the button changes that to Pony, Illustrious, or Flux, Qwen and others.
+  - **Clips** (Previews and Test): **New** now has **My cards | An idea**. An idea is written out as a whole scene, with what happens step by step, camera, light and sound. The people on Create can be in it. You can also skip the button: an idea you leave rough is written out by itself when the clips are made.
+  - **Back to my words** brings your own words back, **Write it again** has another go at them.
+  - **The word counter** is under every prompt, and says when it's a good length for the model or too long for it.
+  - The picture test has its negative prompt right there too, and it says so when CFG 1 makes that do nothing.
+- **Build 349:** **Test several LoRAs, each at several strengths.** On the Test tab, for clips and pictures, **Different LoRAs** has a new switch: **Each at several strengths**. Every LoRA you pick is made at each strength you tick, all with the same seed, with one without any for comparison.
+  - It says how many that makes before you start.
+  - They're shown LoRA by LoRA, with the strength on each one. The name and strength are under the picture when you open it.
+  - The switch and the strengths you ticked are remembered. With it off, each LoRA runs at the strength you last used for it, as before.
+- **Build 346:** **Always-on LoRAs and all the options, right in the picture test.** New test on Test > Pictures has two new parts.
+  - **Always on** shows the LoRAs that are in every picture of the test, such as a 4-step one. Add one with **Always add a LoRA**, tap it to change how strong it is, or take it off with the ×. They stay on for your other pictures too.
+  - **Options** shows the sampler, scheduler and CFG, and opens all the settings. The scheduler is under **Sampling**.
+- **Build 342:** **Test LoRAs on pictures too, and pick them from your own folders.** The Test tab has **Clips | Pictures**. Pictures makes the same picture side by side with different LoRAs, or with one at several strengths, always with one without, all with the same seed.
+  - The LoRAs already on for your pictures, such as one that makes SDXL quick, stay on in every picture of the test, and it says so. Prompt, workflow and size are those of the picture screens, and the prompt can be changed right there.
+  - Tap a picture and swipe through them, with the LoRA and its strength written underneath. Hold one to use that LoRA at that strength for your pictures, or to keep the picture in the Gallery. The others stay out of it.
+  - **Choose LoRAs** opens like a file picker, for clips and pictures: go through the folders on your PC, tick some, a whole folder or **Select all**, then OK or Cancel. It opens where you last picked from.
+  - The words a LoRA listens for now go into the prompt of pictures too, on the wall and in Create, not only of clips.
+- **Build 340:** **Adventures: read and change a page before it's filmed.** Every page now stops once it's written, so you can read it and change whatever you like. Nothing is filmed until you tap **Film this page**. If you'd rather have pages filmed straight away, switch off **Let me read every page before it's filmed** in the adventure's menu.
+  - **Have a part rewritten:** tap one or more sentences, say what should change, like "make this more scary", and only those are written again. **Undo** brings the old words back.
+  - What you type under **Something else…** is shown above the page it led to, and **Change my idea** has the page written from another one.
+  - You say whether the story ends with a page or goes on. If you change the words, new choices are thought of to fit them.
+  - Going back to an earlier page no longer hides the pages after it.
+- **Build 338:** **Small pictures first on the wall, made in full when you tap one.** As with the tiny clips, the wall now fills with small, quick pictures. Tap one and it opens straight away, and your PC makes it in full while you look at it.
+  - The full one is made from the small one: enlarged, then partly redrawn at your own size. So it stays close to what you tapped, with the detail drawn anew.
+  - Swiping to another in the viewer and staying on it makes that one in full too. Holding one on the wall makes it in full and keeps it in the Gallery.
+  - Under the three dots: **Small first**, **Tiny first** (quicker still, but faces and bodies go wrong more often) or **In full straight away**, as before.
+  - A workflow this can't be done with has its pictures made in full, as before.
+  - Fixed: pictures that were being made as the app closed could go missing from the wall, and leave it paused.
+- **Build 331:** **The prompt stays under the wall of pictures.** Change it a little or completely, tap the arrow, and the wall goes on with the new one. Each prompt is written out between two lines above its own pictures, so you can see where one ends and the next begins.
+  - What was still waiting for the old prompt is dropped, so the new one starts straight away.
+  - Going back to an earlier prompt: the pen beside it on the wall puts it in the bar again. A tap on a long prompt shows all of it.
+  - **The negative prompt has its own line** under the prompt, on the wall and in **Create > Others**. It's only there for workflows that have one.
+  - A new wall, the other walls and Delete are under the three dots. Pause and how many across are beside Clips and Pictures.
+  - The wall stays where you left it, and opens at your last prompt.
+- **Build 329:** **No more empty line above the tabs.** The queue and the settings are now at the end of the tabs, and stay put when you push the tabs along. The row above the tabs is only there when a page has buttons of its own for it, such as New, Across and Delete on a wall of pictures, so the page gets that room the rest of the time. The queue's button shows how many jobs are waiting or running.
+- **Build 326:** **A Test tab.** See side by side what a LoRA does, in tiny clips of your cards on Create, all with the same seed. Tap **New test** and pick one of two:
+  - **Different LoRAs:** one clip without any and one with each you tick. This was under Previews before; the comparisons you made there have moved here.
+  - **One, by strength:** one clip without it and one at each strength, 0.40 to 1.20 to start with, so you can spot the best one.
+  - Hold a clip and tap **Use it at 0.60 on Create** (or whichever it is) to put that LoRA on your board at that strength. Tap a clip to have it made in full.
+  - Your tests stay there, each by the name of its LoRA. They're in the backup.
+  - The main tabs can be pushed along when they don't all fit, at the bottom or along the top.
+  - The button that starts previews stays in sight, however long the page over it is.
 - **Build 317:** **LoRAs on the board.** Create has a new **LoRA** row, and a **LoRA** tab beside the others under it. Drag a LoRA up, or tap it, and what you make next has it. Tap it on the board to change its strength. Drag it to the bin, or tap its ×, to take it off. Up to five at a time.
   - **Notes on every LoRA.** Hold one in the tray, or tap it on the board, and write down what it really does. The note shows on the LoRA itself, and you can search by it. (Notes were there since build 57, but only deep in Options. The ones you wrote are still there.)
   - **Words it listens for.** If a LoRA needs a trigger word, type it once and it goes into the prompt by itself whenever that LoRA is used.

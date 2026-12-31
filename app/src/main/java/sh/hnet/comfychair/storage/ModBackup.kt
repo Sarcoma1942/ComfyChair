@@ -9,7 +9,10 @@ import sh.hnet.comfychair.util.Narrator
 import sh.hnet.comfychair.util.ClipChecker
 import sh.hnet.comfychair.util.PhotoReader
 import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.AngleMaker
+import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.WallMaker
+import sh.hnet.comfychair.util.PromptHelper
 import sh.hnet.comfychair.util.SceneWriter
 import org.json.JSONObject
 import sh.hnet.comfychair.util.DebugLogger
@@ -75,6 +78,10 @@ object ModBackup {
         PreviewMaker.DIR,
         // The walls of pictures
         WallMaker.DIR,
+        // The LoRAs tested with pictures
+        PictureTester.DIR,
+        // The clips that go from angle to angle, and which pictures came out of them
+        AngleMaker.DIR,
         // The films' titles, credits and music
         FinishStorage.DIR
     )
@@ -89,7 +96,9 @@ object ModBackup {
         // How long clips take, to say how long a film still will
         FilmClock.PREFS,
         // The words LoRAs listen for, and what they're made for
-        LoraDetails.PREFS
+        LoraDetails.PREFS,
+        // The idea for clips, and what each model is said to be
+        PromptHelper.PREFS
     )
 
     /**

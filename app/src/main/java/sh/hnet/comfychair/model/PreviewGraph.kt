@@ -55,9 +55,9 @@ object PreviewGraph {
     }.getOrDefault(emptyList())
 
     /** The nodes of a workflow that everything here hangs on */
-    private class Parts(val scene: String, val pictures: String, val sound: String, val sampler: String, val save: String)
+    internal class Parts(val scene: String, val pictures: String, val sound: String, val sampler: String, val save: String)
 
-    private fun parts(nodes: JSONObject): Parts? {
+    internal fun parts(nodes: JSONObject): Parts? {
         fun only(what: (String) -> Boolean) = nodes.ids().firstOrNull { what(nodes.type(it)) }
         // A whole clip's job may read the preview's own pictures too: those that were just made count
         fun madeBy(id: String) = nodes.inputs(id).optJSONArray("samples")?.optString(0)?.takeIf { nodes.type(it) == "SamplerCustomAdvanced" }
@@ -154,7 +154,7 @@ object PreviewGraph {
     }
 
     /** Only what [ends] need is left. */
-    private fun prune(nodes: JSONObject, ends: List<String>) {
+    internal fun prune(nodes: JSONObject, ends: List<String>) {
         val needed = HashSet(ends)
         val left = ArrayDeque(ends)
         while (left.isNotEmpty()) {
@@ -167,10 +167,10 @@ object PreviewGraph {
         nodes.ids().filter { it !in needed }.forEach(nodes::remove)
     }
 
-    private fun link(id: String, out: Int): JSONArray = JSONArray().put(id).put(out)
-    private fun node(type: String, inputs: JSONObject): JSONObject = JSONObject().put("class_type", type).put("inputs", inputs)
-    private fun JSONObject.nodes(): JSONObject = optJSONObject("nodes") ?: this
-    private fun JSONObject.ids(): List<String> = keys().asSequence().toList()
-    private fun JSONObject.type(id: String): String = optJSONObject(id)?.optString("class_type").orEmpty()
-    private fun JSONObject.inputs(id: String): JSONObject = getJSONObject(id).getJSONObject("inputs")
+    internal fun link(id: String, out: Int): JSONArray = JSONArray().put(id).put(out)
+    internal fun node(type: String, inputs: JSONObject): JSONObject = JSONObject().put("class_type", type).put("inputs", inputs)
+    internal fun JSONObject.nodes(): JSONObject = optJSONObject("nodes") ?: this
+    internal fun JSONObject.ids(): List<String> = keys().asSequence().toList()
+    internal fun JSONObject.type(id: String): String = optJSONObject(id)?.optString("class_type").orEmpty()
+    internal fun JSONObject.inputs(id: String): JSONObject = getJSONObject(id).getJSONObject("inputs")
 }

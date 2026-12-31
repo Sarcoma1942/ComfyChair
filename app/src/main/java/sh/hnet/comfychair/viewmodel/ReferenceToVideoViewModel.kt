@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import sh.hnet.comfychair.model.Aim
+import sh.hnet.comfychair.model.PromptHelp
 import sh.hnet.comfychair.storage.LoraDetails
 import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.LoraSelection
@@ -30,6 +32,7 @@ import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.H3Layout
 import sh.hnet.comfychair.model.FilmGraph
 import sh.hnet.comfychair.model.PromptSections
+import sh.hnet.comfychair.util.ClipIdea
 import sh.hnet.comfychair.util.FilmMaker
 import sh.hnet.comfychair.ComfyUIClient
 import sh.hnet.comfychair.model.Board
@@ -47,6 +50,7 @@ import sh.hnet.comfychair.ui.components.config.CommonGenerationState
 import sh.hnet.comfychair.util.DebugLogger
 import sh.hnet.comfychair.util.GenerationOutput
 import sh.hnet.comfychair.util.MediaExport
+import sh.hnet.comfychair.util.PromptHelper
 import sh.hnet.comfychair.util.ValidationUtils
 import sh.hnet.comfychair.util.VideoFrames
 import sh.hnet.comfychair.util.VideoUtils
@@ -521,6 +525,58 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             android.widget.Toast.makeText(context, context.getString(R.string.lora_left_out, new.joinToString(", ")), android.widget.Toast.LENGTH_LONG).show()
         }
         return params.copy(loraChain = there.mapNotNull { it.second })
+    }
+
+    // An idea typed for tiny clips, in place of the cards
+
+    /** [state] with nothing on its board but the people the idea has, what they wear, and the LoRAs. */
+    private fun ideaState(state: ReferenceToVideoUiState): ReferenceToVideoUiState {
+        val board = state.createBoard
+        val cards = if (PromptHelper.idea.value.people && board.people.isNotEmpty()) board.cards.filter { it.isPerson || it.section == "People" } else emptyList()
+        return state.copy(editMode = false, boardMode = true, references = emptyList(), createBoard = Board(cards, loras = board.loras))
+    }
+
+    /** What tiny clips of the idea are made from: the prompt written of it, or the user's own words, to be written out first like a card's. */
+    fun ideaBoard(): Board {
+        val idea = PromptHelper.idea.value
+        val board = ideaState(_uiState.value).createBoard
+        return if (idea.isWritten) board.copy(own = OwnPrompt(idea.text, idea.tags))
+        else board.copy(cards = board.cards + Card("idea", "Actions", ideaTitle(), idea.text.trim()))
+    }
+
+    private fun ideaTitle(): String {
+        val idea = PromptHelper.idea.value
+        val words = if (!idea.isWritten) idea.text else PromptHelper.versions.value[PromptHelper.CLIP]?.mine?.prompt ?: idea.text
+        return words.trim().replace(Regex("\\s+"), " ").take(60)
+    }
+
+    /** The idea was written out for other people than those who'd be in it now. */
+    fun ideaIsOld(state: ReferenceToVideoUiState): Boolean = PromptHelper.idea.value.let { it.isWritten && it.basis != null && it.basis != boardJob(ideaState(state)).prompt }
+
+    /** Has [rough] written out for H3, with the people on Create if they're to be in it; [readIdea] takes it from there. */
+    fun writeIdea(rough: String) {
+        val context = savedContext ?: return
+        val state = ideaState(_uiState.value)
+        val job = boardJob(state)
+        val names = Aim.names(state.createBoard, "People")
+        val who = state.createBoard.people.indices.map { i -> "<Subject ${i + 1}>".let { tag -> PromptHelp.Who(tag, names.filterValues { it == tag }.keys.toList()) } }
+        val pictures = pictures(job)
+        val data = org.json.JSONObject().put("idea", rough).put("shown", PromptHelper.idea.value.text).put("people", job.prompt).put("tags", ClipIdea.tagsJson(job.tags))
+            .put("who", org.json.JSONArray(who.map { org.json.JSONArray(it.names) }))
+        TextWriter.start(
+            context, PromptHelper.CLIP, PromptHelp.clip(rough, job.prompt, who, pictures.map { it.first }, shotSeconds(state)), pictures.map { it.second },
+            data.toString(), Details.MAX_LENGTH, PromptHelp.FOLDER, front = true
+        )
+    }
+
+    /** The [answer] to [writeIdea], asked with [data], becomes the idea's text, to look over and change; null when there's nothing in it. */
+    fun readIdea(answer: String, data: org.json.JSONObject): PromptHelp.Answer? {
+        val people = data.optString("people")
+        val names = data.optJSONArray("who") ?: org.json.JSONArray()
+        val who = (0 until names.length()).map { i -> PromptHelp.Who("<Subject ${i + 1}>", names.optJSONArray(i)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()) }
+        val text = PromptHelp.readClip(answer, data.optString("idea"), people, who) ?: return null
+        PromptHelper.changeIdea { it.copy(text = text, basis = people, tags = ClipIdea.tagsOf(data.optJSONObject("tags"))) }
+        return PromptHelp.Answer(text)
     }
 
     /**
@@ -1479,8 +1535,11 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
 
     /**
      * Upload the references to ComfyUI and prepare the workflow with them.
+     *
+     * @param held It's for pictures of one moment: nothing is written out as a scene that goes on, and the camera has no
+     *   moves of its own
      */
-    suspend fun prepareWorkflow(state: ReferenceToVideoUiState = _uiState.value): String? {
+    suspend fun prepareWorkflow(state: ReferenceToVideoUiState = _uiState.value, held: Boolean = false): String? {
         val client = comfyUIClient ?: return null
         val context = applicationContext ?: return null
 
@@ -1496,8 +1555,9 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
         // Still mode: a short clip at H3's own 24 fps (no frame interpolation), whatever is set
         val written = if (state.stillMode) state.params.copy(length = STILL_LENGTH.toString(), fps = "24") else state.params
         // Cards: the prompt they come to, with the photos of the people on them
-        val cards = if (state.boardMode) boardJob(state).let { BoardJob(withLoraWords(state, fullPrompt(state, it)), it.references, it.tags) } else null
-        val stillParams = if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written
+        val cards = if (state.boardMode) boardJob(state).let { BoardJob(withLoraWords(state, if (held) it.prompt else fullPrompt(state, it)), it.references, it.tags) } else null
+        val stillParams = (if (cards != null) written.copy(positivePrompt = if (state.editMode) cards.prompt else startSaid(state, cards)) else written)
+            .let { if (held) it.copy(positivePrompt = sh.hnet.comfychair.model.AnglePrompt.still(it.positivePrompt)) else it }
         // Edit: the one image or video, named in the prompt so the model works from it
         // Anything not in H3's reference layout yet is put in it (Edit's tag among the subjects)
         val p = if (stillParams.positivePrompt.isNotBlank() && !sh.hnet.comfychair.model.H3Layout.isLaidOut(stillParams.positivePrompt)) {
@@ -1608,14 +1668,15 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
      * Tiny previews of the cards as they are now, or of each of [mixes], for the page they're picked on.
      *
      * @param compared The mixes are LoRAs to compare, so they have the same seed
+     * @param idea They're of the idea typed for them ([ideaBoard]), not of the cards
      * @param onReady They're on their way
      */
-    fun makePreviews(mixes: List<Surprise.Mix>?, compared: Boolean = false, onReady: () -> Unit) {
+    fun makePreviews(mixes: List<Surprise.Mix>?, compared: Boolean = false, idea: Boolean = false, onReady: () -> Unit) {
         val context = applicationContext ?: return
         // Of what's on Create, wherever this is asked from
-        val state = _uiState.value.copy(editMode = false)
+        val state = if (idea) ideaState(_uiState.value).copy(createBoard = ideaBoard()) else _uiState.value.copy(editMode = false)
         val states = mixes?.map { state.copy(createBoard = it.board) } ?: listOf(state)
-        val names = mixes?.map { it.names.joinToString(" · ") } ?: listOf(state.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.take(4).joinToString(" · "))
+        val names = mixes?.map { it.names.joinToString(" · ") } ?: listOf(if (idea) ideaTitle() else state.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.take(4).joinToString(" · "))
         val make = suspend {
             val workflows = mutableListOf<Pair<String, String>>()
             for ((name, one) in names.zip(states)) {
@@ -1640,6 +1701,21 @@ open class ReferenceToVideoViewModel : BaseVideoGenerationViewModel<ReferenceToV
             }
         }
         if (!writeFirst(states, make)) viewModelScope.launch { make() }
+    }
+
+    /** One clip of the cards as they are now, or of the idea typed for it ([idea]), that goes through the angles of [choice], for pictures to be taken out of. */
+    fun makeAngles(choice: sh.hnet.comfychair.model.AngleChoice, idea: Boolean) {
+        val context = applicationContext ?: return
+        val state = if (idea) ideaState(_uiState.value).copy(createBoard = ideaBoard()) else _uiState.value.copy(editMode = false)
+        val title = if (idea) ideaTitle() else state.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.take(4).joinToString(" · ")
+        viewModelScope.launch {
+            // What went wrong has been said already
+            val json = prepareWorkflow(state, held = true) ?: return@launch
+            sh.hnet.comfychair.util.AngleMaker.ensureLoaded(context)
+            if (!sh.hnet.comfychair.util.AngleMaker.start(title.ifBlank { context.getString(R.string.angles_title) }, json, choice)) {
+                _events.emit(GenerationScreenEvent.ShowToast(R.string.preview_other_workflow))
+            }
+        }
     }
 
     /** Gets [references] into the server's input folder, by the names a workflow takes them under; null after saying why not. */

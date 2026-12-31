@@ -118,6 +118,78 @@ class LorasTest {
     }
 
     @Test
+    fun `pictures compared with what's always on`() {
+        val chain = listOf(lora("fast.safetensors", 0.8f), lora("ink.safetensors", 0.5f))
+        val tried = listOf(lora("SDXL/ink.safetensors", 0.4f), lora("SDXL/ink.safetensors", 1f))
+        val tries = Loras.tries(chain, tried, "Without") { "$it" }
+        assertEquals(listOf(listOf("fast" to 0.8f), listOf("fast" to 0.8f, "ink" to 0.4f), listOf("fast" to 0.8f, "ink" to 1f)), tries.map { t -> t.chain.map { Loras.label(it.name) to it.strength } })
+        val test = PictureTest("t", "ink", "A cat", tries.map { it.name }, tries.map { it.lora }, Loras.always(chain, tried))
+        assertEquals(chain.take(1), test.always)
+        var id = 0
+        val round = test.round(7) { "${++id}" }
+        assertEquals(listOf(0, 1, 2), round.map { it.source })
+        assertEquals(setOf(7L), round.map { it.seed }.toSet())
+        assertEquals("0.4", test.nameOf(round[1]))
+        val whole = test.copy(pictures = round + round[0].copy(id = "x", promptId = "j", file = "a.png", folder = "f", kept = true, time = 5) + round[1].copy(id = "y", error = "Oh"))
+        assertEquals(whole, PictureTest.fromJson(whole.toJson()))
+    }
+
+    @Test
+    fun `several LoRAs at several strengths`() {
+        val tried = Loras.atEach(listOf("a/ink_wash.safetensors", "b.safetensors"), listOf(0.4f, 1f))
+        val tries = Loras.tries(emptyList(), tried, "Without") { "$it" }
+        val names = tries.map { it.name }
+        assertEquals(listOf("Without", "ink wash 0.4", "ink wash 1.0", "b 0.4", "b 1.0"), names)
+        val loras = tries.map { it.lora }
+        assertEquals(listOf(null, "ink wash", null, "b", null, "Without", "ink wash"), Loras.headings(names, loras, listOf(0, 1, 2, 3, 4, 0, 1)))
+        assertEquals(listOf("Without", "0.4"), listOf(0, 1).map { Loras.underHeading(names[it], loras[it]) })
+        // One LoRA, or each at one strength, needs none
+        assertEquals(emptyList<String?>(), Loras.headings(names.take(3), loras.take(3), listOf(0, 1, 2)))
+        assertEquals(emptyList<String?>(), Loras.headings(listOf("Without", "a", "b"), listOf(null, tried[0], tried[2]), listOf(0, 1, 2)))
+    }
+
+    @Test
+    fun `tags in a prompt`() {
+        assertEquals(listOf("rain", "neon lights", "\u96E8"), Loras.tags(" rain, #neon lights;; Rain\n\u96E8,"))
+        assertEquals(listOf("Rain", "cat", "dog"), Loras.tagsInUse(listOf("Rain, dog", "", "cat, rain")))
+        fun has(tag: String, prompt: String) = Loras.finder(tag).containsMatchIn(prompt)
+        assertTrue(has("rain", "Heavy Rain, at night"))
+        assertTrue(has("cat", "two cats."))
+        assertTrue(has("neon lights", "neon_lights all over"))
+        assertTrue(has("c++ (old)", "in C++ (old) style"))
+        assertTrue(has("\u96E8", "\u5927\u96E8\u4E2D"))
+        assertFalse(has("rain", "a train in the brainy trainer"))
+        assertFalse(has("cat", "a category"))
+        assertFalse(has("neon lights", "neon blue lights"))
+    }
+
+    @Test
+    fun `by the model they're for`() {
+        val names = listOf("a.safetensors", "Faces/b.safetensors", "flux\\c.safetensors", "h3/d.safetensors", "SDXL/e.safetensors", "SDXL/f_pony.safetensors", "video/wan2.2_g.safetensors", "h.safetensors")
+        val shelves = Loras.byModel(names) { if (it.startsWith("h.")) LoraFor.OTHER else Loras.guess(it) }
+        assertEquals(listOf("MiniMax H3", "SDXL", "Pony", "Flux", "Wan", "Faces", "", ""), shelves.map { it.model })
+        assertEquals(listOf(LoraFor.OTHER, LoraFor.UNCLEAR), shelves.takeLast(2).map { it.made })
+        assertEquals(names.size, shelves.sumOf { it.names.size })
+        // The user has the last word
+        assertEquals("MiniMax H3", Loras.modelOf("SDXL/e.safetensors", LoraFor.H3))
+    }
+
+    @Test
+    fun `folders as they are on the PC`() {
+        val names = listOf("top.safetensors", "SDXL\\styles\\ink.safetensors", "SDXL/b.safetensors", "SDXL/A.safetensors", "h3/ink.safetensors", "SDXL2/c.safetensors")
+        val top = Loras.folder(names, "")
+        assertEquals(listOf("h3", "SDXL", "SDXL2"), top.folders.map { it.path })
+        assertEquals(listOf(1, 3, 1), top.folders.map { it.names.size })
+        assertEquals(listOf("top.safetensors"), top.files)
+        val inside = Loras.folder(names, "SDXL")
+        assertEquals(listOf("SDXL/styles"), inside.folders.map { it.path })
+        assertEquals(listOf("A", "b"), inside.files.map(Loras::label))
+        assertEquals(1, Loras.folder(names, "SDXL/styles").files.size)
+        val tries = Loras.tries(emptyList(), listOf(lora(names[1]), lora(names[4])), "Without") { "$it" }
+        assertEquals(listOf("Without", "SDXL/styles/ink", "h3/ink"), tries.map { it.name })
+    }
+
+    @Test
     fun `those compared have one seed a round`() {
         var seed = 0L
         val set = PreviewSet("1", "t", listOf("a", "b", "c"), compared = true)

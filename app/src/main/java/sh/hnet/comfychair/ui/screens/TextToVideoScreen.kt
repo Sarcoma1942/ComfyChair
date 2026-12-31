@@ -214,7 +214,8 @@ fun TextToVideoScreen(
             presetUiState = presetUiState,
             spellCheckEnabled = promptInput.spellCheckEnabled,
             generateEnabled = textToVideoViewModel.hasValidConfiguration(),
-            onGenerate = { submitJob(false) }
+            onGenerate = { submitJob(false) },
+            onLoras = textToVideoViewModel::onLorasChange
         )
 
         RecipeChips(

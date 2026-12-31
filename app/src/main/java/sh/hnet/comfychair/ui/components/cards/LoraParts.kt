@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -52,6 +53,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +71,30 @@ import sh.hnet.comfychair.util.LoraStrengthMath
 
 /** How LoRAs look beside the rows of cards. */
 object LoraLook {
+    /** The colours of one model's LoRAs: of its icon, of the chip and of what's written on that. */
+    class Tones(val color: Color, val tone: Color, val ink: Color)
+
+    private val TONES = listOf(
+        Tones(Color(0xFFFFB878), Color(0xFF6D3A00), Color(0xFFFFDCBF)), // orange
+        Tones(Color(0xFFD0BCFF), Color(0xFF4F378B), Color(0xFFEADDFF)), // violet
+        Tones(Color(0xFFFFB0CB), Color(0xFF8C1D4B), Color(0xFFFFD9E3)), // pink
+        Tones(Color(0xFF80D5CB), Color(0xFF00504A), Color(0xFFA0F2E7)), // teal
+        Tones(Color(0xFFA9C7FF), Color(0xFF1F4A86), Color(0xFFD6E3FF)), // blue
+        Tones(Color(0xFFFFB4AB), Color(0xFF8A1C17), Color(0xFFFFDAD6)), // red
+        Tones(Color(0xFFEAC44A), Color(0xFF5A4400), Color(0xFFFFE08D)), // gold
+        Tones(Color(0xFF9BD67D), Color(0xFF24511A), Color(0xFFC3F3A8)), // green
+        Tones(Color(0xFF8AD0EE), Color(0xFF004D63), Color(0xFFBCE9FF)), // cyan
+    )
+    private val FIXED = listOf("MiniMax H3", "SDXL", "Pony", "Illustrious", "Wan", "Flux", "Qwen", "LTX", "Krea")
+    private val UNKNOWN = Tones(Color(0xFFC6C6CC), Color(0xFF46474D), Color(0xFFE3E2E9))
+
+    /** A model's own colours, the same wherever it turns up; grey for what isn't known. */
+    fun of(model: String): Tones = when {
+        model.isEmpty() -> UNKNOWN
+        model in FIXED -> TONES[FIXED.indexOf(model)]
+        else -> TONES[2 + model.lowercase().hashCode().mod(TONES.size - 2)]
+    }
+
     val icon = Icons.Rounded.Extension
     val color = Color(0xFFCBE266)
     val tone = Color(0xFF465200)
@@ -84,6 +111,10 @@ class LoraShelf(val names: List<String>, val suiting: List<String>, val notes: M
     fun lacks(name: String): Boolean = Loras.find(LoraSelection(name), names) == null
 
     fun note(name: String): String = notes[LoraNotes.key(name)].orEmpty()
+
+    /** Whether [name] is one that's looked for with [wish]: by its name, its folder, its note or its tags. */
+    fun isFound(name: String, wish: String): Boolean =
+        wish.isEmpty() || listOf(name, Loras.label(name), note(name), LoraDetails.of(name).tags).any { it.contains(wish, ignoreCase = true) }
 }
 
 @Composable
@@ -111,23 +142,24 @@ internal fun strengthText(strength: Float): String = LoraStrengthMath.format(str
  *
  * @param missing The server doesn't have it, so it's left out
  * @param shared It's set for everything, in Options
+ * @param tones Its model's colours, where there are LoRAs for different ones
  */
 @Composable
 fun LoraChip(
-    name: String, modifier: Modifier = Modifier, strength: Float? = null, note: String = "", missing: Boolean = false, shared: Boolean = false, onRemove: (() -> Unit)? = null
+    name: String, modifier: Modifier = Modifier, strength: Float? = null, note: String = "", missing: Boolean = false, shared: Boolean = false, tones: LoraLook.Tones? = null, onRemove: (() -> Unit)? = null
 ) {
     val shape = RoundedCornerShape(12.dp)
-    val ink = if (missing) MaterialTheme.colorScheme.onErrorContainer else if (shared) MaterialTheme.colorScheme.onSurface else LoraLook.ink
+    val ink = if (missing) MaterialTheme.colorScheme.onErrorContainer else if (shared) MaterialTheme.colorScheme.onSurface else tones?.ink ?: LoraLook.ink
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(shape)
-            .background(if (missing) MaterialTheme.colorScheme.errorContainer else if (shared) Color.Transparent else LoraLook.tone)
+            .background(if (missing) MaterialTheme.colorScheme.errorContainer else if (shared) Color.Transparent else tones?.tone ?: LoraLook.tone)
             .border(1.dp, if (shared) LoraLook.onPage() else Color.Transparent, shape)
             .heightIn(min = 40.dp)
             .padding(start = 10.dp)
     ) {
-        Icon(LoraLook.icon, contentDescription = null, tint = if (missing || shared) ink else LoraLook.color, modifier = Modifier.size(18.dp))
+        Icon(LoraLook.icon, contentDescription = null, tint = if (missing || shared) ink else tones?.color ?: LoraLook.color, modifier = Modifier.size(18.dp))
         Column(Modifier.padding(start = 6.dp, end = 4.dp, top = 2.dp, bottom = 2.dp).widthIn(max = 170.dp)) {
             Text(
                 Loras.label(name), style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -229,7 +261,7 @@ fun LoraTray(shelf: LoraShelf, used: List<LoraSelection>, drag: BoardDrag, onDro
 }
 
 @Composable
-private fun LookAgain(loading: Boolean) {
+internal fun LookAgain(loading: Boolean) {
     OutlinedButton(onClick = { ConnectionManager.refreshServerData() }, enabled = !loading) {
         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.lora_look_again), modifier = Modifier.padding(start = 6.dp))
@@ -255,13 +287,14 @@ fun LoraSheet(
     val before = LoraNotes.remember()[LoraNotes.key(name)].orEmpty()
     var note by remember(name) { mutableStateOf(before) }
     var words by remember(name) { mutableStateOf(LoraDetails.of(name).words) }
+    var tags by remember(name) { mutableStateOf(LoraDetails.of(name).tags) }
     var strong by remember(name) { mutableFloatStateOf(strength ?: LoraSelection.DEFAULT_STRENGTH) }
 
     /** What's typed is only taken in once the field is left */
     fun save(alsoStrength: Boolean = true) {
         focus.clearFocus(force = true)
         if (note.trim() != before) LoraNotes.set(context, name, note)
-        LoraDetails.change(name) { it.copy(words = words.trim()) }
+        LoraDetails.change(name) { it.copy(words = words.trim(), tags = tags.trim()) }
         if (alsoStrength && strength != null && strong != strength) {
             LoraDetails.change(name) { it.copy(strength = strong) }
             onStrength(strong)
@@ -281,6 +314,21 @@ fun LoraSheet(
             note, { note = it }, label = { Text(stringResource(R.string.lora_notes)) }, placeholder = { Text(stringResource(R.string.lora_notes_hint)) },
             minLines = 2, modifier = Modifier.fillMaxWidth()
         )
+        OutlinedTextField(
+            tags, { tags = it }, label = { Text(stringResource(R.string.lora_tags)) }, placeholder = { Text(stringResource(R.string.lora_tags_hint)) },
+            supportingText = { Text(stringResource(R.string.lora_tags_about)) }, modifier = Modifier.fillMaxWidth()
+        )
+        // Those other LoRAs have already, to put on with a tap
+        val own = Loras.tags(tags).map { it.lowercase() }
+        val others = remember(known) { Loras.tagsInUse(known.values.map { it.tags }) }.filter { it.lowercase() !in own }.take(MOST_TAGS)
+        if (others.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            others.forEach { tag ->
+                key(tag) {
+                    val label = stringResource(R.string.lora_tag_add, tag)
+                    AssistChip(onClick = { tags = (Loras.tags(tags) + tag).joinToString(", ") }, label = { Text(tag) }, modifier = Modifier.semantics { contentDescription = label })
+                }
+            }
+        }
         OutlinedTextField(
             words, { words = it }, label = { Text(stringResource(R.string.lora_words)) },
             supportingText = { Text(stringResource(R.string.lora_words_about)) }, modifier = Modifier.fillMaxWidth()
@@ -366,7 +414,7 @@ fun LoraPicker(chosen: List<LoraSelection>?, wanted: LoraFor, onDismiss: () -> U
             }
         }
         val wish = find.trim()
-        val found = (if (every) shelf.names else shelf.suiting).filter { wish.isEmpty() || it.contains(wish, ignoreCase = true) || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }
+        val found = (if (every) shelf.names else shelf.suiting).filter { shelf.isFound(it, wish) }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(min = 240.dp)) {
             found.take(MOST_SHOWN).forEach { name ->
                 key(name) {
@@ -384,6 +432,9 @@ fun LoraPicker(chosen: List<LoraSelection>?, wanted: LoraFor, onDismiss: () -> U
         LookAgain(shelf.loading)
     }
 }
+
+/** More tags than these aren't offered on the sheet of one LoRA */
+private const val MOST_TAGS = 16
 
 /** More than anybody looks through at once; the rest is found by name */
 private const val MOST_SHOWN = 80

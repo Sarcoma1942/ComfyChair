@@ -66,6 +66,36 @@ class AdventureTest {
     }
 
     @Test
+    fun anIdeaCanBeChanged() {
+        val on = begun.told("1").choose("1", "Eat the lamp", "2")
+        assertEquals("Eat the shoe", on.rethink("2", "Eat the shoe").let { it.chosen(it.open!!) }!!.text)
+        assertEquals(begun, begun.rethink("1", "x"))
+    }
+
+    @Test
+    fun changedWordsNeedNewChoices() {
+        val on = begun.told("1").choose("1", "Eat the lamp", "2").told("2").with("2") { it.copy(held = true, draft = "x") }
+        val same = on.approve("2", on.open!!.text + "\n", false).open!!
+        assertTrue(same.choices.size == 3 && !same.held && same.draft == null)
+        val changed = on.approve("2", "She chokes.", false)
+        assertTrue(changed.open!!.undecided)
+        val question = AdventureWriter.question(changed, changed.open!!)
+        assertTrue("WRITTEN ALREADY\nShe chokes." in question && "CHOICE | ENDS" in question && "WHAT THIS PAGE TELLS" !in question)
+        // Whatever else is said, the page stays as it was written
+        val read = read(changed, "Something else.\nCHOICE | WORKS | Cough\nCHOICE | ENDS | Swallow")!!
+        assertEquals("She chokes.", read.text)
+        assertEquals(listOf("Cough", "Swallow"), read.choices.map { it.text })
+        assertNull(read(changed, "ENDING | BAD"))
+        // The reader says whether it ends there, also on what was to be the last page
+        assertEquals(Ending.GOOD, on.approve("2", "She chokes.", true).open!!.ending)
+        val on2 = on.copy(length = 2).with("2") { it.copy(choices = emptyList(), ending = Ending.BAD) }
+        assertEquals(Ending.BAD, on2.approve("2", "She dies.", true).open!!.ending)
+        assertTrue(on2.approve("2", on.open!!.text, false).let { it.open!!.undecided && "CHOICE | ENDS" in AdventureWriter.question(it, it.open!!) })
+        val last = on.copy(length = 2).with("2") { it.copy(choices = emptyList(), ending = Ending.GOOD) }.approve("2", "She wins.", true).open!!
+        assertTrue(last.ending == Ending.GOOD && last.text == "She wins.")
+    }
+
+    @Test
     fun aWayTakenBeforeIsTakenAgain() {
         val there = begun.told("1").choose("1", "Run", "2").told("2").copy(openId = "1")
         assertEquals("2", there.choose("1", "Run", "new").openId)
@@ -73,6 +103,20 @@ class AdventureTest {
         val other = there.choose("1", "Hide", "3")
         assertEquals(listOf("1", "3"), other.path("3").map { it.id })
         assertEquals("Hide", other.chosen(other.open!!)!!.text)
+    }
+
+    @Test
+    fun turningBackKeepsThePagesAfter() {
+        fun Adventure.shown() = way.map { it.id }
+        val on = begun.told("1").choose("1", "Run", "2").told("2").choose("2", "Hide", "3")
+        assertEquals(listOf("1", "2", "3"), on.turnTo("1").shown())
+        assertEquals(listOf("1", "2", "3"), on.turnTo("1").turnTo("2").shown())
+        // Another way, and back to the first one
+        val other = on.turnTo("1").choose("1", "Fight", "4")
+        assertEquals(listOf("1", "4"), other.shown())
+        assertEquals(listOf("1", "4"), other.turnTo("1").shown())
+        assertEquals(listOf("1", "2", "3"), other.turnTo("1").choose("1", "Run", "x").shown())
+        assertEquals(listOf("1", "2", "3"), other.copy(openId = "1", lastId = "2").shown())
     }
 
     @Test
@@ -87,7 +131,7 @@ class AdventureTest {
 
     @Test
     fun itIsKept() {
-        val on = begun.told("1").choose("1", "Run", "2").with("2") { it.copy(text = words, ending = Ending.BAD, boardId = "b", seen = true) }
+        val on = begun.told("1").choose("1", "Run", "2").with("2") { it.copy(text = words, ending = Ending.BAD, boardId = "b", seen = true, held = true, draft = "She") }.copy(readFirst = false)
         assertEquals(on, Adventure.fromJson(JSONObject(on.toJson().toString())))
     }
 

@@ -56,6 +56,15 @@ object PromptSections {
     fun sections(prompt: String): Map<String, String> =
         parts(prompt).groupBy({ it.first }, { it.second }).mapValues { (_, texts) -> texts.fold("", ::joined) }
 
+    /** [prompt] without what it says in [section]; one that isn't written in sections stays as it is. */
+    fun without(prompt: String, section: String): String {
+        var inside = false
+        return prompt.lines().filter { line ->
+            sectionOf(line)?.let { inside = it == section }
+            !inside
+        }.joinToString("\n")
+    }
+
     /** [text] after [existing], as one more sentence or phrase. */
     private fun joined(existing: String, text: String): String {
         val before = existing.trimEnd()

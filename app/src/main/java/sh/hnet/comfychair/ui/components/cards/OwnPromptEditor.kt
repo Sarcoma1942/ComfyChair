@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.model.PromptKind
 import sh.hnet.comfychair.viewmodel.BoardJob
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoUiState
 import sh.hnet.comfychair.viewmodel.ReferenceToVideoViewModel
@@ -79,6 +80,7 @@ fun OwnPromptEditor(state: ReferenceToVideoUiState, viewModel: ReferenceToVideoV
             onValueChange = ::change,
             textStyle = MaterialTheme.typography.bodyMedium,
             label = { Text(stringResource(R.string.board_own_title)) },
+            supportingText = { WordCount(field.text, if (state.stillMode || state.editMode) null else PromptKind.H3) },
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
         if (job.references.isNotEmpty()) {

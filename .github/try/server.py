@@ -134,7 +134,7 @@ def fresh(g):
     made += 1; pic = not any(v['class_type'] == 'SaveVideo' for v in g.values()); n = f'ComfyChair_new_{made:05d}_.' + ('png' if pic else 'mp4')
     art.scene(made, 1152, 768).save('/tmp/out/' + n) if pic else art.clip(made, '/tmp/out/' + n)
     return n
-wmade = [0]
+wmade = [0]; SCENES = {}
 async def wall(pid, g, prefix):
     """A picture a second, told as ComfyUI tells it"""
     async with turn:
@@ -146,9 +146,15 @@ async def wall(pid, g, prefix):
             print('WALL FAILED', flush=True); await say('execution_error', prompt_id=pid, node_id='1', node_type='KSampler', exception_message='CUDA out of memory (pretend)', exception_type='X', traceback=[]); return
         wmade[0] += 1; f = f'/tmp/out/{prefix}_00001_.png'; os.makedirs(os.path.dirname(f), exist_ok=True)
         from PIL.PngImagePlugin import PngInfo
-        t = PngInfo(); t.add_text('prompt', json.dumps(g)); art.scene(wmade[0], 832, 1216).save(f, pnginfo=t)
+        t = PngInfo(); t.add_text('prompt', json.dumps(g)); key = os.path.basename(prefix); full = key.endswith('_full')
+        SCENES.setdefault(key.replace('_full', ''), wmade[0]); small = 'wall_save' in g
+        im = art.scene(SCENES[key.replace('_full', '')], *((416, 608) if small else (832, 1216)))
+        if small: im = im.resize((104, 152)).resize((416, 608))
+        im.save(f, pnginfo=t); print('KIND', 'FULL' if full else 'SMALL' if small else 'PLAIN', key, g.get('wall_small', {}).get('inputs'), flush=True)
+        if full: await asyncio.sleep(2.5)
         out = dict(images=[dict(filename=os.path.basename(f), subfolder=os.path.dirname(prefix), type='output')]); n = next(k for k, v in g.items() if v['class_type'] == 'SaveImage')
         pending.remove(pid); history[pid] = dict(prompt=[1, pid, g, {}, []], outputs={n: out}, status=dict(status_str='success', completed=True, messages=[]))
+        print('TEXT', max((str(v['inputs']['text']) for v in g.values() if isinstance(v['inputs'].get('text'), str)), key=lambda t: ('zebra' in t or 'lantern' in t or 'heron' in t, len(t)))[:60].replace(chr(10), ' '), flush=True)
         print('WALL', prefix, [v['inputs'].get('seed') for v in g.values() if 'seed' in v['inputs']], [v['inputs'] for v in g.values() if v['class_type'].startswith('EmptyLatent')], 'waiting', len(pending), flush=True)
         if not os.path.exists('/tmp/quiet'):
             await say('executed', node=n, output=out, prompt_id=pid); await say('execution_success', prompt_id=pid)
@@ -194,6 +200,7 @@ async def view(r):
     f = '/tmp/out/' + (q.get('subfolder', '') + '/' if q.get('subfolder') else '') + q['filename']
     if os.path.isfile(f): return web.FileResponse(f)
     if 'comfychair_previews' in f or 'ComfyChair_video_' in f or 'scene' in f: return web.FileResponse(f) if os.path.exists(f) else web.Response(status=404)
+    if 'comfychair_wall' in f: return web.Response(status=404)
     return web.FileResponse('/tmp/clip.mp4')
 J = web.json_response
 async def drop(r):

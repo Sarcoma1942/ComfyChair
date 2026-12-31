@@ -308,7 +308,8 @@ fun VideoToVideoScreen(
             presetUiState = presetUiState,
             spellCheckEnabled = promptInput.spellCheckEnabled,
             generateEnabled = videoToVideoViewModel.hasValidConfiguration(),
-            onGenerate = { submitJob(false) }
+            onGenerate = { submitJob(false) },
+            onLoras = videoToVideoViewModel::onLorasChange
         )
 
         RecipeChips(

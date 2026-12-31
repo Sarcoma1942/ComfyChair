@@ -1,17 +1,22 @@
 package sh.hnet.comfychair.ui.components.cards
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -20,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -29,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,6 +45,7 @@ import sh.hnet.comfychair.model.LoraFor
 import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.PreviewChoice
+import sh.hnet.comfychair.storage.LoraDetails
 import sh.hnet.comfychair.util.PreviewMaker
 
 /** How previews are made: how small, how many at a time, and how close the whole clip stays to one; with [page], how they're shown too. A test says itself how many it makes. */
@@ -95,20 +103,20 @@ private fun Pick(title: Int, about: Int, values: List<Double>, labels: List<Int>
 /**
  * Before previews are made of the cards.
  *
- * @param cards What's on Create now, where that isn't in sight
+ * @param source What they're made of, where there's a choice
  * @param onShow To the previews there are; null on their own page
  * @param onTest To where LoRAs are tested; null where that's not a step away
  * @param onCards To Create, in place of making any while there's nothing on it
  */
 @Composable
-fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, onTest: (() -> Unit)? = null, cards: String = "", onCards: (() -> Unit)? = null) {
+fun PreviewStartSheet(ready: Boolean, onDismiss: () -> Unit, onMake: () -> Unit, onShow: (() -> Unit)? = null, onTest: (() -> Unit)? = null, onCards: (() -> Unit)? = null, source: @Composable ColumnScope.() -> Unit = {}) {
     val context = LocalContext.current
     remember { PreviewMaker.ensureLoaded(context) }
     val sets by PreviewMaker.sets.collectAsState()
     val choice by PreviewMaker.choice.collectAsState()
     CardSheetFrame(stringResource(R.string.preview_title), onDismiss, footer = { StartButton(ready, choice.count, onCards, onMake) }) {
         Text(stringResource(R.string.preview_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
+        source()
         PreviewOptions()
         if (onTest != null) OutlinedButton(onClick = onTest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.test_title)) }
         if (onShow != null && sets.any { !it.compared }) OutlinedButton(onClick = onShow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preview_show)) }
@@ -125,48 +133,90 @@ private fun StartButton(ready: Boolean, count: Int, onCards: (() -> Unit)?, onMa
 }
 
 /**
- * What's to be tested on the cards: LoRAs beside each other, or one of them at several strengths; always with one
- * preview that has none of them.
+ * What's to be tested on the cards.
  *
- * @param cards What's on Create now
+ * @param source What it's tested on
  * @param onMake Tests these
  */
 @Composable
-fun TestStartSheet(ready: Boolean, cards: String, onDismiss: () -> Unit, onCards: () -> Unit, onMake: (List<LoraSelection>) -> Unit) {
-    val shelf = rememberLoras(LoraFor.H3)
+fun ClipTestSheet(ready: Boolean, source: @Composable ColumnScope.() -> Unit, onDismiss: () -> Unit, onCards: (() -> Unit)?, onMake: (List<LoraSelection>) -> Unit) = TestStartSheet(
+    LoraFor.H3, pictures = false, onDismiss, footer = { loras -> StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) } },
+    // The rest is under the page's Options
+    below = { PreviewSizes() }
+) { source() }
+
+/**
+ * LoRAs for [wanted] to be tested beside each other, or one of them at several strengths; always with one clip or
+ * picture that has none of them.
+ *
+ * @param pictures It's pictures that are made, not clips
+ * @param footer Starts it, given what's chosen
+ * @param above What they're tested on
+ */
+@Composable
+fun TestStartSheet(
+    wanted: LoraFor, pictures: Boolean, onDismiss: () -> Unit, footer: @Composable (List<LoraSelection>) -> Unit,
+    below: @Composable ColumnScope.(List<LoraSelection>) -> Unit = {}, above: @Composable ColumnScope.() -> Unit
+) {
+    val shelf = rememberLoras(wanted)
     var strong by remember { mutableStateOf(false) }
     var tried by remember { mutableStateOf(emptyList<String>()) }
     var one by remember { mutableStateOf<String?>(null) }
-    var strengths by remember { mutableStateOf(Loras.FIRST_STRENGTHS) }
-    val loras = if (strong) one?.let { name -> strengths.map { LoraSelection(name, it) } }.orEmpty() else tried.map(::loraToUse)
-    CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { StartButton(ready, if (loras.isEmpty()) 0 else loras.size + 1, onCards) { onMake(loras) } }) {
-        if (cards.isNotBlank()) Text(stringResource(R.string.preview_from, cards), style = MaterialTheme.typography.titleSmall)
+    var picking by remember { mutableStateOf(false) }
+    var strengths by remember { mutableStateOf(LoraDetails.testStrengths) }
+    var each by remember { mutableStateOf(LoraDetails.testsEach) }
+    fun change(new: List<Float>) {
+        strengths = new
+        LoraDetails.testStrengths = new
+    }
+    val loras = if (strong) Loras.atEach(listOfNotNull(one), strengths) else if (each) Loras.atEach(tried, strengths) else tried.map(::loraToUse)
+    CardSheetFrame(stringResource(R.string.test_title), onDismiss, footer = { footer(loras) }) {
+        above()
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf(false to R.string.test_loras, true to R.string.test_strengths).forEachIndexed { i, (which, label) ->
                 SegmentedButton(selected = strong == which, onClick = { strong = which }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label), maxLines = 1) }
             }
         }
-        Text(stringResource(if (strong) R.string.lora_strengths_about else R.string.lora_compare_about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (shelf.suiting.isEmpty() && !shelf.loading) Text(stringResource(if (shelf.names.isEmpty()) R.string.lora_none else R.string.lora_none_h3))
-        if (strong) {
-            PickLoras(shelf, listOfNotNull(one)) { name -> one = name.takeIf { it != one } }
-            if (one != null) PickStrengths(strengths) { strengths = it }
-        } else PickLoras(shelf, tried) { name -> tried = if (name in tried) tried - name else tried + name }
-        // The rest is under the page's Options
-        PreviewSizes()
-    }
-}
-
-/** The LoRAs that can be tested; those [chosen] are ticked. */
-@Composable
-private fun PickLoras(shelf: LoraShelf, chosen: List<String>, onTap: (String) -> Unit) {
-    var find by remember { mutableStateOf("") }
-    if (shelf.suiting.size > FEW) OutlinedTextField(find, { find = it }, label = { Text(stringResource(R.string.lora_find)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    val wish = find.trim()
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        items(shelf.suiting.filter { it in chosen || wish.isEmpty() || Loras.label(it).contains(wish, ignoreCase = true) || shelf.note(it).contains(wish, ignoreCase = true) }, key = { it }) { name ->
-            FilterChip(selected = name in chosen, onClick = { onTap(name) }, label = { Text(Loras.label(name)) })
+        val about = if (pictures) { if (strong) R.string.test_strengths_pictures else R.string.test_loras_pictures } else if (strong) R.string.lora_strengths_about else R.string.lora_compare_about
+        Text(stringResource(about), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (shelf.names.isEmpty() && !shelf.loading) Text(stringResource(R.string.lora_none))
+        val chosen = if (strong) listOfNotNull(one) else tried
+        FilledTonalButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(stringResource(if (strong) R.string.lora_files_one else R.string.lora_files), modifier = Modifier.padding(start = 8.dp))
         }
+        if (chosen.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            chosen.take(MOST_SHOWN).forEach { name ->
+                key(name) {
+                    LoraChip(name, strength = if (strong || each) null else loraToUse(name).strength, note = shelf.note(name), missing = shelf.lacks(name), onRemove = { if (strong) one = null else tried = tried - name })
+                }
+            }
+            if (chosen.size > MOST_SHOWN) Text(stringResource(R.string.lora_files_rest, chosen.size - MOST_SHOWN), modifier = Modifier.align(Alignment.CenterVertically))
+        }
+        if (!strong) Row(
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().toggleable(each, role = Role.Switch) {
+                each = it
+                LoraDetails.testsEach = it
+            }
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.test_each))
+                Text(
+                    if (!each) stringResource(R.string.test_each_off)
+                    else if (tried.isEmpty() || strengths.isEmpty()) stringResource(R.string.test_each_on)
+                    else stringResource(R.string.test_each_count, tried.size, strengths.size, loras.size + 1),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = each, onCheckedChange = null)
+        }
+        if (if (strong) one != null else each) PickStrengths(strengths, ::change)
+        below(loras)
+    }
+    if (picking) LoraFiles(shelf, wanted, if (strong) listOfNotNull(one) else tried, one = strong, onDismiss = { picking = false }) {
+        picking = false
+        if (strong) one = it.firstOrNull() else tried = it
     }
 }
 
@@ -181,5 +231,5 @@ private fun PickStrengths(chosen: List<Float>, onChange: (List<Float>) -> Unit) 
     }
 }
 
-/** More than these are easier found by name */
-private const val FEW = 12
+/** More of those picked than these are only counted */
+private const val MOST_SHOWN = 12

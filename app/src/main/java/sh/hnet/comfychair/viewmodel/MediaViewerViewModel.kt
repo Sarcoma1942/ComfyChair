@@ -386,6 +386,22 @@ class MediaViewerViewModel : ViewModel() {
     /** Convert MediaViewerItem to MediaCacheKey */
     private fun MediaViewerItem.toCacheKey() = MediaCacheKey(promptId, filename)
 
+    /** The item of [promptId] is [item] now, the same picture made better: it takes its place once it's fetched. */
+    suspend fun replace(promptId: String, item: MediaViewerItem) {
+        if (_uiState.value.items.none { it.promptId == promptId }) return
+        val bitmap = MediaCache.fetchImage(item.toCacheKey(), item.subfolder, item.type) ?: return
+        val state = _uiState.value
+        val at = state.items.indexOfFirst { it.promptId == promptId }
+        if (at < 0) return
+        cachedMetadata.remove(at)
+        if (at == state.currentIndex) _currentMetadata.value = null
+        _uiState.value = state.copy(
+            items = state.items.toMutableList().also { it[at] = item },
+            currentBitmap = if (at == state.currentIndex) bitmap else state.currentBitmap,
+            isLoading = state.isLoading && at != state.currentIndex
+        )
+    }
+
     fun navigateNext() {
         val state = _uiState.value
         if (state.canNavigateForward) {

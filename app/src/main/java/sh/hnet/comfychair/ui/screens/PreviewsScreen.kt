@@ -1,11 +1,5 @@
 package sh.hnet.comfychair.ui.screens
 
-import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Tune
-import sh.hnet.comfychair.ui.components.DockTool
-import sh.hnet.comfychair.ui.components.DockToolsOf
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -25,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,16 +27,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -98,18 +97,23 @@ import sh.hnet.comfychair.model.LoraSelection
 import sh.hnet.comfychair.model.Loras
 import sh.hnet.comfychair.model.Preview
 import sh.hnet.comfychair.model.PreviewSet
+import sh.hnet.comfychair.ui.components.DockTool
+import sh.hnet.comfychair.ui.components.DockToolsOf
 import sh.hnet.comfychair.ui.components.LocalCoveredByMediaViewer
 import sh.hnet.comfychair.ui.components.LocalMediaViewer
 import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
+import sh.hnet.comfychair.ui.components.cards.ClipSource
+import sh.hnet.comfychair.ui.components.cards.ClipTestSheet
 import sh.hnet.comfychair.ui.components.cards.LoopingClip
 import sh.hnet.comfychair.ui.components.cards.PreviewOptions
 import sh.hnet.comfychair.ui.components.cards.PreviewStartSheet
-import sh.hnet.comfychair.ui.components.cards.TestStartSheet
 import sh.hnet.comfychair.ui.components.cards.WritingFirst
 import sh.hnet.comfychair.ui.components.cards.strengthText
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
 import sh.hnet.comfychair.ui.components.generation.ShowMessages
+import sh.hnet.comfychair.util.PictureTester
 import sh.hnet.comfychair.util.PreviewMaker
+import sh.hnet.comfychair.util.PromptHelper
 import sh.hnet.comfychair.util.SceneWriter
 import sh.hnet.comfychair.util.VideoFrames
 import sh.hnet.comfychair.util.WallMaker
@@ -175,6 +179,10 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
     val written = if (create.boardMode) create.createBoard.cards.isNotEmpty() || create.createBoard.own?.on == true else create.positivePrompt.isNotBlank()
     val ready = create.references.isNotEmpty() || written
     val cards = if (create.boardMode) create.createBoard.cards.map { it.name }.filter { it.isNotBlank() }.joinToString(", ") else ""
+    remember { PromptHelper.ensureLoaded(context) }
+    val idea by PromptHelper.idea.collectAsState()
+    val fromIdea = idea.on
+    val able = if (fromIdea) idea.text.isNotBlank() && !remember(idea, create) { viewModel.ideaIsOld(create) } else ready
     fun toCards() {
         starting = false
         onCards()
@@ -182,11 +190,14 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
     fun make(tried: List<LoraSelection>) {
         starting = false
         Toast.makeText(context, R.string.preview_starting, Toast.LENGTH_SHORT).show()
-        viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(create.createBoard, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty()) {}
+        val board = if (fromIdea) viewModel.ideaBoard() else create.createBoard
+        viewModel.makePreviews(if (tried.isEmpty()) null else Loras.compare(board, tried, context.getString(R.string.lora_without), ::strengthText), tried.isNotEmpty(), idea = fromIdea) {}
     }
     // LoRAs are put on the cards, so a test needs those
-    if (starting && testing) TestStartSheet(ready && create.boardMode, cards, onDismiss = { starting = false }, onCards = ::toCards, onMake = ::make)
-    else if (starting) PreviewStartSheet(ready, onDismiss = { starting = false }, onMake = { make(emptyList()) }, cards = cards, onCards = ::toCards)
+    if (starting && testing) ClipTestSheet(
+        able && (fromIdea || create.boardMode), source = { ClipSource(create, viewModel, cards) }, onDismiss = { starting = false }, onCards = if (fromIdea) null else ::toCards, onMake = ::make
+    )
+    else if (starting) PreviewStartSheet(able, onDismiss = { starting = false }, onMake = { make(emptyList()) }, onCards = if (fromIdea) null else ::toCards) { ClipSource(create, viewModel, cards) }
     if (set == null) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
@@ -198,7 +209,7 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
             Text(stringResource(if (testing) R.string.test_none else R.string.preview_none), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (writing != null) WritingFirst(viewModel.writesFor, writing)
             else Button(onClick = { starting = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(if (testing) R.string.test_new else R.string.preview_begin)) }
-            if (!testing) PreviewKinds(pictures = false)
+            if (testing) PreviewKinds(pictures = false, onChange = PictureTester::showPictures) else PreviewPages(WallMaker.Page.CLIPS)
         }
         return
     }
@@ -237,12 +248,14 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
     // A quick swipe can reach a busy phone as a press and a release far apart, which a tile takes for a tap
     val swiped = remember { booleanArrayOf(false) }
     val gap = if (choice.across > 2) 4.dp else 6.dp
+    // Several LoRAs at several strengths are shown LoRA by LoRA
+    val heads = remember(set) { if (set.compared) Loras.headings(set.names, set.loras, set.previews.map { it.source }) else emptyList() }
     // A phone can only play so many at once: those nearest the middle of the page, the others stand still
     val playing by remember(grid) {
         derivedStateOf {
             val info = grid.layoutInfo
             val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
-            info.visibleItemsInfo.sortedBy { abs(it.offset.y + it.size.height / 2 - middle) }.take(MAX_PLAYING).map { it.key }.toSet()
+            info.visibleItemsInfo.filterNot { it.key.toString().startsWith(HEAD) }.sortedBy { abs(it.offset.y + it.size.height / 2 - middle) }.take(MAX_PLAYING).map { it.key }.toSet()
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -259,14 +272,16 @@ fun PreviewsScreen(viewModel: ReferenceToVideoViewModel, testing: Boolean = fals
                 verticalItemSpacing = gap,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(set.previews, key = { it.id }) { preview ->
-                    Tile(set, preview, frames, shape, progress, play = preview.id in playing, small = choice.across > 2, onTap = { if (!swiped[0]) tap(preview) }, onHold = { held = preview.id })
+                set.previews.forEachIndexed { i, preview ->
+                    heads.getOrNull(i)?.let { item(key = "$HEAD${preview.id}", span = StaggeredGridItemSpan.FullLine, contentType = HEAD) { TestHeading(it) } }
+                    val name = set.names.getOrNull(preview.source).orEmpty().let { if (heads.isEmpty()) it else Loras.underHeading(it, set.loras.getOrNull(preview.source)) }
+                    item(key = preview.id) { Tile(set, preview, name, frames, shape, progress, play = preview.id in playing, small = choice.across > 2, onTap = { if (!swiped[0]) tap(preview) }, onHold = { held = preview.id }) }
                 }
             }
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                if (!testing) PreviewKinds(pictures = false)
+                if (testing) PreviewKinds(pictures = false, onChange = PictureTester::showPictures) else PreviewPages(WallMaker.Page.CLIPS)
                 if (writing != null) WritingFirst(viewModel.writesFor, writing)
                 else Text(stringResource(R.string.preview_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sets.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -332,17 +347,29 @@ internal fun Modifier.noteSwipes(swiped: BooleanArray): Modifier = pointerInput(
     }
 }
 
-/** Turns the Previews tab from tiny clips to walls of pictures and back. */
+/** Turns a page of clips into its pictures and back. */
 @Composable
-internal fun PreviewKinds(pictures: Boolean, modifier: Modifier = Modifier) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+internal fun PreviewKinds(pictures: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
     listOf(false to R.string.wall_clips, true to R.string.wall_pictures).forEachIndexed { i, (which, label) ->
-        SegmentedButton(selected = pictures == which, onClick = { WallMaker.showPictures(which) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
+        SegmentedButton(selected = pictures == which, onClick = { onChange(which) }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(stringResource(label)) }
+    }
+}
+
+/** Turns the Previews tab from tiny clips to walls of pictures, or to one scene from many angles. */
+@Composable
+internal fun PreviewPages(page: WallMaker.Page, modifier: Modifier = Modifier) = SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+    val pages = listOf(WallMaker.Page.CLIPS to R.string.wall_clips, WallMaker.Page.PICTURES to R.string.wall_pictures, WallMaker.Page.ANGLES to R.string.angles_tab)
+    pages.forEachIndexed { i, (which, label) ->
+        // No tick: beside the wall's buttons there's only room for the names
+        SegmentedButton(selected = page == which, onClick = { WallMaker.open(which) }, shape = SegmentedButtonDefaults.itemShape(i, pages.size), icon = {}, contentPadding = PaddingValues(horizontal = 4.dp)) {
+            Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Tile(set: PreviewSet, preview: Preview, frames: MutableMap<String, ImageBitmap>, shape: Float, progress: Pair<String, Float>?, play: Boolean, small: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
+private fun Tile(set: PreviewSet, preview: Preview, name: String, frames: MutableMap<String, ImageBitmap>, shape: Float, progress: Pair<String, Float>?, play: Boolean, small: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
     val context = LocalContext.current
     val file = PreviewMaker.clip(preview)
     LaunchedEffect(preview.id, preview.ready) {
@@ -394,7 +421,7 @@ private fun Tile(set: PreviewSet, preview: Preview, frames: MutableMap<String, I
             }
         }
         if (set.names.size > 1) Text(
-            set.names.getOrNull(preview.source).orEmpty(), style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = if (small) 1 else 2, overflow = TextOverflow.Ellipsis,
+            name, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = if (small) 1 else 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }

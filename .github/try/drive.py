@@ -208,8 +208,14 @@ def undo(): sh('wm density reset; settings put system font_scale 1.0'); time.sle
 def letters(): sh('settings put system font_scale 1.3'); time.sleep(4); start(); press('Create'); look('big-letters', 2); tabrow('letters'); sh('settings put system font_scale 1.0'); time.sleep(4); start()
 def ontop(): press('Settings', last=True); press('Look'); press('Tabs along the top'); look('top-settings', 2); [(press(t), look('top-' + t.lower(), 2), tabrow('top ' + t)) for t in ('Create', 'Gallery')]; press('Settings', last=True); press('Look'); press('Tabs along the top')
 def darkrow(): night(True); start(); press('Create'); look('dark-create', 2); press('Previews', last=True); look('dark-wall', 3); night(False)
+# --- the Library's add buttons
+def shelves():
+    press('Library', last=True); look('library', 2); assert count('New person') == 1; p, o = find('New person'), find('New outfit'); print('RIGHT EDGES', p, o); assert abs(p[2] - o[2]) < 4
+def newperson(): press('New person'); look('new-person', 2); back(); time.sleep(1); look('closed'); press('Anna'); look('anna', 2); back()
+def shelfsmall(): sh('settings put system font_scale 1.3; wm density 480'); time.sleep(4); start(); press('Library', last=True); look('small-large', 2); undo()
+def shelfdark(): night(True); start(); press('Library', last=True); look('dark-library', 2); night(False)
 P = os.environ.get('PART')
-for f in dict(e=[everytab, wallempty, busy, narrow, undo, letters, undo, ontop, darkrow], a=[towall, fillit, scrolls, opens, holds, deletes, ingallery, others], b=[towall, fillit, pauses, fails, across, quiet, away, second, clips, dark])[P]: step(f)
+for f in dict(f=[shelves, newperson, shelfsmall, shelfdark], e=[everytab, wallempty, busy, narrow, undo, letters, undo, ontop, darkrow], a=[towall, fillit, scrolls, opens, holds, deletes, ingallery, others], b=[towall, fillit, pauses, fails, across, quiet, away, second, clips, dark])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80'))
 print(open('/tmp/server.log').read()[-6000:])
 SERVER.kill()

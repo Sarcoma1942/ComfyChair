@@ -25,9 +25,10 @@ import sh.hnet.comfychair.model.Loras
  * @param chosen What the user says it's made for
  * @param found What its file says it's made for; null until it's been looked at
  * @param strength What it was last used at
+ * @param tags When a prompt has one of these it's offered, see [Loras.tags]
  */
-data class LoraDetail(val words: String = "", val chosen: LoraFor? = null, val found: LoraFor? = null, val strength: Float = LoraSelection.DEFAULT_STRENGTH) {
-    fun toJson(): JSONObject = JSONObject().put("words", words).put("strength", strength.toDouble()).apply {
+data class LoraDetail(val words: String = "", val chosen: LoraFor? = null, val found: LoraFor? = null, val strength: Float = LoraSelection.DEFAULT_STRENGTH, val tags: String = "") {
+    fun toJson(): JSONObject = JSONObject().put("words", words).put("strength", strength.toDouble()).put("tags", tags).apply {
         chosen?.let { put("for", it.name) }
         found?.let { put("found", it.name) }
     }
@@ -35,7 +36,7 @@ data class LoraDetail(val words: String = "", val chosen: LoraFor? = null, val f
     companion object {
         fun fromJson(text: String): LoraDetail? = runCatching {
             val o = JSONObject(text)
-            LoraDetail(o.optString("words"), LoraFor.of(o.optString("for")), LoraFor.of(o.optString("found")), o.optDouble("strength", 1.0).toFloat())
+            LoraDetail(o.optString("words"), LoraFor.of(o.optString("for")), LoraFor.of(o.optString("found")), o.optDouble("strength", 1.0).toFloat(), o.optString("tags"))
         }.getOrNull()
     }
 }
@@ -69,6 +70,21 @@ object LoraDetails {
         prefs().edit().putString(key, new.toJson().toString()).apply()
         _all.update { it + (key to new) }
     }
+
+    /** Where LoRAs for [wanted] were last picked from. No LoRA has a name like the one this is kept by. */
+    fun folder(wanted: LoraFor): String = prefs().getString("folder/${wanted.name}", null).orEmpty()
+
+    fun setFolder(wanted: LoraFor, path: String) = prefs().edit().putString("folder/${wanted.name}", path).apply()
+
+    /** Whether different LoRAs are each tested at several strengths. Kept like the folders. */
+    var testsEach: Boolean
+        get() = prefs().getBoolean("test/each", false)
+        set(value) = prefs().edit().putBoolean("test/each", value).apply()
+
+    /** The strengths LoRAs were last tested at. */
+    var testStrengths: List<Float>
+        get() = prefs().getString("test/strengths", null).orEmpty().split(' ').mapNotNull { it.toFloatOrNull() }.filter { it in Loras.STRENGTHS }.ifEmpty { Loras.FIRST_STRENGTHS }
+        set(value) = prefs().edit().putString("test/strengths", value.joinToString(" ")).apply()
 
     /** What [name] is made for: as the user says, else by its name, else by what its file says. */
     fun madeFor(name: String, all: Map<String, LoraDetail> = _all.value): LoraFor {
