@@ -80,6 +80,12 @@ class AnglesTest {
     fun theClipIsPlainAndKeepsItsLatents() {
         val job = nodes(AngleGraph.clip(workflow, AngleSet("abc", "", four, 99)))
         assertFalse(job.has("upscale") || job.has("between") || job.has("sound"))
+        val heard = four.copy(sound = true)
+        assertEquals(heard, AngleChoice.fromJson(heard.toJson()))
+        nodes(AngleGraph.clip(workflow, AngleSet("abc", "", heard, 99))).let {
+            assertEquals("sound", it.inputs("angle_video").getJSONArray("audio").from())
+            assertTrue(it.has("sound"))
+        }
         assertEquals(99L, job.inputs("noise").getLong("noise_seed"))
         assertEquals(four.frames, job.inputs("scene").getInt("length"))
         assertTrue(job.inputs("scene").getString("prompt").contains("[Shot 4]"))

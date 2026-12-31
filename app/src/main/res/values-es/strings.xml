@@ -2533,6 +2533,8 @@
     <string name="angle_fisheye">Ojo de pez</string>
     <string name="angle_long_lens">Teleobjetivo</string>
     <string name="angles_most">Los que quieras, hasta %1$d en un clip.</string>
+    <string name="angles_sound">Sonido en el clip</string>
+    <string name="angles_sound_about">Por si también quieres quedarte con el clip. Apenas tarda más.</string>
     <string name="angles_group_distance">Cerca y lejos</string>
     <string name="angles_group_around">Alrededor</string>
     <string name="angles_group_height">Arriba y abajo</string>

@@ -161,11 +161,11 @@ object AngleMaker {
         return true
     }
 
-    /** The same scene and angles once more, another take on it. */
+    /** The same scene and angles once more, another take on it; with sound if that's switched on by now. */
     fun another(id: String) {
         val set = find(id) ?: return
         val workflow = runCatching { workflow(id).readText() }.getOrNull() ?: return
-        start(set.title, workflow, set.choice)
+        start(set.title, workflow, set.choice.copy(sound = _choice.value.sound))
     }
 
     /** After it went wrong: on from what there is. */

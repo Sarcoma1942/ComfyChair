@@ -2478,6 +2478,8 @@
     <string name="angle_fisheye">Fischauge</string>
     <string name="angle_long_lens">Teleobjektiv</string>
     <string name="angles_most">So viele du willst, bis zu %1$d in einem Clip.</string>
+    <string name="angles_sound">Ton im Clip</string>
+    <string name="angles_sound_about">Falls du auch den Clip behalten willst. Es dauert kaum länger.</string>
     <string name="angles_group_distance">Nah und fern</string>
     <string name="angles_group_around">Rundherum</string>
     <string name="angles_group_height">Hoch und tief</string>

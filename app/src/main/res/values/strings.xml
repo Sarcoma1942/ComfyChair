@@ -2516,6 +2516,8 @@
     <string name="angle_fisheye">Fisheye</string>
     <string name="angle_long_lens">Long lens</string>
     <string name="angles_most">As many as you like, up to %1$d in one clip.</string>
+    <string name="angles_sound">Sound in the clip</string>
+    <string name="angles_sound_about">For when you want to keep the clip as well. It takes hardly any longer.</string>
     <string name="angles_group_distance">Near and far</string>
     <string name="angles_group_around">Around them</string>
     <string name="angles_group_height">High and low</string>

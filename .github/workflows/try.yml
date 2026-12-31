@@ -22,7 +22,7 @@ jobs:
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
       - run: pip install pillow aiohttp numpy --break-system-packages
       - uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 14
+        timeout-minutes: 18
         with:
           api-level: 34
           target: google_apis

@@ -47,7 +47,7 @@ def holding(t, to=None, last=False, name='held'):
     u, v = to or (x, y); sh(f'input motionevent UP {u} {v}'); time.sleep(1)
 def back(): sh('input keyevent BACK'); time.sleep(1)
 def step(f):
-    if time.time() - BEGAN > 620: print('SKIPPED', f.__name__); return
+    if time.time() - BEGAN > 760: print('SKIPPED', f.__name__); return
     try: f(); print('OK', f.__name__, int(time.time() - BEGAN), flush=True)
     except Exception:
         print('FAIL', f.__name__); traceback.print_exc(); shot('fail-' + f.__name__)
@@ -179,6 +179,10 @@ def binned():
     look('over-bin', .5); sh(f'input motionevent UP {u} {v}'); look('binned', 1.5); fits('Remove slow walk' not in words(), 'BINNED'); press('Undo'); fits('Remove slow walk' in words(), 'UNDONE'); press('Remove slow walk'); fits('Remove slow walk' not in words(), 'CROSSED')
 def every():
     press('LoRA', last=True); press('All', last=True); look('picker', 2); press('All', last=True); time.sleep(.5); flick(); look('picker-all', 1); w = words(); print(w); press('Find by name or note'); sh('input text slowly'); look('found', 1.5); fits('slow walk' in words(), 'FOUND BY NOTE'); back(); time.sleep(.5); press('slow walk', last=True); look('ticked'); back(); time.sleep(1); look('picked', 1.5); fits('Remove slow walk' in words(), 'PICKED')
+def sound():
+    press('Watch the clip'); time.sleep(1.5); w = words(); look('silent-clip', 0); fits('No sound' in w, w); back(); time.sleep(1)
+    sheet(); press('Sound in the clip'); look('sound-on', 1); press(down('4')); time.sleep(.5); press('Make 4 angles'); ready(4, 80); fits(server('SOUND')[-1] == 'SOUND True True' and 'SOUND False False' in server('SOUND'), server('SOUND'))
+    press('Watch the clip'); time.sleep(1.5); w = words(); look('sound-clip', 0); print(w); fits('No sound' not in w, w); back(); time.sleep(1); n = len(server('SOUND')); press('Another take'); ready(4, 80); fits(server('SOUND')[-1] == 'SOUND True True' and len(server('SOUND')) == n + 1, 'STAYS ON')
 def own():
     press('Prompt'); press('Edit it myself*') if any(w.startswith('Edit it myself') for w in words()) else print(words()); look('own', 2)
 def options():
@@ -750,5 +754,5 @@ def short():
 def big(): sh('settings put system font_scale 1.3'); time.sleep(4); tour('big'); sh('settings put system font_scale 1.0'); time.sleep(3)
 def dark(): night(True); tour('dark'); night(False)
 def deutsch(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); tour('de')
-for f in [cards, ten, eta, waits, restart, own, kept, short, big, dark, deutsch]: step(f)
+for f in [cards, ten, eta, waits, restart, sound, own, kept, short, big, dark, deutsch]: step(f)
 print(sh('logcat -d -b crash | tail -80')); print(open('/tmp/server.log').read()[-3000:]); SERVER.kill()

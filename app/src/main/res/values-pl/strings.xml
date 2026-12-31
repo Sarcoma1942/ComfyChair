@@ -2606,6 +2606,8 @@
     <string name="angle_fisheye">Rybie oko</string>
     <string name="angle_long_lens">Teleobiektyw</string>
     <string name="angles_most">Ile chcesz, do %1$d w jednym klipie.</string>
+    <string name="angles_sound">Dźwięk w klipie</string>
+    <string name="angles_sound_about">Gdy chcesz zachować też klip. Trwa to niewiele dłużej.</string>
     <string name="angles_group_distance">Blisko i daleko</string>
     <string name="angles_group_around">Dookoła</string>
     <string name="angles_group_height">Wysoko i nisko</string>

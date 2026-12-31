@@ -221,7 +221,8 @@ async def angles(pid, g, prefix):
                 s = max(i for i, c in enumerate(cuts) if c <= f); d = min(24, (f - cuts[s]) // 3); im = v[s].crop((d, d, d + w, d + h)); sharp = (f - cuts[s]) % 12 == 7
                 fs.append((s, sharp, im if sharp else im.filter(ImageFilter.GaussianBlur(1.6))))
             FRAMES[key] = fs; out_f = f'/tmp/out/comfychair_angles/{key}_00001_.mp4'
-            def make(): subprocess.run(f'ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r 24 -i - -pix_fmt yuv420p -c:v libx264 -preset veryfast -crf 16 {out_f}', shell=True, input=b''.join(x[2].tobytes() for x in fs))
+            aud = any(v['class_type'] == 'CreateVideo' and 'audio' in v['inputs'] for v in g.values()); print('SOUND', aud, any(v['class_type'].startswith('VAEDecodeAudio') for v in g.values()), flush=True); tone = f'-f lavfi -i sine=f=330:d={length / 24} -shortest' if aud else ''
+            def make(): subprocess.run(f'ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r 24 -i - {tone} -pix_fmt yuv420p -c:v libx264 -preset veryfast -crf 16 {out_f}', shell=True, input=b''.join(x[2].tobytes() for x in fs))
             await say('executing', node=next(k for k, v in g.items() if v['class_type'].startswith('VAEDecode')), prompt_id=pid); await asyncio.to_thread(make); await asyncio.sleep(2); print('CUT AT', cuts, 'of', length, flush=True)
             n = next(k for k, v in g.items() if v['class_type'] == 'SaveVideo'); out = {n: dict(images=[dict(filename=key + '_00001_.mp4', subfolder='comfychair_angles', type='output')], animated=[True])}
         pending.remove(pid); history[pid] = dict(prompt=[1, pid, g, {}, []], outputs=out, status=dict(status_str='success', completed=True, messages=[]))

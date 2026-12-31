@@ -2420,6 +2420,8 @@
     <string name="angle_fisheye">鱼眼</string>
     <string name="angle_long_lens">长焦</string>
     <string name="angles_most">随意选择，一段视频最多 %1$d 个。</string>
+    <string name="angles_sound">视频带声音</string>
+    <string name="angles_sound_about">想保留视频时使用，几乎不会增加时间。</string>
     <string name="angles_group_distance">远近</string>
     <string name="angles_group_around">四周</string>
     <string name="angles_group_height">高低</string>

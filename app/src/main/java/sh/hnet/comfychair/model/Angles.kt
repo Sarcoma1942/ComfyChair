@@ -47,8 +47,8 @@ enum class Angle(val group: AngleGroup, val seen: String, val shown: Boolean = t
     }
 }
 
-/** Which angles a clip is to go through, and how long it stays at each. */
-data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seconds: Double = 1.5) {
+/** Which angles a clip is to go through, how long it stays at each, and whether one is to hear it too. */
+data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seconds: Double = 1.5, val sound: Boolean = false) {
     /** What there's room for: H3 was trained on clips of up to 15 seconds */
     val each: Double get() = longest(angles.size).let { most -> if (seconds <= most) seconds else most }
 
@@ -64,7 +64,7 @@ data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seco
     /** In the order they have here, whichever was chosen first. */
     fun toggled(angle: Angle): AngleChoice = if (full && angle !in angles) this else copy(angles = Angle.entries.filter { (it in angles) != (it == angle) })
 
-    fun toJson(): JSONObject = JSONObject().put("angles", JSONArray(angles.map { it.name })).put("seconds", seconds)
+    fun toJson(): JSONObject = JSONObject().put("angles", JSONArray(angles.map { it.name })).put("seconds", seconds).put("sound", sound)
 
     companion object {
         private const val SHORTEST = 124
@@ -82,7 +82,7 @@ data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seco
         fun fromJson(o: JSONObject?): AngleChoice {
             val usual = AngleChoice()
             val names = o?.optJSONArray("angles") ?: return usual
-            return AngleChoice((0 until names.length()).mapNotNull { Angle.of(names.optString(it)) }, o.optDouble("seconds", usual.seconds).takeIf { it in SECONDS } ?: usual.seconds)
+            return AngleChoice((0 until names.length()).mapNotNull { Angle.of(names.optString(it)) }, o.optDouble("seconds", usual.seconds).takeIf { it in SECONDS } ?: usual.seconds, o.optBoolean("sound"))
         }
     }
 }
@@ -191,7 +191,9 @@ object AngleGraph {
         scene.put("prompt", AnglePrompt.write(prompt, set.choice)).put("length", set.choice.frames)
         nodes.put("angle_parts", node("LTXVSeparateAVLatent", JSONObject().put("av_latent", link(parts.sampler, 0))))
         nodes.put("angle_keep", node("SaveLatent", JSONObject().put("samples", link("angle_parts", 0)).put("filename_prefix", "${AngleGraph.FOLDER}/${set.id}_v")))
-        nodes.put("angle_video", node("CreateVideo", JSONObject().put("images", link(parts.pictures, 0)).put("fps", FilmGraph.FPS)))
+        nodes.put("angle_video", node("CreateVideo", JSONObject().put("images", link(parts.pictures, 0)).put("fps", FilmGraph.FPS)
+            // H3 makes it along with the pictures anyway
+            .apply { if (set.choice.sound) put("audio", link(parts.sound, 0)) }))
         nodes.inputs(parts.save).put("video", link("angle_video", 0)).put("filename_prefix", "${AngleGraph.FOLDER}/${set.id}")
         prune(nodes, listOf(parts.save, "angle_keep"))
         root.toString()
