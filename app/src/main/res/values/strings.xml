@@ -1503,6 +1503,11 @@
     <string name="label_smooth_every_clip">Smooth every new clip</string>
     <string name="desc_smooth_every_clip">Doubles the frames of every video as it’s made, in films, stories and adventures too. Each one takes a little longer.</string>
     <string name="msg_smooth_missing">Not smoothed: your server has no frame interpolation model</string>
+    <string name="label_clip_rest">Rest before big clips</string>
+    <string name="desc_clip_rest">Lets your graphics card cool down before every full size MiniMax clip, also between clips in the queue and the scenes of a film. Tiny previews and pictures go straight on.</string>
+    <string name="clip_rest_off">Off</string>
+    <string name="clip_rest_seconds">%1$d s</string>
+    <string name="msg_clip_rest_missing">No rest between clips: your ComfyUI needs the KJNodes node pack for it</string>
     <string name="process_start">Start</string>
     <string name="msg_process_queued">Queued: the result will be in the Gallery</string>
     <string name="error_process_failed">Couldn\'t queue it</string>

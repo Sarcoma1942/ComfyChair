@@ -12,6 +12,11 @@ Earlier builds, up to 370, also came with "enhanced" APKs under Prime Video's an
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build NEXT:** **A rest before big MiniMax clips**, so making several in a row is easier on your PC.
+  - Your graphics card gets **10 seconds** off before every full size MiniMax clip, wherever it's from: the MiniMax page, Create, films, stories and adventures. ComfyUI takes the break itself, so it also works for a long queue with the phone asleep.
+  - Tiny previews, pictures and SDXL go straight on.
+  - Change it or turn it off in **Settings > Generation > Rest before big clips** (5 to 60 seconds). It's part of Backup & Restore.
+  - It needs the **KJNodes** node pack in ComfyUI (Impact Pack works too). If none is there, the app says so.
 - **Build 380:** **More angles, time left, sound, and takes that stack.**
   - **15 new angles on Previews > MiniMax**, which makes 25 to choose from, up to 10 in a set: waist up, face only, feet, over the shoulder, other side, back corner, drone, on the ground, hip height, tilted, peeking through, through their eyes, reflection, fisheye and long lens. They're sorted into Near and far, Around them, High and low, and Something different.
   - **Time left:** while a set is made you see how much is done in %, about how many minutes are left and when it's ready. The first set takes a moment before it can tell, as the app learns how fast your PC is. If something else is ahead of it, it says it's waiting its turn.

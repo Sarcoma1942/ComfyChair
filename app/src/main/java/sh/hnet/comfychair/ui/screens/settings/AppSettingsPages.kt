@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -20,6 +21,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import sh.hnet.comfychair.R
+import sh.hnet.comfychair.connection.ConnectionManager
+import sh.hnet.comfychair.model.ClipRest
 import sh.hnet.comfychair.storage.AppSettings
 import sh.hnet.comfychair.storage.MediaStorageMode
 import sh.hnet.comfychair.ui.components.LookAmount
@@ -33,6 +36,7 @@ import sh.hnet.comfychair.ui.components.settings.SettingsRadioRow
 import sh.hnet.comfychair.ui.theme.AppLook
 import sh.hnet.comfychair.ui.theme.Brightness
 import sh.hnet.comfychair.ui.components.settings.SettingsSwitchRow
+import sh.hnet.comfychair.util.RestBetweenClips
 import sh.hnet.comfychair.util.SharpLook
 import sh.hnet.comfychair.util.SharpVideo
 import sh.hnet.comfychair.viewmodel.SettingsViewModel
@@ -81,6 +85,11 @@ fun GenerationSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> U
     val spellCheck by viewModel.isPromptSpellCheckEnabled.collectAsState()
     // The same switch as in Upscale / smooth
     var smooth by remember { mutableStateOf(AppSettings.isSmoothEveryClip(context)) }
+    var rest by remember { mutableStateOf(AppSettings.getClipRest(context)) }
+    // Whether the server can't do it; only said when it answers
+    val noRest by produceState(false) {
+        value = ConnectionManager.clientOrNull?.let { RestBetweenClips.look(it) }?.let { it.answered && it.waiter == null } ?: false
+    }
 
     SettingsPage(stringResource(R.string.title_settings_generation), onNavigateBack) {
         SettingsGroup {
@@ -93,6 +102,26 @@ fun GenerationSettingsPage(viewModel: SettingsViewModel, onNavigateBack: () -> U
                     onCheckedChange = {
                         AppSettings.setSmoothEveryClip(context, it)
                         smooth = it
+                    }
+                )
+            }
+            row { shapes ->
+                val title = stringResource(R.string.label_clip_rest)
+                val at = ClipRest.CHOICES.indexOfLast { it <= rest }.coerceAtLeast(0)
+                SettingsInfoRow(
+                    shapes = shapes,
+                    title = title,
+                    value = stringResource(if (noRest) R.string.msg_clip_rest_missing else R.string.desc_clip_rest),
+                    trailing = {
+                        LookAmount(
+                            title, at, ClipRest.CHOICES.indices,
+                            onChange = {
+                                rest = ClipRest.CHOICES[it]
+                                AppSettings.setClipRest(context, rest)
+                            },
+                            buttonSize = 48.dp,
+                            shown = if (rest == 0) stringResource(R.string.clip_rest_off) else stringResource(R.string.clip_rest_seconds, rest)
+                        )
                     }
                 )
             }

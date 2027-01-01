@@ -44,6 +44,7 @@ import sh.hnet.comfychair.util.NodeErrors
 import sh.hnet.comfychair.util.Obfuscator
 import sh.hnet.comfychair.util.ProgressTrackingRequestBody
 import sh.hnet.comfychair.util.ProgressTrackingResponseBody
+import sh.hnet.comfychair.util.RestBetweenClips
 import sh.hnet.comfychair.util.SmoothEveryClip
 
 /**
@@ -950,12 +951,19 @@ class ComfyUIClient(
         callback: (success: Boolean, promptId: String?, errorMessage: String?, failureType: ConnectionFailure, skippedOutputs: List<String>) -> Unit
     ) {
         // Every job goes by here, whichever screen or film it's from
-        if (context != null && SmoothEveryClip.wanted(context, workflowJson)) {
-            smoothing.launch { postPrompt(SmoothEveryClip.apply(context, this@ComfyUIClient, workflowJson), front, callback) }
+        val smooth = SmoothEveryClip.wanted(context, workflowJson)
+        val rest = RestBetweenClips.wanted(context, workflowJson)
+        if (context != null && (smooth || rest)) {
+            shaping.launch {
+                var job = workflowJson
+                if (smooth) job = SmoothEveryClip.apply(context, this@ComfyUIClient, job)
+                if (rest) job = RestBetweenClips.apply(context, this@ComfyUIClient, job)
+                postPrompt(job, front, callback)
+            }
         } else postPrompt(workflowJson, front, callback)
     }
 
-    private val smoothing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val shaping = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private fun postPrompt(
         workflowJson: String,

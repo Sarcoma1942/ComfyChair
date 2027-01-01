@@ -1541,6 +1541,11 @@
     <string name="label_smooth_every_clip">Wygładzaj każdy nowy klip</string>
     <string name="desc_smooth_every_clip">Podwaja liczbę klatek każdego filmu już przy tworzeniu, także w filmach, historiach i przygodach. Każdy trwa trochę dłużej.</string>
     <string name="msg_smooth_missing">Nie wygładzono: serwer nie ma modelu interpolacji klatek</string>
+    <string name="label_clip_rest">Przerwa przed dużymi klipami</string>
+    <string name="desc_clip_rest">Pozwala karcie graficznej ostygnąć przed każdym klipem MiniMax w pełnym rozmiarze, także między klipami w kolejce i scenami filmu. Małe podglądy i obrazy idą bez przerwy.</string>
+    <string name="clip_rest_off">Wył.</string>
+    <string name="clip_rest_seconds">%1$d s</string>
+    <string name="msg_clip_rest_missing">Bez przerwy między klipami: ComfyUI potrzebuje do tego pakietu węzłów KJNodes</string>
     <string name="process_start">Start</string>
     <string name="msg_process_queued">W kolejce: wynik pojawi się w Galerii</string>
     <string name="error_process_failed">Nie udało się dodać do kolejki</string>

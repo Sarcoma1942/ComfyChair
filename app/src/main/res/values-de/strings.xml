@@ -1467,6 +1467,11 @@
     <string name="label_smooth_every_clip">Jeden neuen Clip glätten</string>
     <string name="desc_smooth_every_clip">Verdoppelt die Bilder jedes Videos gleich beim Erstellen, auch in Filmen, Geschichten und Abenteuern. Jedes dauert etwas länger.</string>
     <string name="msg_smooth_missing">Nicht geglättet: Dein Server hat kein Modell für Zwischenbilder</string>
+    <string name="label_clip_rest">Pause vor großen Clips</string>
+    <string name="desc_clip_rest">Lässt deine Grafikkarte vor jedem MiniMax-Clip in voller Größe abkühlen, auch zwischen Clips in der Warteschlange und den Szenen eines Films. Mini-Vorschauen und Bilder laufen ohne Pause.</string>
+    <string name="clip_rest_off">Aus</string>
+    <string name="clip_rest_seconds">%1$d s</string>
+    <string name="msg_clip_rest_missing">Keine Pause zwischen Clips: Dein ComfyUI braucht dafür das Node-Paket KJNodes</string>
     <string name="process_start">Starten</string>
     <string name="msg_process_queued">Eingereiht: das Ergebnis erscheint in der Galerie</string>
     <string name="error_process_failed">Konnte nicht eingereiht werden</string>
