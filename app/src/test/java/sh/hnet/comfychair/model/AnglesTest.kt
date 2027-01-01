@@ -15,11 +15,26 @@ class AnglesTest {
     fun theClipIsOneThatH3CanMake() {
         assertEquals(226, AngleChoice().frames)
         assertEquals(124, AngleChoice(listOf(Angle.WIDE), 1.0).frames)
-        for (n in 1..10) AngleChoice(Angle.entries.take(n), 3.0).let {
+        for (n in 1..AngleChoice.MOST) AngleChoice(Angle.entries.take(n), 3.0).let {
             assertEquals(5, it.frames % 17)
             assertTrue(it.frames <= 362 && it.frames >= n * it.each * 24)
         }
-        assertEquals(1.5, AngleChoice(Angle.entries, 3.0).each, 0.0)
+        assertEquals(1.5, AngleChoice(Angle.entries.take(10), 3.0).each, 0.0)
+    }
+
+    @Test
+    fun aClipHasRoomForSoMany() {
+        val full = AngleChoice(Angle.entries.take(AngleChoice.MOST))
+        assertEquals(full, full.toggled(Angle.entries.last()))
+        assertEquals(AngleChoice.MOST - 1, full.toggled(Angle.WIDE).angles.size)
+        val all = Angle.entries.chunked(5).joinToString("\n") { AnglePrompt.write("detailed_description:\n[Shot 1] A cat.", AngleChoice(it)) }
+        assertFalse(all, all.contains("%"))
+    }
+
+    @Test
+    fun throughTheirEyesNobodyIsSeen() {
+        val told = AnglePrompt.write("detailed_description:\n[Shot 1] A cat.", AngleChoice(listOf(Angle.WIDE, Angle.EYES)))
+        assertTrue(told, told.contains("as in [Shot 1]: the same place and light."))
     }
 
     @Test
@@ -45,6 +60,16 @@ class AnglesTest {
         assertTrue(told.contains("the main subject"))
     }
 
+    @Test
+    fun takesOfASceneBelongTogether() {
+        val first = AngleSet("a", "Anna", four, 1)
+        val second = AngleSet("b", "Anna", four, 2, scene = first.scene)
+        assertEquals("a", AngleSet.fromJson(second.toJson()).scene)
+        fun old(id: String) = AngleSet.fromJson(AngleSet(id, "Anna", four, 1).toJson().apply { remove("scene") }).scene
+        assertEquals(old("x"), old("y"))
+        assertFalse(old("x") == first.scene)
+    }
+
     private val workflow = """{"nodes": {
         "noise": {"class_type": "RandomNoise", "inputs": {"noise_seed": 7}},
         "vae": {"class_type": "VAELoader", "inputs": {}},
@@ -65,6 +90,12 @@ class AnglesTest {
     fun theClipIsPlainAndKeepsItsLatents() {
         val job = nodes(AngleGraph.clip(workflow, AngleSet("abc", "", four, 99)))
         assertFalse(job.has("upscale") || job.has("between") || job.has("sound"))
+        val heard = four.copy(sound = true)
+        assertEquals(heard, AngleChoice.fromJson(heard.toJson()))
+        nodes(AngleGraph.clip(workflow, AngleSet("abc", "", heard, 99))).let {
+            assertEquals("sound", it.inputs("angle_video").getJSONArray("audio").from())
+            assertTrue(it.has("sound"))
+        }
         assertEquals(99L, job.inputs("noise").getLong("noise_seed"))
         assertEquals(four.frames, job.inputs("scene").getInt("length"))
         assertTrue(job.inputs("scene").getString("prompt").contains("[Shot 4]"))

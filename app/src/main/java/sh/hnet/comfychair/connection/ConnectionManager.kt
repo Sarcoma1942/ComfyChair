@@ -723,6 +723,7 @@ object ConnectionManager {
                 reconnectAttempts = 0
                 _webSocketState.value = WebSocketState.Connected
                 FilmClock.lost()
+                sh.hnet.comfychair.util.AngleMaker.lost()
 
                 // Clear any pending connection dialog and reset flags
                 // This handles the case where auto-reconnect succeeds while dialog is open

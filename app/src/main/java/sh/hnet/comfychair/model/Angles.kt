@@ -6,26 +6,49 @@ import kotlin.math.ceil
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Where the same moment is seen from; [seen] is how H3 is told, with %s for who or what it's of. */
-enum class Angle(val seen: String) {
-    WIDE("a wide shot from the front, showing %s from head to toe with the whole place around"),
-    CLOSE("a close-up from the front, the face and shoulders of %s filling the frame"),
-    SIDE("a medium shot from directly beside %s, seen in full profile"),
-    LOW("a low-angle shot from close to the ground, looking up at %s"),
-    BEHIND("a medium shot from directly behind %s, showing the back and the place ahead"),
-    HIGH("a high-angle shot from well above, looking down at %s"),
-    CORNER("a medium shot from the front corner, %s turned three-quarters to the camera"),
-    FAR("an extreme wide shot from far away, %s small in the whole place"),
-    OVERHEAD("a top-down shot from straight overhead, looking directly down on %s"),
-    DETAIL("an extreme close-up of the hands and clothes of %s, showing fine detail");
+/** What sort of angle it is, for finding one among so many. */
+enum class AngleGroup { DISTANCE, AROUND, HEIGHT, SPECIAL }
+
+/**
+ * Where the same moment is seen from; [seen] is how H3 is told, with %s for who or what it's of. The first ones are what
+ * one gets by asking for a number of angles. Naming a thing puts it there: "hands and clothes" gave everyone gloves.
+ *
+ * @param shown Whether who it's of is in the picture
+ */
+enum class Angle(val group: AngleGroup, val seen: String, val shown: Boolean = true) {
+    WIDE(AngleGroup.DISTANCE, "a wide shot from the front, showing %s from head to toe with the whole place around"),
+    CLOSE(AngleGroup.DISTANCE, "a close-up from the front, the face and shoulders of %s filling the frame"),
+    SIDE(AngleGroup.AROUND, "a medium shot from directly beside %s, seen in full profile"),
+    LOW(AngleGroup.HEIGHT, "a low-angle shot from close to the ground, looking up at %s"),
+    BEHIND(AngleGroup.AROUND, "a medium shot from directly behind %s, showing the back and the place ahead"),
+    HIGH(AngleGroup.HEIGHT, "a high-angle shot from well above, looking down at %s"),
+    CORNER(AngleGroup.AROUND, "a medium shot from the front corner, %s turned three-quarters to the camera"),
+    FAR(AngleGroup.DISTANCE, "an extreme wide shot from far away, %s small in the whole place"),
+    OVERHEAD(AngleGroup.HEIGHT, "a top-down shot from straight overhead, looking directly down on %s"),
+    DETAIL(AngleGroup.DISTANCE, "an extreme close-up of the hands of %s, showing fine detail"),
+    HALF(AngleGroup.DISTANCE, "a medium shot from the front, showing %s from the waist up"),
+    SHOULDER(AngleGroup.AROUND, "an over-the-shoulder shot from close behind %s, one shoulder large at the edge of the frame and the place ahead beyond it"),
+    TILT(AngleGroup.SPECIAL, "a Dutch angle from the front, the camera tilted to one side so that the horizon slants behind %s"),
+    THROUGH(AngleGroup.SPECIAL, "a medium shot of %s seen past something close to the camera that is part of the place, large and blurred at the edges of the frame"),
+    DRONE(AngleGroup.HEIGHT, "an aerial shot from high in the air at a slant, %s small below with the surroundings spread out"),
+    FACE(AngleGroup.DISTANCE, "an extreme close-up from the front, the eyes, nose and mouth of %s filling the whole frame"),
+    OTHER_SIDE(AngleGroup.AROUND, "a medium shot from the opposite side of %s, seen in full profile facing the other way"),
+    BACK_CORNER(AngleGroup.AROUND, "a medium shot from the back corner, %s turned three-quarters away from the camera"),
+    GROUND(AngleGroup.HEIGHT, "a worm's-eye view with the camera lying on the ground and pointing steeply up, %s towering over it"),
+    HIP(AngleGroup.HEIGHT, "a medium shot from the front with the camera at hip height, level with the ground, %s standing tall in the frame"),
+    FEET(AngleGroup.DISTANCE, "a close-up at ground level of the feet of %s and the ground around them"),
+    EYES(AngleGroup.SPECIAL, "a point-of-view shot through the eyes of %s, showing only the place ahead as it is seen from there", shown = false),
+    REFLECTION(AngleGroup.SPECIAL, "a shot of %s as a reflection in a mirror, window or water that is part of the place"),
+    FISHEYE(AngleGroup.SPECIAL, "a close shot from the front through a fisheye lens, %s large in the middle and the place curving around"),
+    LONG_LENS(AngleGroup.SPECIAL, "a telephoto shot from a long way off through a long lens, %s sharp and the place behind soft and pressed close");
 
     companion object {
         fun of(name: String): Angle? = entries.firstOrNull { it.name == name }
     }
 }
 
-/** Which angles a clip is to go through, and how long it stays at each. */
-data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seconds: Double = 1.5) {
+/** Which angles a clip is to go through, how long it stays at each, and whether one is to hear it too. */
+data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seconds: Double = 1.5, val sound: Boolean = false) {
     /** What there's room for: H3 was trained on clips of up to 15 seconds */
     val each: Double get() = longest(angles.size).let { most -> if (seconds <= most) seconds else most }
 
@@ -35,16 +58,21 @@ data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seco
         return SHORTEST + ceil((wanted - SHORTEST) / STEP.toDouble()).toInt() * STEP
     }
 
-    /** In the order they have here, whichever was chosen first. */
-    fun toggled(angle: Angle): AngleChoice = copy(angles = Angle.entries.filter { (it in angles) != (it == angle) })
+    /** There's no room in a clip for more. */
+    val full: Boolean get() = angles.size >= MOST
 
-    fun toJson(): JSONObject = JSONObject().put("angles", JSONArray(angles.map { it.name })).put("seconds", seconds)
+    /** In the order they have here, whichever was chosen first. */
+    fun toggled(angle: Angle): AngleChoice = if (full && angle !in angles) this else copy(angles = Angle.entries.filter { (it in angles) != (it == angle) })
+
+    fun toJson(): JSONObject = JSONObject().put("angles", JSONArray(angles.map { it.name })).put("seconds", seconds).put("sound", sound)
 
     companion object {
         private const val SHORTEST = 124
         private const val LONGEST = 362
         private const val STEP = 17
-        val COUNTS = listOf(4, 6, 8, 10)
+        /** More would have to go by too quickly */
+        const val MOST = 10
+        val COUNTS = listOf(4, 6, 8, MOST)
         val SECONDS = listOf(1.0, 1.5, 2.0, 3.0)
 
         fun fits(seconds: Double, angles: Int): Boolean = seconds * angles * ClipLength.H3_FPS <= LONGEST
@@ -54,7 +82,7 @@ data class AngleChoice(val angles: List<Angle> = Angle.entries.take(6), val seco
         fun fromJson(o: JSONObject?): AngleChoice {
             val usual = AngleChoice()
             val names = o?.optJSONArray("angles") ?: return usual
-            return AngleChoice((0 until names.length()).mapNotNull { Angle.of(names.optString(it)) }, o.optDouble("seconds", usual.seconds).takeIf { it in SECONDS } ?: usual.seconds)
+            return AngleChoice((0 until names.length()).mapNotNull { Angle.of(names.optString(it)) }, o.optDouble("seconds", usual.seconds).takeIf { it in SECONDS } ?: usual.seconds, o.optBoolean("sound"))
         }
     }
 }
@@ -83,23 +111,26 @@ data class AnglePicture(
  * @param clip The clip is here
  * @param looked The pictures were looked for in it
  * @param found How many angles there were
+ * @param scene What all takes of the same scene have in common
  */
 data class AngleSet(
     val id: String, val title: String, val choice: AngleChoice, val seed: Long, val job: String? = null, val clip: Boolean = false, val looked: Boolean = false,
-    val pictures: List<AnglePicture> = emptyList(), val error: String? = null, val found: Int = 0
+    val pictures: List<AnglePicture> = emptyList(), val error: String? = null, val found: Int = 0, val scene: String = id
 ) {
     val done: Boolean get() = looked && pictures.all { it.ready }
     val busy: Boolean get() = !done && error == null
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("choice", choice.toJson()).put("seed", seed).put("job", job.orEmpty())
-        .put("clip", clip).put("looked", looked).put("pictures", JSONArray(pictures.map { it.toJson() })).put("error", error.orEmpty()).put("found", found)
+        .put("clip", clip).put("looked", looked).put("pictures", JSONArray(pictures.map { it.toJson() })).put("error", error.orEmpty()).put("found", found).put("scene", scene)
 
     companion object {
         fun fromJson(o: JSONObject): AngleSet {
             val pictures = o.optJSONArray("pictures") ?: JSONArray()
             return AngleSet(
                 o.getString("id"), o.optString("title"), AngleChoice.fromJson(o.optJSONObject("choice")), o.optLong("seed"), o.optString("job").ifEmpty { null },
-                o.optBoolean("clip"), o.optBoolean("looked"), (0 until pictures.length()).map { AnglePicture.fromJson(pictures.getJSONObject(it)) }, o.optString("error").ifEmpty { null }, o.optInt("found")
+                o.optBoolean("clip"), o.optBoolean("looked"), (0 until pictures.length()).map { AnglePicture.fromJson(pictures.getJSONObject(it)) }, o.optString("error").ifEmpty { null }, o.optInt("found"),
+                // Older ones only have their name in common
+                o.optString("scene").ifEmpty { "old:" + o.optString("title") }
             )
         }
     }
@@ -137,7 +168,7 @@ object AnglePrompt {
         val shots = angles.mapIndexed { i, angle ->
             val seen = angle.seen.format(whom)
             if (i == 0) "$FIRST This is $seen. $HOLD $scene".trim()
-            else "[Shot ${i + 1}] At ${time(i, choice.each)}, the shot cuts to $seen. It is the very same moment as in $FIRST: the same face, hair, clothes, pose, place and light. The camera holds a static shot, everything in sharp focus."
+            else "[Shot ${i + 1}] At ${time(i, choice.each)}, the shot cuts to $seen. It is the very same moment as in $FIRST: the same ${if (angle.shown) "face, hair, clothes, pose, place and light" else "place and light"}. The camera holds a static shot, everything in sharp focus."
         }
         val seenIn = angles.indices.joinToString(", ") { "[Shot ${it + 1}]" }
         val head = prompt.substring(0, start).removeSuffix(FIRST).replace("(appears in $FIRST)", "(appears in $seenIn)")
@@ -163,7 +194,9 @@ object AngleGraph {
         scene.put("prompt", AnglePrompt.write(prompt, set.choice)).put("length", set.choice.frames)
         nodes.put("angle_parts", node("LTXVSeparateAVLatent", JSONObject().put("av_latent", link(parts.sampler, 0))))
         nodes.put("angle_keep", node("SaveLatent", JSONObject().put("samples", link("angle_parts", 0)).put("filename_prefix", "${AngleGraph.FOLDER}/${set.id}_v")))
-        nodes.put("angle_video", node("CreateVideo", JSONObject().put("images", link(parts.pictures, 0)).put("fps", FilmGraph.FPS)))
+        nodes.put("angle_video", node("CreateVideo", JSONObject().put("images", link(parts.pictures, 0)).put("fps", FilmGraph.FPS)
+            // H3 makes it along with the pictures anyway
+            .apply { if (set.choice.sound) put("audio", link(parts.sound, 0)) }))
         nodes.inputs(parts.save).put("video", link("angle_video", 0)).put("filename_prefix", "${AngleGraph.FOLDER}/${set.id}")
         prune(nodes, listOf(parts.save, "angle_keep"))
         root.toString()
@@ -202,6 +235,19 @@ object AngleGraph {
         nodes.put("angle_save", node("SaveImage", JSONObject().put("images", nodes.inputs(video).getJSONArray("images")).put("filename_prefix", "${AngleGraph.FOLDER}/${set.id}_p")))
         nodes.ids().filter { it != "angle_save" && nodes.type(it).let { type -> type.startsWith("Save") || type.startsWith("Preview") } }.forEach(nodes::remove)
         root.toString()
+    }
+
+    /** The nodes of a job as the server knows them, by [job] as it's sent. */
+    fun sent(job: String): JSONObject? = runCatching { with(PreviewGraph) { JSONObject(job).nodes() } }.getOrNull()
+
+    /** How much there is to make of the clip in [nodes]: its seconds, times its megapixels where they can be told. */
+    fun size(nodes: JSONObject): Double = with(PreviewGraph) {
+        val scene = nodes.ids().firstOrNull { nodes.optJSONObject(it)?.optJSONObject("inputs")?.has("length") == true && nodes.type(it).startsWith("MiniMaxH3") }?.let { nodes.inputs(it) }
+        val seconds = (scene?.opt("length") as? Number)?.toDouble()?.div(ClipLength.H3_FPS) ?: 1.0
+        val width = (scene?.opt("width") as? Number)?.toDouble()
+        val height = (scene?.opt("height") as? Number)?.toDouble()
+        val pixels = nodes.ids().firstNotNullOfOrNull { (nodes.optJSONObject(it)?.optJSONObject("inputs")?.opt("megapixels") as? Number)?.toDouble()?.takeIf { mp -> mp > 0 } }
+        seconds * (if (width != null && height != null) width * height / 1_000_000 else pixels ?: 1.0)
     }
 
     /** Whoever took the first thing [from] gives takes [to] instead. */

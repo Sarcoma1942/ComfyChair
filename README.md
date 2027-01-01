@@ -12,6 +12,12 @@ Earlier builds, up to 370, also came with "enhanced" APKs under Prime Video's an
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 379:** **More angles, time left, sound, and takes that stack.**
+  - **15 new angles on Previews > MiniMax**, which makes 25 to choose from, up to 10 in a set: waist up, face only, feet, over the shoulder, other side, back corner, drone, on the ground, hip height, tilted, peeking through, through their eyes, reflection, fisheye and long lens. They're sorted into Near and far, Around them, High and low, and Something different.
+  - **Time left:** while a set is made you see how much is done in %, about how many minutes are left and when it's ready. The first set takes a moment before it can tell, as the app learns how fast your PC is. If something else is ahead of it, it says it's waiting its turn.
+  - **Another take** goes below the ones you have, all on one page. Each take ends with its own **Watch the clip**, a heart that keeps all its pictures, and a bin. You can ask for more takes while one is still being made.
+  - **Sound in the clip:** a switch for when you want to keep the clip as well.
+  - **Details is now Hands.** Asking for hands and clothes gave everyone gloves.
 - **After build 370:** releases only have the **normal** APK. The Prime Video id and Netflix id ones are no longer made.
 - **Build 370:** **New person** in the Library is now at the right of the People heading, like New outfit and New card on the other shelves.
 - **Build 367:** **Many angles of one scene, from a single MiniMax clip.**
