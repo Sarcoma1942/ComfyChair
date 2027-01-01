@@ -5,19 +5,14 @@ Forked from [legal-hkr/comfychair](https://github.com/legal-hkr/comfychair), now
 **My personal spin on ComfyChair: QoL tweaks and new features built around how I actually use it. The real credit goes to its developer. This app is a godsend.**
 
 ### Which APK to install
-Releases are on the [Releases page](https://github.com/Sarcoma1942/ComfyChair/releases). Each build has a normal APK and, from build 34, an "enhanced" one that borrows another app's id so a phone's video enhancer may treat ComfyChair as that app. The real app with the same id can't be installed at the same time.
+Releases are on the [Releases page](https://github.com/Sarcoma1942/ComfyChair/releases). Each one has a single APK, **ComfyChair-mod-N-normal.apk** (app id sh.hnet.comfychair.mod), and the app updates itself from it.
 
-| APK | App id |
-|---|---|
-| ComfyChair-mod-N-normal.apk | sh.hnet.comfychair.mod (its own) |
-| ComfyChair-mod-N-PrimeVideo-id-enhanced.apk | com.amazon.avod.thirdpartyclient (Prime Video) |
-| ComfyChair-mod-N-Netflix-id-enhanced.apk | com.netflix.mediaclient (Netflix) |
-
-From build 37 every release has all three. Each install updates itself from its own APK.
+Earlier builds, up to 370, also came with "enhanced" APKs under Prime Video's and Netflix's app ids. Those are no longer made and don't get updates: back up in Settings > Backup and Restore, install the normal APK and restore there.
 
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **After build 370:** releases only have the **normal** APK. The Prime Video id and Netflix id ones are no longer made.
 - **Build 370:** **New person** in the Library is now at the right of the People heading, like New outfit and New card on the other shelves.
 - **Build 367:** **Many angles of one scene, from a single MiniMax clip.**
   - **Previews has a third page, MiniMax, next to Pictures.** Type an idea or use your cards, choose the angles, and MiniMax films your scene as one short clip that cuts from angle to angle. As it's all one clip, the people and the place stay the same.
