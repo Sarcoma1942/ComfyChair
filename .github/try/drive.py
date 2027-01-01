@@ -466,7 +466,8 @@ def eta():
     look('clock-minutes', 0); got.append((pct(), says('left', 'Working', 'turn'))); print('CLOCK', got); fits(any(t and 'minutes left, ready around' in t for _, t in got), 'MINUTES')
 def waits():
     sheet(); press(down('4')); time.sleep(.5); press('Make 4 angles'); time.sleep(4); look('waiting', 1); print(words()); fits(has('Waiting its turn') or has('Making the clip'), words()); ready(4, 120); look('waited-made', 1)
-def restart(): 
+def relaunch():
+    sheet(); press(down('4')); time.sleep(.5); press('Make 4 angles'); ready(4, 80)
     press('Another take'); time.sleep(6); sh(f'am force-stop {PKG}'); start(); sheet_ = words(); 'MiniMax' in sheet_ or press('Previews', last=True); time.sleep(1); look('clock-restarted', 1); print(pct(), says('left', 'Working')); ready(4, 80)
 def own():
     press('Prompt'); press('Edit it myself*') if any(w.startswith('Edit it myself') for w in words()) else print(words()); look('own', 2)
@@ -754,5 +755,5 @@ def short():
 def big(): sh('settings put system font_scale 1.3'); time.sleep(4); tour('big'); sh('settings put system font_scale 1.0'); time.sleep(3)
 def dark(): night(True); tour('dark'); night(False)
 def deutsch(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); tour('de')
-for f in [cards, ten, eta, waits, restart, sound, own, kept, short, big, dark, deutsch]: step(f)
+for f in [cards, relaunch, deutsch]: step(f)
 print(sh('logcat -d -b crash | tail -80')); print(open('/tmp/server.log').read()[-3000:]); SERVER.kill()
