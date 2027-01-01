@@ -467,7 +467,7 @@ def eta():
 def waits():
     sheet(); press(down('4')); time.sleep(.5); press('Make 4 angles'); time.sleep(4); look('waiting', 1); print(words()); fits(has('Waiting its turn') or has('Making the clip'), words()); ready(4, 120); look('waited-made', 1)
 def relaunch():
-    sheet(); press(down('4')); time.sleep(.5); press('Make 4 angles'); ready(4, 80)
+    press(down('4')); time.sleep(.5); press('Make 4 angles'); ready(4, 80)
     press('Another take'); time.sleep(6); sh(f'am force-stop {PKG}'); start(); sheet_ = words(); 'MiniMax' in sheet_ or press('Previews', last=True); time.sleep(1); look('clock-restarted', 1); print(pct(), says('left', 'Working')); ready(4, 80)
 def own():
     press('Prompt'); press('Edit it myself*') if any(w.startswith('Edit it myself') for w in words()) else print(words()); look('own', 2)
