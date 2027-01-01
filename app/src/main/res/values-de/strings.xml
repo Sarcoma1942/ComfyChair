@@ -2447,6 +2447,7 @@
     <string name="angles_missing">MiniMax hat diesmal %1$d von %2$d Blickwinkeln gezeigt. Ein neuer Versuch oder mehr Zeit pro Blickwinkel bringt vielleicht den Rest.</string>
     <string name="angles_watch">Clip ansehen</string>
     <string name="angles_another">Neuer Versuch</string>
+    <string name="angles_take">Versuch %1$d</string>
     <string name="angles_keep_all">Alle behalten</string>
     <string name="angles_kept_all">Alle sind jetzt in deiner Galerie</string>
     <string name="angles_remove">Diese Blickwinkel löschen</string>
@@ -2461,7 +2462,7 @@
     <string name="angle_corner">Schräg von vorn</string>
     <string name="angle_far">Weit weg</string>
     <string name="angle_overhead">Senkrecht von oben</string>
-    <string name="angle_detail">Details</string>
+    <string name="angle_detail">Hände</string>
     <string name="angle_half">Halbnah</string>
     <string name="angle_shoulder">Über die Schulter</string>
     <string name="angle_tilt">Schräg gekippt</string>

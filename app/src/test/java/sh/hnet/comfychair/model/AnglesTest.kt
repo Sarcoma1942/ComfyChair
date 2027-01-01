@@ -60,6 +60,16 @@ class AnglesTest {
         assertTrue(told.contains("the main subject"))
     }
 
+    @Test
+    fun takesOfASceneBelongTogether() {
+        val first = AngleSet("a", "Anna", four, 1)
+        val second = AngleSet("b", "Anna", four, 2, scene = first.scene)
+        assertEquals("a", AngleSet.fromJson(second.toJson()).scene)
+        fun old(id: String) = AngleSet.fromJson(AngleSet(id, "Anna", four, 1).toJson().apply { remove("scene") }).scene
+        assertEquals(old("x"), old("y"))
+        assertFalse(old("x") == first.scene)
+    }
+
     private val workflow = """{"nodes": {
         "noise": {"class_type": "RandomNoise", "inputs": {"noise_seed": 7}},
         "vae": {"class_type": "VAELoader", "inputs": {}},

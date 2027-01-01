@@ -11,7 +11,7 @@ enum class AngleGroup { DISTANCE, AROUND, HEIGHT, SPECIAL }
 
 /**
  * Where the same moment is seen from; [seen] is how H3 is told, with %s for who or what it's of. The first ones are what
- * one gets by asking for a number of angles.
+ * one gets by asking for a number of angles. Naming a thing puts it there: "hands and clothes" gave everyone gloves.
  *
  * @param shown Whether who it's of is in the picture
  */
@@ -25,7 +25,7 @@ enum class Angle(val group: AngleGroup, val seen: String, val shown: Boolean = t
     CORNER(AngleGroup.AROUND, "a medium shot from the front corner, %s turned three-quarters to the camera"),
     FAR(AngleGroup.DISTANCE, "an extreme wide shot from far away, %s small in the whole place"),
     OVERHEAD(AngleGroup.HEIGHT, "a top-down shot from straight overhead, looking directly down on %s"),
-    DETAIL(AngleGroup.DISTANCE, "an extreme close-up of the hands and clothes of %s, showing fine detail"),
+    DETAIL(AngleGroup.DISTANCE, "an extreme close-up of the hands of %s, showing fine detail"),
     HALF(AngleGroup.DISTANCE, "a medium shot from the front, showing %s from the waist up"),
     SHOULDER(AngleGroup.AROUND, "an over-the-shoulder shot from close behind %s, one shoulder large at the edge of the frame and the place ahead beyond it"),
     TILT(AngleGroup.SPECIAL, "a Dutch angle from the front, the camera tilted to one side so that the horizon slants behind %s"),
@@ -36,7 +36,7 @@ enum class Angle(val group: AngleGroup, val seen: String, val shown: Boolean = t
     BACK_CORNER(AngleGroup.AROUND, "a medium shot from the back corner, %s turned three-quarters away from the camera"),
     GROUND(AngleGroup.HEIGHT, "a worm's-eye view with the camera lying on the ground and pointing steeply up, %s towering over it"),
     HIP(AngleGroup.HEIGHT, "a medium shot from the front with the camera at hip height, level with the ground, %s standing tall in the frame"),
-    FEET(AngleGroup.DISTANCE, "a close-up at ground level of the feet and shoes of %s and the ground around them"),
+    FEET(AngleGroup.DISTANCE, "a close-up at ground level of the feet of %s and the ground around them"),
     EYES(AngleGroup.SPECIAL, "a point-of-view shot through the eyes of %s, showing only the place ahead as it is seen from there", shown = false),
     REFLECTION(AngleGroup.SPECIAL, "a shot of %s as a reflection in a mirror, window or water that is part of the place"),
     FISHEYE(AngleGroup.SPECIAL, "a close shot from the front through a fisheye lens, %s large in the middle and the place curving around"),
@@ -111,23 +111,26 @@ data class AnglePicture(
  * @param clip The clip is here
  * @param looked The pictures were looked for in it
  * @param found How many angles there were
+ * @param scene What all takes of the same scene have in common
  */
 data class AngleSet(
     val id: String, val title: String, val choice: AngleChoice, val seed: Long, val job: String? = null, val clip: Boolean = false, val looked: Boolean = false,
-    val pictures: List<AnglePicture> = emptyList(), val error: String? = null, val found: Int = 0
+    val pictures: List<AnglePicture> = emptyList(), val error: String? = null, val found: Int = 0, val scene: String = id
 ) {
     val done: Boolean get() = looked && pictures.all { it.ready }
     val busy: Boolean get() = !done && error == null
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("choice", choice.toJson()).put("seed", seed).put("job", job.orEmpty())
-        .put("clip", clip).put("looked", looked).put("pictures", JSONArray(pictures.map { it.toJson() })).put("error", error.orEmpty()).put("found", found)
+        .put("clip", clip).put("looked", looked).put("pictures", JSONArray(pictures.map { it.toJson() })).put("error", error.orEmpty()).put("found", found).put("scene", scene)
 
     companion object {
         fun fromJson(o: JSONObject): AngleSet {
             val pictures = o.optJSONArray("pictures") ?: JSONArray()
             return AngleSet(
                 o.getString("id"), o.optString("title"), AngleChoice.fromJson(o.optJSONObject("choice")), o.optLong("seed"), o.optString("job").ifEmpty { null },
-                o.optBoolean("clip"), o.optBoolean("looked"), (0 until pictures.length()).map { AnglePicture.fromJson(pictures.getJSONObject(it)) }, o.optString("error").ifEmpty { null }, o.optInt("found")
+                o.optBoolean("clip"), o.optBoolean("looked"), (0 until pictures.length()).map { AnglePicture.fromJson(pictures.getJSONObject(it)) }, o.optString("error").ifEmpty { null }, o.optInt("found"),
+                // Older ones only have their name in common
+                o.optString("scene").ifEmpty { "old:" + o.optString("title") }
             )
         }
     }

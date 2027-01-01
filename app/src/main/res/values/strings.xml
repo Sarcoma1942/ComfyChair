@@ -2485,6 +2485,7 @@
     <string name="angles_missing">MiniMax showed %1$d of the %2$d angles this time. Another take, or longer at each, may get the rest.</string>
     <string name="angles_watch">Watch the clip</string>
     <string name="angles_another">Another take</string>
+    <string name="angles_take">Take %1$d</string>
     <string name="angles_keep_all">Keep all</string>
     <string name="angles_kept_all">All in your Gallery now</string>
     <string name="angles_remove">Delete these angles</string>
@@ -2499,7 +2500,7 @@
     <string name="angle_corner">Front corner</string>
     <string name="angle_far">Far away</string>
     <string name="angle_overhead">Straight down</string>
-    <string name="angle_detail">Details</string>
+    <string name="angle_detail">Hands</string>
     <string name="angle_half">Waist up</string>
     <string name="angle_shoulder">Over the shoulder</string>
     <string name="angle_tilt">Tilted</string>

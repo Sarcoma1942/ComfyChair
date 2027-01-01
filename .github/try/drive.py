@@ -755,5 +755,37 @@ def short():
 def big(): sh('settings put system font_scale 1.3'); time.sleep(4); tour('big'); sh('settings put system font_scale 1.0'); time.sleep(3)
 def dark(): night(True); tour('dark'); night(False)
 def deutsch(): sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); tour('de')
-for f in [cards, relaunch, deutsch]: step(f)
+
+# --- with takes that stack
+def begin(n, *extra): sheet(); press(down(str(n))); time.sleep(.5); [(press(down(x)), time.sleep(.3)) for x in extra]; press(f'Make {n} angles')
+def sent(n): until(lambda: len(made()) > n, 30, 'SENT')
+def calm(secs=90): time.sleep(2); until(lambda: not has('Making the clip') and not has('Picking the') and not has('Saving the'), secs, 'CALM'); time.sleep(1)
+def up(): sh(f'input swipe 540 {SH * 3 // 10} 540 {SH * 6 // 10} 400'); time.sleep(1)
+def cards2(): press('Create', last=True); press('Anna', last=True); time.sleep(1)
+def makes4(): n = len(made()); begin(4); sent(n); calm(); look('one-take', 1); w = words(); fits(desc(', Picture') == 4 and 'Take 1' not in w and 'Watch the clip' in w, w)
+def stacks():
+    n = len(made()); press('Another take'); sent(n); time.sleep(3); look('second-busy', 1); w = words(); fits(has('Take 2') and has('Making the clip'), w); calm(); look('second-made', 1); w = words(); fits('Take 2' in w and 'Watch the clip' in w, w); fits(made()[n]['prompt'] == made()[0]['prompt'] and made()[n]['seed'] != made()[0]['seed'], 'OTHER SEED')
+    up(); up(); look('first-above', 1); w = words(); fits('Take 1' in w and count('Watch the clip') >= 1, w); fits(len([1 for x in w if x == 'Anna']) == 0, 'NO SECOND SCENE', w)
+def queued():
+    n = len(made()); press('Another take'); time.sleep(1); press('Another take'); sent(n + 1); time.sleep(3); look('two-more', 1); w = words(); fits(has('Waiting its turn'), w); calm(120); look('four-takes', 1); fits('Take 4' in words(), words())
+def keepone():
+    b = find('Keep all', last=True); press(b); look('kept-last', 1.5); k = desc('in your Gallery'); up(); up(); up(); up(); look('first-not-kept', 1); fits(k >= 2, k, words())
+def deletes1():
+    [(sh(f'input swipe 540 {SH * 6 // 10} 540 {SH * 3 // 10} 300'), time.sleep(.6)) for _ in range(8)]; press('Delete these angles', last=True); look('remove', 1); press('Delete', last=True); time.sleep(1.5); look('removed', 1); w = words(); fits('Take 3' in w and 'Take 4' not in w, w)
+def scenes(): n = len(made()); begin(6); sent(n); calm(); look('other-scene', 1); w = words(); fits('Anna · 2' in w and 'Anna' in w and 'Take 1' not in w, w); press('Anna'); time.sleep(1.5); look('back-to-first', 1); fits('Take 3' in words(), words())
+def tilein(): b = [b for s, b in nodes() if s.endswith(', Picture') and 200 < b[1] < 1300][0]; press(b); time.sleep(2); look('tile-open', 1); w = words(); fits('Upscale' in w and has('/ 4'), w); back(); time.sleep(1)
+def relaunch2(): n = len(made()); press('Another take'); sent(n); time.sleep(3); sh(f'am force-stop {PKG}'); start(); 'MiniMax' in words() or press('Previews', last=True); time.sleep(1); look('relaunched', 1); print(pct(), says('left', 'Working')); calm(); look('relaunched-made', 1); fits('Watch the clip' in words(), words())
+def fails():
+    n = len(made()); open('/tmp/failclip', 'w').write(''); press('Another take'); until(lambda: 'Retry' in words(), 60, 'FAILED'); look('failed', 1); press('Retry'); calm(); fits('Retry' not in words(), words()); open('/tmp/failpics', 'w').write(''); press('Another take'); until(lambda: 'Retry' in words(), 80, 'FAILED 2'); look('failed-pictures', 1); press('Retry'); calm(); look('fixed', 1); fits('Retry' not in words() and 'Watch the clip' in words(), words())
+def few2(): open('/tmp/fewcuts', 'w').write(''); n = len(made()); begin(6); sent(n); calm(); look('few', 1); fits(has('MiniMax showed 3 of the 6'), words())
+def sound2():
+    press('Watch the clip', last=True); time.sleep(1.5); w = words(); look('silent-clip', 0); fits('No sound' in w, w); back(); time.sleep(1); fits('Another take' in words(), 'CLOSED')
+    n = len(made()); sheet(); press('Sound in the clip'); look('sound-on', 1); back(); time.sleep(.5); press('Another take'); sent(n); calm(); print(server('SOUND')); fits(server('SOUND')[-1] == 'SOUND True True' and server('SOUND')[0] == 'SOUND False False', server('SOUND'))
+    press('Watch the clip', last=True); time.sleep(1.5); w = words(); look('sound-clip', 0); fits('No sound' not in w and 'Save' in w, w); back(); time.sleep(1)
+def hands(): begin(4, 'Close-up', 'Hands'); calm(); p = made()[-1]['prompt'] if not made()[-1]['pics'] else made()[-2]['prompt']; print(p); fits('the hands of <Subject 1>, showing' in p and 'hands and clothes' not in p, p); look('hands', 1)
+def looks():
+    global SH
+    SH = 1920; sh('wm size 1080x1920'); time.sleep(4); look('short-takes', 1); sh('wm size reset'); SH = 2400; time.sleep(3); sh('settings put system font_scale 1.3'); time.sleep(4); look('big-takes', 1); sh('settings put system font_scale 1.0'); time.sleep(3); night(True); look('dark-takes', 1); night(False); press([w for w in words() if 'across' in w][0]); look('three', 1); sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); look('de-takes', 1)
+P = os.environ['PART']
+for f in dict(a=[empty, nocards, makes, opens, info, deletes, holds, keepall, watch, another], b=[cards2, makes4, stacks, tilein, queued, keepone, deletes1, scenes, relaunch2], c=[cards2, makes4, sound2, fails, few2, hands, looks])[P]: step(f)
 print(sh('logcat -d -b crash | tail -80')); print(open('/tmp/server.log').read()[-3000:]); SERVER.kill()

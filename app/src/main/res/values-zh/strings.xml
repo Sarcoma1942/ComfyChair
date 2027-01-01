@@ -2389,6 +2389,7 @@
     <string name="angles_missing">这次 MiniMax 拍出了 %2$d 个角度中的 %1$d 个。再拍一次，或让每个角度久一点，也许能补齐。</string>
     <string name="angles_watch">观看视频</string>
     <string name="angles_another">再拍一次</string>
+    <string name="angles_take">第 %1$d 次</string>
     <string name="angles_keep_all">全部保留</string>
     <string name="angles_kept_all">已全部放入图库</string>
     <string name="angles_remove">删除这些角度</string>
@@ -2403,7 +2404,7 @@
     <string name="angle_corner">斜前方</string>
     <string name="angle_far">远景</string>
     <string name="angle_overhead">正上方</string>
-    <string name="angle_detail">细节</string>
+    <string name="angle_detail">手部</string>
     <string name="angle_half">半身</string>
     <string name="angle_shoulder">过肩</string>
     <string name="angle_tilt">倾斜</string>

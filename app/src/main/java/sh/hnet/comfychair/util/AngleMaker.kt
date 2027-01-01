@@ -60,6 +60,7 @@ object AngleMaker {
     /** Those of the server connected to, the newest first */
     val sets: StateFlow<List<AngleSet>> = _sets.asStateFlow()
     private val _openId = MutableStateFlow<String?>(null)
+    /** The [AngleSet.scene] shown */
     val openId: StateFlow<String?> = _openId.asStateFlow()
     private val _choice = MutableStateFlow(AngleChoice())
     /** The angles last chosen */
@@ -99,7 +100,7 @@ object AngleMaker {
             DebugLogger.w(TAG, "Not read: ${e.javaClass.simpleName}")
             emptyList()
         }
-        _openId.value = _sets.value.firstOrNull()?.id
+        _openId.value = _sets.value.firstOrNull()?.scene
         // What the app was in the middle of when it ended
         _sets.value.filter { it.busy && it.job == null }.forEach { set -> scope.launch { goOn(set.id) } }
     }
@@ -144,19 +145,19 @@ object AngleMaker {
         saveChoice()
     }
 
-    fun show(id: String) {
-        _openId.value = id
+    fun show(scene: String) {
+        _openId.value = scene
     }
 
     // Making
 
     /** Has the scene [workflow] would make a clip of seen from each angle of [choice]. False when it isn't one this works with. */
-    fun start(title: String, workflow: String, choice: AngleChoice): Boolean {
-        val set = AngleSet(FilmMaker.newId(), title, choice, Random.nextLong(0, MAX_SEED))
+    fun start(title: String, workflow: String, choice: AngleChoice, scene: String? = null): Boolean {
+        val set = FilmMaker.newId().let { AngleSet(it, title, choice, Random.nextLong(0, MAX_SEED), scene = scene ?: it) }
         if (runCatching { AngleGraph.clip(workflow, set) }.getOrNull() == null) return false
         workflow(set.id).writeText(workflow)
         change { listOf(set) + it }
-        show(set.id)
+        show(set.scene)
         scope.launch { goOn(set.id) }
         return true
     }
@@ -165,7 +166,7 @@ object AngleMaker {
     fun another(id: String) {
         val set = find(id) ?: return
         val workflow = runCatching { workflow(id).readText() }.getOrNull() ?: return
-        start(set.title, workflow, set.choice.copy(sound = _choice.value.sound))
+        start(set.title, workflow, set.choice.copy(sound = _choice.value.sound), set.scene)
     }
 
     /** After it went wrong: on from what there is. */
@@ -400,7 +401,7 @@ object AngleMaker {
     fun remove(id: String) {
         val set = find(id) ?: return
         change { all -> all.filter { it.id != id } }
-        if (_openId.value == id) _openId.value = _sets.value.firstOrNull()?.id
+        if (_sets.value.none { it.scene == _openId.value }) _openId.value = _sets.value.firstOrNull()?.scene
         clip(set).delete()
         workflow(id).delete()
         set.pictures.forEach { shown(it).delete() }

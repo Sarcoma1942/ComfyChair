@@ -2502,6 +2502,7 @@
     <string name="angles_missing">MiniMax a montré %1$d des %2$d angles cette fois. Une autre prise, ou plus de temps pour chacun, donnera peut-être le reste.</string>
     <string name="angles_watch">Voir le clip</string>
     <string name="angles_another">Une autre prise</string>
+    <string name="angles_take">Prise %1$d</string>
     <string name="angles_keep_all">Tout garder</string>
     <string name="angles_kept_all">Toutes sont dans votre Galerie</string>
     <string name="angles_remove">Supprimer ces angles</string>
@@ -2516,7 +2517,7 @@
     <string name="angle_corner">De trois quarts</string>
     <string name="angle_far">De très loin</string>
     <string name="angle_overhead">À la verticale</string>
-    <string name="angle_detail">Détails</string>
+    <string name="angle_detail">Mains</string>
     <string name="angle_half">À mi-corps</string>
     <string name="angle_shoulder">Par-dessus l\'épaule</string>
     <string name="angle_tilt">Incliné</string>
