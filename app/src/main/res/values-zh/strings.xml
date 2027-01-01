@@ -1436,6 +1436,11 @@
     <string name="label_smooth_every_clip">为每个新片段补帧</string>
     <string name="desc_smooth_every_clip">生成每个视频时将帧数翻倍，影片、故事和冒险中的片段也一样。每个片段会多花一点时间。</string>
     <string name="msg_smooth_missing">未补帧：服务器上没有补帧模型</string>
+    <string name="label_clip_rest">大片段前休息</string>
+    <string name="desc_clip_rest">在生成每个全尺寸 MiniMax 片段前让显卡降温，队列中的片段之间和影片的场景之间也一样。小预览和图片不会停顿。</string>
+    <string name="clip_rest_off">关</string>
+    <string name="clip_rest_seconds">%1$d 秒</string>
+    <string name="msg_clip_rest_missing">片段之间没有休息：你的 ComfyUI 需要安装 KJNodes 节点包</string>
     <string name="process_start">开始</string>
     <string name="msg_process_queued">已排队：结果将出现在图库中</string>
     <string name="error_process_failed">无法排队</string>

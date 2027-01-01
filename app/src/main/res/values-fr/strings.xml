@@ -1502,6 +1502,11 @@
     <string name="label_smooth_every_clip">Lisser chaque nouveau clip</string>
     <string name="desc_smooth_every_clip">Double les images de chaque vidéo dès sa création, y compris dans les films, histoires et aventures. Chacune prend un peu plus de temps.</string>
     <string name="msg_smooth_missing">Non lissé : votre serveur n’a pas de modèle d’interpolation d’images</string>
+    <string name="label_clip_rest">Pause avant les grands clips</string>
+    <string name="desc_clip_rest">Laisse refroidir votre carte graphique avant chaque clip MiniMax en taille réelle, y compris entre les clips de la file et les scènes d’un film. Les mini-aperçus et les images s’enchaînent sans pause.</string>
+    <string name="clip_rest_off">Non</string>
+    <string name="clip_rest_seconds">%1$d s</string>
+    <string name="msg_clip_rest_missing">Pas de pause entre les clips : votre ComfyUI a besoin du pack de nœuds KJNodes</string>
     <string name="process_start">Démarrer</string>
     <string name="msg_process_queued">En file : le résultat sera dans la Galerie</string>
     <string name="error_process_failed">Impossible de le mettre en file</string>

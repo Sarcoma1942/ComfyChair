@@ -1502,6 +1502,11 @@
     <string name="label_smooth_every_clip">Suavizar cada clip nuevo</string>
     <string name="desc_smooth_every_clip">Duplica los fotogramas de cada vídeo al crearlo, también en películas, historias y aventuras. Cada uno tarda un poco más.</string>
     <string name="msg_smooth_missing">Sin suavizar: tu servidor no tiene un modelo de interpolación de fotogramas</string>
+    <string name="label_clip_rest">Descanso antes de clips grandes</string>
+    <string name="desc_clip_rest">Deja enfriar tu tarjeta gráfica antes de cada clip de MiniMax a tamaño completo, también entre los clips de la cola y las escenas de una película. Las vistas previas mínimas y las imágenes siguen sin pausa.</string>
+    <string name="clip_rest_off">No</string>
+    <string name="clip_rest_seconds">%1$d s</string>
+    <string name="msg_clip_rest_missing">Sin descanso entre clips: tu ComfyUI necesita el paquete de nodos KJNodes</string>
     <string name="process_start">Empezar</string>
     <string name="msg_process_queued">En cola: el resultado estará en la Galería</string>
     <string name="error_process_failed">No se pudo poner en cola</string>

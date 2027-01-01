@@ -265,6 +265,7 @@ class BackupManager(private val context: Context) {
             put("livePreviewEnabled", prefs.getBoolean("live_preview_enabled", true))
             put("viewerLoop", prefs.getBoolean("viewer_loop", true))
             put("smoothEveryClip", AppSettings.isSmoothEveryClip(context))
+            put("clipRestSeconds", AppSettings.getClipRest(context))
             put("viewerSharpening", AppSettings.isViewerSharpen(context))
             val look = AppSettings.getViewerLook(context)
             put("viewerSharpenAmount", look.amount)
@@ -433,6 +434,7 @@ class BackupManager(private val context: Context) {
         if (json.has("lookWallpaperColours")) editor.putBoolean("look_wallpaper_colours", json.optBoolean("lookWallpaperColours", false))
         if (json.has("lookTabsOnTop")) editor.putBoolean("look_tabs_on_top", json.optBoolean("lookTabsOnTop", false))
         if (json.has("smoothEveryClip")) editor.putBoolean("smooth_every_clip", json.optBoolean("smoothEveryClip", false))
+        if (json.has("clipRestSeconds")) editor.putInt("clip_rest_seconds", json.optInt("clipRestSeconds", 10).coerceIn(0, 60))
         if (json.has("viewerSharpening")) {
             editor.putBoolean("viewer_sharpening", json.optBoolean("viewerSharpening", true))
         }

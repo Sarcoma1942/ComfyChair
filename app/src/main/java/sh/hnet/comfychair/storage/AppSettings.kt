@@ -1,6 +1,7 @@
 package sh.hnet.comfychair.storage
 
 import android.content.Context
+import sh.hnet.comfychair.model.ClipRest
 import sh.hnet.comfychair.model.GallerySort
 import sh.hnet.comfychair.ui.theme.Brightness
 import sh.hnet.comfychair.util.GridStep
@@ -25,6 +26,7 @@ object AppSettings {
     private const val KEY_VIEWER_COLOUR = "viewer_colour"
     private const val KEY_VIEWER_GRAIN = "viewer_grain"
     private const val KEY_SMOOTH_EVERY_CLIP = "smooth_every_clip"
+    private const val KEY_CLIP_REST = "clip_rest_seconds"
     private const val KEY_DEBUG_LOGGING_ENABLED = "debug_logging_enabled"
     private const val KEY_AUTO_CONNECT = "autoConnect"
     private const val KEY_DISABLED_WORKFLOWS = "disabled_workflows"
@@ -97,6 +99,14 @@ object AppSettings {
 
     fun setSmoothEveryClip(context: Context, smooth: Boolean) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_SMOOTH_EVERY_CLIP, smooth).apply()
+    }
+
+    /** How many seconds the server rests before each full size MiniMax clip; 0 for not at all. */
+    fun getClipRest(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_CLIP_REST, ClipRest.DEFAULT)
+
+    fun setClipRest(context: Context, seconds: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(KEY_CLIP_REST, seconds).apply()
     }
 
     /** Whether the media viewer sharpens videos while they play; on by default. */

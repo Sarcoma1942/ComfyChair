@@ -23,6 +23,7 @@ import sh.hnet.comfychair.R
  * settings.
  *
  * @param label What it's an amount of, for the buttons to say
+ * @param shown How the amount is written
  */
 @Composable
 fun LookAmount(
@@ -32,7 +33,8 @@ fun LookAmount(
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    buttonSize: Dp = 40.dp
+    buttonSize: Dp = 40.dp,
+    shown: String = if (amount == 0) "0" else "+$amount"
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(
@@ -43,7 +45,7 @@ fun LookAmount(
             Icon(ImageVector.vectorResource(R.drawable.ic_remove), stringResource(R.string.video_look_less, label), Modifier.size(20.dp))
         }
         Text(
-            if (amount == 0) "0" else "+$amount",
+            shown,
             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
             textAlign = TextAlign.Center,
             maxLines = 1,
