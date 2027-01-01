@@ -798,5 +798,9 @@ def looks():
     global SH
     SH = 1920; sh('wm size 1080x1920'); time.sleep(4); look('short-takes', 1); sh('wm size reset'); SH = 2400; time.sleep(3); sh('settings put system font_scale 1.3'); time.sleep(4); look('big-takes', 1); sh('settings put system font_scale 1.0'); time.sleep(3); night(True); look('dark-takes', 1); night(False); press([w for w in words() if 'across' in w][0]); look('three', 1); sh('cmd locale set-app-locales ' + PKG + ' --locales de'); time.sleep(5); look('de-takes', 1)
 P = os.environ['PART']
-for f in dict(a=[cards2, makes4, sound2, fails], b=[cards2, makes4, few2, names, hands, looks], c=[cards2, makes4, stacks, queued, keepone, deletes1])[P]: step(f)
+def hearts():
+    makes4(); n = len(made()); press('Another take'); sent(n); calm(); press('Keep all', last=True); look('kept-last', 1.5); w = words(); print(w); kept = desc('in your Gallery'); up(); up(); up(); look('first-not-kept', 1); w = words(); i = w.index('Take 2') if 'Take 2' in w else len(w); fits(kept >= 2 and not any('in your Gallery' in x for x in w[:i]), kept, w)
+    press([b for s, b in nodes() if s == 'Wide, Picture'][0], ms=900); look('held', 1); fits(desc('Wide, Picture, in your Gallery') >= 1, words())
+    press('Gallery', last=True); look('gallery', 4); press('Previews', last=True); time.sleep(1.5); fits('Another take' in words(), words())
+for f in [cards2, hearts]: step(f)
 print(sh('logcat -d -b crash | tail -80')); print(open('/tmp/server.log').read()[-3000:]); SERVER.kill()
