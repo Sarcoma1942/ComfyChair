@@ -204,7 +204,7 @@ fun AnglesScreen(viewModel: ReferenceToVideoViewModel, onCards: () -> Unit) {
                     items(all, key = { it.key }) { (one, its) ->
                         // Scenes of the same name are told apart by their number, the oldest being the first
                         val title = its.first().title
-                        val number = all.drop(all.indexOfFirst { it.key == one }).count { it.value.first().title == title }
+                        val number = all.count { (_, others) -> others.first().title == title && sets.indexOf(others.first()) >= sets.indexOf(its.first()) }
                         val name = title.take(28) + if (number > 1) " · $number" else ""
                         FilterChip(selected = one == scene, onClick = { AngleMaker.show(one) }, label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                     }
