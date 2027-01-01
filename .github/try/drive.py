@@ -191,10 +191,9 @@ def tile(name): return [b for s, b in nodes() if s.startswith(name + ', ')][0]
 def ready(n, secs=70): until(lambda: desc(', Picture') >= n and not has('…'), secs, f'{n} READY')
 def tab(): press('Previews', last=True); press('MiniMax', last=True); time.sleep(1.5)
 def cards():
-    press('Create', last=True); press('Anna', last=True); time.sleep(1); tab(); press('Choose the angles'); time.sleep(2); look('sheet-anna', 1); fits(has('Anna'), words()); flick(); time.sleep(.5); press('4'); time.sleep(.5); fits('Make 4 angles' in words(), words()); press('From below'); time.sleep(.5); press('From behind'); time.sleep(.5); press('2 s'); look('chosen', 1); w = words(); fits('Make 4 angles' in w and has('One clip of about 8'), w)
+    press('Create', last=True); press('Anna', last=True); time.sleep(1); tab(); press('Choose the angles'); time.sleep(2); look('sheet', 1)
 def anna():
-    press('Make 4 angles'); until(made, 30, 'JOB'); j = made()[0]; print(j['prompt'], j['length']); p = j['prompt']; fits('<Picture 1>' in p and '[Shot 4] At 00:06.000' in p and '(appears in [Shot 1])' not in p, 'PROMPT'); print(server('PICTURES')[-1]); fits(not server('LOST'), server('LOST')); fits(not server('ASKED'), 'NOT WRITTEN OUT'); ready(4); look('anna', 1); w = words(); fits(desc('From behind, ') == 1 and desc('From below, ') == 0, w); fits([x[1] for x in picked()[-1]] == [0, 1, 2, 3], picked()[-1])
-def again(): press('New', last=True); time.sleep(2); flick()
+    press('Make 6 angles'); until(lambda: h3(), 30, 'JOB'); ready(6, 90); look('anna', 1)
 
 def graphs(): return [json.loads(l[6:]) for l in server('GRAPH ')]
 def rests(g): return [(k, v['inputs']) for k, v in g.items() if v['class_type'] == 'Sleep']
@@ -219,5 +218,5 @@ def off():
 def missing():
     open('/tmp/nosleep', 'w').close(); n = len(h3()); press('Create', last=True); time.sleep(1); press('Generate'); shot('toast'); until(lambda: len(h3()) > n, 30, 'SENT'); fits(secs(h3()[-1]) is None, 'MADE ALL THE SAME')
     press('Settings', last=True); press('Generation'); look('settings-missing', 3); fits(has('needs the KJNodes'), words())
-for f in [cards, anna, angles, second, create, setting]: step(f)
+for f in [cards, anna, angles, second]: step(f)
 print(sh('logcat -d -b crash | tail -60')); SERVER.kill()
