@@ -143,6 +143,18 @@ class WatchPlanTest {
     }
 
     @Test
+    fun aWomanIsNotTheManInHerName() {
+        val cards = WatchPlan.read("PERSON | Man in coat | with a hood\nACTION | Man in coat, Woman in coat | hold phone | The man holds the phone.\nACTION | Woman in coat | laugh | laughs.\nACTION | the man in coat | nod | nods.", newId = ids)
+        val (man, woman) = cards.filter { it.isPerson }
+        assertEquals("Woman in coat" to Sex.FEMALE, woman.name to woman.sex)
+        assertEquals("{S} holds the phone.", cards.first { it.section == "Actions" }.text)
+        val hand = WatchPlan.read("PERSON | Woman | long black hair, a maroon dress, a pearl necklace | stands there\nACTION | Woman | keeps still | Her hand stays near her mouth.", newId = ids)
+        assertEquals(listOf("Woman", "with long black hair, a maroon dress, a pearl necklace", "{S}'s hand stays near her mouth."), listOf(hand[0].name, hand[0].text, hand[1].text))
+        assertEquals("their hand stays near her mouth.", hand[1].plainText)
+        assertEquals(listOf(listOf(man.id), listOf(woman.id), listOf(man.id)), cards.filter { !it.isPerson }.map { it.by })
+    }
+
+    @Test
     fun moreCanBeWritten() {
         val parts = listOf(WatchAsk.Part.DOING, WatchAsk.Part.AROUND).map { WatchAsk(it) }
         val (doing, around) = parts.map { WatchPlan.question(1, it, Telling.SHORT) }

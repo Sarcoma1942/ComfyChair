@@ -116,7 +116,7 @@ data class Card(
     )
 
     /** The words as shown for editing: without the marks. */
-    val plainText: String get() = text.removePrefix("$SUBJECT ").replace(SUBJECT, "they").replace(HIS, "their")
+    val plainText: String get() = text.removePrefix("$SUBJECT ").replace("$SUBJECT's ", "their ").replace(SUBJECT, "they").replace(HIS, "their")
 
     /** This card with [words] typed for it; unchanged words keep their marks. */
     fun withPlainText(words: String): Card {

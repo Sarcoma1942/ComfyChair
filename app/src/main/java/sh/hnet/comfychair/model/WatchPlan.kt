@@ -168,7 +168,7 @@ object WatchPlan {
 
     /** What keeps the model from filling lines with nothing. No example of a good one: it would find that in every clip. */
     internal const val PLAINLY =
-        "Write only what the clip shows: never a guess, never what it might mean, and no empty words such as interacts, gestures, engages, adjusts position or appears to. What can't be seen is left out without a word about it."
+        "Write only what the clip shows: never a guess, never what it might mean, and no empty words such as interacts, gestures, engages, adjusts position, possibly or appears to. What can't be seen is left out without a word about it."
 
     /**
      * Notes the model makes for itself before it says what somebody does: without them it writes what people usually do
@@ -293,6 +293,16 @@ object WatchPlan {
         }
     }
 
+    private fun sexOf(words: String): Sex = when {
+        Regex("\\b(woman|girl|female|lady)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words) -> Sex.FEMALE
+        Regex("\\b(man|boy|male)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words) -> Sex.MALE
+        else -> Sex.UNSET
+    }
+
+    /** Whether [name] is in [words] as words of their own: a man in a coat isn't the woman in a coat. */
+    private fun named(name: String, words: String): Boolean =
+        name.isNotBlank() && Regex("(?<!\\p{L})${Regex.escape(name)}(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(words)
+
     private val sectionOf = mapOf("PLACE" to "Scene", "CAMERA" to "Camera", "LIGHT" to "Lighting", "LIGHTING" to "Lighting", "STYLE" to "Style", "SOUND" to "Sound")
 
     /** The [answer] to [ask] as cards. */
@@ -337,22 +347,32 @@ object WatchPlan {
             when (label) {
                 "PERSON" -> if (parts.size >= 3) {
                     // It may leave out man or woman, which the name says too
-                    val (called, looks) = if (parts.size == 3 || !Regex("(?:(?:young|old|older) )?(?:wo)?man|girl|boy|(?:fe)?male|person|lady|child", RegexOption.IGNORE_CASE).matches(parts[1])) parts[1] to parts[2] else parts[2] to parts[3]
-                    val sex = when {
-                        Regex("\\b(woman|girl|female|lady)\\b", RegexOption.IGNORE_CASE).containsMatchIn(parts[1]) -> Sex.FEMALE
-                        Regex("\\b(man|boy|male)\\b", RegexOption.IGNORE_CASE).containsMatchIn(parts[1]) -> Sex.MALE
-                        else -> Sex.UNSET
-                    }
+                    val (called, looks) = if (parts.size == 3 || !Regex("(?:(?:young|old|older) )?(?:wo)?man|girl|boy|(?:fe)?male|person|lady|child", RegexOption.IGNORE_CASE).matches(parts[1]) || Telling.count(parts[2]) > 5) parts[1] to parts[2] else parts[2] to parts[3]
+                    val sex = sexOf(if (parts.size == 3) called else "${parts[1]} $called")
                     val card = Card(newId(), "People", called.trimEnd('.'), looksOf(looks), kind = CardKind.PERSON, sex = sex, seen = true)
                     people += card
                     cards += card
                 }
                 "ACTION" -> {
-                    val text = parts.last().removePrefix("They ").removePrefix("they ")
+                    // "The man holds a cup" after his name, or said of one of two
+                    val said = Regex("^(?:(?:he|she|they)|the (man|woman|person|boy|girl)) (?=[a-z])", RegexOption.IGNORE_CASE).find(parts.last())
+                    val text = parts.last().drop(said?.value?.length ?: 0)
                     if (text.isEmpty()) continue
                     val names = parts[1].lowercase()
-                    val by = if (parts.size < 3) emptyList() else people.filter { it.name.isNotEmpty() && it.name.lowercase() in names }
-                    val words = "${Card.SUBJECT} " + if (text.first().isUpperCase() && !text.startsWith("I ")) text.replaceFirstChar { it.lowercase() } else text
+                    // Somebody it forgot to describe is there all the same
+                    if (parts.size >= 4) parts[1].split(',').map { it.trim().trimEnd('.') }.forEach { name ->
+                        if (people.size in 1..3 && sexOf(name) != Sex.UNSET && Telling.count(name) <= 5 && people.none { named(it.name, name) || named(name, it.name) }) {
+                            val card = Card(newId(), "People", name.replaceFirstChar { it.uppercase() }, "", kind = CardKind.PERSON, sex = sexOf(name), seen = true)
+                            people += card
+                            cards += card
+                        }
+                    }
+                    val by = if (parts.size < 3) emptyList() else people.filter { named(it.name, names) }.let { all ->
+                        val sex = sexOf(said?.groupValues?.get(1).orEmpty())
+                        if (all.size > 1 && sex != Sex.UNSET) all.filter { it.sex == sex }.ifEmpty { all } else all
+                    }
+                    val own = Regex("^(?:his|her|their) (?=[a-z])", RegexOption.IGNORE_CASE).find(text)
+                    val words = if (own != null && by.size < 2) "${Card.SUBJECT}'s " + text.drop(own.value.length) else "${Card.SUBJECT} " + if (text.first().isUpperCase() && !text.startsWith("I ")) text.replaceFirstChar { it.lowercase() } else text
                     cards += Card(
                         newId(), "Actions", if (parts.size >= 4) parts[2].trimEnd('.') else Card.nameFor(text), words,
                         plural = if (by.size > 1) words else "", pair = by.size > 1, by = by.map { it.id }, seen = true
