@@ -29,6 +29,7 @@ import sh.hnet.comfychair.connection.ConnectionManager
 import sh.hnet.comfychair.model.Card
 import sh.hnet.comfychair.model.Closeness
 import sh.hnet.comfychair.model.Telling
+import sh.hnet.comfychair.model.WatchAsk
 import sh.hnet.comfychair.model.WatchLook
 import sh.hnet.comfychair.model.WatchPlan
 import sh.hnet.comfychair.storage.WatchItem
@@ -53,7 +54,7 @@ object VideoWatcher {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _items = MutableStateFlow<List<WatchItem>>(emptyList())
     val items: StateFlow<List<WatchItem>> = _items.asStateFlow()
-    /** What can be ticked under "Look hardest at": the ready-made ones and the user's own */
+    /** The buttons for videos: the ready-made ones and the user's own */
     private val _looks = MutableStateFlow<List<WatchLook>>(emptyList())
     val looks: StateFlow<List<WatchLook>> = _looks.asStateFlow()
     private val _setup = MutableStateFlow(Setup.UNKNOWN)
@@ -76,13 +77,17 @@ object VideoWatcher {
         app = context.applicationContext
         storage = WatchStorage(app)
         _items.value = storage.load()
-        _looks.value = storage.loadLooks() ?: WatchLook.READY_MADE.map { (id, words) -> WatchLook(id, app.getString(readyMadeName(id)), words) }
+        _looks.value = storage.loadLooks(::named) ?: WatchLook.READY_MADE.map(::named)
     }
+
+    private fun named(look: WatchLook) = look.copy(name = app.getString(readyMadeName(look.id)))
 
     private fun readyMadeName(id: String): Int = when (id) {
         WatchLook.PEOPLE -> R.string.watch_focus_people
         WatchLook.CLOTHES -> R.string.watch_focus_clothes
         WatchLook.MOVEMENT -> R.string.watch_focus_movement
+        WatchLook.HANDS -> R.string.watch_focus_hands
+        WatchLook.FACE -> R.string.watch_focus_face
         WatchLook.CAMERA -> R.string.watch_focus_camera
         else -> R.string.watch_focus_background
     }
@@ -292,7 +297,8 @@ object VideoWatcher {
         val (frames, fps) = framesOf(file)
         val pieces = WatchPlan.pieces(frames, fps, item.closeness)
         val prefix = UUID.randomUUID().toString()
-        val job = WatchPlan.workflow(uploaded, model, pieces, WatchPlan.question(pieces.size, _looks.value.filter { it.id in item.focus }, item.telling), prefix,
+        val asks = WatchAsk.of(item.focus, _looks.value)
+        val job = WatchPlan.workflow(uploaded, model, pieces, asks, prefix,
             Random.nextLong(0, Int.MAX_VALUE.toLong()), item.telling)
         val (promptId, error) = suspendCancellableCoroutine { c ->
             client.submitPrompt(job) { ok, promptId, message, _, _ -> if (c.isActive) c.resume(promptId.takeIf { ok } to message) }
@@ -303,7 +309,7 @@ object VideoWatcher {
             cancelOnServer(item.copy(promptId = promptId))
             return
         }
-        changeItem(id) { it.copy(status = WatchStatus.QUEUED, promptId = promptId, prefix = prefix, sentCloseness = item.closeness) }
+        changeItem(id) { it.copy(status = WatchStatus.QUEUED, promptId = promptId, prefix = prefix, sentCloseness = item.closeness, asks = asks) }
     }
 
     /** The clip's frames and frame rate, as far as the phone can tell (24 fps and its length, if not). */
@@ -346,17 +352,24 @@ object VideoWatcher {
                     continue
                 }
                 // Out of the queue: its notes, or why there are none
-                val bytes = item.prefix?.let { prefix ->
-                    suspendCancellableCoroutine<ByteArray?> { c ->
-                        client.fetchRawBytes(WatchPlan.notesFile(prefix), WatchPlan.FOLDER, "output") { b, _ -> if (c.isActive) c.resume(b) }
-                    }
+                suspend fun answer(prefix: String): String? = suspendCancellableCoroutine<ByteArray?> { c ->
+                    client.fetchRawBytes(WatchPlan.notesFile(prefix), WatchPlan.FOLDER, "output") { b, _ -> if (c.isActive) c.resume(b) }
+                }?.toString(Charsets.UTF_8)
+                val newId = { UUID.randomUUID().toString() }
+                // One file for each question; a job from before that has a single one
+                val answers = item.prefix?.let { prefix ->
+                    if (item.asks.isEmpty()) listOf(answer(prefix)) else item.asks.indices.map { answer(WatchPlan.answerPrefix(prefix, it)) }
+                }.orEmpty()
+                // Some are missing: what there is will do, but only if the server can say that they aren't there
+                if (answers.any { it == null } && answers.any { it != null } && client.getText("/queue", 64L * 1024 * 1024) !is ComfyUIClient.TextResult.Ok) continue
+                val cards = answers.flatMapIndexed { i, text ->
+                    if (text == null) emptyList() else item.asks.getOrNull(i)?.let { WatchPlan.read(text, it, item.telling, newId) } ?: WatchPlan.read(text, item.telling, newId)
                 }
-                val cards = bytes?.let { WatchPlan.read(it.toString(Charsets.UTF_8), item.telling) { UUID.randomUUID().toString() } }.orEmpty()
                 if (cards.isNotEmpty()) {
                     changeItem(item.id) {
                         if (it.promptId != promptId) it else it.copy(
-                            status = WatchStatus.READY, promptId = null, prefix = null, error = null,
-                            notes = (it.notes + WatchNotes(System.currentTimeMillis(), item.sentCloseness ?: item.closeness, cards)).takeLast(MAX_NOTES)
+                            status = WatchStatus.READY, promptId = null, prefix = null, asks = emptyList(), error = null,
+                            notes = withNotes(it, cards)
                         )
                     }
                     continue
@@ -370,6 +383,13 @@ object VideoWatcher {
                 }
             }
         }
+    }
+
+    /** [item]'s notes with the new [cards]: what only buttons found goes with the notes there are, a watch of the whole clip makes new ones. */
+    private fun withNotes(item: WatchItem, cards: List<Card>): List<WatchNotes> {
+        val last = item.notes.lastOrNull()
+        return if (last != null && item.asks.isNotEmpty() && item.asks.all { it.look != null }) item.notes.dropLast(1) + last.copy(time = System.currentTimeMillis(), cards = last.cards + cards)
+        else (item.notes + WatchNotes(System.currentTimeMillis(), item.sentCloseness ?: item.closeness, cards)).takeLast(MAX_NOTES)
     }
 
     internal fun errorOf(messages: JSONArray?): String? {

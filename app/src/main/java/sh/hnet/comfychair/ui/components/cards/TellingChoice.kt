@@ -30,9 +30,9 @@ fun tellingLabel(telling: Telling): Int = when (telling) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TellingChoice(telling: Telling, enabled: Boolean, said: Boolean = false, closeUp: Boolean = false, onChange: (Telling) -> Unit) {
+fun TellingChoice(telling: Telling, enabled: Boolean, said: Boolean = false, closeUp: Boolean = false, @StringRes title: Int = R.string.telling_title, onChange: (Telling) -> Unit) {
     Column {
-        Text(stringResource(R.string.telling_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Telling.entries.filter { closeUp || it != Telling.CLOSE_UP }.forEach { choice ->
                 FilterChip(selected = !said && telling == choice, enabled = enabled && !said, onClick = { onChange(choice) }, label = { Text(stringResource(tellingLabel(choice))) })
