@@ -62,7 +62,7 @@ object PhotoPlan {
 
     /** The same for a clip, where what changes matters most. */
     private val CLOSELY_CLIP = CLOSELY + mapOf(
-        "Actions" to WatchPlan.FOLLOW,
+        "Actions" to "Say which body part moves, from where to where, how fast, the name of the thing it touches, and how it ends, in the order it happens.",
         "Camera" to "Compare the first moment with the last: how near the camera is, how high and at what angle, whether it pans, tilts, follows, moves in or out or stays still, how fast, what is sharp, and every cut to another view."
     )
 
@@ -115,17 +115,21 @@ object PhotoPlan {
         } else if (button.telling != Telling.SHORT || ownLength(button)) (if (pieces != null) CLOSELY_CLIP else CLOSELY)[button.section]?.let {
             append("Be very specific, as far as it belongs to what you describe. $it Every sentence adds something new that can be seen.\n")
         }
-        append("Write only what can be seen, in plain English, exact about colours, shapes and materials. Leave out what can't be seen; never guess, and never write \"appears to be\".\n")
-        if (pieces != null) append(WatchPlan.PLAINLY).append("\n")
+        if (pieces != null) append("In plain English, exact about colours, shapes and materials. ${WatchPlan.PLAINLY}\n")
+        else append("Write only what can be seen, in plain English, exact about colours, shapes and materials. Leave out what can't be seen; never guess, and never write \"appears to be\".\n")
         append("\n")
-        append("Answer in this form and nothing else: a short name of at most four words, then the sign |, then the description.\n")
+        if (pieces != null) {
+            if (button.section == "Actions") append("First write down what you see of it, moment by moment, in lines of this form, one for each second or so, at most 8:\n${WatchPlan.MOMENTS}\nThose are only notes. Then write the real answer from them, longer and in full sentences, in this form:\n")
+            else append("Answer in this form and nothing else:\n")
+            append("CARD | a short name of at most four words | the description\n")
+            if (button.ofPerson) append("If it goes for more than one person, write a CARD line for each, at most 4, its short name saying who it is, such as Man in coat. Never the same person twice.\n")
+        } else append("Answer in this form and nothing else: a short name of at most four words, then the sign |, then the description.\n")
         append("The description is ${length(button)}")
         when (button.section) {
             "People" -> append(". It is about the person: its first word is wears or has, and it says They where the person is named again. ${leftOut(button)}")
             "Actions" -> append(". It is about the person and starts with a verb such as stands, sits or holds, and it says They where the person is named again. ${leftOut(button)}")
             else -> append(", in full sentences.")
         }
-        if (pieces != null && button.ofPerson) append("\nIf it goes for more than one person, give each a line of their own in that form, at most 4, with who it is in the short name, such as Man in coat: lifts phone. Never the same person twice.")
         if (again) append("\nA description before this one was far too short. Take your time and write at least ${enough(button) + 25} words.")
     }
 
@@ -166,10 +170,16 @@ object PhotoPlan {
 
     /** The [answer] about a clip: a card, or one for each person it's about. */
     fun readClip(answer: String, button: PhotoButton, newId: () -> String): List<Card> {
+        val card = Regex("^CARD(?: \\d+)?\\s*[|:]\\s*", RegexOption.IGNORE_CASE)
         val named = Regex("^[^|]{1,60}\\|\\s*\\S")
+        // "Man in coat: holds a phone" has lost its sign
+        val colon = Regex("^([^|:.,]{2,30}):\\s+(?=\\S)")
         val parts = mutableListOf<String>()
-        answer.lines().map { it.replace("*", "").trim().trimStart('|', '-', '•', ' ') }.filter { it.isNotBlank() }.forEach { line ->
-            if (parts.isEmpty() || (button.ofPerson && named.containsMatchIn(line) && '|' in parts.last())) parts += line else parts[parts.lastIndex] += "\n" + line
+        answer.lines().map { it.replace("*", "").trim().trimStart('|', '-', '•', ' ') }.filter { it.isNotBlank() && !WatchPlan.isMoment(it) }.forEach { written ->
+            var line = written.replaceFirst(card, "")
+            if (button.ofPerson && '|' !in line) line = line.replaceFirst(colon, "$1 | ")
+            if (parts.isEmpty() || card.containsMatchIn(written) || (button.ofPerson && named.containsMatchIn(line) && '|' in parts.last())) parts += line
+            else parts[parts.lastIndex] += "\n" + line
         }
         return parts.mapNotNull { read(it, button, newId()) }.map { it.copy(seen = true) }
     }

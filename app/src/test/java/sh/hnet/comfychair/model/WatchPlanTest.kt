@@ -54,7 +54,7 @@ class WatchPlanTest {
         val own = WatchLook("1", "Hands", "what the hands pick up", "Actions", Telling.LONG)
         val question = WatchPlan.question(2, WatchAsk(WatchAsk.Part.LOOK, own))
         assertTrue(question, "What to describe: Hands. what the hands pick up\n" in question && "These 2 videos" in question)
-        assertTrue(question, "PLACE" !in question && "picture" !in question.lowercase() && "from the first moment to the last" in question && "two or three full paragraphs" in question)
+        assertTrue(question, "PLACE" !in question && "picture" !in question.lowercase() && "MOMENT |" in question && "two or three full paragraphs" in question)
         assertTrue("for more than one person" in question)
         assertTrue("for more than one person" !in WatchPlan.question(2, WatchAsk(WatchAsk.Part.LOOK, own.copy(section = "Camera"))))
         assertEquals(own, WatchLook.fromJson(own.toJson()))
@@ -82,6 +82,10 @@ class WatchPlanTest {
         assertEquals(listOf("Man in coat: lifts phone", "Woman: waves"), two.map { it.name })
         assertEquals("{S} lifts a phone with the right hand. He smiles.", two[0].text)
         assertEquals("{S} waves.", two[1].text)
+        val labelled = WatchPlan.read("MOMENT | x\nCARD | Man in coat | holds a phone. He smiles: at her.\nCARD | Woman | They wave.", hands, Telling.FULL, ids)
+        assertEquals(listOf("{S} holds a phone. He smiles: at her.", "Woman"), listOf(labelled[0].text, labelled[1].name))
+        val colon = WatchPlan.read("Man in coat: holds a phone.", hands, Telling.FULL, ids).single()
+        assertEquals("Man in coat" to "{S} holds a phone.", colon.name to colon.text)
         assertTrue(two.all { it.seen && it.section == "Actions" })
         val camera = WatchAsk(WatchAsk.Part.LOOK, WatchLook("2", "Camera", "", "Camera"))
         assertEquals("It pans left. Then it stops.", WatchPlan.read("Slow pan | It pans left.\nThen it stops.", camera, Telling.FULL, ids).single().text)
@@ -118,11 +122,32 @@ class WatchPlanTest {
     }
 
     @Test
+    fun theModelsOwnNotesAreLeftOut() {
+        val cards = WatchPlan.read("MOMENT | Man holds a phone.\n**MOMENT 2** | Same.\n\nPERSON | Man in grey | He wears glasses.\nPERSON | woman | Ann | Tall, in red.\nPERSON | woman | Eve | A woman wearing a hat.\nPERSON | Man in coat | dark hair, a beard | holds a phone\nACTION | Man in grey | Lifts a phone with his right hand.", newId = ids)
+        assertEquals(listOf("who wears glasses", "with this look: Tall, in red", "wearing a hat", "with dark hair, a beard", "{S} lifts a phone with his right hand."), cards.map { it.text })
+        assertEquals(listOf("Man in grey", "Ann"), cards.take(2).map { it.name })
+        assertEquals(listOf(cards[0].id), cards[4].by)
+        assertEquals(Sex.MALE, cards[0].sex)
+        val hands = WatchAsk(WatchAsk.Part.LOOK, WatchLook("1", "Hands", "hands"))
+        assertEquals("{S} opens a door.", WatchPlan.read("MOMENT | The hand is on the door.\nOpens door | opens a door.", hands, Telling.FULL, ids).single().text)
+    }
+
+    @Test
+    fun aLostLabelAndCapitalsAreMended() {
+        val around = WatchAsk(WatchAsk.Part.AROUND)
+        val cards = WatchPlan.read("KITCHEN | MODERN KITCHEN | WHITE CABINETS. POTS ON THE STOVE.\nCAMERA | Fixed | It stays still.", around, Telling.FULL, ids)
+        assertEquals(listOf("Scene", "Camera"), cards.map { it.section })
+        assertEquals("Modern kitchen", cards[0].name)
+        assertEquals("White cabinets. Pots on the stove.", cards[0].text)
+        assertEquals(1, WatchPlan.read("CAMERA | Fixed | It stays still.", around, Telling.FULL, ids).size)
+    }
+
+    @Test
     fun moreCanBeWritten() {
         val parts = listOf(WatchAsk.Part.DOING, WatchAsk.Part.AROUND).map { WatchAsk(it) }
         val (doing, around) = parts.map { WatchPlan.question(1, it, Telling.SHORT) }
         assertTrue(doing, "what they do, in one full sentence" in doing && "Watch this short clip." in doing && "PLACE" !in doing)
-        assertTrue(around, "PLACE | short name | one full sentence on where it is" in around && "PERSON" !in around)
+        assertTrue(around, "The place, in one full sentence: where it is" in around && "PERSON" !in around)
         assertTrue("what they do, in four to six full sentences" in WatchPlan.question(1, parts[0], Telling.LONG))
         val cards = WatchPlan.read("Here:\nPERSON | man | Tom | with a coat.\nIt is long and grey.\nPLACE | Pier | A pier.\n\nFog lies over it.", Telling.LONG, ids)
         assertEquals(listOf("with a coat. It is long and grey.", "A pier. Fog lies over it."), cards.map { it.text })

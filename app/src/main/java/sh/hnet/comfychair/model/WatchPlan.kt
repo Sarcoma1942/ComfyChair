@@ -166,15 +166,21 @@ object WatchPlan {
         if (pieces > 1) "These $pieces videos are consecutive pieces of ONE short clip, in order. Watch them as one clip: the end of each piece is the start of the next. Never mention the pieces.\n"
         else "Watch this short clip.\n"
 
-    /** What keeps the model from filling lines with nothing. */
+    /** What keeps the model from filling lines with nothing. No example of a good one: it would find that in every clip. */
     internal const val PLAINLY =
-        "Name the thing itself. \"Lifts a phone to arm's length with the right hand and smiles at it\" is useful; \"interacts with an object\", \"makes a gesture\", \"is engaged in an activity\" and \"appears to\" are useless, so never write such words. " +
-            "What can't be seen is left out without a word about it."
+        "Write only what the clip shows: never a guess, never what it might mean, and no empty words such as interacts, gestures, engages, adjusts position or appears to. What can't be seen is left out without a word about it."
 
-    /** How to follow somebody through a clip. */
-    internal const val FOLLOW =
-        "Follow one person at a time from the first moment to the last, and compare the moments with each other: what has moved, from where to where? " +
-            "Look at the hands first: which hand, what it holds or touches, where it goes. Then the arms, the head and where the eyes look, the mouth and the face, the body and the legs."
+    /**
+     * Notes the model makes for itself before it says what somebody does: without them it writes what people usually do
+     * in such a place. They're left out of the cards.
+     */
+    internal const val MOMENTS =
+        "MOMENT | for each person: where each hand is and what it touches or holds, which way the head and eyes point, what the mouth does, and what has moved since the moment before"
+
+    private val moment = Regex("^MOMENT\\b.*", RegexOption.IGNORE_CASE)
+
+    /** Whether [line] of an answer is one of the model's own notes. */
+    internal fun isMoment(line: String): Boolean = moment.matches(line)
 
     fun question(pieces: Int, ask: WatchAsk, telling: Telling = Telling.FULL): String = when (ask.part) {
         WatchAsk.Part.DOING -> doing(pieces, telling)
@@ -191,13 +197,14 @@ object WatchPlan {
         return shown(pieces) + """
             |Say what each person in it does, so exactly that an actor who hasn't seen the clip could copy it.
             |
-            |$FOLLOW
-            |$PLAINLY Someone who hardly moves gets one short line on how they hold still.
-            |
-            |Answer only with lines in these two forms, the parts separated by |, nothing else. First all PERSON lines, then the ACTION lines in the order things happen:
+            |First write down what you see, moment by moment, in lines of this form, one for each second or so, at most 8:
+            |$MOMENTS
+            |Then answer from those notes, with lines in these two forms and nothing else. First all PERSON lines, then the ACTION lines in the order things happen:
             |PERSON | man or woman | a short name such as Man in coat | what they look like, in $looks, starting with the word with: face, hair, build, and every garment with its colour and material
-            |ACTION | the short names of who does it, separated by commas | short name of the action | what they do, in $does, starting with a verb such as lifts, turns or walks
-            |One PERSON line for each main person, at most 4, and each only once. At most 8 ACTION lines: a new one only when somebody starts to do something else, never the same thing twice. Short names have at most four words.
+            |ACTION | the short names of who does it, separated by commas | short name of the action | what they do, in $does, starting with a verb
+            |
+            |One PERSON line for each main person, at most 4, and each only once. At most 8 ACTION lines: a new one only when somebody starts to do something else, never the same thing twice. What somebody goes on doing is one line, not several. Somebody who hardly moves gets one on how they hold still. Short names have at most four words.
+            |Every ACTION says which body part moves, from where to where, and the name of the thing it touches. $PLAINLY
         """.trimMargin()
     }
 
@@ -211,13 +218,19 @@ object WatchPlan {
             |Describe everything about it except the people, so that it could be filmed again in the same place, with the same camera and light.
             |Be exact: name colours by their shade, materials, shapes, and where each thing is. $PLAINLY
             |
-            |Answer only with these five lines, the parts separated by |, nothing else:
-            |PLACE | short name | $one on where it is: what is in front, in the middle and at the back, the weather or time of day, and what moves there
-            |CAMERA | short name | $one on how near it is, its height and angle, how it moves from the first moment to the last or that it stays still, what is sharp, and any cut to another view
-            |LIGHT | short name | $one on where the light comes from, its colour, how hard it is, and where the shadows fall
-            |STYLE | short name | $one on what kind of picture it is, its main colours, contrast and grain
-            |SOUND | short name | one sentence on the sounds this would make
-            |Short names have at most four words.
+            |Answer with five lines and nothing else. Each starts with its own label, kept exactly as it is here: PLACE, CAMERA, LIGHT, STYLE, SOUND. Then the sign |, a short name of at most four words, the sign | again, and the description in ordinary sentences, not in capitals:
+            |PLACE | Name | the description
+            |CAMERA | Name | the description
+            |LIGHT | Name | the description
+            |STYLE | Name | the description
+            |SOUND | Name | the description
+            |
+            |What the descriptions say:
+            |- The place, in $one: where it is, what is in front, in the middle and at the back, the weather or time of day, and what moves there.
+            |- The camera, in $one: how near it is, its height and angle, how it moves from the first moment to the last or that it stays still, what is sharp, and any cut to another view.
+            |- The light, in $one: where it comes from, its colour, how hard it is, and where the shadows fall.
+            |- The style, in $one: what kind of picture it is, its main colours, contrast and grain.
+            |- The sound, in one sentence: what this would sound like.
         """.trimMargin()
     }
 
@@ -269,20 +282,46 @@ object WatchPlan {
 
     private fun joined(before: String, more: String) = before.trimEnd().let { if (it.isEmpty() || it.last() in ".!?") it else "$it." } + " " + more
 
+    /** What a person looks like, so that it goes on after "the man in the video". */
+    private fun looksOf(text: String): String {
+        // "A woman wearing a hat" after "the woman in the video"
+        val words = text.trim().trimEnd('.').replaceFirst(Regex("^(?:an?|the) (?:man|woman|person|girl|boy),? (?=(?:wearing|with|in|who|dressed)\\b)", RegexOption.IGNORE_CASE), "")
+        return when {
+            words.isEmpty() || Regex("^(?:with|who|in|wearing|dressed)\\b", RegexOption.IGNORE_CASE).containsMatchIn(words) -> words.replaceFirstChar { it.lowercase() }
+            else -> Regex("^(?:he|she|they|the (?:man|woman|person)) (?=[a-z]+s\\b|have\\b|wear\\b)", RegexOption.IGNORE_CASE).find(words)
+                ?.let { "who " + words.drop(it.value.length) } ?: if (words.first().isLowerCase()) "with $words" else "with this look: $words"
+        }
+    }
+
     private val sectionOf = mapOf("PLACE" to "Scene", "CAMERA" to "Camera", "LIGHT" to "Lighting", "LIGHTING" to "Lighting", "STYLE" to "Style", "SOUND" to "Sound")
 
     /** The [answer] to [ask] as cards. */
     fun read(answer: String, ask: WatchAsk, telling: Telling, newId: () -> String): List<Card> {
-        val look = ask.look ?: return read(answer, telling, newId)
+        val look = ask.look ?: return read(if (ask.part == WatchAsk.Part.AROUND) placed(answer) else answer, telling, newId)
         return PhotoPlan.readClip(answer, look.button, newId)
     }
+
+    /** [answer] with the place's label put back where the model wrote what the place is instead. */
+    private fun placed(answer: String): String {
+        val lines = answer.lines()
+        fun label(line: String) = line.replace("*", "").trim().trimStart('-', '•', '|', ' ').substringBefore('|').trim().uppercase()
+        val first = lines.indexOfFirst { it.count { c -> c == '|' } >= 2 }
+        if (first < 0 || lines.any { label(it) == "PLACE" } || label(lines[first]) in sectionOf) return answer
+        return lines.mapIndexed { i, line -> if (i == first) "PLACE |" + line.replace("*", "").trim().trimStart('-', '•', '|', ' ').substringAfter('|') else line }.joinToString("\n")
+    }
+
+    /** ALL CAPITALS as ordinary sentences. */
+    private fun calm(text: String): String =
+        if (text.count(Char::isLetter) < 6 || text.any(Char::isLowerCase)) text
+        else Regex("(^|[.!?]\\s+)(\\p{L})").replace(text.lowercase()) { it.groupValues[1] + it.groupValues[2].uppercase() }
 
     /** The model's [answer] as cards, their ids from [newId]. An answer in no form it was asked for is one action card. */
     fun read(answer: String, telling: Telling = Telling.SHORT, newId: () -> String): List<Card> {
         val cards = mutableListOf<Card>()
         val people = mutableListOf<Card>()
         for (line in answer.lines()) {
-            val parts = line.replace("*", "").trim().trimStart('-', '•', ' ').trim('|').split('|').map { it.trim() }
+            if (isMoment(line.replace("*", "").trim().trimStart('-', '•', ' '))) continue
+            val parts = line.replace("*", "").trim().trimStart('-', '•', ' ').trim('|').split('|').mapIndexed { i, part -> if (i == 0) part.trim() else calm(part.trim()) }
             if (parts.size < 2) {
                 // A long description that went on under its line
                 val more = parts[0]
@@ -297,12 +336,14 @@ object WatchPlan {
             val label = parts[0].uppercase().trimEnd(':').replace(Regex("\\s*\\d+$"), "")
             when (label) {
                 "PERSON" -> if (parts.size >= 3) {
+                    // It may leave out man or woman, which the name says too
+                    val (called, looks) = if (parts.size == 3 || !Regex("(?:(?:young|old|older) )?(?:wo)?man|girl|boy|(?:fe)?male|person|lady|child", RegexOption.IGNORE_CASE).matches(parts[1])) parts[1] to parts[2] else parts[2] to parts[3]
                     val sex = when {
                         Regex("\\b(woman|girl|female|lady)\\b", RegexOption.IGNORE_CASE).containsMatchIn(parts[1]) -> Sex.FEMALE
                         Regex("\\b(man|boy|male)\\b", RegexOption.IGNORE_CASE).containsMatchIn(parts[1]) -> Sex.MALE
                         else -> Sex.UNSET
                     }
-                    val card = Card(newId(), "People", parts[2].trimEnd('.'), parts.getOrElse(3) { "" }.trimEnd('.'), kind = CardKind.PERSON, sex = sex, seen = true)
+                    val card = Card(newId(), "People", called.trimEnd('.'), looksOf(looks), kind = CardKind.PERSON, sex = sex, seen = true)
                     people += card
                     cards += card
                 }
