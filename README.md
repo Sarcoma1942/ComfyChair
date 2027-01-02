@@ -12,6 +12,12 @@ Earlier builds, up to 370, also came with "enhanced" APKs under Prime Video's an
 ## Changelog
 
 ### Sarcoma1942 builds (Releases: build-N)
+- **Build 389:** **Watching videos, with your own buttons, and notes that say what people really do.** In **Library > Watch a video**:
+  - **Buttons, like the ones for pictures.** Tick what you want under **What to write about**: People, Clothes, Movement, Hands, Face, Camera or Background. Each one is looked at by itself and gets its own card, or one for each person.
+  - **Make your own** with **New button**: say what to look for in your own words, and **Make my wording clear** tidies them up. You choose how much it writes, Close-up included, and what kind of card it makes. Hold a button to change it. The ones you'd already made are still there.
+  - **The whole clip** writes down everything, as before. It's now asked in two parts: first who is there and what they do, then the place, camera, light, style and sound. Your PC follows the hands, heads and eyes moment by moment before it writes, so there's less "a person does something".
+  - **Add to notes you already have:** tick just a button on a watched video and tap **Look for these and add them**.
+  - It takes a bit longer, as each thing is a question of its own.
 - **Build 385:** **A rest before big MiniMax clips**, so making several in a row is easier on your PC.
   - Your graphics card gets **10 seconds** off before every full size MiniMax clip, wherever it's from: the MiniMax page, Create, films, stories and adventures. ComfyUI takes the break itself, so it also works for a long queue with the phone asleep.
   - Tiny previews, pictures and SDXL go straight on.

@@ -69,7 +69,14 @@ object Polish {
         append("\n\nAnswer in this form and nothing else: a short name of at most four words, then the sign |, then the description.")
     }
 
-    /** What cards of a section are about, for the model to know which side of a picture is meant. */
+    /** What cards of a section are about, for the model to know which side of a picture or [clip] is meant. */
+    private fun about(section: String, clip: Boolean): String = when {
+        !clip -> about(section)
+        section == "Actions" -> "what the person in the clip does and how they move, from its start to its end"
+        section == "Camera" -> "how the clip was filmed: distance, height, angle and how the camera moves"
+        else -> about(section).replace("picture", "clip")
+    }
+
     private fun about(section: String): String = when (section) {
         "People" -> "how the person in the picture looks"
         "Scene" -> "the place in the picture, without the people"
@@ -84,13 +91,16 @@ object Polish {
      * nothing may be made up about what is in one.
      *
      * @param section Where the button's cards go, one of [PhotoButton.SECTIONS]
+     * @param clip The button is for videos
      */
-    fun lookQuestion(section: String, name: String, rough: String): String = buildString {
-        append("Someone tells a vision model, in rough words, which part of a picture to describe. The model gets a different picture each time. Rewrite the rough words as a clear request it can't misunderstand.\n\n")
+    fun lookQuestion(section: String, name: String, rough: String, clip: Boolean = false): String = buildString {
+        val shown = if (clip) "video" else "picture"
+        append("Someone tells a vision model, in rough words, which part of a ${if (clip) "short " else ""}$shown to describe. The model gets a different $shown each time. Rewrite the rough words as a clear request it can't misunderstand.\n\n")
         append("- First work out which thing they mean. Rough words are often misspelt or roundabout; call the thing by its usual name, such as a necklace for a shiny thing round the neck.\n")
-        append("- Ask for that thing only, never for the rest of the picture. Then list the four to seven details of it that matter most for drawing it again.\n")
+        append("- Ask for that thing only, never for the rest of the $shown. Then list the four to seven details of it that matter most for ${if (clip) "filming" else "drawing"} it again.\n")
+        if (clip) append("- If it's something that moves or changes, ask how it does so from start to end.\n")
         append("- Keep everything they ask for. Only when they say not to describe something, repeat that at the end, such as: Leave the floor out.\n")
-        append("- You haven't seen the picture, so don't say what is in it.\n")
+        append("- You haven't seen the $shown, so don't say what is in it.\n")
         append("- Plain English, one to three short sentences, all in one request, whatever language the rough words are in.\n")
         append(if (Telling.saidIn(rough)) "- Keep what they say about how much to write.\n\n" else "- Say nothing about how long the description is to be.\n\n")
         // Without examples the model asks for the whole person, whatever was meant
@@ -101,7 +111,7 @@ object Polish {
         append("Walls and wear | The walls and what hangs on them: colour, material, pictures, shelves and lamps, and every sign of age, such as cracks, stains, peeling paint or damp. Leave the floor out.\n")
         append("Rough words: fingers n the rings, how there holdin the cup\n")
         append("Hands and rings | The person's hands: how each finger is placed, how they grip the cup, the length and colour of the nails, and every ring, with its finger, metal and stone.\n\n")
-        append("Now this one. It is for a card about ${about(section)}, but the rough words decide what is meant.\n")
+        append("Now this one. It is for a card about ${about(section, clip)}, but the rough words decide what is meant.\n")
         if (name.isNotBlank()) append("Called: ${name.trim()}\n")
         append("Rough words: ${rough.trim()}\n\n")
         append("Answer with one line in the form of the examples and nothing else: a short name of at most three words, then the sign |, then the request.")

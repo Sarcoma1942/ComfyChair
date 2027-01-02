@@ -44,7 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,7 +96,7 @@ import sh.hnet.comfychair.storage.WatchItem
 import sh.hnet.comfychair.storage.WatchStatus
 import sh.hnet.comfychair.ui.components.cards.CardChip
 import sh.hnet.comfychair.ui.components.cards.CardSheet
-import sh.hnet.comfychair.ui.components.cards.CardSheetFrame
+import sh.hnet.comfychair.ui.components.cards.PhotoButtonSheet
 import sh.hnet.comfychair.ui.components.cards.RowLook
 import sh.hnet.comfychair.ui.components.cards.newCard
 import sh.hnet.comfychair.ui.components.dialogs.ConfirmDialog
@@ -295,7 +294,7 @@ private fun WatchRow(item: WatchItem, looks: List<WatchLook>, onOpen: () -> Unit
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                (listOf(stringResource(closenessLabel(item.closeness)), stringResource(tellingLabel(item.telling))) + looks.filter { it.id in item.focus }.map { it.name }).joinToString(" · "),
+                (listOf(stringResource(closenessLabel(item.closeness))) + (if (wholeClip(item.focus, looks)) listOf(stringResource(R.string.watch_whole), stringResource(tellingLabel(item.telling))) else emptyList()) + looks.filter { it.id in item.focus }.map { it.name }).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -312,6 +311,7 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
     var editing by remember { mutableStateOf<Pair<Card, Boolean>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     val notes = item.notes.getOrNull(version)
+    val looks by VideoWatcher.looks.collectAsState()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -369,14 +369,14 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
             }
 
             Text(stringResource(R.string.watch_how), style = MaterialTheme.typography.titleMedium)
-            HowToWatch(item.closeness, item.telling, item.focus, enabled = !item.busy) { closeness, telling, focus -> VideoWatcher.setUp(item.id, closeness, telling, focus) }
+            HowToWatch(item.closeness, item.telling, item.focus, enabled = !item.busy, watched = item.notes.isNotEmpty()) { closeness, telling, focus -> VideoWatcher.setUp(item.id, closeness, telling, focus) }
             if (item.busy) {
                 FilledTonalButton(onClick = { VideoWatcher.stop(item.id) }, enabled = item.status != WatchStatus.SENDING, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.watch_stop))
                 }
             } else {
                 Button(onClick = { VideoWatcher.start(listOf(item.id)) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(if (item.notes.isEmpty()) R.string.watch_now else R.string.watch_again))
+                    Text(stringResource(if (item.notes.isEmpty()) R.string.watch_now else if (wholeClip(item.focus, looks)) R.string.watch_again else R.string.watch_add_notes))
                 }
                 Text(stringResource(R.string.watch_later_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -419,7 +419,7 @@ private fun WatchSheet(item: WatchItem, onDismiss: () -> Unit, onUse: (cards: Li
     }
 }
 
-/** One thing to look at hardest: tapped to tick it, held to change it (a [FilterChip] can't be held). */
+/** A button for videos: tapped to tick it, held to change it (a [FilterChip] can't be held). */
 @Composable
 private fun LookChip(name: String, on: Boolean, enabled: Boolean, onClick: () -> Unit, icon: ImageVector? = if (on) Icons.Rounded.Check else null, onHold: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(10.dp)
@@ -446,38 +446,14 @@ private fun LookChip(name: String, on: Boolean, enabled: Boolean, onClick: () ->
     }
 }
 
-/** The name of something to look at hardest, and what the model is told to look for. */
-@Composable
-private fun LookSheet(look: WatchLook, new: Boolean, onDismiss: () -> Unit, onSave: (WatchLook) -> Unit, onDelete: () -> Unit) {
-    var name by remember(look.id) { mutableStateOf(look.name) }
-    var words by remember(look.id) { mutableStateOf(look.words) }
-    CardSheetFrame(stringResource(if (new) R.string.watch_look_new else R.string.watch_look_change), onDismiss) {
-        OutlinedTextField(
-            value = name, onValueChange = { name = it }, singleLine = true,
-            label = { Text(stringResource(R.string.watch_look_name)) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = words, onValueChange = { words = it }, minLines = 2,
-            label = { Text(stringResource(R.string.photo_button_look)) },
-            supportingText = { Text(stringResource(R.string.watch_look_words_hint)) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(
-            onClick = { onSave(look.copy(name = name.trim(), words = words.trim())) },
-            enabled = name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(stringResource(R.string.card_save)) }
-        if (!new) TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.card_remove), color = MaterialTheme.colorScheme.error)
-        }
-    }
-}
-
-/** How closely to watch, and what to look at hardest: for one video or for the whole list. */
+/**
+ * How closely to watch, and what to write about: for one video or for the whole list.
+ *
+ * @param watched There are notes of the whole clip already, so a button ticked now is asked by itself
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HowToWatch(closeness: Closeness, telling: Telling, focus: Set<String>, enabled: Boolean, onChange: (Closeness, Telling, Set<String>) -> Unit) {
+private fun HowToWatch(closeness: Closeness, telling: Telling, focus: Set<String>, enabled: Boolean, watched: Boolean = false, onChange: (Closeness, Telling, Set<String>) -> Unit) {
     val looks by VideoWatcher.looks.collectAsState()
     var changingLook by remember { mutableStateOf<Pair<WatchLook, Boolean>?>(null) }
     Closeness.entries.forEach { choice ->
@@ -496,32 +472,40 @@ private fun HowToWatch(closeness: Closeness, telling: Telling, focus: Set<String
             }
         }
     }
-    TellingChoice(telling, enabled = enabled) { onChange(closeness, it, focus) }
     Text(stringResource(R.string.watch_look_hardest), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.watch_look_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // With nothing ticked it's the whole clip
+    val whole = wholeClip(focus, looks)
+    fun tick(id: String, on: Boolean) {
+        val now = if (whole) focus + WatchLook.WHOLE else focus
+        onChange(closeness, telling, when {
+            !on -> now - id
+            watched && id != WatchLook.WHOLE && looks.none { it.id in focus } -> setOf(id)
+            else -> now + id
+        })
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LookChip(stringResource(R.string.watch_whole), whole, enabled = enabled, onClick = { tick(WatchLook.WHOLE, !whole) })
         looks.forEach { look ->
             val on = look.id in focus
-            LookChip(
-                look.name, on, enabled = enabled,
-                onClick = { onChange(closeness, telling, if (on) focus - look.id else focus + look.id) },
-                onHold = { changingLook = look to false }
-            )
+            LookChip(look.name, on, enabled = enabled, onClick = { tick(look.id, !on) }, onHold = { changingLook = look to false })
         }
         LookChip(
-            stringResource(R.string.watch_look_new), on = false, enabled = enabled, icon = Icons.Rounded.Add,
+            stringResource(R.string.photo_button_new), on = false, enabled = enabled, icon = Icons.Rounded.Add,
             onClick = { changingLook = WatchLook(UUID.randomUUID().toString(), "", "") to true }
         )
     }
+    // Each button has its own
+    if (whole) TellingChoice(telling, enabled = enabled, title = R.string.watch_whole_telling) { onChange(closeness, it, focus) }
     changingLook?.let { (look, new) ->
-        LookSheet(
-            look, new,
+        PhotoButtonSheet(
+            look.button, new, clip = true,
             onDismiss = { changingLook = null },
             onSave = {
                 changingLook = null
-                VideoWatcher.saveLook(it)
+                VideoWatcher.saveLook(WatchLook(it.id, it.name, it.look, it.section, it.telling))
                 // Made here, so it's wanted here
-                if (new) onChange(closeness, telling, focus + it.id)
+                if (new) tick(it.id, true)
             },
             onDelete = {
                 changingLook = null
@@ -530,6 +514,9 @@ private fun HowToWatch(closeness: Closeness, telling: Telling, focus: Set<String
         )
     }
 }
+
+/** Whether the whole clip is written down: it's ticked, or nothing is. */
+private fun wholeClip(focus: Set<String>, looks: List<WatchLook>): Boolean = WatchLook.WHOLE in focus || looks.none { it.id in focus }
 
 /** How the whole list is to be watched, starting from what most of it is set to now. */
 @OptIn(ExperimentalMaterial3Api::class)

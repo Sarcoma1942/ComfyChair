@@ -271,10 +271,14 @@ fun PhotoButtons() {
     }
 }
 
-/** A photo button's name, what it looks for in a picture, and where its cards go. */
+/**
+ * A photo button's name, what it looks for in a picture, and where its cards go.
+ *
+ * @param clip It's a button for videos
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PhotoButtonSheet(button: PhotoButton, new: Boolean, onDismiss: () -> Unit, onSave: (PhotoButton) -> Unit, onDelete: () -> Unit) {
+fun PhotoButtonSheet(button: PhotoButton, new: Boolean, clip: Boolean = false, onDismiss: () -> Unit, onSave: (PhotoButton) -> Unit, onDelete: () -> Unit) {
     var name by remember(button.id) { mutableStateOf(button.name) }
     var look by remember(button.id) { mutableStateOf(button.look) }
     var section by remember(button.id) { mutableStateOf(button.section) }
@@ -288,12 +292,12 @@ private fun PhotoButtonSheet(button: PhotoButton, new: Boolean, onDismiss: () ->
         OutlinedTextField(
             value = look, onValueChange = { look = it }, minLines = 2,
             label = { Text(stringResource(R.string.photo_button_look)) },
-            supportingText = { Text(stringResource(R.string.photo_button_look_hint)) },
+            supportingText = { Text(stringResource(if (clip) R.string.watch_look_words_hint else R.string.photo_button_look_hint)) },
             modifier = Modifier.fillMaxWidth()
         )
         PolishWords(
-            "photo:${button.id}", Polish.LOOK, name, look, onWords = { look = it }, label = R.string.photo_button_polish,
-            question = { Polish.lookQuestion(section, name, it) }, onName = { if (name.isBlank()) name = it }
+            "${if (clip) "video" else "photo"}:${button.id}", Polish.LOOK, name, look, onWords = { look = it }, label = R.string.photo_button_polish,
+            question = { Polish.lookQuestion(section, name, it, clip) }, onName = { if (name.isBlank()) name = it }
         )
         TellingChoice(telling, enabled = true, said = Telling.saidIn(look), closeUp = true) { telling = it }
         Text(stringResource(R.string.photo_button_section), style = MaterialTheme.typography.titleSmall)

@@ -48,7 +48,7 @@ object PhotoPlan {
     const val FOLDER = "comfychair_photo"
 
     /** Room for three long paragraphs; a short answer ends by itself */
-    private const val MAX_LENGTH = 2000
+    internal const val MAX_LENGTH = 2000
 
     /** What to look closely at for a card of each section, so the user needn't spell it out. */
     private val CLOSELY = mapOf(
@@ -58,6 +58,12 @@ object PhotoPlan {
         "Camera" to "Say how much of the subject is in the picture, how high the camera is and at what angle, how near it seems, what is sharp and what is blurred, and where in the picture the subject is.",
         "Lighting" to "Say where each light comes from, whether it is hard or soft, its exact colour, where the brightest parts are, how dark the shadows are and where they fall, and any reflections or haze.",
         "Style" to "Say what kind of picture it is, where the light comes from and its colour, the main colours by their exact shade, how strong the contrast is, how deep the shadows are, how sharp or grainy it is, and what is blurred."
+    )
+
+    /** The same for a clip, where what changes matters most. */
+    private val CLOSELY_CLIP = CLOSELY + mapOf(
+        "Actions" to "Say which body part moves, from where to where, how fast, the name of the thing it touches, and how it ends, in the order it happens.",
+        "Camera" to "Compare the first moment with the last: how near the camera is, how high and at what angle, whether it pans, tilts, follows, moves in or out or stays still, how fast, what is sharp, and every cut to another view."
     )
 
     /**
@@ -95,18 +101,29 @@ object PhotoPlan {
         else -> "two or three full paragraphs of at least five sentences each"
     }
 
-    /** @param again An answer before this one was too thin */
-    fun question(button: PhotoButton, again: Boolean = false): String = buildString {
-        append("Look at this picture and describe ONE thing in it, for someone who can't see it but has to recreate it exactly.\n")
+    /**
+     * @param again An answer before this one was too thin
+     * @param pieces For a clip instead of a picture: how many pieces of it are shown
+     */
+    fun question(button: PhotoButton, again: Boolean = false, pieces: Int? = null): String = buildString {
+        if (pieces != null) append(WatchPlan.shown(pieces)).append("Describe ONE thing in it, for someone who can't see it but has to film it again exactly.\n")
+        else append("Look at this picture and describe ONE thing in it, for someone who can't see it but has to recreate it exactly.\n")
         append("What to describe: ${button.name}. ${button.look.trim()}\n")
         append("Follow those words closely and describe nothing else.\n")
         if (button.telling == Telling.CLOSE_UP && !ownLength(button)) {
             append("Describe it as if through a magnifying glass, and stay with that one thing from the first sentence to the last. Every sentence adds something new that can be seen.\n$CLOSE_UP\n")
-        } else if (button.telling != Telling.SHORT || ownLength(button)) CLOSELY[button.section]?.let {
+        } else if (button.telling != Telling.SHORT || ownLength(button)) (if (pieces != null) CLOSELY_CLIP else CLOSELY)[button.section]?.let {
             append("Be very specific, as far as it belongs to what you describe. $it Every sentence adds something new that can be seen.\n")
         }
-        append("Write only what can be seen, in plain English, exact about colours, shapes and materials. Leave out what can't be seen; never guess, and never write \"appears to be\".\n\n")
-        append("Answer in this form and nothing else: a short name of at most four words, then the sign |, then the description.\n")
+        if (pieces != null) append("In plain English, exact about colours, shapes and materials. ${WatchPlan.PLAINLY}\n")
+        else append("Write only what can be seen, in plain English, exact about colours, shapes and materials. Leave out what can't be seen; never guess, and never write \"appears to be\".\n")
+        append("\n")
+        if (pieces != null) {
+            if (button.section == "Actions") append("First write down what you see of it, moment by moment, in lines of this form, one for each second or so, at most 8:\n${WatchPlan.MOMENTS}\nThose are only notes. Then write the real answer from them, longer and in full sentences, in this form:\n")
+            else append("Answer in this form and nothing else:\n")
+            append("CARD | a short name of at most four words | the description\n")
+            if (button.ofPerson) append("If it goes for more than one person, write a CARD line for each, at most 4, its short name saying who it is, such as Man in coat. Never the same person twice.\n")
+        } else append("Answer in this form and nothing else: a short name of at most four words, then the sign |, then the description.\n")
         append("The description is ${length(button)}")
         when (button.section) {
             "People" -> append(". It is about the person: its first word is wears or has, and it says They where the person is named again. ${leftOut(button)}")
@@ -149,6 +166,22 @@ object PhotoPlan {
             words = "${Card.SUBJECT} " + words.replaceFirst(Regex("^wearing\\b", RegexOption.IGNORE_CASE), "wears").replaceFirstChar { it.lowercase() }
         }
         return Card(id, button.section, name.ifEmpty { button.name }.let { if (it.length > 40) Card.nameFor(it) else it }, words)
+    }
+
+    /** The [answer] about a clip: a card, or one for each person it's about. */
+    fun readClip(answer: String, button: PhotoButton, newId: () -> String): List<Card> {
+        val card = Regex("^CARD(?: \\d+)?\\s*[|:]\\s*", RegexOption.IGNORE_CASE)
+        val named = Regex("^[^|]{1,60}\\|\\s*\\S")
+        // "Man in coat: holds a phone" has lost its sign
+        val colon = Regex("^([^|:.,]{2,30}):\\s+(?=\\S)")
+        val parts = mutableListOf<String>()
+        answer.lines().map { it.replace("*", "").trim().trimStart('|', '-', '•', ' ') }.filter { it.isNotBlank() && !WatchPlan.isMoment(it) }.forEach { written ->
+            var line = written.replaceFirst(card, "")
+            if (button.ofPerson && '|' !in line) line = line.replaceFirst(colon, "$1 | ")
+            if (parts.isEmpty() || card.containsMatchIn(written) || (button.ofPerson && named.containsMatchIn(line) && '|' in parts.last())) parts += line
+            else parts[parts.lastIndex] += "\n" + line
+        }
+        return parts.mapNotNull { read(it, button, newId()) }.map { it.copy(seen = true) }
     }
 
     /** The job: the uploaded picture shown to [model], its words saved as [prefix]. */
